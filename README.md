@@ -246,7 +246,8 @@ Still fully synthesised in `site/audio.js` (no audio files, no size cost). Buses
 - **Stereo**: `listen()` takes the camera; `SRC.p` is set around each enemy `update` in `updateCombat` and around `explodeAt`, so every existing `sfx(name, distance)` call from an enemy is panned to where it is. Enemy shots (`eshot`) vary in pitch
 - **Signatures**: `stomp` (Colossus, Behemoth footfalls), `roar` (Leviathan breach), `screech` (Nemesis pounce), `chug` (armoured train), `bossin`
 - **Settings**: pause menu has a separate 音乐 slider (`cfg.mus`, default 0.6)
-- WeChat: `createWaveShaper` is guarded (the boss bass falls back to clean if the host lacks it)
+- WeChat: `createWaveShaper` is guarded (the boss bass falls back to clean if the host lacks it). The canvas HUD's 已暂停 panel has 音效 / 音乐 sliders (`wechat/src/hud.js` `volRects` / `setVol`: they write main.js's fake `#vol` / `#mus` inputs and call their `oninput`, so the values are applied and saved like on the web); tap or drag on a row, tap elsewhere to resume
+- Android: APK 1.1.0 (versionCode 2) packs this build
 - Testing without speakers: import a second instance of `audio.js?t=...`, swap `window.AudioContext` for an `OfflineAudioContext` before `initAudio()`, and drive it with `off.suspend(t)` every 17 render quanta (calling `music()` / `ambTick()` there), then read RMS / peak per second. Rendered previews are in `audio_preview/` (not committed)
 
 ## Mech types v66.2 (2026-11-24): frames Berserker and Commander, five more parts
