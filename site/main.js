@@ -9,7 +9,7 @@ import { loadKit, loadParts, cloneKit } from './kit.js';
 import { buildArena, addSolid, ARENA, solids, raySolids, groundAt, pointInSolid, clearLine, relaySites, mulberry32, STORM_RODS, LAVA, lavaAt, PLAT, WATER, GRID } from './world.js';
 import { FX, TEX } from './fx.js';
 import { AtmospherePass, makeRidge } from './post.js';
-import { initAudio, sfx, thrust, musicTick, setVolume } from './audio.js';
+import { initAudio, sfx, thrust, setVolume, setMusicVolume, music, musicMuffle, stinger, themeFor, ambience, ambTick, AMBS, footstep, moveLoop, listen, panOf } from './audio.js';
 import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_NAMES, BUILDS, PATTERNS, partStats, partsReady, partAvail } from './mech.js';
 import { Wingman, Reactor, Convoy, WING } from './ally.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts } from './combat.js';
@@ -516,7 +516,7 @@ const dmgMul = () => 1 + 0.06 * save.up.fcs;
 
 // ------------------------------------------------------------------ config (per-viewer convenience only)
 const CFG_KEY = 'ironvanguard.cfg.v1';
-const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, invY: false, wing: true };
+const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
 // migrate the v1 per-difficulty best times (proving ground only)
@@ -782,7 +782,7 @@ function feedPost() {
 
 // ------------------------------------------------------------------ mech callbacks (sounds, dust, shake)
 const mctx = {
-  onStep(m) { const d = m.pos.distanceTo(G.player ? G.player.pos : m.pos); sfx('step', d * (m === G.player ? 1 : 0.8)); if (m.scale > 1.2 || m === G.player) fx.dust(m.pos, 2, 1.6 * m.scale, 3); if (m === G.player) fx.trauma = Math.min(1, fx.trauma + 0.03); stepPrint(m); },
+  onStep(m) { const d = m.pos.distanceTo(G.player ? G.player.pos : m.pos); footstep(d * (m === G.player ? 1 : 0.8), m.scale, m.legKind, m === G.player ? 0 : panOf(m.pos)); if (m.scale > 1.2 || m === G.player) fx.dust(m.pos, 2, 1.6 * m.scale, 3); if (m === G.player) fx.trauma = Math.min(1, fx.trauma + 0.03); stepPrint(m); },
   onLand(m, imp) { fx.dust(m.pos, 10, 2.6 * m.scale, 9); fx.ring(m.pos, null, 1, 5 * m.scale, 0.4, 0xd8d0c0); if (m === G.player) { sfx('land'); fx.trauma = Math.min(1, fx.trauma + imp / 60); } else sfx('step', m.pos.distanceTo(G.player.pos)); },
   onQuickBoost(m) {
     m.qbAt = G.time;
@@ -2882,7 +2882,7 @@ function extractLogic(dt) {
 }
 
 function finish(win) {
-  run.over = true;
+  run.over = true; stinger(win ? 'win' : 'lose');
   const p = G.player, s = G.stats;
   const acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
   const tm = run.t;
@@ -2960,8 +2960,9 @@ $('rGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); }
 $('sens').value = cfg.sens; $('vol').value = cfg.vol; $('invY').checked = cfg.invY;
 $('sens').oninput = (e) => { cfg.sens = +e.target.value; saveCfg(); };
 $('vol').oninput = (e) => { cfg.vol = +e.target.value; setVolume(cfg.vol); saveCfg(); };
+$('mus').value = cfg.mus; $('mus').oninput = (e) => { cfg.mus = +e.target.value; setMusicVolume(cfg.mus); saveCfg(); };
 $('invY').onchange = (e) => { cfg.invY = e.target.checked; saveCfg(); };
-setVolume(cfg.vol);
+setVolume(cfg.vol); setMusicVolume(cfg.mus);
 
 // ------------------------------------------------------------------ title: mission select
 function bestLine(mk) {
@@ -4086,7 +4087,7 @@ function step(dt) {
   waveLogic(dt);
   thrust(p.alive ? Math.max(p.thrustLv, p.hoverLv * 0.7) : 0);
   const inten = run.wave < 0 ? 0 : (G.bosses && G.bosses.some((b) => b.alive)) ? 1 : Math.min(0.9, 0.45 + run.wave * 0.15);
-  musicTick(run.over ? 0 : inten);
+  run.musI = run.over ? 0 : inten;
   // shadow camera follows the player
   // snapped to whole shadow texels in light space, so static shadows don't crawl as the player moves
   _shX.crossVectors(_shUp, SUN_DIR); if (_shX.lengthSq() < 1e-6) _shX.set(1, 0, 0); _shX.normalize(); _shY.crossVectors(SUN_DIR, _shX);
@@ -4107,7 +4108,28 @@ function frame(now) {
   let n = 0;
   while (acc >= STEP && n < 6) { step(STEP); acc -= STEP; n++; }
   if (n === 6) acc = 0;
+  audioFrame(dt);
   render(dt);
+}
+// music theme by state / environment, ambience, wheel-tread-hover loops, boss arrival cue, listener for panning
+let ambK = null, ambL = -1, bossN = 0;
+function audioFrame(dt) {
+  const M = MISSIONS[cfg.mission] || {}, p = G.player, inRun = state === 'play' || state === 'pause';
+  listen(camera.position.x, camera.position.z, cam.yaw);
+  if (inRun) music(themeFor(M.env), run.over ? 0 : (run.musI ?? 0.45));
+  else if (state === 'result') music('result', 0.2, true);
+  else if (state === 'garage') music('garage', 0.6, true);
+  else music('title', 0.3, true);
+  musicMuffle(state === 'pause');
+  const k = state === 'garage' ? 'hangar' : M.env, l = state === 'play' ? 1 : state === 'pause' ? 0.45 : 0.3;
+  if (k !== ambK || l !== ambL) { ambK = k; ambL = l; ambience(k, l); }
+  AMBS.crowd = G.glad ? Math.min(1, (G.glad.h || 0) / 100) : 0;
+  ambTick(dt);
+  const lk = p && p.legKind, mk = state === 'play' && p && p.alive && (lk === 'tread' || lk === 'wheel' || lk === 'hover') ? lk : null;
+  moveLoop(mk, p ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 22) : 0, !!(p && p.grounded), dt);
+  const nb = state === 'play' && G.bosses ? G.bosses.filter((b) => b.alive).length : 0;
+  if (nb > bossN && !run.over) sfx('bossin');
+  bossN = nb;
 }
 function render(dt) {
   if (state === 'play' || state === 'pause') drawHUD(dt);

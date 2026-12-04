@@ -235,6 +235,20 @@ Post chain is RenderPass → `AtmospherePass` → bloom → OutputPass. The comp
 - Sortie start now also zeroes the frame / part tallies (`fb`, `braced`, `braces`, `reclaim`, `djumps`, `dodged`, `bulked`, `aegis`, `nanite`) instead of letting them pile up across runs
 - Autopilot balance (rifle / gatling / missiles, harbor hard): standard wins 2 of 2 (122 / 295 AP left). Falcon at 950 AP lost 2 of 2 even with +15% air damage (≈2200 bonus a run), and at 1080 won 1 of 3; at 1100 / ×1.0 / +20% it wins 2 of 3 (101 / 17 left) and clears in 140–150 s against 170–185. Bedrock wins 2 of 2 (189 / 683), bracing 16–24 times a run for 400–500 bonus damage. The full Hunter build won 3 of 3 with 776 / 953 AP left at 2.5% reclaim / +25% hunt; at 2% / +20% it still won 3 of 3 (303–991 left: reclaim 480–580, hunt ~1100, drone 1240–1470 per run), so reclaim went to 1.5%. Hopper wins 1 of 2 with 15–18 double jumps; drone pack alone wins 1 of 2; rapid arms alone wins 1 of 2
 
+## Audio pass (2026-12-05)
+
+Still fully synthesised in `site/audio.js` (no audio files, no size cost). Buses: sfx / music / ambience, each into the master compressor.
+
+- **Music**: a step sequencer (`music(mode, intensity, menu)`, called every frame from `audioFrame()` in main.js). Themes `title` (76 BPM pads + arpeggio), `garage` (90 BPM dorian groove), `result`, and five combat themes picked from the mission's lighting preset by `themeFor(env)`: `drive` (default, 128 BPM), `dark` (storm / night / eclipse / void ..., phrygian half-time), `heat` (desert / forge / ash ..., phrygian toms), `cold` (snow / abyss / lunar / sky ..., bells), `neon` (cyber / grid / rift / coliseum ..., synthwave arps). Each theme is tempo + key + four-bar chord progression + 16-step patterns; layers come in with intensity (pad, arp, bass, kick, hats, snare) and at 1 (a boss alive) a lead line, 16th hats, crashes and an overdriven bass are added. Pause muffles the music bus (`musicMuffle`), theme changes wait for the next bar
+- **Stingers**: `stinger('win' | 'lose')` from `finish()` ducks the music for ~4 s and plays a brass fanfare / a falling minor cadence. Boss arrivals (any rise in live `G.bosses`) play `bossin`
+- **Ambience**: `ambience(env, level)` mixes continuous layers (rain, wind with gusts, rumble, water swell, electrical hum, space drone, coliseum crowd tied to hype, city bed, cicadas) and one-shots (crickets, birds, bubbles, fire crackle, metal clanks, drips, a foghorn) per environment; full level in play, 45% when paused, 30% on menus, a hangar hum in the garage
+- **Footsteps**: `footstep(d, scale, legKind, pan)` — heavier frames thud lower, quad legs double-tap, reverse joints add a spring hiss; the surface comes from the environment (snow crunch, sand, ice click, splashes in rain / water maps). Wheel / tread / hover legs have no steps, so the player gets a movement loop instead (`moveLoop`: track rumble + link clanks, wheel whine, hover hum)
+- **Stereo**: `listen()` takes the camera; `SRC.p` is set around each enemy `update` in `updateCombat` and around `explodeAt`, so every existing `sfx(name, distance)` call from an enemy is panned to where it is. Enemy shots (`eshot`) vary in pitch
+- **Signatures**: `stomp` (Colossus, Behemoth footfalls), `roar` (Leviathan breach), `screech` (Nemesis pounce), `chug` (armoured train), `bossin`
+- **Settings**: pause menu has a separate 音乐 slider (`cfg.mus`, default 0.6)
+- WeChat: `createWaveShaper` is guarded (the boss bass falls back to clean if the host lacks it)
+- Testing without speakers: import a second instance of `audio.js?t=...`, swap `window.AudioContext` for an `OfflineAudioContext` before `initAudio()`, and drive it with `off.suspend(t)` every 17 render quanta (calling `music()` / `ambTick()` there), then read RMS / peak per second. Rendered previews are in `audio_preview/` (not committed)
+
 ## Mech types v66.2 (2026-11-24): frames Berserker and Commander, five more parts
 
 - **Frames** (bought once):
@@ -645,7 +659,7 @@ Post chain is RenderPass → `AtmospherePass` → bloom → OutputPass. The comp
 - `site/combat.js` — `WEAPONS` (rifle / gatling / coil / rail / missile / cannon / laser), `weaponTick` (shared by the player and the boss), projectiles, enemies (turret / drone / walker / boss), `G.dmgLog` damage-by-source log
 - `site/world.js` — 170 m arena, 30 random buildings, AABB collision, `groundAt` (0.7 m step-up), `raySolids`, explosive barrels
 - `site/fx.js` — additive particles / smoke / streaks / rings / scorch decals / 5-light pool / screen shake
-- `site/audio.js` — WebAudio synthesis (weapons, explosions, thrusters, adaptive drums)
+- `site/audio.js` — WebAudio synthesis: sfx, themed adaptive music, stingers, ambience, footsteps, stereo panning
 - `site/ally.js` — `Wingman` (AI ally mech) and `Reactor` (defense objective); both register in `G.friends`
 - `site/main.js` — camera, input, aiming and lock-on, waves, HUD, hangar, pause, results, autopilot
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT } from './world.js';
 import { cloneKit, nodes, find, recolor } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
-import { sfx } from './audio.js';
+import { sfx, SRC } from './audio.js';
 
 const V3 = THREE.Vector3;
 export const G = {
@@ -243,8 +243,8 @@ function hitBarrel(b, dmg) {
 export function explodeAt(pos, radius, dmg, team, size = 1, color) {
   G.fx.explosion(pos, size, color);
   if (pos.y < 2) G.fx.decal(pos, radius * 0.9);
-  const d = G.player ? G.player.pos.distanceTo(pos) : 50;
-  sfx(size > 1.5 ? 'bigboom' : 'boom', d);
+  const d = G.player ? G.player.pos.distanceTo(pos) : 50, sp = SRC.p;
+  SRC.p = pos; sfx(size > 1.5 ? 'bigboom' : 'boom', d); SRC.p = sp;
   if (team === 'E' && G.curShooter && G.curShooter.hacked) team = 'P';
   if (team !== 'E' && G.webs.length) for (const w of G.webs) if (Math.hypot(w.x - pos.x, w.z - pos.z) < w.R + radius && pos.y - w.y < radius + 3) w.hp -= dmg * 1.5;   // blasts tear webs apart
   const lists = team === 'P' ? [entsFor('P')] : team === 'E' ? [entsFor('E')] : [entsFor('P'), entsFor('E').filter((e) => e.isPlayer)];
@@ -2415,7 +2415,7 @@ export class Colossus {
     for (let i = 0; i < 4; i++) if (this.legs[i]) this.legs[i].rotation.x = Math.sin(this.stepPh + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.16;
     const bob = Math.abs(Math.sin(this.stepPh)) * 0.35;
     this.obj.position.y = bob;
-    if (Math.abs(sp) > 0.5 && Math.sin(this.stepPh) * Math.sin(this.stepPh - dt) < 0) { sfx('land', G.player.pos.distanceTo(this.pos) * 0.6); G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + Math.max(0, 0.25 - dist / 400)); }
+    if (Math.abs(sp) > 0.5 && Math.sin(this.stepPh) * Math.sin(this.stepPh - dt) < 0) { sfx('stomp', G.player.pos.distanceTo(this.pos) * 0.6); G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + Math.max(0, 0.25 - dist / 400)); }
     this.updateParts();
     this.losT -= dt; if (this.losT <= 0) { this.losT = 0.4; this.los = clearLine(_c.copy(this.pos).setY(22 * S * 0.9), tc); }
     const pod = (k) => this.parts.find((p) => p.key === k && p.alive);
@@ -2603,6 +2603,7 @@ export class Train {
     this.v += (tv - this.v) * Math.min(1, dt * 0.4);
     this.d += this.v * dt;
     this.place(dt);
+    this.chug = (this.chug || 0) + this.v * dt; if (this.chug > 3.6 && G.player) { this.chug = 0; sfx('chug', G.player.pos.distanceTo(this.pos || this.c)); }
     if (!this.warnSaid && this.timeLeft() < 30) { this.warnSaid = true; G.onHint && G.onHint('列车 30 秒后逃脱 · 集中火力打车头！', 3); sfx('warn', 0); }
     if (this.lapsLeft() <= 0) { this.escaped = true; this.alive = false; for (const q of this.parts) q.alive = false; return; }
     // smoke from wrecked cars, steam from the loco
@@ -3791,7 +3792,7 @@ export class Leviathan extends Enemy {
         let ax = tc.x - P.x, az = tc.z - P.z, al = Math.hypot(ax, az);
         if (al < 4) { const a = Math.random() * 6.28; ax = Math.cos(a); az = Math.sin(a); al = 1; }
         this.vel.set(ax / al * 15, 34, az / al * 15);
-        this.st = 'air';
+        this.st = 'air'; sfx('roar', G.player.pos.distanceTo(this.spot));
         G.curLabel = 'lev-breach'; G.curSrc = this.spot;
         explodeAt(_a.copy(this.spot).setY(this.spot.y + 1), LEV.breachR, LEV.breach, 'E', 2.4, 0xd8b070);
         const pp = G.player; if (pp && pp.alive && Math.hypot(pp.pos.x - this.spot.x, pp.pos.z - this.spot.z) < LEV.breachR && pp.pos.y < this.spot.y + 4) pp.vel.y = Math.max(pp.vel.y, 15);
@@ -5870,7 +5871,7 @@ export class Nemesis extends Enemy {
         this.Bp.set(bx, 0, bz); if (pointInSolid(_d.set(bx, 1, bz), 2)) this.Bp.set(tg.pos.x, 0, tg.pos.z);
         this.Bp.y = groundAt(this.Bp.x, this.Bp.z, 99);
         this.A.copy(this.pos); this.st = 'air'; this.ft = 0; G.nem && G.nem.leaps++;
-        fx.warn(this.Bp.clone(), NEM.leapR, T); sfx('jetdive', dist * 0.5);
+        fx.warn(this.Bp.clone(), NEM.leapR, T); sfx('jetdive', dist * 0.5); sfx('screech', dist * 0.6);
         for (let k = 0; k < 8; k++) fx.dust(_d.set(this.pos.x, this.pos.y + 0.3, this.pos.z), 1, 2.4, 6);
       }
     } else if (this.st === 'air') {
@@ -6405,7 +6406,8 @@ export class Behemoth {
     L.L.localToWorld(_bm.set(L.sx * 2.4, -10, 0)); _bm.y = 0.3;
     fx.dust(_bm, 10, 3.2, 6); this.stomps++;
     const dP = P ? Math.hypot(P.pos.x - _bm.x, P.pos.z - _bm.z) : 999;
-    if (dP < 60) { fx.trauma = Math.min(1, fx.trauma + 0.12 * (1 - dP / 60)); sfx('boom', dP * 1.5); }
+    if (dP < 60) fx.trauma = Math.min(1, fx.trauma + 0.12 * (1 - dP / 60));
+    if (dP < 160) { const sp = SRC.p; SRC.p = _bm; sfx('stomp', dP * 0.7); SRC.p = sp; }
     if (P && P.alive && P.pos.y < 3 && dP < BEAST.stompR) {
       const k = 1 / (dP || 1); P.vel.x += (P.pos.x - _bm.x) * k * 14; P.vel.z += (P.pos.z - _bm.z) * k * 14; P.vel.y = Math.max(P.vel.y, 7); P.grounded = false;
       G.curSrc = _bm; damagePlayer(BEAST.stompDmg, _bm, 'beh-stomp'); this.stompHits++;
@@ -12055,7 +12057,7 @@ export function updateCombat(dt) {
     const netted = e.netT > 0 && !e.isCourier, netBig = netted && (e.maxHp > 3000 || e.kind === 'boss' || e.kind === 'raider'), nx = e.pos ? e.pos.x : 0, nz = e.pos ? e.pos.z : 0;
     if (e.bubSlow > 0) e.bubSlow -= dt;
     const fzD = G.hf && G.hf.h === e && fuseDrives(e), fx0 = fzD ? e.pos.x : 0, fy0 = fzD ? e.pos.y : 0, fz0 = fzD ? e.pos.z : 0;
-    G.curShooter = e; e.update((e.chill > 0 ? dt * (1 - 0.4 * e.chill / 100) : dt) * sk * (e.rally ? HERALD.spd : 1) * (netBig ? 0.6 : 1) * (e.bubSlow > 0 ? BUB.slow : 1) * (e.tripT > 0 ? WEAPONS.trip.slow : 1)); G.curShooter = null; if (e.tripT > 0) e.tripT -= dt;
+    G.curShooter = e; SRC.p = e.pos || e.c; e.update((e.chill > 0 ? dt * (1 - 0.4 * e.chill / 100) : dt) * sk * (e.rally ? HERALD.spd : 1) * (netBig ? 0.6 : 1) * (e.bubSlow > 0 ? BUB.slow : 1) * (e.tripT > 0 ? WEAPONS.trip.slow : 1)); G.curShooter = null; SRC.p = null; if (e.tripT > 0) e.tripT -= dt;
     if (fzD && e.alive && !e.dying) fuseDrive(e, dt, fx0, fy0, fz0);
     if (e.netT > 0) { e.netT -= dt; if (netted && !netBig && e.pos && e.alive) { e.pos.x = nx; e.pos.z = nz; } netVisual(e); } else if (e.netMesh) netVisual(e);
     if (e.flash > 0) e.flash -= dt;
