@@ -55,6 +55,7 @@ export const WEAPONS = {
   sticky: { slot: 'arm', name: 'SB-5 粘性炸弹', en: 'SB-5 Sticky Launcher', desc: '低弧线粘弹 · 粘在敌机或地面上 1.2 秒后引爆 · 同一目标上每多一颗伤害 +25%', type: 'bullet', grenade: true, sticky: true, rate: 0.4, dmg: 60, splash: 5, speed: 95, grav: 14, spread: 0.006, mag: 6, reload: 2.4, color: 0xff5040, sfx: 'grenade', recoil: 0.45 },
   tractor: { slot: 'arm', name: 'TB-3 牵引臂', en: 'TB-3 Tractor Beam', desc: '按住抓取 45 m 内准星附近的轻型敌机或油桶，悬在身前并使其瘫痪 · 松开（或 4 秒后）以 55 m/s 掷出：砸中敌机 / 墙 / 地面时爆炸 140，被掷出的敌机再受 240 · 油桶炸成 170 的大爆炸 · 掷出时自动偏向准星附近的敌机', type: 'tractor', range: 45, cone: 0.24, hold: 4, speed: 55, dmg: 140, r: 6, selfDmg: 240, rate: 0.6, mag: 1, reload: 0, sfx: 'hook' },
   hook: { slot: 'arm', name: 'GH-2 钩爪发射器', en: 'GH-2 Grapple Hook', desc: '射出钩爪 70 m · 钩中小型敌机拖到面前并瘫痪 1.2 秒 · 钩中大型目标或墙体则把自己拉过去', type: 'hook', dmg: 110, range: 70, speed: 150, rate: 0.85, mag: 1, reload: 0, sfx: 'hook', recoil: 0.4 },
+  whip: { slot: 'arm', name: 'LW-2 能量鞭', en: 'LW-2 Energy Whip', desc: '甩出 26 m 能量鞭 · 扫过前方弧线上最多 4 台敌机各 50 伤害，鞭梢 6 m 内 ×1.5 · 把轻型敌机拽近 7 m 并震慑 0.4 秒 · 抽碎能量牢笼 ×3', type: 'whip', rate: 0.5, dmg: 50, range: 26, cone: 0.36, pull: 7, stun: 0.4, tip: 1.5, tipL: 6, max: 4, mag: 8, reload: 2.2, sfx: 'whip', recoil: 0.6 },
   sonic: { slot: 'arm', name: 'SW-6 音波炮', en: 'SW-6 Sonic Cannon', desc: '前方 32 m 扇形冲击波 · 击退并震慑敌机 0.35 秒 · 震散来袭子弹 · 镜面反射不了声波', type: 'sonic', rate: 0.75, dmg: 62, range: 32, cone: 0.5, push: 12, stun: 0.35, mag: 6, reload: 2.4, sfx: 'sonic', recoil: 0.7 },
   missile: { slot: 'shoulder', name: 'MS-6 飞弹巢', en: 'MS-6 Missile Pods', desc: '多重锁定 · 6 发追踪', type: 'missile', count: 6, dmg: 40, splash: 5, cd: 6.5, sfx: 'missile' },
   cannon: { slot: 'shoulder', name: 'PC-2 等离子炮', en: 'PC-2 Plasma Cannon', desc: '大范围爆炸 · 弹速慢', type: 'plasma', dmg: 165, splash: 9, speed: 105, cd: 3.4, sfx: 'cannon' },
@@ -90,7 +91,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: 'SN-1 声呐脉冲', en: 'SN-1 Sonar Pulse', desc: '向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击', type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: 'AS-3 能量护盾', en: 'AS-3 Aegis Shield', desc: '展开 3 秒 · 正面伤害 −85%', type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -588,6 +589,50 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       sfx(d.sfx, dist);
     }
     if (ws.ammo <= 0 && !P.length) startReload();
+  } else if (d.type === 'whip') {
+    if (ws.ammo <= 0) startReload();   // overdrive can tick reloadT past zero without a refill
+    if (held && ws.cd <= 0 && ws.reloadT <= 0 && ws.ammo > 0) {
+      ws.cd = d.rate; ws.ammo--;
+      const mp = owner.muzzlePos(slot, _a).clone();
+      const dir = new V3().subVectors(aim, mp); const aimL = dir.length(); dir.normalize();
+      const cc = Math.cos(d.cone), cand = [], seen = new Set();
+      for (const e of entsFor(enemyTeam)) {
+        if (e.isBarrel && !isP) continue;
+        _c.subVectors(e.c, mp); const dd = _c.length(); if (dd > d.range + e.r) continue;
+        const cs = _c.dot(dir) / Math.max(dd, 0.01);
+        if (cs < cc && !(dd < 6 && cs > 0)) continue;
+        cand.push({ e, dd, cs });
+      }
+      cand.sort((a, b) => b.cs - a.cs);
+      let n = 0, far = Math.min(d.range, Math.max(8, aimL));
+      for (const q of cand) {
+        if (n >= d.max) break;
+        const e = q.e, host = e.kind === 'cpart' ? e.owner : e;
+        if (seen.has(host) || !clearLine(mp, e.c)) continue;
+        seen.add(host); n++;
+        const k = q.dd > d.range - d.tipL ? d.tip : 1;
+        dealDamage(e, d.dmg * dmgMul * k, team, e.c);
+        fx.sparks(e.c, dir, 8, 0xff70b0, 12, 1, 0.3, 0.25);
+        const big = host.maxHp > 3000 || host.kind === 'boss' || host.kind === 'raider' || host.isPlayer || host.isObjective || host.isColossus || host.isTrain || host.isLev;
+        if (!big && host.alive && host.pos && !host.isBarrel && !host.isMine && !host.isAlly) {
+          const pull = Math.min(d.pull, Math.max(0, q.dd - 7)), ox = host.pos.x, oz = host.pos.z;
+          _b.set(mp.x - e.c.x, 0, mp.z - e.c.z).normalize();
+          host.pos.x += _b.x * pull; host.pos.z += _b.z * pull;
+          if (pointInSolid(new V3(host.pos.x, host.pos.y + 1, host.pos.z), host.r || 2)) { host.pos.x = ox; host.pos.z = oz; }
+          if (host.vel) host.vel.multiplyScalar(0.2);
+          host.stunT = Math.max(host.stunT || 0, d.stun); host.stunMax = host.stunT;
+          if (me) G.whipPulls = (G.whipPulls || 0) + 1;
+        }
+        far = Math.max(far, Math.min(d.range, q.dd));
+      }
+      ws.side = -(ws.side || 1);
+      whipFx(mp, _b.copy(mp).addScaledVector(dir, far).clone(), ws.side);
+      fx.muzzle(mp, dir, 0xff4a9a, 1.4);
+      mslot.recoil = Math.min(0.8, (mslot.recoil || 0) + d.recoil);
+      if (me) { G.stats.shots += Math.max(1, n); G.whipLashes = (G.whipLashes || 0) + 1; G.whipHits = (G.whipHits || 0) + n; fx.trauma = Math.min(1, fx.trauma + 0.06); }
+      sfx(d.sfx, dist);
+      if (ws.ammo <= 0) startReload();
+    }
   } else if (d.type === 'sonic') {
     if (held && ws.cd <= 0 && ws.reloadT <= 0 && ws.ammo > 0) {
       ws.cd = d.rate; ws.ammo--;
@@ -1782,7 +1827,7 @@ function lead(from, speed, out, p = G.player) {
 
 class Enemy {
   constructor(kind, kit, pos, hp, r) {
-    this.kind = kind; this.obj = cloneKit(kit); this.obj.position.copy(pos); G.scene.add(this.obj);
+    this.kind = kind; this.obj = typeof kit === 'string' ? cloneKit(kit) : kit; this.obj.position.copy(pos); G.scene.add(this.obj);
     this.n = nodes(this.obj); this.pos = this.obj.position; this.maxHp = hp * G.diff.hp; this.hp = this.maxHp; this.r = r;
     this.c = new V3(); this.alive = true; this.dying = false; this.flash = 0; this.losT = 0; this.los = false; this.fireT = 1 + Math.random() * 2;
     G.enemies.push(this);
@@ -2254,7 +2299,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12095,7 +12140,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const k = G.pickups[i]; k.t += dt;
@@ -13022,3 +13067,234 @@ function updateJavs(dt) {
   }
 }
 const _jd = new V3(), _jb = new V3(), _jc = new V3();
+
+// ---- v68 Liberation: five prison cages (P_JailCage) each hold a captured allied mech. Shoot a cage's roof lock (JC_Core,
+// above the cage's solids) to open it: the bars sink, the ally walks out and fights beside you (Freed in ally.js, no
+// respawn, made in main.js on the 'open' event). Jailers try to recapture freed allies: a caught ally sits in an energy
+// cell (JailCell, 280 HP, a target like any enemy) for 7 s, and if the cell is still standing the ally is taken away
+export const JAIL = { cages: [[-104, -66], [98, -84], [116, 52], [-26, 112], [-122, 44]], lockHp: 2000, padR: 5.2, cellT: 7, cellHp: 360, pT: 2.4, pDmg: 16, whipCell: 3 };
+export const jailSites = () => JAIL.cages;
+const _jl = new V3(), _jl2 = new V3(), _jlq = new THREE.Quaternion(), _jlx = new V3(1, 0, 0);
+const cellBarMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb020).multiplyScalar(2.2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const cellGlowMat = new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const cellBarGeo = new THREE.CylinderGeometry(0.07, 0.07, 1, 6), cellRingGeo = new THREE.TorusGeometry(1, 0.08, 6, 28).rotateX(Math.PI / 2), cellShellGeo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
+// an amber energy cell (radius R, height H, origin at the bottom centre) around a caught ally or the player
+export function makeCell(R = 2.5, H = 6.2) {
+  const g = new THREE.Group();
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, b = new THREE.Mesh(cellBarGeo, cellBarMat); b.position.set(Math.cos(a) * R, H / 2, Math.sin(a) * R); b.scale.set(1, H, 1); g.add(b); }
+  for (const y of [0.15, H * 0.5, H - 0.15]) { const r = new THREE.Mesh(cellRingGeo, cellBarMat); r.position.y = y; r.scale.setScalar(R); g.add(r); }
+  const s = new THREE.Mesh(cellShellGeo, cellGlowMat); s.position.y = H / 2; s.scale.set(R, H, R); g.add(s);
+  return g;
+}
+export function startJail() {
+  clearJail();
+  const J = G.jail = { cages: [], cells: [], allies: [], opened: 0, lost: 0, dead: 0, caught: 0, broke: 0, pMesh: null };
+  JAIL.cages.forEach(([x, z], i) => J.cages.push(new JailLock(new V3(x, 0, z), i)));
+  G.jailT = 0;
+}
+export function clearJail() {
+  const J = G.jail;
+  if (J) { for (const a of J.allies) a.dispose && a.dispose(); for (const c of J.cages) { if (c.cageObj && c.cageObj.parent) c.cageObj.parent.remove(c.cageObj); for (const so of c.solids || []) removeSolid(so); } if (J.pMesh) J.pMesh.parent && J.pMesh.parent.remove(J.pMesh); }
+  G.jail = null; G.jailT = 0;
+  for (const o of G.jorbs || []) o.mesh.parent && o.mesh.parent.remove(o.mesh);
+  G.jorbs = [];
+}
+// the ally a jailer should go after: free (not caged) allies within 90 m, else nothing
+function jailPrey(from) {
+  const J = G.jail; if (!J) return null;
+  let best = null, bd = 90;
+  for (const a of J.allies) { if (!a.alive || a.cell || a.held) continue; const d = Math.hypot(a.pos.x - from.x, a.pos.z - from.z); if (d < bd) { bd = d; best = a; } }
+  return best;
+}
+export class JailLock extends Enemy {
+  constructor(pos, idx) {
+    super('jaillock', 'P_JailCage', pos, JAIL.lockHp, 1.7); this.boom = 1.4; this.isObjective = true; this.idx = idx; this.open = false; this.openT = 0;
+    this.pos.y = groundAt(pos.x, pos.z, 99); this.obj.rotation.y = (idx * 1.3) % (Math.PI * 2);
+    this.solids = [addSolid(pos.x, pos.z, 10.4, 10.4, 0.5, this.pos.y, 'jail'), addSolid(pos.x, pos.z, 9.8, 9.8, 7.3, this.pos.y + 0.5, 'jail')];
+    this.c.set(pos.x, this.pos.y + 10, pos.z); this.ph = Math.random() * 6;
+    this.cageObj = null;
+  }
+  die() {
+    if (this.dying) return;
+    this.dying = true; this.alive = false; G.stats.kills++; G.onKill && G.onKill(this);
+    removeSolid(this.solids[1]); this.solids.length = 1;
+    explodeAt(this.c, 0, 0, 'P', 1.6, 0xffb040); G.fx.flash(this.c, 0xffc060, 50, 22, 0.4); sfx('shieldbreak', G.player ? G.player.pos.distanceTo(this.pos) : 0);
+    // the cage stays: hand the mesh to the cage record and keep animating the bars down from updateJail
+    this.cageObj = this.obj; this.obj = new THREE.Group(); this.open = true; this.openT = 0;
+    if (this.n.JC_Core) this.n.JC_Core.visible = false;
+    const J = G.jail; if (J) J.opened++;
+    G.onJail && G.onJail('open', this);
+    this.gone = true;
+  }
+  update(dt) {
+    this.ph += dt; const n = this.n;
+    if (n.JC_Core) { n.JC_Core.getWorldPosition(this.c); n.JC_Core.scale.setScalar(1 + 0.08 * Math.sin(this.ph * 4)); }
+    if (Math.random() < dt * 3) G.fx.sparks(_jl.copy(this.c), null, 1, 0xffb040, 5, 0.7, 0.3, 0.2);
+  }
+}
+export class JailCell extends Enemy {
+  constructor(ally) {
+    const at = ally.pos.clone();
+    super('jailcell', makeCell(), at, JAIL.cellHp, 2.6); this.boom = 0.6; this.isObjective = true; this.ally = ally; this.t = JAIL.cellT;
+    this.c.set(at.x, at.y + 3, at.z); this.ph = 0;
+  }
+  hit(dmg, at, label) { super.hit(label === 'p-whip' ? dmg * JAIL.whipCell : dmg, at, label); }
+  die() {   // broken open: the ally is free again
+    this.dying = true; this.alive = false;
+    const a = this.ally; if (a) a.cell = null;
+    const J = G.jail; if (J) J.broke++;
+    G.fx.sparks(this.c.clone(), null, 24, 0xffc060, 16, 1.2, 0.4, 0.3); sfx('snap', G.player ? G.player.pos.distanceTo(this.pos) : 0);
+    G.onJail && G.onJail('freed', a);
+    this.remove();
+  }
+  update(dt) {
+    const a = this.ally; this.ph += dt;
+    if (!a || !a.mech || !a.mech.alive) { this.alive = false; this.dying = true; this.remove(); return; }
+    { const gy = groundAt(a.pos.x, a.pos.z, a.pos.y + 1); if (a.pos.y > gy) a.pos.y = Math.max(gy, a.pos.y - 9 * dt); }   // caught mid-air: the cell sinks to the ground
+    this.pos.copy(a.pos); this.c.set(a.pos.x, a.pos.y + 3, a.pos.z); this.obj.rotation.y += dt * 0.8;
+    this.obj.children[this.obj.children.length - 1].material.opacity = 0.1 + 0.06 * Math.sin(this.ph * 9);
+    this.t -= dt;
+    if (this.t <= 0) {   // too late: the ally is taken
+      this.alive = false; this.dying = true; a.cell = null;
+      const J = G.jail; if (J) J.lost++;
+      G.fx.flash(this.c, 0xffb040, 40, 16, 0.4); G.fx.ring(this.c.clone(), null, 1, 8, 0.5, 0xffb040);
+      G.onJail && G.onJail('taken', a);
+      const fi = G.friends.indexOf(a); if (fi >= 0) G.friends.splice(fi, 1);
+      a.dispose && a.dispose();   // carried off: gone for the rest of the sortie
+      this.remove();
+    }
+  }
+}
+function updateJail(dt) {
+  const J = G.jail; if (!J) return;
+  for (const c of J.cages) if (c.open && c.cageObj && c.openT < 1.6) {   // bars sink into the pad
+    c.openT += dt; const b = c.n.JC_Bars; if (b) b.position.y = -6.4 * Math.min(1, c.openT / 1.6) * Math.min(1, c.openT / 1.6);
+  }
+  // the player's own cell
+  const p = G.player;
+  if (G.jailT > 0 && p && p.alive) {
+    G.jailT -= dt;
+    if (!J.pMesh) { J.pMesh = makeCell(2.6, 6.4); G.scene.add(J.pMesh); }
+    J.pMesh.visible = true; J.pMesh.position.copy(p.pos); J.pMesh.rotation.y += dt;
+    if (G.jailT <= 0) { G.fx.sparks(p.center(_jl).clone(), null, 18, 0xffc060, 14, 1.2, 0.4, 0.25); sfx('snap', 0); }
+  } else if (J.pMesh) J.pMesh.visible = false;
+}
+// a cell orb hit someone: the player is held for 2.4 s (a quick-boost breaks out), an ally gets a JailCell
+function jailCatch(who) {
+  const J = G.jail;
+  if (who === G.player) { if (G.jailT > 0) return; G.jailT = JAIL.pT; hurtPlayer(JAIL.pDmg, 'jailer-orb'); G.jailHits = (G.jailHits || 0) + 1; sfx('stasis', 0); G.onJail && G.onJail('me'); return; }
+  if (!J || who.cell || !who.alive) return;
+  who.cell = new JailCell(who); J.caught++; G.onJail && G.onJail('caught', who);
+  sfx('stasis', G.player ? G.player.pos.distanceTo(who.pos) : 0);
+}
+export function jailBreak() { if (G.jailT > 0) { G.jailT = 0; G.jailBroke = (G.jailBroke || 0) + 1; G.fx.sparks(G.player.center(_jl).clone(), null, 18, 0xffc060, 14, 1.2, 0.4, 0.25); sfx('snap', 0); } }
+
+// ---- Jailer: a hovering warden drone. Keeps 22-38 m from its prey (free allies first, else whoever pickTarget likes)
+// firing three-round bursts; every 6-8 s it opens its claws for 0.8 s (amber aim line) and fires a slow homing cell orb
+// (30 m/s, 1.7 rad/s turn, 4.2 s): it cages the first mech it touches. Dodging, walls and breaking line all beat it
+export const JAILER = { hp: 760, r: 2.0, hover: 9, near: 22, far: 38, speed: 11, every: [4.5, 6.5], charge: 0.8, orbSpd: 30, orbTurn: 1.7, orbLife: 4.2, orbR: 2.4, gunCd: [1.6, 2.4], gunN: 3, gunDmg: 6, open: 0.7 };
+const jorbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb020).multiplyScalar(3), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const jorbGeo = new THREE.IcosahedronGeometry(0.75, 1);
+const jaimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb020).multiplyScalar(2), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const jaimGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5, 1, true).translate(0, 0.5, 0);
+const _jup = new V3(0, 1, 0);
+export class Jailer extends Enemy {
+  constructor(pos) {
+    super('jailer', 'E_Jailer', pos, JAILER.hp, JAILER.r); this.boom = 1.2; this.flying = true;
+    this.pos.y = groundAt(pos.x, pos.z, 40) + JAILER.hover; this.vel = new V3(); this.yaw = 0; this.st = 'idle'; this.stT = 2.5 + Math.random() * 2.5; this.gunT = 1.2; this.burst = 0; this.burstT = 0;
+    this.ph = Math.random() * 6; this.dir = Math.random() < 0.5 ? 1 : -1; this.open = 0; this.preyT = 0; this.prey = null;
+    this.aimL = new THREE.Mesh(jaimGeo, jaimMat); this.aimL.visible = false; G.scene.add(this.aimL);
+    this.claws = []; for (let k = 1; k <= 4; k++) { const c = this.n['JL_Claw' + k]; if (c) this.claws.push({ o: c, q0: c.quaternion.clone() }); }
+    this.c.copy(this.pos);
+  }
+  tg() {
+    if (this.hacked) return super.tg();
+    if (G.time > this.preyT) { this.preyT = G.time + 1; this.prey = jailPrey(this.pos); }
+    return this.prey && this.prey.alive && !this.prey.cell ? this.prey : pickTarget(this);
+  }
+  remove() { this.aimL.parent && this.aimL.parent.remove(this.aimL); super.remove(); }
+  update(dt) {
+    const tg = this.tg(), pc = tg.center(playerC); this.ph += dt;
+    const dx = this.pos.x - pc.x, dz = this.pos.z - pc.z, dist = Math.hypot(dx, dz) || 1;
+    const want = dist < JAILER.near ? 1 : dist > JAILER.far ? -1 : 0, sp = JAILER.speed * (this.st === 'charge' ? 0.3 : 1);
+    const ox = dx / dist, oz = dz / dist, tx = -oz * this.dir, tz = ox * this.dir;
+    if (Math.random() < dt * 0.25) this.dir *= -1;
+    this.vel.x += ((ox * want * 1.2 + tx * 0.8) * sp - this.vel.x) * (1 - Math.exp(-2 * dt)); this.vel.z += ((oz * want * 1.2 + tz * 0.8) * sp - this.vel.z) * (1 - Math.exp(-2 * dt));
+    this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
+    this.pos.x = Math.max(-ARENA + 6, Math.min(ARENA - 6, this.pos.x)); this.pos.z = Math.max(-ARENA + 6, Math.min(ARENA - 6, this.pos.z));
+    if (collideCyl(this.pos, 2.2, 2)) { this.dir *= -1; blockedSlide(this); }
+    const gy = Math.max(groundAt(this.pos.x, this.pos.z, this.pos.y + 1), pc.y - 3) + JAILER.hover + Math.sin(this.ph * 1.3) * 0.8;
+    this.pos.y += (gy - this.pos.y) * (1 - Math.exp(-1.5 * dt));
+    this.yaw += angDiff(Math.atan2(dx, dz), this.yaw) * Math.min(1, dt * 3);
+    this.c.copy(this.pos);
+    const m = this.n.Muzzle_JL, mp = m ? m.getWorldPosition(_jl2) : _jl2.copy(this.c);
+    const los = dist < 85 && this.checkLos(dt);
+    if (this.st === 'idle') {
+      this.stT -= dt; this.gunT -= dt;
+      if (los && this.gunT <= 0 && this.burst <= 0) { this.burst = JAILER.gunN; this.gunT = JAILER.gunCd[0] + Math.random() * (JAILER.gunCd[1] - JAILER.gunCd[0]); }
+      if (this.burst > 0 && (this.burstT -= dt) <= 0) {
+        this.burst--; this.burstT = 0.13; const aim = lead(mp, 170, _b, tg);
+        _d.subVectors(aim, mp).normalize(); spawnShot({ p: mp.clone(), v: _d.multiplyScalar(170), dmg: JAILER.gunDmg, team: 'E', kind: 'ebullet', color: 0xffb040, w: 0.22, len: 4, life: 0.9, label: 'jailer-gun' }); sfx('eshot', dist);
+      }
+      if (this.stT <= 0 && los && dist < 60) { this.st = 'charge'; this.stT = JAILER.charge; G.jailCharges = (G.jailCharges || 0) + 1; sfx('charge', dist); }
+      this.aimL.visible = false;
+    } else if (this.st === 'charge') {
+      this.stT -= dt;
+      const L = Math.min(dist + 4, 60); _d.subVectors(pc, mp).normalize();
+      this.aimL.visible = true; this.aimL.position.copy(mp); _jlq.setFromUnitVectors(_jup, _d); this.aimL.quaternion.copy(_jlq); this.aimL.scale.set(1, L, 1); this.aimL.material.opacity = 0.25 + 0.3 * Math.abs(Math.sin(this.ph * 18));
+      if (Math.random() < 0.5) G.fx.sparks(mp, null, 1, 0xffb040, 5, 0.7, 0.3, 0.2);
+      if (this.stT <= 0) {
+        this.st = 'idle'; this.stT = JAILER.every[0] + Math.random() * (JAILER.every[1] - JAILER.every[0]); this.aimL.visible = false;
+        const aim = lead(mp, JAILER.orbSpd * 1.6, _b, tg); _d.subVectors(aim, mp).normalize();
+        const o = { p: mp.clone(), v: _d.clone().multiplyScalar(JAILER.orbSpd), tgt: tg, t: 0, mesh: new THREE.Mesh(jorbGeo, jorbMat) };
+        o.mesh.position.copy(o.p); G.scene.add(o.mesh); G.jorbs.push(o); G.jailOrbs = (G.jailOrbs || 0) + 1; sfx('stasis', dist);
+      }
+    }
+    this.open += ((this.st === 'charge' ? 1 : 0) - this.open) * Math.min(1, dt * 8);
+    for (const c of this.claws) c.o.quaternion.copy(c.q0).multiply(_jlq.setFromAxisAngle(_jlx, this.open * JAILER.open));
+    this.obj.rotation.set(Math.sin(this.ph * 1.5) * 0.05, this.yaw, Math.sin(this.ph) * 0.06);
+  }
+}
+function updateJorbs(dt) {
+  if (!G.jorbs || !G.jorbs.length) return;
+  const p = G.player, J = G.jail;
+  for (let i = G.jorbs.length - 1; i >= 0; i--) {
+    const o = G.jorbs[i]; o.t += dt;
+    const tg = o.tgt;
+    if (tg && tg.alive && !tg.cell) {   // gentle homing
+      tg.center(_jl); _jl.sub(o.p).normalize(); const sp = o.v.length(); _jl2.copy(o.v).divideScalar(sp);
+      const ang = Math.acos(Math.max(-1, Math.min(1, _jl2.dot(_jl))));
+      if (ang > 1e-3) _jl2.lerp(_jl, Math.min(1, JAILER.orbTurn * dt / ang)).normalize();
+      o.v.copy(_jl2).multiplyScalar(sp);
+    }
+    const w = raySolids(o.p, _jl2.copy(o.v).normalize(), o.v.length() * dt + 0.5);
+    o.p.addScaledVector(o.v, dt); o.mesh.position.copy(o.p); o.mesh.rotation.y += dt * 4; o.mesh.scale.setScalar(1 + 0.15 * Math.sin(o.t * 20));
+    if (Math.random() < 0.6) G.fx.emit('add', { x: o.p.x, y: o.p.y, z: o.p.z, life: 0.35, s0: 0.9, s1: 0.1, c0: 0xffb030 });
+    let hit = null;
+    const cands = [];
+    if (p && p.alive && !(G.blinkInv > 0)) cands.push(p);
+    if (J) for (const a of J.allies) if (a.alive && !a.cell && !a.held) cands.push(a);
+    for (const c of cands) { if (c.center(_jl).distanceTo(o.p) < JAILER.orbR) { hit = c; break; } }
+    const done = hit || w.t < o.v.length() * dt + 0.5 || o.t > JAILER.orbLife || o.p.y < groundAt(o.p.x, o.p.z, o.p.y + 1);
+    if (hit) jailCatch(hit);
+    if (done) { G.fx.sparks(o.p.clone(), null, 10, 0xffb040, 10, 0.8, 0.3, 0.2); o.mesh.parent && o.mesh.parent.remove(o.mesh); G.jorbs.splice(i, 1); }
+  }
+}
+G.jorbs = [];
+
+// ---- LW-2 energy whip: a lash curving out to 26 m (whipFx draws it)
+const whipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a8a).multiplyScalar(3), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+G.whips = [];
+function whipFx(mp, tip, side) {
+  const mid = mp.clone().lerp(tip, 0.5), dir = tip.clone().sub(mp), L = dir.length(); dir.normalize();
+  const sideV = new V3(-dir.z, 0, dir.x).normalize().multiplyScalar(side * L * 0.22); mid.add(sideV); mid.y += L * 0.08;
+  const curve = new THREE.QuadraticBezierCurve3(mp.clone(), mid, tip.clone());
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.2, 6, false), whipMat.clone()); G.scene.add(m);
+  G.whips.push({ m, t: 0 });
+  for (let k = 0; k < 8; k++) G.fx.sparks(curve.getPoint(0.3 + k * 0.1), null, 1, 0xff70b0, 6, 0.6, 0.25, 0.18);
+  G.fx.flash(tip, 0xff4a9a, 10, 10, 0.08);
+}
+function updateWhips(dt) {
+  for (let i = G.whips.length - 1; i >= 0; i--) { const w = G.whips[i]; w.t += dt; w.m.material.opacity = Math.max(0, 1 - w.t / 0.3); if (w.t > 0.3) { w.m.parent && w.m.parent.remove(w.m); w.m.geometry.dispose(); G.whips.splice(i, 1); } }
+}
+export function clearWhips() { for (const w of G.whips) { w.m.parent && w.m.parent.remove(w.m); w.m.geometry.dispose(); } G.whips.length = 0; }

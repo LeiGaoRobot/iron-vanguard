@@ -14,18 +14,20 @@ const _a = new V3(), _b = new V3();
 export const WING = { loadout: { R: 'rifle', L: 'coil', S: 'missile' }, hpMul: 0.8, dmgMul: 0.5, armor: 0.75, respawn: 30 };
 
 export class Wingman {
-  constructor(scene, ctx, palette) {
+  constructor(scene, ctx, palette, o = {}) {
     this.scene = scene; this.ctx = ctx; this.palette = palette;
-    this.foeW = 0.95;   // enemies pick it about as often as the player
-    this.spawn(G.player.pos);
+    this.o = { loadout: WING.loadout, hpMul: WING.hpMul, dmgMul: WING.dmgMul, armor: WING.armor, respawn: WING.respawn, side: 13, back: -6, ...o };
+    this.foeW = o.foeW ?? 0.95;   // enemies pick it about as often as the player
+    this.spawn(o.at || G.player.pos, !!o.at);
   }
-  spawn(near) {
+  spawn(near, exact) {
     if (this.mech) this.mech.dispose();
-    this.mech = new Mech(this.scene, this.ctx, { palette: this.palette, frame: 'std', loadout: WING.loadout, yaw: G.player ? G.player.aimYaw : 0, hpMul: WING.hpMul });
+    const lo = this.o.loadout;
+    this.mech = new Mech(this.scene, this.ctx, { palette: this.palette, frame: 'std', loadout: lo, yaw: this.o.yaw ?? (G.player ? G.player.aimYaw : 0), hpMul: this.o.hpMul });
     this.mech.isAlly = true;
-    this.mech.pos.set(near.x + 10, near.y, near.z + 6);
+    if (exact) this.mech.pos.copy(near); else this.mech.pos.set(near.x + 10, near.y, near.z + 6);
     this.pos = this.mech.pos; this.vel = this.mech.vel;
-    this.ws = { R: weaponState(WING.loadout.R), L: weaponState(WING.loadout.L), S: weaponState(WING.loadout.S) };
+    this.ws = { R: weaponState(lo.R), L: weaponState(lo.L), S: weaponState(lo.S) };
     this.ai = { tgt: null, tgT: 0, los: false, losT: 0, strafe: 1, sT: 2, jT: 3, hover: 0, side: Math.random() < 0.5 ? 1 : -1, last: new V3().copy(this.pos), stuckT: 0 };
     this.downT = 0;
     this._ent = { isAlly: true, c: new V3(), r: 2.1, get alive() { return !!this.w && this.w.alive; }, w: this, hit: (d) => this.damage(d) };
@@ -36,9 +38,9 @@ export class Wingman {
   center(out) { return this.mech.center(out); }
   damage(d) {
     if (!this.alive || G.godMode) return;
-    this.mech.hit(d * G.diff.dmg * WING.armor);
+    this.mech.hit(d * G.diff.dmg * this.o.armor);
     if (!this.mech.alive) {
-      this.downT = WING.respawn;
+      this.downT = this.o.respawn;
       G.fx.explosion(this.mech.center(_a), 2.2, 0xff8040); sfx('bigboom', G.player.pos.distanceTo(this.pos));
       this.mech.root.visible = false;
       G.onAllyDown && G.onAllyDown(this);
@@ -69,12 +71,13 @@ export class Wingman {
       if (this.downT <= 0 && G.player.alive) { this.spawn(G.player.pos); G.onAllyBack && G.onAllyBack(this); }
       return;
     }
+    if (this.held || this.cell) return;   // still behind bars / caught in a jailer's cell
     const m = this.mech, A = this.ai, p = G.player;
     const t = this.pickTarget();
     const c = m.center(_a).clone();
     // formation point: beside and a little behind the player
     const pf = new V3(-Math.sin(p.aimYaw), 0, -Math.cos(p.aimYaw)), pr = new V3(Math.cos(p.aimYaw), 0, -Math.sin(p.aimYaw));
-    const home = p.pos.clone().addScaledVector(pr, 13 * A.side).addScaledVector(pf, -6);
+    const home = p.pos.clone().addScaledVector(pr, this.o.side * A.side).addScaledVector(pf, this.o.back);
     const toHome = new V3(home.x - m.pos.x, 0, home.z - m.pos.z), dHome = toHome.length();
     let mx = 0, mz = 0, boost = false;
     let aimYaw = m.aimYaw, aimPitch = 0;
@@ -100,18 +103,32 @@ export class Wingman {
     A.hover -= dt;
     m.update(dt, { mx, mz, boost: boost && m.en > 30, qboost: false, jump, hover: A.hover > 0, aimYaw, aimPitch });
     // weapons (at half strength so the player still carries the fight)
-    if (!t) { for (const k of ['R', 'L', 'S']) { G.curLabel = 'ally-' + this.ws[k].key; weaponTick(dt, m, k, this.ws[k], false, _b.copy(c), null, 'P', null, WING.dmgMul); } G.curLabel = null; return; }
+    if (!t) { for (const k of ['R', 'L', 'S']) { G.curLabel = 'ally-' + this.ws[k].key; weaponTick(dt, m, k, this.ws[k], false, _b.copy(c), null, 'P', null, this.o.dmgMul); } G.curLabel = null; return; }
     const d = t.c.distanceTo(c);
     const aim = _b.copy(t.c); aim.x += (Math.random() - 0.5) * 1.6; aim.y += (Math.random() - 0.5) * 1.2; aim.z += (Math.random() - 0.5) * 1.6;
     const fire = A.los && d < 120;
     const trig = { R: fire, L: fire && d < 55, S: fire && this.ws.S.cd <= 0 && Math.random() < 0.03 };
     for (const k of ['R', 'L', 'S']) {
       G.curLabel = 'ally-' + this.ws[k].key;
-      weaponTick(dt, m, k, this.ws[k], trig[k], aim, t, 'P', [t], WING.dmgMul);
+      weaponTick(dt, m, k, this.ws[k], trig[k], aim, t, 'P', [t], this.o.dmgMul);
     }
     G.curLabel = null;
   }
   dispose() { if (this.mech) this.mech.dispose(); this.mech = null; this.downT = 0; }
+}
+
+// ------------------------------------------------------------------ freed prisoners (v68 liberation)
+// a captured allied mech: stands behind bars (held) until its cage opens, then fights like a weaker wingman with no
+// respawn; each one keeps its own spot round the player so a squad of five does not stack up
+export const FREED = { loadouts: [{ R: 'rifle', L: 'gatling', S: 'missile' }, { R: 'shotgun', L: 'coil', S: 'rockets' }, { R: 'rail', L: 'rifle', S: 'cannon' }, { R: 'gatling', L: 'flamer', S: 'missile' }, { R: 'coil', L: 'grenade', S: 'rockets' }],
+  palettes: ['kestrel', 'ronin', 'vanguard', 'specter', 'sakura'], hpMul: 0.6, dmgMul: 0.22, armor: 0.85, foeW: 0.9 };
+export class Freed extends Wingman {
+  constructor(scene, ctx, at, i) {
+    const a = i * 1.257 + 0.6;
+    super(scene, ctx, FREED.palettes[i % 5], { at, loadout: FREED.loadouts[i % 5], hpMul: FREED.hpMul, dmgMul: FREED.dmgMul, armor: FREED.armor, respawn: Infinity, foeW: FREED.foeW, side: Math.cos(a) * 20, back: Math.sin(a) * 16, yaw: i * 1.3 });
+    this.idx = i; this.held = true; this.cell = null;
+  }
+  get alive() { return !!this.mech && this.mech.alive && !this.cell; }   // caged allies are out of the fight (and safe)
 }
 
 // ------------------------------------------------------------------ reactor core

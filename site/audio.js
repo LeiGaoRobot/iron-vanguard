@@ -136,6 +136,7 @@ export function sfx(name, d = 0, pan = 0) {
       case 'harpoon': noise(t, 0.25, 'bandpass', 900, 1.5, 0.3 * k, 0.2, pan, 2400); tone(t, 'square', 180, 60, 0.12 * k, 0.2); break;
       case 'hookhit': tone(t, 'square', 320, 90, 0.18 * k, 0.18); noise(t, 0.12, 'lowpass', 1400, 1, 0.3 * k, 0.1, pan); break;
       case 'reel': tone(t, 'sawtooth', 140 + Math.random() * 30, 110, 0.05 * k, 0.25); break;
+      case 'whip': noise(t, 0.09, 'highpass', 3600, 0.8, 0.5 * k, 0.07, pan); tone(t, 'sawtooth', 2400, 500, 0.08 * k, 0.12); tone(t + 0.02, 'sine', 900, 1500, 0.06 * k, 0.1); noise(t + 0.04, 0.18, 'bandpass', 1800, 2, 0.12 * k, 0.15, pan, 4000); break;
       case 'snap': tone(t, 'triangle', 1800, 300, 0.14 * k, 0.15); noise(t, 0.08, 'highpass', 3000, 1, 0.2 * k, 0.06, pan); break;
       case 'blink': tone(t, 'sine', 300, 1600, 0.16 * k, 0.16); tone(t + 0.05, 'sine', 1800, 600, 0.08 * k, 0.2); noise(t, 0.2, 'bandpass', 2600, 3, 0.14 * k, 0.18, pan); break;
       case 'eelcoil': tone(t, 'sawtooth', 90, 420, 0.07 * k, 0.8); noise(t, 0.8, 'bandpass', 3000, 4, 0.06 * k, 0.7, pan, 5000); break;
@@ -300,7 +301,7 @@ const THEMES = {
 THEMES.result = { ...THEMES.title, kick: '', bass: '', arpG: 0.022 };
 const THEME_OF = {};
 for (const [th, keys] of Object.entries({
-  dark: 'storm night eclipse lockdown void hunted sabot fog thunder decap',
+  dark: 'storm night eclipse lockdown void hunted sabot fog thunder decap liberate',
   heat: 'desert dune forge ash heatwave noon haze quake twister salt beh flare refinery scrap',
   cold: 'snow icelake abyss lunar sky1 sky2 sky3 sky4 overcast meteor aerie surge tsunami gale',
   neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom',
@@ -418,8 +419,8 @@ const AMB = {
   rain: 'storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
   rumble: 'ash forge quake void', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery',
   space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad', city: 'day dusk dawn ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
-  cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
-  clank: 'factory scrap wreck refinery atom', drip: 'creep abyss', foghorn: 'fog',
+  cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog liberate', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
+  clank: 'factory scrap wreck refinery atom liberate', drip: 'creep abyss', foghorn: 'fog',
 };
 const AMB_G = { rain: 0.35, wind: 0.6, rumble: 0.3, water: 0.4, hum: 0.35, space: 0.25, crowd: 0.55, city: 0.25, cicada: 0.3 };
 const AMB_R = { crickets: 1.6, birds: 0.35, bubbles: 1.2, crackle: 2.5, clank: 0.3, drip: 0.5, foghorn: 0.04 };
