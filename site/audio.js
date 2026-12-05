@@ -136,6 +136,7 @@ export function sfx(name, d = 0, pan = 0) {
       case 'harpoon': noise(t, 0.25, 'bandpass', 900, 1.5, 0.3 * k, 0.2, pan, 2400); tone(t, 'square', 180, 60, 0.12 * k, 0.2); break;
       case 'hookhit': tone(t, 'square', 320, 90, 0.18 * k, 0.18); noise(t, 0.12, 'lowpass', 1400, 1, 0.3 * k, 0.1, pan); break;
       case 'reel': tone(t, 'sawtooth', 140 + Math.random() * 30, 110, 0.05 * k, 0.25); break;
+      case 'flyby': noise(t, 1.5, 'bandpass', 500, 1.1, 0.45 * k, 1.3, pan, 2600); noise(t + 0.3, 1.0, 'lowpass', 900, 0.7, 0.3 * k, 0.9, pan, 300); tone(t, 'sawtooth', 220, 80, 0.05 * k, 1.3); break;
       case 'whip': noise(t, 0.09, 'highpass', 3600, 0.8, 0.5 * k, 0.07, pan); tone(t, 'sawtooth', 2400, 500, 0.08 * k, 0.12); tone(t + 0.02, 'sine', 900, 1500, 0.06 * k, 0.1); noise(t + 0.04, 0.18, 'bandpass', 1800, 2, 0.12 * k, 0.15, pan, 4000); break;
       case 'snap': tone(t, 'triangle', 1800, 300, 0.14 * k, 0.15); noise(t, 0.08, 'highpass', 3000, 1, 0.2 * k, 0.06, pan); break;
       case 'blink': tone(t, 'sine', 300, 1600, 0.16 * k, 0.16); tone(t + 0.05, 'sine', 1800, 600, 0.08 * k, 0.2); noise(t, 0.2, 'bandpass', 2600, 3, 0.14 * k, 0.18, pan); break;

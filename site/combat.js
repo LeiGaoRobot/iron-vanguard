@@ -63,6 +63,7 @@ export const WEAPONS = {
   drones: { slot: 'shoulder', name: 'DP-4 攻击无人机', en: 'DP-4 Drone Pod', desc: '放出 2 架无人机 · 自动攻击 14 秒', type: 'drones', count: 2, dur: 14, dmg: 6, rate: 0.17, range: 80, cd: 18, sfx: 'drone' },
   emp: { slot: 'shoulder', name: 'EP-5 电磁脉冲', en: 'EP-5 EMP Burst', desc: '周围 26 m 敌机瘫痪 2.5 秒（头目 0.8 秒）· 瘫痪中受伤 +30% · 清除来袭弹药与地雷', type: 'emp', radius: 26, dmg: 85, stun: 2.5, bossStun: 0.8, cd: 11, sfx: 'emp' },
   rockets: { slot: 'shoulder', name: 'RP-12 火箭巢', en: 'RP-12 Rocket Pod', desc: '一次齐射 12 枚无制导火箭 · 扇形覆盖 · 会被风吹偏 · 每枚 30 / 4.5 m 溅射', type: 'rockets', n: 12, gap: 0.045, speed: 110, dmg: 30, splash: 4.5, spread: 0.14, cd: 8, sfx: 'missile' },
+  strike: { slot: 'shoulder', name: 'AS-1 空袭信标', en: 'AS-1 Airstrike', desc: '沿视线标出一条 40 m 轰炸线 · 1.6 秒后攻击机低空掠过投下 8 枚炸弹 · 每枚 75 伤害、半径 6 m · 只伤敌人 · 也能炸塌能量墙', type: 'airstrike', dmg: 75, R: 6, n: 8, len: 40, delay: 1.6, range: 130, cd: 15, sfx: 'lock' },
   icewall: { slot: 'shoulder', name: 'IW-1 冰墙', en: 'IW-1 Ice Wall', desc: '在身前 9 m 立起一排冰柱 · 挡住敌方子弹与视线，你的射击可以穿过 · 700 耐久 · 10 秒', type: 'icewall', hp: 700, dur: 10, cd: 15, sfx: 'freeze' },
   chaff: { slot: 'shoulder', name: 'CF-3 干扰弹', en: 'CF-3 Chaff', desc: '抛出一圈热焰弹 · 80 m 内来袭导弹全部转向 · 4 秒内探照灯看不见你', type: 'chaff', R: 80, dur: 4, cd: 11, sfx: 'decoy' },
   cluster: { slot: 'shoulder', name: 'CM-6 集束迫击炮', en: 'CM-6 Cluster Mortar', desc: '高抛弹道 · 下落时分裂成 10 枚子弹药 · 覆盖 11 m · 可越过掩体', type: 'cluster', range: 130, speed: 62, grav: 30, n: 10, R: 11, dmg: 42, splash: 4, cd: 9, sfx: 'grenade' },
@@ -92,7 +93,7 @@ export const WEAPONS = {
   shield: { slot: 'shoulder', name: 'AS-3 能量护盾', en: 'AS-3 Aegis Shield', desc: '展开 3 秒 · 正面伤害 −85%', type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
 export const ARM_KEYS = ['whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
-export const SHOULDER_KEYS = ['seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
+export const SHOULDER_KEYS = ['strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
   const d = WEAPONS[key];
@@ -485,6 +486,7 @@ function updateShots(DT) {
       if (s.kind === 'bullet' || s.kind === 'ebullet') wallMark(_c, w.solid);
       if (w.solid.isBarrel === undefined && w.solid.ref && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, s.dmg);
       if (w.solid.kind === 'icewall') hitIceWall(w.solid.ref, s.dmg, _c);
+      if (w.solid.kind === 'mwall' && s.team === 'P') hitMasonWall(w.solid.ref, s.dmg, _c);
       G.shots.splice(i, 1); continue;
     }
     s.x = _b.x; s.y = _b.y; s.z = _b.z;
@@ -845,6 +847,8 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
     for (const m of mslot.models) { const dk = m._dock || (m._dock = find(m, 'D_Dock')); if (dk) dk.visible = !out; }
   } else if (d.type === 'rockets') {
     if (pressed && ws.cd <= 0) { ws.cd = d.cd; fireRockets(owner, slot, d, aim, dmgMul, team); if (me) G.stats.shots += d.n; }
+  } else if (d.type === 'airstrike') {
+    if (pressed && ws.cd <= 0 && isP && me) { ws.cd = d.cd; launchAirstrike(owner, slot, d, dmgMul, aim); G.stats.shots++; }
   } else if (d.type === 'icewall') {
     if (pressed && ws.cd <= 0 && isP) { if (raiseIceWall(owner, d)) { ws.cd = d.cd; if (me) G.stats.shots++; } else ws.cd = 0.5; }
   } else if (d.type === 'chaff') {
@@ -2299,7 +2303,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12140,7 +12144,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const k = G.pickups[i]; k.t += dt;
@@ -13298,3 +13302,303 @@ function updateWhips(dt) {
   for (let i = G.whips.length - 1; i >= 0; i--) { const w = G.whips[i]; w.t += dt; w.m.material.opacity = Math.max(0, 1 - w.t / 0.3); if (w.t > 0.3) { w.m.parent && w.m.parent.remove(w.m); w.m.geometry.dispose(); G.whips.splice(i, 1); } }
 }
 export function clearWhips() { for (const w of G.whips) { w.m.parent && w.m.parent.remove(w.m); w.m.geometry.dispose(); } G.whips.length = 0; }
+
+// ------------------------------------------------------------------ v69 king of the hill
+// One 16 m crown zone sits on one of six plazas and jumps to another every 45 s (8 s warning, the next ring shows on
+// the ground and the radar). You score 1.25 a second while you stand in it (below 12 m) and no enemy is inside;
+// enemies score while they hold it alone (0.8 a second, +0.3 per extra unit, the boss counts double, drones half).
+// First side to 100 wins. Ground enemies are sent to the zone (goalP).
+export const HILL = { sites: [[-96, -70], [92, -92], [112, 60], [-14, 104], [-118, 40], [6, -12]], R: 16, H: 12, move: 45, warn: 8, pRate: 1.2, eRate: 0.8, eAdd: 0.3, eMax: 1.8, win: 100, bossBonus: 10, bossAt: 60 };
+export const hillSites = () => HILL.sites;
+const hillMat = (c, op) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.8), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const hillFade = (() => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64; const x = cv.getContext('2d'), g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(cv); })();   // vertical fade for the zone wall
+const HCOL = { N: 0xffd870, P: 0x5fe3ff, E: 0xff4a3a, C: 0xffb020 };
+function hillZoneMesh(R) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.9, R, 96).rotateX(-Math.PI / 2), hillMat(HCOL.N, 0.85)); ring.position.y = 0.14;
+  const inner = new THREE.Mesh(new THREE.RingGeometry(R * 0.32, R * 0.36, 64).rotateX(-Math.PI / 2), hillMat(HCOL.N, 0.5)); inner.position.y = 0.13;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(R, 64).rotateX(-Math.PI / 2), hillMat(HCOL.N, 0.08)); disc.position.y = 0.12;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R, 9, 64, 1, true).translate(0, 4.5, 0), hillMat(HCOL.N, 0.07)); beam.material.map = hillFade;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.4, 80, 12, 1, true).translate(0, 40, 0), hillMat(HCOL.N, 0.22));
+  const crown = new THREE.Group(); crown.position.y = 13;
+  for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5, sp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 4), hillMat(HCOL.N, 0.9)); sp.position.set(Math.cos(a) * 1.6, 0.9, Math.sin(a) * 1.6); crown.add(sp); }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.18, 6, 30).rotateX(Math.PI / 2), hillMat(HCOL.N, 0.9)); crown.add(band);
+  g.add(ring, inner, disc, beam, col, crown);
+  return { g, ring, inner, disc, beam, col, crown, mats: [ring.material, inner.material, disc.material, beam.material, col.material, band.material, ...crown.children.map((c) => c.material)] };
+}
+export function startHill() {
+  clearHill();
+  const H = { idx: 0, next: -1, t: HILL.move, ps: 0, es: 0, state: 'N', pIn: false, eW: 0, moves: 0, warned: false, pTime: 0, eTime: 0, contest: 0, col: -1 };
+  const P = G.player ? G.player.pos : new V3();   // first zone: the plaza closest to 70 m from where you start
+  let bs = 1e9; HILL.sites.forEach(([x, z], i) => { const c = Math.abs(Math.hypot(x - P.x, z - P.z) - 70) + Math.random() * 15; if (c < bs) { bs = c; H.idx = i; } });
+  H.z = hillZoneMesh(HILL.R); G.scene.add(H.z.g);
+  H.nz = new THREE.Mesh(new THREE.RingGeometry(HILL.R - 0.6, HILL.R, 96, 1).rotateX(-Math.PI / 2), hillMat(HCOL.N, 0)); G.scene.add(H.nz);
+  G.hill = H; hillPlace(H);
+  return H;
+}
+export function clearHill() {
+  const H = G.hill; if (!H) return;
+  H.z.g.parent && H.z.g.parent.remove(H.z.g); H.nz.parent && H.nz.parent.remove(H.nz);
+  G.hill = null;
+}
+function hillPlace(H) {
+  const [x, z] = HILL.sites[H.idx]; H.pos = new V3(x, groundAt(x, z, 40), z);
+  H.z.g.position.copy(H.pos);
+  for (const e of G.enemies) hillGoal(e);
+}
+export function hillGoal(e) {
+  const H = G.hill; if (!H || !e || !e.alive || e.isObjective || e.hacked) return;
+  if (['walker', 'bulwark', 'prism', 'raider', 'boss', 'crawler', 'mason'].includes(e.kind)) { e.goalP = H.pos; e.goalR = e.kind === 'mason' ? 26 : HILL.R * 0.6; }
+}
+export function hillInside(p, H = G.hill) { return !!H && Math.hypot(p.x - H.pos.x, p.z - H.pos.z) < HILL.R && p.y - H.pos.y < HILL.H; }
+function hillPaint(H, c) {
+  if (c === H.col) return; H.col = c;
+  for (const m of H.z.mats) m.color.set(c).multiplyScalar(1.8);
+}
+export function updateHill(dt) {
+  const H = G.hill; if (!H) return;
+  const P = G.player, fx = G.fx;
+  H.z.crown.rotation.y += dt * 0.8; H.z.crown.position.y = 13 + Math.sin(G.time * 1.6) * 0.5; H.z.inner.rotation.y -= dt * 0.4;
+  if (H.pause) return;
+  // zone move timer
+  H.t -= dt;
+  if (H.t <= HILL.warn && H.next < 0) {
+    const [cx, cz] = HILL.sites[H.idx], near = HILL.sites.map((q, i) => i).filter((i) => i !== H.idx && Math.hypot(HILL.sites[i][0] - cx, HILL.sites[i][1] - cz) < 170);
+    const pool = near.length ? near : HILL.sites.map((q, i) => i).filter((i) => i !== H.idx), n = pool[Math.floor(Math.random() * pool.length)];
+    H.next = n; const [x, z] = HILL.sites[n]; H.npos = new V3(x, groundAt(x, z, 40), z); H.nz.position.set(x, H.npos.y + 0.16, z);
+    G.onHill && G.onHill('warn', H);
+  }
+  if (H.next >= 0) { H.nz.material.opacity = 0.35 + 0.35 * Math.sin(G.time * 8); H.nz.rotation.y += dt; }
+  if (H.t <= 0) {
+    H.idx = H.next; H.next = -1; H.t = HILL.move; H.moves++; H.nz.material.opacity = 0; hillPlace(H);
+    fx.ring(H.pos.clone().setY(H.pos.y + 0.5), null, 1, HILL.R * 1.3, 0.6, HCOL.N);
+    G.onHill && G.onHill('move', H);
+  }
+  // who is inside
+  H.pIn = !!(P && P.alive && hillInside(P.pos));
+  let w = 0;
+  for (const e of G.enemies) {
+    if (!e.alive || e.dying || !e.c || e.isObjective || e.hacked || e.holo || e.cloakT > 0) continue;
+    if (!hillInside(e.kind === 'drone' || e.kind === 'gunship' ? e.c : (e.pos || e.c))) continue;
+    w += e.kind === 'boss' ? 2 : e.kind === 'drone' || e.kind === 'crawler' ? 0.5 : 1;
+  }
+  H.eW = w;
+  let st = 'N';
+  if (H.pIn && w > 0) { st = 'C'; H.contest += dt; }
+  else if (H.pIn) { st = 'P'; H.ps = Math.min(HILL.win, H.ps + HILL.pRate * dt); H.pTime += dt; }
+  else if (w > 0) { st = 'E'; H.es = Math.min(HILL.win, H.es + Math.min(HILL.eMax, HILL.eRate + HILL.eAdd * Math.max(0, w - 1)) * dt); H.eTime += dt; }
+  if (st !== H.state) { const was = H.state; H.state = st; G.onHill && G.onHill('state', H, was); }
+  const c = st === 'C' ? (Math.sin(G.time * 12) > 0 ? HCOL.C : HCOL.E) : HCOL[st];
+  hillPaint(H, c);
+  H.z.disc.material.opacity = st === 'N' ? 0.07 : 0.12; H.z.beam.material.opacity = st === 'P' ? 0.16 : 0.1;
+  if (st !== 'N' && Math.random() < 0.4) { const a = Math.random() * 6.283, r = Math.random() * HILL.R; fx.emit('add', { x: H.pos.x + Math.cos(a) * r, y: H.pos.y + 0.3, z: H.pos.z + Math.sin(a) * r, vy: 3 + Math.random() * 4, life: 0.8, s0: 0.5, s1: 0.1, c0: c }); }
+}
+
+// ---- Mason: a tracked wall-builder. It stays near the zone (or 25-40 m from you elsewhere) and every 7-9 s charges
+// for 0.8 s (a cyan footprint on the ground), then raises a 10 x 6 m energy wall square across the line from you to
+// what it is protecting (the zone, or itself when you are already close). Walls block movement, shots and sight for
+// both sides, take 380 from your fire, last 14 s; at most three per mason, and they collapse when it dies.
+export const MASON = { hp: 1300, r: 2.6, speed: 6.5, keep: [25, 40], every: [7, 9], charge: 0.8, wallHp: 380, wallT: 14, wallW: 10, wallH: 6, wallD: 0.8, max: 3, gunCd: [1.8, 2.6], gunN: 2, gunDmg: 9, range: 85 };
+G.mwalls = [];
+const mwTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(40,200,255,0.18)'; x.fillRect(0, 0, 256, 160);
+  x.strokeStyle = 'rgba(160,240,255,0.95)'; x.lineWidth = 3;
+  const r = 16, hh = Math.sqrt(3) * r;
+  for (let row = -1; row < 8; row++) for (let col = -1; col < 12; col++) {
+    const cx = col * r * 1.5, cy = row * hh + (col % 2 ? hh / 2 : 0);
+    x.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; x.lineTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92); } x.stroke();
+  }
+  x.fillStyle = 'rgba(200,250,255,0.9)'; x.fillRect(0, 0, 256, 6); x.fillRect(0, 154, 256, 6); x.fillRect(0, 0, 6, 160); x.fillRect(250, 0, 6, 160);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const mwGeo = new THREE.BoxGeometry(1, 1, 1);
+function raiseMasonWall(owner, cx, cz, alongX) {
+  const W = MASON.wallW, D = MASON.wallD, Hh = MASON.wallH;
+  const y = groundAt(cx, cz, 40);
+  const mat = new THREE.MeshBasicMaterial({ map: mwTex, color: new THREE.Color(0x9ff0ff).multiplyScalar(1.6), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(mwGeo, mat); m.scale.set(alongX ? W : D, 0.05, alongX ? D : W); m.position.set(cx, y, cz); G.scene.add(m);
+  const w = { owner, m, x: cx, z: cz, y, alongX, hp: MASON.wallHp * G.diff.hp, maxHp: MASON.wallHp * G.diff.hp, t: MASON.wallT, grow: 0, dead: false };
+  w.sol = addSolid(cx, cz, alongX ? W : D, alongX ? D : W, Hh, y, 'mwall', w);
+  G.mwalls.push(w); G.mwallN = (G.mwallN || 0) + 1;
+  G.fx.ring(new V3(cx, y + 0.3, cz), null, 0.5, W * 0.7, 0.4, 0x5fe8ff);
+  sfx('shield', G.player ? G.player.pos.distanceTo(m.position) : 0);
+  return w;
+}
+function dropMasonWall(w, quiet) {
+  if (w.dead) return; w.dead = true;
+  w.m.parent && w.m.parent.remove(w.m); w.m.material.dispose(); removeSolid(w.sol);
+  if (!quiet) { const c = new V3(w.x, w.y + MASON.wallH * 0.5, w.z); G.fx.sparks(c, null, 18, 0x9ff0ff, 16, 1.6, 0.5, 0.3); G.fx.ring(c, null, 0.4, MASON.wallW * 0.6, 0.3, 0x9ff0ff); sfx('snap', G.player ? G.player.pos.distanceTo(c) : 0); }
+}
+export function hitMasonWall(w, dmg, at) {
+  if (!w || w.dead) return; w.hp -= dmg; G.mwallDmg = (G.mwallDmg || 0) + dmg;
+  if (at && Math.random() < 0.5) G.fx.sparks(at, null, 3, 0x9ff0ff, 8, 0.6, 0.25, 0.2);
+  if (w.hp <= 0) { dropMasonWall(w); G.mwallBroke = (G.mwallBroke || 0) + 1; }
+}
+function updateMasonWalls(dt) {
+  for (let i = G.mwalls.length - 1; i >= 0; i--) {
+    const w = G.mwalls[i];
+    if (w.dead) { G.mwalls.splice(i, 1); continue; }
+    w.t -= dt; w.grow = Math.min(1, w.grow + dt * 2.5);
+    const k = 1 - (1 - w.grow) ** 3, Hh = MASON.wallH * Math.max(0.05, k);
+    w.m.scale.y = Hh; w.m.position.y = w.y + Hh / 2;
+    w.m.material.opacity = (0.35 + 0.45 * w.hp / w.maxHp) * (w.t < 1.5 ? (Math.sin(G.time * 30) > 0 ? 1 : 0.3) : 1);
+    w.m.material.map.offset.y = (G.time * 0.15) % 1;
+    if (w.t <= 0 || (w.owner && !w.owner.alive)) { dropMasonWall(w); G.mwalls.splice(i, 1); }
+  }
+}
+export function clearMasonWalls() { for (const w of G.mwalls) dropMasonWall(w, true); G.mwalls.length = 0; }
+const mwFootMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5fe8ff).multiplyScalar(2), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+export class Mason extends Enemy {
+  constructor(pos) {
+    super('mason', 'E_Mason', pos, MASON.hp, MASON.r); this.boom = 1.1;
+    this.pos.y = groundAt(pos.x, pos.z, 40); this.yaw = Math.random() * 6; this.vel = new V3(); this.st = 'idle'; this.t = 0.8 + Math.random() * 1.2; this.ph = Math.random() * 6;
+    this.stuckT = 0; this.sideT = 0; this.side = Math.random() < 0.5 ? 1 : -1; this.last = this.pos.clone(); this.c.set(this.pos.x, this.pos.y + 1.8, this.pos.z);
+    this.gunT = 2; this.walls = []; this.plan = null;
+    this.foot = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mwFootMat.clone()); this.foot.visible = false; G.scene.add(this.foot);
+    hillGoal(this);
+  }
+  drive(tx, tz, spd, dt) { return Engineer.prototype.drive.call(this, tx, tz, spd, dt); }
+  remove() { super.remove(); this.foot.parent && this.foot.parent.remove(this.foot); }
+  planWall() {
+    const P = this.tg(); if (!P || !P.pos) return null;
+    const H = G.hill;
+    let px = this.pos.x, pz = this.pos.z;
+    if (H && Math.hypot(H.pos.x - this.pos.x, H.pos.z - this.pos.z) < 55 && Math.hypot(H.pos.x - P.pos.x, H.pos.z - P.pos.z) > HILL.R + 6) { px = H.pos.x; pz = H.pos.z; }
+    let dx = px - P.pos.x, dz = pz - P.pos.z; const D = Math.hypot(dx, dz); if (D < 12) return null;
+    dx /= D; dz /= D;
+    const at = Math.min(Math.max(10, D * 0.45), D - 6);
+    const cx = P.pos.x + dx * at, cz = P.pos.z + dz * at;
+    if (Math.abs(cx) > ARENA - 8 || Math.abs(cz) > ARENA - 8 || pointInSolid(_a.set(cx, 1, cz), 1.5)) return null;
+    const alongX = Math.abs(dz) >= Math.abs(dx);   // the line runs mostly along z -> the wall spans x
+    if (G.mwalls.some((w) => !w.dead && Math.hypot(w.x - cx, w.z - cz) < 7)) return null;
+    return { x: cx, z: cz, alongX };
+  }
+  update(dt) {
+    const t = this.tg(), n = this.n; this.ph += dt;
+    const tc = t.center ? t.center(playerC) : t.pos;
+    const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, dl = Math.hypot(dx, dz) || 1;
+    const H = G.hill;
+    if (H && !this.hacked) {   // hover round the far side of the zone from the target
+      const ax = H.pos.x - t.pos.x, az = H.pos.z - t.pos.z, al = Math.hypot(ax, az) || 1;
+      const gx = H.pos.x + ax / al * 14 + (-az / al) * this.side * 8, gz = H.pos.z + az / al * 14 + (ax / al) * this.side * 8;
+      const gd = Math.hypot(gx - this.pos.x, gz - this.pos.z);
+      if (gd > 4) this.drive(gx, gz, MASON.speed * (gd > 30 ? 1 : 0.6), dt); else this.vel.multiplyScalar(Math.exp(-4 * dt));
+      this.sideT2 = (this.sideT2 || 6) - dt; if (this.sideT2 <= 0) { this.sideT2 = 5 + Math.random() * 4; this.side *= -1; }
+    } else if (dl > MASON.keep[1]) this.drive(t.pos.x, t.pos.z, MASON.speed, dt);
+    else if (dl < MASON.keep[0]) this.drive(this.pos.x - dx / dl * 12, this.pos.z - dz / dl * 12, MASON.speed * 0.8, dt);
+    else { const sx = -dz / dl * this.side, sz = dx / dl * this.side; this.drive(this.pos.x + sx * 8, this.pos.z + sz * 8, MASON.speed * 0.45, dt); this.sideT2 = (this.sideT2 || 4) - dt; if (this.sideT2 <= 0) { this.sideT2 = 3 + Math.random() * 3; this.side *= -1; } }
+    this.pos.y += (groundAt(this.pos.x, this.pos.z, this.pos.y + 2) - this.pos.y) * Math.min(1, dt * 8);
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    const want = sp > 1.5 ? Math.atan2(-this.vel.x, -this.vel.z) : Math.atan2(-dx, -dz);
+    this.yaw2 = (this.yaw2 ?? want) + angDiff(want, this.yaw2 ?? want) * Math.min(1, dt * 3);
+    this.obj.rotation.set(0, this.yaw2, 0);
+    this.c.set(this.pos.x, this.pos.y + 1.8, this.pos.z);
+    // dish: faces the target, tips up and spins while charging
+    if (n.MN_Dish) { const dy = angDiff(Math.atan2(-dx, -dz), this.yaw2); n.MN_Dish.rotation.z += (dy - n.MN_Dish.rotation.z) * Math.min(1, dt * 4); n.MN_Dish.rotation.x += ((this.st === 'charge' ? -0.45 : 0) - n.MN_Dish.rotation.x) * Math.min(1, dt * 5); }
+    this.walls = this.walls.filter((w) => !w.dead);
+    this.t -= dt;
+    if (this.st === 'idle') {
+      if (this.t <= 0) {
+        this.t = 1.2;
+        if (this.walls.length < MASON.max && dl < MASON.range) { const p = this.planWall(); if (p) { this.plan = p; this.st = 'charge'; this.t = MASON.charge; this.foot.visible = true; this.foot.position.set(p.x, groundAt(p.x, p.z, 40) + 0.15, p.z); this.foot.scale.set(p.alongX ? MASON.wallW : MASON.wallD + 0.6, 1, p.alongX ? MASON.wallD + 0.6 : MASON.wallW); G.masonCharges = (G.masonCharges || 0) + 1; sfx('charge', G.player.pos.distanceTo(this.pos)); } }
+      }
+    } else if (this.st === 'charge') {
+      this.foot.material.opacity = 0.25 + 0.45 * Math.abs(Math.sin(G.time * 14));
+      if (Math.random() < 0.6 && n.MN_Proj) { const pp = n.MN_Proj.getWorldPosition(_a).clone(); G.fx.streak(pp, this.foot.position.clone().setY(this.foot.position.y + 0.5), 0.06, 0x7ff0ff); }
+      if (this.t <= 0) {
+        this.foot.visible = false; this.st = 'idle'; this.t = MASON.every[0] + Math.random() * (MASON.every[1] - MASON.every[0]);
+        const p = this.plan, P = G.player;
+        const blocked = P && (p.alongX ? Math.abs(P.pos.x - p.x) < MASON.wallW / 2 + 2 && Math.abs(P.pos.z - p.z) < 2.5 : Math.abs(P.pos.z - p.z) < MASON.wallW / 2 + 2 && Math.abs(P.pos.x - p.x) < 2.5) && P.pos.y - groundAt(p.x, p.z, 40) < MASON.wallH;
+        if (!blocked) this.walls.push(raiseMasonWall(this, p.x, p.z, p.alongX));
+        this.plan = null;
+      }
+    }
+    // twin gun
+    this.gunT -= dt;
+    if (this.gunT <= 0 && dl < MASON.range && this.checkLos(dt)) {
+      this.gunT = MASON.gunCd[0] + Math.random() * (MASON.gunCd[1] - MASON.gunCd[0]);
+      for (let k = 0; k < MASON.gunN; k++) G.queue.push({ label: G.curLabel, t: k * 0.16, fn: () => {
+        if (!this.alive) return;
+        const mp = n.Muzzle_MN ? n.Muzzle_MN.getWorldPosition(_a).clone() : this.c.clone();
+        const aim = lead(mp, 130, _b, this.tg());
+        _d.subVectors(aim, mp).normalize(); _d.x += (Math.random() - 0.5) * 0.04; _d.y += (Math.random() - 0.5) * 0.03; _d.z += (Math.random() - 0.5) * 0.04;
+        spawnShot({ p: mp, v: _d.normalize().multiplyScalar(130), dmg: MASON.gunDmg, team: 'E', kind: 'ebullet', color: 0x60e8ff, w: 0.28, len: 5, label: 'mason-gun' });
+        G.fx.muzzle(mp, _d, 0x7ff0ff, 0.8); sfx('eshot', this.pos.distanceTo(G.player.pos));
+      } });
+    }
+  }
+}
+
+// ---- AS-1 airstrike beacon (shoulder): marks a 40 m run through the aim point (along your line of sight); 1.6 s
+// later a strike jet streaks over at 24 m and drops eight bombs along it (75 each, 6 m), enemies only
+G.airstrikes = [];
+const asMat = (c, op) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const asTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = 32; cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(255,255,255,1)'; for (let k = 0; k < 4; k++) x.fillRect(0, k * 32, 32, 18);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})();
+function launchAirstrike(owner, slot, d, mul, aim) {
+  let dx = aim.x - owner.pos.x, dz = aim.z - owner.pos.z; let L = Math.hypot(dx, dz);
+  if (L < 1) { dx = -Math.sin(owner.aimYaw); dz = -Math.cos(owner.aimYaw); L = 1; }
+  dx /= L; dz /= L;
+  const cd = Math.min(Math.max(L, d.len * 0.5 + 6), d.range);
+  const cx = owner.pos.x + dx * cd, cz = owner.pos.z + dz * cd;
+  const pts = [];
+  for (let k = 0; k < d.n; k++) { const f = -0.5 + k / (d.n - 1); const x = Math.max(-ARENA + 2, Math.min(ARENA - 2, cx + dx * f * d.len)), z = Math.max(-ARENA + 2, Math.min(ARENA - 2, cz + dz * f * d.len)); pts.push(new V3(x, groundAt(x, z, 200), z)); }
+  const o = new THREE.Group(); G.scene.add(o);
+  const tex = asTex.clone(); tex.needsUpdate = true; tex.repeat.set(1, d.len / 8);
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(3, d.len).rotateX(-Math.PI / 2), asMat(0xff4a20, 0.7)); strip.material.map = tex;
+  strip.position.set(cx, groundAt(cx, cz, 200) + 0.2, cz); strip.rotation.y = Math.atan2(dx, dz); o.add(strip);
+  for (const p of pts) { const r = new THREE.Mesh(new THREE.RingGeometry(d.R * 0.9, d.R, 32).rotateX(-Math.PI / 2), asMat(0xff6a30, 0.5)); r.position.copy(p).setY(p.y + 0.18); o.add(r); }
+  const jet = cloneKit('E_Jet'); jet.scale.setScalar(1.1); jet.visible = false; G.scene.add(jet);
+  G.airstrikes.push({ o, strip, tex, jet, pts, dx, dz, t: d.delay, d, mul, next: 0, bombs: [], age: 0, dmg: 0 });
+  G.fx.muzzle(owner.muzzlePos(slot, _a, 0).clone(), _b.set(0, 1, 0), 0xff6a30, 1.2);
+  sfx('lock', 0); G.asCalls = (G.asCalls || 0) + 1;
+}
+function updateAirstrikes(dt) {
+  const fx = G.fx;
+  for (let i = G.airstrikes.length - 1; i >= 0; i--) {
+    const S = G.airstrikes[i], d = S.d;
+    S.age += dt; S.t -= dt; S.tex.offset.y -= dt * 2;
+    S.strip.material.opacity = S.next < d.n ? 0.4 + 0.35 * Math.sin(G.time * 12) : Math.max(0, S.strip.material.opacity - dt * 2);
+    // the jet: comes in from 120 m before the first bomb point at 95 m/s, reaching it when the delay runs out
+    const v = 95, s0 = -120 + (d.delay - S.t) * v;   // distance past the first point (negative = still incoming)
+    const p0 = S.pts[0], y = p0.y + 24;
+    if (s0 > -120 && s0 < d.len + 160) {
+      S.jet.visible = true; S.jet.position.set(p0.x + S.dx * s0, y, p0.z + S.dz * s0); S.jet.rotation.set(0, Math.atan2(-S.dx, -S.dz), 0);
+      if (Math.random() < 0.8) fx.emit('add', { x: S.jet.position.x - S.dx * 3, y: y, z: S.jet.position.z - S.dz * 3, life: 0.6, s0: 1.2, s1: 0.2, c0: 0x9fe8ff });
+      if (!S.flyby && s0 > -40) { S.flyby = true; sfx('flyby', G.player ? G.player.pos.distanceTo(S.jet.position) * 0.4 : 0); }
+    } else if (s0 >= d.len + 160) S.jet.visible = false;
+    // drop: as the jet passes each point
+    while (S.next < d.n && s0 >= (S.next / (d.n - 1)) * d.len - 6) {
+      const tp = S.pts[S.next++];
+      S.bombs.push({ p: new V3(p0.x + S.dx * s0, y - 1, p0.z + S.dz * s0), to: tp, t: 0.55, T: 0.55, m: null });
+    }
+    for (let k = S.bombs.length - 1; k >= 0; k--) {
+      const B = S.bombs[k]; B.t -= dt; const f = 1 - Math.max(0, B.t) / B.T;
+      const bx = B.p.x + (B.to.x - B.p.x) * f, bz = B.p.z + (B.to.z - B.p.z) * f, by = B.p.y + (B.to.y - B.p.y) * f * f;
+      if (Math.random() < 0.7) fx.emit('add', { x: bx, y: by, z: bz, life: 0.25, s0: 0.6, s1: 0.1, c0: 0xffa040 });
+      if (B.t > 0) continue;
+      S.bombs.splice(k, 1);
+      const P = B.to, prev = G.curLabel; G.curLabel = 'p-strike';
+      for (const e of entsFor('P')) {
+        if (!e.alive || !e.c) continue;
+        const hd = Math.hypot(e.c.x - P.x, e.c.z - P.z) - (e.r || 1) * 0.5;
+        if (hd < d.R && e.c.y - P.y < 10) { const dm = d.dmg * S.mul * (1 - 0.4 * Math.max(0, hd) / d.R); if (!e.isBarrel) { S.dmg += dm; G.asDmg = (G.asDmg || 0) + dm; } dealDamage(e, dm, 'P', e.c, 'p-strike'); }
+      }
+      for (const w of G.mwalls) if (!w.dead && Math.hypot(w.x - P.x, w.z - P.z) < d.R + MASON.wallW / 2) hitMasonWall(w, d.dmg * S.mul * 0.6, null);
+      G.curLabel = prev;
+      fx.explosion(P.clone().setY(P.y + 1), 1.6, 0xff8a40); fx.ring(P.clone(), null, 0.8, d.R * 1.3, 0.35, 0xffa050); fx.dust(P.clone(), 2, 2, 8); fx.decal(P, d.R * 0.6);
+      const pd = G.player ? G.player.pos.distanceTo(P) : 99; fx.trauma = Math.min(1, (fx.trauma || 0) + Math.max(0.05, 0.3 - pd / 200));
+      sfx('boom', pd);
+    }
+    if (S.next >= d.n && !S.bombs.length && (S.age > d.delay + 3.5)) {
+      S.o.parent && S.o.parent.remove(S.o); S.jet.parent && S.jet.parent.remove(S.jet); S.tex.dispose();
+      if (S.dmg > 0) G.asHits = (G.asHits || 0) + 1;
+      G.airstrikes.splice(i, 1);
+    }
+  }
+}
+export function clearAirstrikes() { for (const S of G.airstrikes) { S.o.parent && S.o.parent.remove(S.o); S.jet.parent && S.jet.parent.remove(S.jet); } G.airstrikes.length = 0; }
