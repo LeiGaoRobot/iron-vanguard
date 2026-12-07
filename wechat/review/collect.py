@@ -41,6 +41,7 @@ GROUPS = {
     '5_系统功能': [
         ('rv_sys_select.jpg', '系统1_任务选择.jpg'),
         ('rv_title_locked_toast.jpg', '系统1_未解锁任务.jpg'),
+        ('rv_sys_exped.jpg', '系统1_远征路线图.jpg'),
         ('rv_sys_overdrive.jpg', '系统2_超载启动.jpg'),
         ('rv_sys_reload.jpg', '系统2_武器装填中.jpg'),
         ('rv_sys_pause.jpg', '系统2_暂停菜单.jpg'),

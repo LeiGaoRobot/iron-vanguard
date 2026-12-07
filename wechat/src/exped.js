@@ -53,7 +53,7 @@ export function drawExped() {
   if (x) {
     const bw = 2.6 * u, bx = W - 0.6 * u - bw;
     bar(bx, 0.44 * u, bw, 0.36 * u, x.hpK, x.hpK < 0.3 ? PAL.red : PAL.green, '装甲', `${Math.round(x.hpK * 100)}%`);
-    text(`进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 资金 ${x.cr}`, bx - 0.3 * u, 0.62 * u, 0.28 * u, PAL.dim, 'right');
+    text(`进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 本次资金 ${x.cr}`, bx - 0.3 * u, 0.62 * u, 0.28 * u, PAL.dim, 'right');
   }
   // sectors
   XSEC.forEach((S, i) => {
