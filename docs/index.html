@@ -108,6 +108,26 @@ body.polarmode #tBtns .pol { display: block; }
 @keyframes ecmBlink { 50% { opacity: 0.45; } }
 #hint { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 13px; color: var(--dim); background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 3px; }
 /* ------------- overlays */
+#draft .card { max-width: 860px; background: rgba(8, 12, 17, 0.9); }
+#dHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#dHead h2 { margin: 0; font-family: var(--num); letter-spacing: 4px; }
+#dSub { color: var(--dim); font-size: 13px; letter-spacing: 1px; }
+#dHand { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+.dcard { position: relative; text-align: left; background: linear-gradient(180deg, rgba(30, 42, 52, 0.95), rgba(12, 17, 22, 0.95)); border: 1px solid var(--rc, #9fc3e0); border-top-width: 4px; color: var(--ink); padding: 12px 14px 30px; min-height: 168px; cursor: pointer; font-family: var(--cn); transition: transform 0.12s, box-shadow 0.12s; }
+.dcard:hover, .dcard.sel { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--rc), 0 8px 26px -8px var(--rc); }
+.dcard .dk { position: absolute; right: 10px; top: 8px; font-family: var(--num); font-size: 12px; color: var(--dim); border: 1px solid var(--line); padding: 0 5px; }
+.dcard .dt { font-family: var(--num); font-size: 12px; letter-spacing: 2px; color: var(--rc); }
+.dcard .dn { font-size: 19px; font-weight: 700; margin: 6px 0 6px; letter-spacing: 1px; }
+.dcard .dd { font-size: 13px; color: #c3d3da; line-height: 1.45; }
+.dcard .dl { position: absolute; left: 14px; bottom: 9px; font-family: var(--num); font-size: 12px; color: var(--dim); letter-spacing: 1px; }
+.dcard .dl i { display: inline-block; width: 9px; height: 9px; margin-right: 3px; border: 1px solid var(--rc); vertical-align: -1px; }
+.dcard .dl i.on { background: var(--rc); } .dcard .dl i.nx { background: var(--rc); opacity: 0.4; }
+#dBuild { margin-top: 12px; font-size: 12px; color: var(--dim); line-height: 1.7; min-height: 18px; }
+.bchip { display: inline-block; border: 1px solid var(--rc, var(--line)); color: var(--ink); padding: 0 6px; margin: 0 4px 3px 0; font-size: 12px; }
+.bchip b { font-family: var(--num); color: var(--rc); font-weight: 600; margin-left: 3px; }
+#pBuild, #rBuild { margin-top: 8px; font-size: 12px; color: var(--dim); }
+@media (max-width: 720px) { #dHand { grid-template-columns: 1fr; gap: 8px; } .dcard { min-height: 0; padding: 8px 12px 26px; } .dcard .dn { font-size: 16px; margin: 3px 0; } }
+@media (max-height: 460px) and (min-width: 600px) { #dHand { grid-template-columns: repeat(3, 1fr); } .dcard { min-height: 0; padding: 8px 10px 24px; } .dcard .dn { font-size: 15px; margin: 3px 0; } .dcard .dd { font-size: 12px; } #draft .card { padding: 12px 16px; } }
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 9, 12, 0.55); overflow-y: auto; padding: 16px; box-sizing: border-box; }
 .card { background: rgba(10, 15, 20, 0.92); border: 1px solid var(--line); padding: 26px 30px; max-width: 760px; width: 100%; box-sizing: border-box; margin: auto; }
 h1 { font-family: var(--num); font-size: clamp(36px, 7vw, 64px); letter-spacing: 10px; margin: 0; font-weight: 700; }
@@ -428,10 +448,19 @@ body.touchmode #mAlert { top: 30%; }
   </div>
 </div>
 
+<div id="draft" class="overlay hidden">
+  <div class="card">
+    <div id="dHead"><h2 id="dTitle">CHOOSE AN UPGRADE</h2><span id="dSub"></span></div>
+    <div id="dHand"></div>
+    <div id="dBuild"></div>
+    <div class="btns"><button id="dReroll">重抽</button></div>
+  </div>
+</div>
+
 <div id="pause" class="overlay hidden">
   <div class="card" style="max-width: 420px">
     <h2 style="margin: 0 0 6px; font-family: var(--num); letter-spacing: 4px">PAUSED</h2>
-    <div class="sub2" id="pMis"></div>
+    <div class="sub2" id="pMis"></div><div id="pBuild"></div>
     <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pGarage" data-en="HANGAR">机库</button></div>
   </div>
 </div>
@@ -441,7 +470,7 @@ body.touchmode #mAlert { top: 30%; }
     <div class="rank" id="rRank">S</div>
     <h2 style="margin: 0; font-family: var(--num); letter-spacing: 4px" id="rTitle">MISSION COMPLETE</h2>
     <div class="sub" id="rSub" data-en="Drill complete">演习完成</div>
-    <div class="res" id="rStats"></div>
+    <div class="res" id="rStats"></div><div id="rBuild"></div>
     <div class="btns"><button class="primary" id="rAgain" data-en="Play again">再来一局</button><button id="rGarage" data-en="Hangar">机库</button></div>
   </div>
 </div>
@@ -754,6 +783,7 @@ const EN_DICT = {
 "阴天 · 敌军用运输机空投部队 · 在舱门打开前击落运输机，连货一起消灭 · 头目「暴君」乘重型运输机降落": "Overcast · the enemy air-drops its troops · down the dropships before they open to kill the cargo too · the Tyrant lands in a heavy transport",
 "日蚀 · 连续四场头目战，最后「暴君」与「幻影」同时出击 · 每场之间修复 50% 装甲 · 当心干扰机": "Eclipse · four boss fights in a row, ending with the Tyrant and Phantom together · 50% armour repaired between fights · watch out for jammers",
 "黄昏 · 无限波次，越来越强 · 每 5 波一个头目": "Dusk · endless waves that keep getting stronger · a boss every 5 waves",
+"黄昏 · 无限波次，越来越强 · 每波清完三选一强化 · 每 5 波一个头目，打完可换装": "Dusk · endless waves that keep getting stronger · pick one of three upgrades after every wave · a boss every 5 waves, then a weapon swap",
 "新兵": "Rookie",
 "受到伤害 ×0.5 · 敌方耐久 ×0.8 · 报酬 ×0.7": "Damage taken x0.5 · enemy HP x0.8 · reward x0.7",
 "正规": "Regular",
@@ -5076,6 +5106,14 @@ function dealDamage(ent, dmg, team, at, label) {
     if (team === 'P' && !ent.isBarrel && (isAlly(lb) || lb === 'drone-pack')) { const fb = G.stats.fb || (G.stats.fb = { air: 0, brace: 0, hunt: 0 }); fb.cmd = (fb.cmd || 0) + dmg * (MECHX.cmdDmg - 1); dmg *= MECHX.cmdDmg; }
     else if (team !== 'P' && ent.isAlly && !ent.isPlayer && !(ent.maxHp > 3000)) { G.stats.cmdSaved = (G.stats.cmdSaved || 0) + dmg * (1 - MECHX.cmdCut); dmg *= MECHX.cmdCut; }
   }
+  if (G.rl && team === 'P' && !ent.isBarrel) {   // endless draft: crits on your own hits, command link on allies / drones / swarm
+    const lb = label || G.curLabel || '';
+    if (G.rl.ally !== 1 && (isAlly(lb) || lb === 'drone-pack' || lb === 'p-swarm')) { G.stats.rlAlly = (G.stats.rlAlly || 0) + dmg * (G.rl.ally - 1); dmg *= G.rl.ally; }
+    else if (G.rl.crit > 0 && !isAlly(lb) && Math.random() < G.rl.crit) {
+      G.stats.crits = (G.stats.crits || 0) + 1; G.stats.critDmg = (G.stats.critDmg || 0) + dmg * (G.rl.critX - 1); dmg *= G.rl.critX;
+      if (!(G.time - (G.critFxT ?? -9) < 0.07)) { G.critFxT = G.time; const q = ent.c || at; if (q) G.fx.ring(q, null, 0.3, 1.9, 0.2, 0xffd24a); }
+    }
+  }
   if (G.tl && team === 'P' && (label || G.curLabel || '').startsWith('ally-ghost')) G.tl.gdmg += dmg;
   ent.hit(dmg, at, label || G.curLabel);
   if (dmg >= 4) hitFlash(ent.kind === 'cpart' ? ent.owner : ent);
@@ -5113,7 +5151,7 @@ function damagePlayer(dmg, src, label) {
   if (G.refl && G.refl.t > 0) dmg *= 1 - G.refl.d.cut;
   if (G.burn && G.burn.t > 0) dmg *= 1 - G.burn.d.cut;   // afterburner   // reflector: what it can't bounce, it softens
   if (G.curShooter && G.curShooter.burnT > 0) dmg *= BURN_WEAK;   // direct hits (melee, beams) from a burning enemy
-  let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1);
+  let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1) * (G.rl ? G.rl.taken : 1);   // rl: endless draft cards
   if (p.stance) { G.stats.braced = (G.stats.braced || 0) + d * (1 - MECHX.braceCut); d *= MECHX.braceCut; }   // bedrock frame: braced
   if (p.frame.reactive && d >= MECHX.react.min && !(G.time - (G.reactT ?? -99) < MECHX.react.cd)) {   // reactive armour: the brick goes off
     G.reactT = G.time; G.stats.react = (G.stats.react || 0) + 1; G.stats.reactCut = (G.stats.reactCut || 0) + d * MECHX.react.cut; d *= 1 - MECHX.react.cut; reactBurst(p);
@@ -19741,9 +19779,9 @@ const MINFO = {
   gauntlet: { t: 'boss', b: '联合体的王牌机甲轮番出场。四场头目战，中间只修一半装甲。',
     be: 'The Combine\'s flagship mechs come one after another. Four boss fights, with only half your armour patched in between.',
     de: 'Eclipse · four boss fights in a row, ending with the Tyrant and Phantom together · 50% armour repaired between fights · watch out for jammers' },
-  endless: { t: 'survive', b: '没有终点的防线。能撑多少波，就撑多少波。',
-    be: 'A defence with no end. Hold as many waves as you can.',
-    de: 'Dusk · endless waves that keep getting stronger · a boss every 5 waves' },
+  endless: { t: 'survive', b: '没有终点的防线。每守住一波就挑一张强化卡，看这一局能拼出什么样的机体。',
+    be: 'A defence with no end. Every wave you hold earns a pick of three upgrades; see what build this run turns into.',
+    de: 'Dusk · endless waves that keep getting stronger · pick one of three upgrades after every wave · a boss every 5 waves, then a weapon swap' },
   daily: { t: 'hunt', b: '每天一套新的地图、敌军和强制词条。所有人打的都是同一套。',
     be: 'A new map, enemy force and forced modifiers every day. Everyone plays the same one.',
     de: '' },
@@ -19751,8 +19789,163 @@ const MINFO = {
 
 return { CHAPTERS, MNEED, TAGS, MINFO };
 })();
+// ---------------- draft.js ----------------
+const { RAR, TAG, newRun, tuneWeapon, CARDS, rollHand, applyCard, stackOf } = (() => {
+// Endless roguelite draft: after every cleared wave you pick one of three cards. Cards are mostly existing systems
+// (part flags on the player's private frame copy, chip-style weapon tweaks, overdrive) turned into stackable layers,
+// so builds come out of combinations rather than new mechanics. State lives in G.rl for the run (null elsewhere);
+// main.js opens the overlay and calls apply(); combat.js reads rl.taken / rl.crit / rl.critX / rl.ally.
+
+// rarity: c common, r rare, e epic (gold), w weapon swap (boss clears only)
+const RAR = { c: { w: 62, col: '#9fc3e0', zh: '普通', en: 'COMMON' }, r: { w: 30, col: '#5ab8ff', zh: '稀有', en: 'RARE' },
+  e: { w: 8, col: '#ffc24a', zh: '史诗', en: 'EPIC' }, w: { w: 0, col: '#d58cff', zh: '换装', en: 'NEW WEAPON' } };
+const TAG = { fire: ['火力', 'FIREPOWER'], ammo: ['弹药', 'AMMO'], burst: ['爆裂', 'BURST'], armor: ['装甲', 'ARMOUR'], sus: ['续航', 'SUSTAIN'],
+  move: ['机动', 'MOBILITY'], od: ['超载', 'OVERDRIVE'], sum: ['召唤', 'SUMMON'], pact: ['契约', 'PACT'], gear: ['换装', 'LOADOUT'] };
+
+function newRun(p) {
+  const f = p.frame;
+  return { n: {}, picks: [], dmg: 1, taken: 1, crit: 0, critX: 2, ally: 1, fix: 0, cr: 1, boom: 0, swarmCd: 1, odStart: 0, odx: 1, odKill: 0,
+    edmg: 1, rerolls: 1, hp0: p.maxHp, hunt0: f.hunt || 1, aerial0: f.aerial || 0, rage0: f.rage || 0, hand: null, booms: [] };
+}
+const lv = (rl, k) => rl.n[k] || 0;
+const armW = (pw) => [pw.R, pw.L].filter((w) => w && w.d && w.d.slot === 'arm');
+
+// weapon-tuning stacks are kept as counts so a weapon swapped in later gets the same tuning
+function tuneWeapon(ws, rl) {
+  if (!rl || !ws || !ws.d) return ws;
+  const d = ws.d, n = rl.n;
+  if (d.slot === 'arm') {
+    if (d.mag && n.mag) { d.mag = Math.round(d.mag * (1 + 0.3 * n.mag)); if (d.reload) d.reload *= Math.pow(0.85, n.mag); }
+    if (d.rate && n.rate) d.rate *= Math.pow(0.9, n.rate);
+  }
+  if (d.slot === 'shoulder') {
+    if (d.cd && n.cool) d.cd *= Math.pow(0.85, n.cool);
+    if (n.dbl) { if (d.cd) d.cd *= 0.65; if (d.dmg) d.dmg *= 1.2; }
+  }
+  ws.ammo = d.mag || 0;
+  return ws;
+}
+function retune(c, k) {   // re-apply one weapon stack to the live weapons: rebuild from scratch, keep nothing stale
+  const { rl, pw, fresh } = c;
+  for (const s of ['R', 'L', 'S']) { const w = pw[s]; if (!w) continue; const nw = tuneWeapon(fresh(w.key), rl); pw[s] = nw; }
+}
+
+// c = { p, G, rl, pw, fresh(key), od, heal(frac) }
+const CARDS = {
+  fcs: { tag: 'fire', r: 'c', max: 5, name: '火控超频', en: 'Fire Control OC', d: '全武器伤害 +8%', de: 'all weapon damage +8%',
+    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + (lv(c.rl, 'glass') ? 0.35 : 0); } },
+  crit: { tag: 'fire', r: 'c', max: 4, name: '弱点分析', en: 'Weak-point Scan', d: '暴击率 +7%(暴击造成双倍伤害)', de: '+7% crit chance (crits deal double)',
+    apply: (c) => { c.rl.crit = 0.07 * lv(c.rl, 'crit'); } },
+  critx: { tag: 'fire', r: 'r', max: 2, name: '致命打击', en: 'Lethal Strike', d: '暴击伤害 +60%', de: 'crit damage +60%', req: (rl) => lv(rl, 'crit') > 0,
+    apply: (c) => { c.rl.critX = 2 + 0.6 * lv(c.rl, 'critx'); } },
+  hunt: { tag: 'fire', r: 'r', max: 2, name: '处决协议', en: 'Execution Protocol', d: '对装甲低于 30% 的敌人伤害 +25%', de: '+25% damage to enemies below 30% AP',
+    apply: (c) => { c.p.frame.hunt = Math.max(1, c.rl.hunt0) + 0.25 * lv(c.rl, 'hunt'); } },
+  aerial: { tag: 'move', r: 'r', max: 2, name: '空战模块', en: 'Air Combat Module', d: '离地时伤害 +15%', de: '+15% damage while airborne',
+    apply: (c) => { c.p.frame.aerial = c.rl.aerial0 + 0.15 * lv(c.rl, 'aerial'); } },
+  rage: { tag: 'fire', r: 'e', max: 1, name: '背水一战', en: 'Last Stand', d: '装甲低于 70% 后伤害逐渐提高,20% 以下 +40%', de: 'damage climbs below 70% AP, up to +40% under 20%',
+    apply: (c) => { c.p.frame.rage = c.rl.rage0 > 0 ? c.rl.rage0 + 0.2 : 0.4; } },
+  mag: { tag: 'ammo', r: 'c', max: 3, name: '扩容弹匣', en: 'Extended Mags', d: '臂部弹匣 +30% · 换弹 −15%', de: 'arm magazines +30% · reload −15%',
+    ok: (c) => armW(c.pw).some((w) => w.d.mag), apply: (c) => retune(c, 'mag') },
+  rate: { tag: 'ammo', r: 'c', max: 3, name: '射速调校', en: 'Rate Tuning', d: '臂武器射速 +11%', de: 'arm weapon fire rate +11%',
+    ok: (c) => armW(c.pw).some((w) => w.d.rate), apply: (c) => retune(c, 'rate') },
+  cool: { tag: 'ammo', r: 'c', max: 3, name: '冷却回路', en: 'Cooling Loop', d: '肩部武器冷却 −15%', de: 'shoulder cooldown −15%',
+    ok: (c) => !!(c.pw.S && c.pw.S.d.cd), apply: (c) => retune(c, 'cool') },
+  dbl: { tag: 'ammo', r: 'e', max: 1, name: '双联肩炮', en: 'Twin Shoulder', d: '肩部武器冷却 −35% · 伤害 +20%', de: 'shoulder cooldown −35% · damage +20%',
+    ok: (c) => !!(c.pw.S && c.pw.S.d.cd), apply: (c) => retune(c, 'dbl') },
+  boom: { tag: 'burst', r: 'r', max: 3, name: '殉爆', en: 'Sympathetic Blast', d: '你击毁的敌人会爆炸(半径 +1.5 m、伤害 +15/层),能连锁', de: 'enemies you destroy explode (radius +1.5 m, damage +15 per stack) and can chain',
+    apply: (c) => { c.rl.boom = lv(c.rl, 'boom'); } },
+  reactive: { tag: 'burst', r: 'r', max: 1, name: '反应装甲', en: 'Reactive Armour', d: '单次 ≥25 的伤害 −25% 并炸出冲击波(冷却 3 秒)', de: 'hits of 25+ are cut 25% and set off a blast (3 s cooldown)',
+    ok: (c) => !c.p.frame.reactive, apply: (c) => { c.p.frame.reactive = true; } },
+  plate: { tag: 'armor', r: 'c', max: 5, name: '附加装甲板', en: 'Bolt-on Plates', d: '最大装甲 +12% 并修复同样多', de: 'max AP +12% and repair the same amount',
+    apply: (c) => { const inc = Math.round(c.rl.hp0 * 0.12); c.p.maxHp += inc; c.p.hp = Math.min(c.p.maxHp, c.p.hp + inc); } },
+  comp: { tag: 'armor', r: 'c', max: 4, name: '复合装甲', en: 'Composite Armour', d: '受到的伤害 −6%', de: 'damage taken −6%',
+    apply: (c) => { c.rl.taken = Math.pow(0.94, lv(c.rl, 'comp')); } },
+  nanite: { tag: 'armor', r: 'r', max: 2, name: '纳米修复', en: 'Nanite Repair', d: '受到伤害的 20% 随后修复回来', de: '20% of damage taken is repaired back afterwards',
+    apply: (c) => { c.p.frame.nanite = (c.p.frame.nanite || 0) + 0.2; } },
+  aegis: { tag: 'armor', r: 'r', max: 2, name: '神盾发生器', en: 'Aegis Generator', d: '+150 护盾,6 秒未受伤后恢复', de: '+150 shield that recharges after 6 s unhurt',
+    apply: (c) => { c.p.frame.aegis = (c.p.frame.aegis || 0) + 150; c.p.aegis = (c.p.aegis || 0) + 150; } },
+  fix: { tag: 'sus', r: 'c', max: 3, name: '战地维修', en: 'Field Repairs', d: '每波结束额外修复 15% 装甲', de: 'repair an extra 15% AP after every wave',
+    apply: (c) => { c.rl.fix = lv(c.rl, 'fix'); } },
+  medkit: { tag: 'sus', r: 'c', max: 99, name: '紧急维修', en: 'Emergency Repair', d: '立即修复 40% 装甲', de: 'repair 40% AP now', once: true,
+    ok: (c) => c.p.hp < c.p.maxHp * 0.75, apply: (c) => c.heal(0.4) },
+  reclaim: { tag: 'sus', r: 'c', max: 3, name: '残骸回收', en: 'Wreck Salvage', d: '你击毁的敌人修复 1.2% 装甲(大型目标 ×4)', de: 'your kills repair 1.2% AP (×4 for big targets)',
+    apply: (c) => { c.p.frame.reclaim = (c.p.frame.reclaim || 0) + 0.012; } },
+  thrust: { tag: 'move', r: 'c', max: 3, name: '推进增压', en: 'Thrust Boost', d: '推进速度 +8% · EN 回复 +15%', de: 'boost speed +8% · EN regen +15%',
+    apply: (c) => { c.p.frame.boost *= 1.08; c.p.frame.regen *= 1.15; } },
+  speed: { tag: 'move', r: 'c', max: 2, name: '轻量化', en: 'Lightened Frame', d: '移动速度 +8%', de: 'move speed +8%',
+    apply: (c) => { c.p.frame.speed *= 1.08; } },
+  djump: { tag: 'move', r: 'r', max: 1, name: '弹跳关节', en: 'Spring Joints', d: '空中可以再跳一次,不耗能量', de: 'jump once more in mid-air, free of energy',
+    ok: (c) => !c.p.frame.djump, apply: (c) => { c.p.frame.djump = true; } },
+  odgain: { tag: 'od', r: 'c', max: 3, name: '超载电容', en: 'OD Capacitor', d: '超载充能 +25%', de: 'overdrive charges 25% faster',
+    apply: (c) => { c.G.odGain *= 1.25; } },
+  oddur: { tag: 'od', r: 'r', max: 2, name: '持久超载', en: 'Long Overdrive', d: '超载持续 +3 秒', de: 'overdrive lasts 3 s longer',
+    apply: (c) => { c.od.dur += 3; } },
+  odstart: { tag: 'od', r: 'r', max: 2, name: '战前充能', en: 'Pre-charge', d: '每波开始时超载能量 +35%', de: '+35% overdrive charge at the start of every wave',
+    apply: (c) => { c.rl.odStart = lv(c.rl, 'odstart'); } },
+  odx: { tag: 'od', r: 'e', max: 1, name: '超频核心', en: 'Overclock Core', d: '超载期间伤害再 +25% · 超载中每次击毁延长 0.5 秒', de: 'overdrive damage +25% more · each kill during overdrive adds 0.5 s',
+    apply: (c) => { c.rl.odx = 1.25; c.rl.odKill = 0.5; } },
+  drone: { tag: 'sum', r: 'r', max: 2, name: '护卫无人机', en: 'Escort Drone', d: '多带一架护卫无人机自动射击', de: 'one more escort drone that fires on its own',
+    ok: (c) => (+c.p.frame.drone || 0) + (c.p.frame.cmd ? 1 : 0) < 3, apply: (c) => { c.p.frame.drone = (+c.p.frame.drone || 0) + 1; } },
+  swarm: { tag: 'sum', r: 'r', max: 1, name: '蜂群导弹', en: 'Swarm Pod', d: '每 8 秒向最多 4 个敌人各发一枚微型导弹', de: 'every 8 s a micro-missile at each of up to 4 enemies',
+    ok: (c) => !c.p.frame.swarm, apply: (c) => { c.p.frame.swarm = true; } },
+  swarmcd: { tag: 'sum', r: 'r', max: 2, name: '蜂群扩产', en: 'Swarm Output', d: '蜂群导弹间隔 −30%', de: 'swarm salvo interval −30%', req: (rl, p) => !!p.frame.swarm,
+    apply: (c) => { c.rl.swarmCd = Math.pow(0.7, lv(c.rl, 'swarmcd')); } },
+  ally: { tag: 'sum', r: 'e', max: 2, name: '指挥链路', en: 'Command Link', d: '僚机、无人机与蜂群导弹伤害 +35%', de: 'wingman, drones and swarm missiles deal +35%',
+    req: (rl, p, G) => !!(p.frame.drone || p.frame.swarm || p.frame.cmd || G.wing), apply: (c) => { c.rl.ally = 1 + 0.35 * lv(c.rl, 'ally'); } },
+  bounty: { tag: 'pact', r: 'c', max: 2, name: '赏金合同', en: 'Bounty Contract', d: '本局资金 +30% · 敌方伤害 +8%', de: '+30% credits this run · enemies deal +8%',
+    apply: (c) => { c.rl.cr = 1 + 0.3 * lv(c.rl, 'bounty'); c.rl.edmg = Math.pow(1.08, lv(c.rl, 'bounty')); c.G.diff.dmg *= 1.08; } },
+  glass: { tag: 'pact', r: 'e', max: 1, name: '玻璃大炮', en: 'Glass Cannon', d: '全武器伤害 +35% · 最大装甲 −25%', de: 'all weapon damage +35% · max AP −25%',
+    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + 0.35; c.p.maxHp = Math.round(c.p.maxHp * 0.75); c.p.hp = Math.min(c.p.hp, c.p.maxHp); } },
+  // fallback when the pool runs dry: always valid, never rolled otherwise
+  cache: { tag: 'sus', r: 'c', max: 999, name: '战场补给', en: 'Supply Cache', d: '修复 20% 装甲 · 资金 +300', de: 'repair 20% AP · +300 credits', fallback: true,
+    apply: (c) => { c.heal(0.2); c.addCr(300); } },
+};
+
+function valid(k, c) {
+  const C = CARDS[k]; if (!C || C.fallback) return false;
+  if (lv(c.rl, k) >= C.max) return false;
+  if (C.req && !C.req(c.rl, c.p, c.G)) return false;
+  if (C.ok && !C.ok(c)) return false;
+  return true;
+}
+function pickWeighted(keys, rnd) {
+  let tot = 0; for (const k of keys) tot += RAR[CARDS[k].r].w;
+  let x = rnd() * tot;
+  for (const k of keys) { x -= RAR[CARDS[k].r].w; if (x <= 0) return k; }
+  return keys[keys.length - 1];
+}
+// a hand of three; boss clears: one weapon-swap card (if offered) and one epic (rare if none left)
+function rollHand(c, opts = {}) {
+  const rnd = opts.rnd || Math.random, hand = [], taken = new Set();
+  const pool = () => Object.keys(CARDS).filter((k) => valid(k, c) && !taken.has(k));
+  if (opts.weapon) { hand.push(opts.weapon); }
+  if (opts.boss) {
+    let ks = pool().filter((k) => CARDS[k].r === 'e'); if (!ks.length) ks = pool().filter((k) => CARDS[k].r === 'r');
+    if (ks.length) { const k = ks[Math.floor(rnd() * ks.length)]; hand.push(k); taken.add(k); }
+  }
+  while (hand.length < 3) {
+    const ks = pool(); if (!ks.length) break;
+    const k = pickWeighted(ks, rnd); hand.push(k); taken.add(k);
+  }
+  while (hand.length < 3) hand.push('cache');
+  return hand;
+}
+
+// a weapon-swap card is an object, not a key: { w: weaponKey, slot: 'R'|'L'|'S' }
+function applyCard(k, c) {
+  if (typeof k === 'object') { c.swap(k.slot, k.w); c.rl.picks.push({ w: k.w, slot: k.slot }); return; }
+  const C = CARDS[k]; if (!C) return;
+  if (!C.once && !C.fallback) c.rl.n[k] = lv(c.rl, k) + 1;
+  C.apply(c);
+  c.rl.picks.push(k);
+}
+const stackOf = (rl, k) => lv(rl, k);
+
+return { RAR, TAG, newRun, tuneWeapon, CARDS, rollHand, applyCard, stackOf };
+})();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
+
 
 
 
@@ -20130,7 +20323,7 @@ const MISSIONS = {
     { title: 'ROUND 3', sub: T_('巨像 · 先毁武器舱再打核心'), spawn: { colossus: 1, bossHp: 0.8, drone: 2 } },
     { title: 'FINAL ROUND', sub: T_('「暴君」与「幻影」同时出击'), spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.55, jammer: 1 } },
   ] },
-  endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每 5 波一个头目'), seed: 5, env: 'dusk', endless: true, reward: 0 },
+  endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每波清完三选一强化 · 每 5 波一个头目，打完可换装'), seed: 5, env: 'dusk', endless: true, reward: 0 },
 };
 const ENVS = {
   day: { top: 0x6f98bf, hor: 0xc4cfd8, fog: [90, 560], hemi: [0xdfe9f2, 0x6a6660, 0.6], sun: [0xfff1de, 2.2], env: 0.42, exp: 0.9, dir: [0.45, 0.55, 0.7], disc: 1 },
@@ -20279,7 +20472,7 @@ function playerWeapon(key) {   // weapon state with chip modifiers applied to a 
   ws.d = d; ws.ammo = d.mag || 0; return ws;
 }
 const freshPW = () => ({ R: playerWeapon(cfg.R), L: playerWeapon(cfg.L), S: playerWeapon(cfg.S) });
-const dmgMul = () => 1 + 0.06 * save.up.fcs;
+const dmgMul = () => (1 + 0.06 * save.up.fcs) * (G.rl ? G.rl.dmg : 1);   // endless draft cards stack on top
 
 // ------------------------------------------------------------------ config (per-viewer convenience only)
 const CFG_KEY = 'ironvanguard.cfg.v1';
@@ -20616,6 +20809,7 @@ addEventListener('keydown', (e) => {
   if (keyIs('reload', e.code) && state === 'play') manualReload();
   if (keyIs('od', e.code) && state === 'play') odPressed = true;
   if (keyIs('pol', e.code) && state === 'play') togglePol();
+  if (state === 'draft') draftKey(e.code);
   if (e.code === 'Escape' && state === 'play' && !pointerLocked) setState('pause');
   else if (e.code === 'Escape' && state === 'pause') resume();
   else if (e.code === 'Escape' && (state === 'settings' || state === 'help')) closePanel();
@@ -20678,6 +20872,10 @@ function pollPad() {
   else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
   else if (state === 'garage' && padHit(0)) uiSortie();
   else if (state === 'garage' && padHit(1)) { saveCfg(); setState('title'); }
+  else if (state === 'draft' && padHit(14)) draftSel(-1);
+  else if (state === 'draft' && padHit(15)) draftSel(1);
+  else if (state === 'draft' && padHit(0)) pickDraft(G.rl ? G.rl.sel : 0);
+  else if (state === 'draft' && padHit(3)) rerollDraft();
   else if (state === 'pause' && (padHit(9) || padHit(0))) resume();
   else if (state === 'pause' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
   else if (state === 'result' && padHit(0)) uiSortie();
@@ -20956,6 +21154,7 @@ function newGame() {
     G.player.pos.set(M.path[0][0] + 6, 0, M.path[0][1] - 9); cam.yaw = -Math.PI / 2; G.player.aimYaw = cam.yaw;
   }
   G.od = { k: 0, t: 0, ringT: 0, dur: OD.dur + (chipOn('cap') ? 3 : 0) }; G.odGain = (chipOn('cap') ? 1.4 : 1) * (G.player.frame.od || 1); G.hurtAt = -99; G.nanBank = 0; G.aegisSaid = false; G.reactT = -99; G.swarmT = 3; G.rageFxT = 0;
+  G.rl = M.endless ? newRun(G.player) : null; run.draftT = 0;
   $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
   aceReset(); run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
@@ -20997,7 +21196,9 @@ function startWave(i) {
   if (run.ring) shrinkStorm(i);
   if (MISSIONS[cfg.mission] && MISSIONS[cfg.mission].ascend && i > 0) setStage(i, false);
   if (tide && MISSIONS[cfg.mission].tide) tide.yT = MISSIONS[cfg.mission].tide[Math.min(i, MISSIONS[cfg.mission].tide.length - 1)];
-  if (run.endless) G.diff.hp = DIFFS[cfg.diff].hp * (1 + 0.05 * i) * (modOn('elite') ? 1.3 : 1);
+  if (run.endless) G.diff.hp = DIFFS[cfg.diff].hp * (1 + 0.05 * i + 0.003 * i * i) * (modOn('elite') ? 1.3 : 1);   // quadratic: draft builds snowball, the waves have to as well
+  if (run.endless) G.diff.dmg = DIFFS[cfg.diff].dmg * (1 + 0.03 * Math.max(0, i - 4)) * (G.rl ? G.rl.edmg : 1);
+  if (G.rl && G.rl.odStart && G.od && !(G.od.t > 0)) G.od.k = Math.min(1, G.od.k + 0.35 * G.rl.odStart);
   const S = W.spawn, R = run.defense ? 1.15 : 1;
   banner(W.title, W.sub, !!(S.boss || S.colossus || S.train || S.leviathan));
   sfx(S.boss ? 'alarm' : 'wave');
@@ -21193,6 +21394,10 @@ G.onKill = (e) => {
     const big = e.kind === 'boss' || e.isAce || e.isColossus || e.isLev || e.isTrain || e.isBeast;
     if (big || (e.maxHp || 0) >= 650) { const c = e.c || e.pos; G.impact(c, new V3().subVectors(c, G.player.center(new V3())).normalize(), big ? 1.5 : 0.75, big ? 0 : 0.05); }
   }
+  if (G.rl && e._lastTeam === 'P' && !(e._lastLbl || '').startsWith('ally') && (e.c || e.pos)) {
+    if (G.rl.boom && G.rl.booms.length < 24) G.rl.booms.push({ p: (e.c || e.pos).clone(), t: 0.14 });
+    if (G.rl.odKill && G.od && G.od.t > 0) G.od.t += G.rl.odKill;
+  }
   const T = save.tally; T.all = (T.all || 0) + 1; T[e.kind] = (T[e.kind] || 0) + 1;
   if (e.isColossus) T.colossus = (T.colossus || 0) + 1;
   if (e.isLev) T.leviathan = (T.leviathan || 0) + 1;
@@ -21202,7 +21407,7 @@ G.onKill = (e) => {
   if (e.kind === 'dropship' && e.full) T.dropFull = (T.dropFull || 0) + 1;
   if (chipOn('leech') && G.player.alive) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.025);
   const cr = Math.round((KILL_CR[e.isTrain ? 'train' : e.kind] || 50) * DIFFS[cfg.diff].cr);
-  run.cr += cr; G.hud.cr = 1.2; G.hud.crLast = cr;
+  run.cr += Math.round(cr * (G.rl ? G.rl.cr : 1)); G.hud.cr = 1.2; G.hud.crLast = cr;
   if (e.kind === 'bulwark' && Math.random() < 0.5) dropRepair(e.c);
   if (e.kind === 'gunship') dropRepair(e.c);
   if (e.kind === 'walker' && Math.random() < 0.6) dropRepair(e.c);
@@ -21409,6 +21614,7 @@ function waveLogic(dt) {
     return;
   }
   if (run.escort && run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
+  if (run.draftT > 0) { run.draftT -= dt; if (run.draftT <= 0) openDraft(); }
   if (run.breakT > 0) {
     run.breakT -= dt;
     if (run.breakT <= 0) {
@@ -21495,10 +21701,93 @@ function waveLogic(dt) {
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (big ? 0.5 : 0.25));
     if (big) showHint(nx.spawn.boss2 ? T_('下一波是双头目 · 已额外修复装甲') : T_('连战整备 · 修复 50% 装甲'), 3);
     if (G.wing) G.wing.repair(0.4);
+    if (G.rl) { if (G.rl.fix && !G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15 * G.rl.fix); if ((run.wave + 1) % 5 === 0) G.rl.rerolls++; run.draftT = 1.1; }
     if (run.gauntlet) G.od.k = Math.min(1, G.od.k + 0.35);
     if (G.core && G.core.alive) { G.core.hp = Math.min(G.core.maxHp, G.core.hp + G.core.maxHp * 0.15); if (G.core.hp > G.core.maxHp * 0.3) run.coreLowSaid = false; }
     run.breakT = run.gauntlet ? 6 : run.fortify ? 11 : 4.5;
   }
+}
+
+// ------------------------------------------------------------------ endless draft (roguelite pick-one-of-three)
+function draftCtx() {
+  return { p: G.player, G, rl: G.rl, pw: G.pw, od: G.od, fresh: (k) => playerWeapon(k),
+    heal: (f) => { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * f); },
+    addCr: (n) => { run.cr += Math.round(n * DIFFS[cfg.diff].cr); },
+    swap: (slot, key) => { const lo = { R: G.pw.R.key, L: G.pw.L.key, S: G.pw.S.key }; lo[slot] = key; G.player.mount(lo); G.pw[slot] = tuneWeapon(playerWeapon(key), G.rl); } };
+}
+const SLOT_CN = { R: ['右臂', 'right arm'], L: ['左臂', 'left arm'], S: ['肩部', 'shoulder'] };
+function draftWeapon() {   // boss clears: one card swaps a random slot for a weapon you are not carrying
+  const slot = ['R', 'L', 'S'][Math.floor(Math.random() * 3)], have = [G.pw.R.key, G.pw.L.key, G.pw.S.key];
+  const pool = (slot === 'S' ? SHOULDER_KEYS : ARM_KEYS).filter((k) => WEAPONS[k] && !have.includes(k));
+  return pool.length ? { slot, w: pool[Math.floor(Math.random() * pool.length)] } : null;
+}
+function openDraft() {
+  const rl = G.rl; if (!rl || !G.player || !G.player.alive || run.over || run.won) return;
+  rl.boss = (run.wave + 1) % 5 === 0;
+  rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss ? draftWeapon() : null }); rl.sel = 0;
+  if (auto.on || G.autoDraft) { pickDraft(typeof G.autoDraft === 'function' ? G.autoDraft(rl.hand) : Math.floor(Math.random() * rl.hand.length)); return; }
+  buildDraft(); setState('draft'); sfx('ui');
+}
+function cardInfo(k) {   // display fields for a hand entry (card key or weapon-swap object)
+  if (typeof k === 'object') {
+    const W = WEAPONS[k.w];
+    return { r: 'w', tag: TAG.gear, name: W.name, d: tx(`替换${SLOT_CN[k.slot][0]}：`, `Replaces your ${SLOT_CN[k.slot][1]}: `) + (W.desc || ''), lv: 0, max: 0 };
+  }
+  const C = CARDS[k];
+  return { r: C.r, tag: TAG[C.tag], name: tx(C.name, C.en), d: tx(C.d, C.de), lv: stackOf(G.rl, k), max: C.once || C.fallback ? 0 : C.max };
+}
+function buildDraft() {
+  const rl = G.rl; if (!rl || !rl.hand) return;
+  $('dTitle').textContent = tx('选择强化', 'CHOOSE AN UPGRADE');
+  $('dSub').textContent = tx(`第 ${run.wave + 1} 波完成${rl.boss ? ' · 头目奖励：史诗与换装' : ''} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`, `Wave ${run.wave + 1} cleared${rl.boss ? ' · boss reward: epic and new weapon' : ''} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
+  const box = $('dHand'); box.innerHTML = '';
+  rl.hand.forEach((k, i) => {
+    const c = cardInfo(k), R = RAR[c.r], b = document.createElement('button');
+    b.type = 'button'; b.className = 'dcard' + (i === rl.sel ? ' sel' : ''); b.style.setProperty('--rc', R.col);
+    const pips = c.max && c.max <= 5 ? Array.from({ length: c.max }, (_, j) => `<i class="${j < c.lv ? 'on' : j === c.lv ? 'nx' : ''}"></i>`).join('') : '';
+    b.innerHTML = `<span class="dk">${i + 1}</span><div class="dt">${tx(c.tag[0], c.tag[1])} · ${tx(R.zh, R.en)}</div><div class="dn">${c.name}</div><div class="dd">${c.d}</div><div class="dl">${pips}${c.lv ? ` Lv ${c.lv} → ${c.lv + 1}` : ''}</div>`;
+    b.onclick = () => pickDraft(i);
+    box.appendChild(b);
+  });
+  $('dBuild').innerHTML = rl.picks.length ? tx('已有：', 'Build: ') + buildChips(rl) : tx('还没有强化。每波清完都会再选一次。', 'No upgrades yet. You pick again after every wave.');
+  const rr = $('dReroll'); rr.textContent = tx(`重抽 (${rl.rerolls})  [R]`, `Reroll (${rl.rerolls})  [R]`); rr.disabled = rl.rerolls <= 0; rr.onclick = rerollDraft;
+}
+function buildChips(rl) {   // stacked picks as small chips, in the order first taken
+  const seen = [];
+  for (const k of rl.picks) { const id = typeof k === 'object' ? 'w:' + k.w : k; if (!seen.includes(id)) seen.push(id); }
+  return seen.map((id) => {
+    if (id.startsWith('w:')) return `<span class="bchip" style="--rc:${RAR.w.col}">${WEAPONS[id.slice(2)].name}</span>`;
+    const C = CARDS[id], n = rl.picks.filter((x) => x === id).length;
+    return `<span class="bchip" style="--rc:${RAR[C.r].col}">${tx(C.name, C.en)}${n > 1 ? `<b>×${n}</b>` : ''}</span>`;
+  }).join('');
+}
+function draftView() {   // for the WeChat canvas HUD and tests
+  const rl = G.rl; if (!rl || !rl.hand) return null;
+  return { wave: run.wave + 1, boss: rl.boss, rerolls: rl.rerolls, sel: rl.sel, cards: rl.hand.map((k) => { const c = cardInfo(k); return { ...c, col: RAR[c.r].col, rar: tx(RAR[c.r].zh, RAR[c.r].en), tag: tx(c.tag[0], c.tag[1]) }; }),
+    build: (() => { const out = []; for (const k of rl.picks) { const nm = typeof k === 'object' ? WEAPONS[k.w].name : tx(CARDS[k].name, CARDS[k].en); const o = out.find((x) => x.name === nm); if (o) o.n++; else out.push({ name: nm, n: 1, col: RAR[typeof k === 'object' ? 'w' : CARDS[k].r].col }); } return out; })() };
+}
+function pickDraft(i) {
+  const rl = G.rl; if (!rl || !rl.hand) return;
+  const k = rl.hand[i]; if (k === undefined) return;
+  rl.hand = null;
+  applyCard(k, draftCtx());
+  const c = typeof k === 'object' ? { name: WEAPONS[k.w].name } : { name: tx(CARDS[k].name, CARDS[k].en) };
+  sfx('repair'); showHint(tx(`获得强化：${c.name}`, `Upgrade: ${c.name}`), 2.4);
+  if (state === 'draft') resume();
+}
+function rerollDraft() {
+  const rl = G.rl; if (!rl || !rl.hand || rl.rerolls <= 0) return;
+  rl.rerolls--; rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss ? draftWeapon() : null }); rl.sel = 0;
+  sfx('ui'); if (state === 'draft') buildDraft();
+}
+function draftSel(d) { const rl = G.rl; if (!rl || !rl.hand) return; rl.sel = (rl.sel + d + rl.hand.length) % rl.hand.length; sfx('ui'); buildDraft(); }
+function draftKey(code) {
+  const m = /^(?:Digit|Numpad)([1-3])$/.exec(code);
+  if (m) pickDraft(+m[1] - 1);
+  else if (code === 'KeyR') rerollDraft();
+  else if (code === 'ArrowLeft' || code === 'KeyA') draftSel(-1);
+  else if (code === 'ArrowRight' || code === 'KeyD') draftSel(1);
+  else if (code === 'Enter' || code === 'Space') pickDraft(G.rl ? G.rl.sel : 0);
 }
 
 // ------------------------------------------------------------------ ion storm (shrinking safe zone)
@@ -22905,6 +23194,7 @@ function finish(win) {
   $('rTitle').textContent = run.endless ? 'LINE BROKEN' : win ? 'MISSION COMPLETE' : 'MISSION FAILED';
   $('rSub').textContent = `${M.name} · ${D.name} · ` + (run.endless ? T_`坚守 ${Math.max(0, run.wave)} 波` : win ? (G.core ? T_`任务完成 · ${G.core.label}剩余 ${Math.ceil(G.core.hp / G.core.maxHp * 100)}%` : G.salv ? T_`任务完成 · 回收 ${G.salv.delivered} 个核心` : G.depot ? T_`任务完成 · 油罐剩余 ${G.depot.tanks.filter((t) => t.alive).length}/${G.depot.tanks.length}` : T_('任务完成')) : run.coreLost ? T_`${G.core ? G.core.label : T_('反应堆')}在第 ${run.wave + 1} 波被摧毁` : run.vipLost ? T_('敌方指挥官登上运输机撤离了') : run.orbLost ? T_('能源塔没能在轨道炮充能前全部炸毁') : run.civLost ? T_`平民伤亡 ${EVAC.maxLost} 人，撤离失败` : run.cityLost ? T_('三座避难所全部被摧毁') : run.dataLost ? T_('数据信使完成了上传') : run.turfLost ? T_`地盘被抢走 · 青色 ${Math.round(turfShare()[0] * 100)}% 对 洋红 ${Math.round(turfShare()[1] * 100)}%` : run.wanted && G.wanted ? T_`被追兵击毁 · 赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 最高 ${G.wanted.maxStars} 星通缉` : run.hillLost ? T_`敌方先占满王座 · ${Math.floor(G.hill ? G.hill.ps : 0)} : ${HILL.win}` : run.flagLost ? T_('敌方三次夺走了你的旗') : run.hypeLost ? T_('观众冷场太久，被轰下台') : run.meltLost ? T_('堆芯熔毁') : run.depotLost ? T_('三座油罐全部被炸毁') : run.trainLost ? T_('装甲列车逃脱') : run.timeUp ? (G.beacon && G.beacon.done ? T_('时间耗尽 · 没能及时击破「幻影」') : T_`时间耗尽 · 通过 ${G.beacon ? G.beacon.i : 0}/${BEACON.total} 道信标`) : T_`在第 ${run.wave + 1} 波被击毁`) + (G.wing ? T_(' · 僚机随行（报酬 ×0.85）') : '') + (mm > 1 ? T_` · 挑战 ×${mm.toFixed(2)}` : '');
   const bestTxt = run.endless ? (save.best[bk] ? T_`${save.best[bk]} 波` : '—') : (save.best[bk] ? fmt(save.best[bk]) : '—');
+  $('rBuild').innerHTML = G.rl && G.rl.picks.length ? tx('本局构筑：', 'Build: ') + buildChips(G.rl) : '';
   $('rStats').innerHTML = T_`<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? T_('最佳波数') : T_('最佳用时')}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
     + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
     + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
@@ -22917,12 +23207,12 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft'];
 let panelFrom = 'title';
 function setState(s) {
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
-  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause'));
+  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || s === 'draft'));
   $('touch').classList.toggle('hidden', !(touch.active && s === 'play'));
   if (s !== 'play') { touch.b = {}; touch.mx = touch.my = 0; touch.stick = touch.look = null; for (const b of document.querySelectorAll('#tBtns button')) b.classList.remove('on'); }
   if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
@@ -22933,7 +23223,7 @@ function setState(s) {
   if (s === 'medals') buildMedals();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
-  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; }
+  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
   applyLang();
   if (s === 'garage' || s === 'title') camera.setViewOffset(innerWidth, innerHeight, s === 'garage' && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
@@ -24295,16 +24585,22 @@ function step(dt) {
   updateOD(dt);
   if (chipOn('nano') && G.player.alive && state === 'play' && G.time - G.hurtAt > 5) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.006 * dt);
   { const p = G.player; if (p.alive && state === 'play') {   // nanite core pays back banked damage; the aegis shield recharges after 6 s unhurt
-    { const want = (p.frame.drone ? 1 : 0) + (p.frame.cmd ? 1 : 0), have = G.minis.filter((m) => m.pack && m.owner === p);   // escort drone pack / commander frame
-      if (have.length < want) { G.droneT = (G.droneT || 0) + dt; if (G.droneT > 1.5) { G.droneT = 0; spawnPackDrone(p, have.some((m) => !m.off) ? Math.PI : 0); } } }
+    { const want = (+p.frame.drone || 0) + (p.frame.cmd ? 1 : 0), have = G.minis.filter((m) => m.pack && m.owner === p);   // escort drone pack / commander frame
+      if (have.length < want) { G.droneT = (G.droneT || 0) + dt; if (G.droneT > 1.5) { G.droneT = 0; spawnPackDrone(p, [0, Math.PI, Math.PI / 2, Math.PI * 1.5].find((o) => !have.some((m) => Math.abs((m.off || 0) - o) < 0.01)) ?? 0); } } }
     thermalScan(p);   // thermal head
-    if (p.frame.swarm && p.alive) { G.swarmT -= dt; if (G.swarmT <= 0) { const n = swarmSalvo(p, dmgMul() * (G.od && G.od.t > 0 ? OD.dmg : 1)); G.swarmT = n ? MECHX.swarm.cd : 0.5; if (n) G.stats.swarm = (G.stats.swarm || 0) + 1; } }   // swarm pack
+    if (p.frame.swarm && p.alive) { G.swarmT -= dt; if (G.swarmT <= 0) { const n = swarmSalvo(p, dmgMul() * (G.od && G.od.t > 0 ? OD.dmg : 1)); G.swarmT = n ? MECHX.swarm.cd * (G.rl ? G.rl.swarmCd : 1) : 0.5; if (n) G.stats.swarm = (G.stats.swarm || 0) + 1; } }   // swarm pack
     if (p.frame.rage && p.alive && p.hp < p.maxHp * MECHX.rageFrom) { G.rageFxT -= dt; if (G.rageFxT <= 0) { G.rageFxT = 0.3 - 0.18 * Math.min(1, (MECHX.rageFrom - p.hp / p.maxHp) / (MECHX.rageFrom - MECHX.rageFull)); const q = p.center(new V3()); fx.sparks(q, new V3(0, 1, 0), 3, 0xff3a20, 6, 0.5, 0.3, 0.25); } }   // berserker frame: it burns hotter as it breaks
+    if (G.rl && G.rl.booms.length) {   // draft: sympathetic blasts go off a beat after the kill, so chains ripple outwards
+      for (const b of G.rl.booms) b.t -= dt;
+      const due = G.rl.booms.filter((b) => b.t <= 0), lb = G.curLabel; G.rl.booms = G.rl.booms.filter((b) => b.t > 0); G.curLabel = 'p-boom';
+      for (const b of due) explodeAt(b.p, 5 + 1.5 * G.rl.boom, (30 + 15 * G.rl.boom) * dmgMul(), 'P', 0.9);
+      G.curLabel = lb;
+    }
     if (G.nanBank > 0 && G.time - G.hurtAt > 0.8) { const h = Math.min(G.nanBank, p.maxHp * 0.04 * dt); p.hp = Math.min(p.maxHp, p.hp + h); G.nanBank -= h; G.stats.nanite = (G.stats.nanite || 0) + h; }
     if (p.frame.aegis && p.aegis < p.frame.aegis && G.time - G.hurtAt > 6) p.aegis = Math.min(p.frame.aegis, p.aegis + 30 * dt);
   } }
   if (p.alive && !run.won && !frz) {
-    const dm = dmgMul() * (G.od.t > 0 ? OD.dmg : 1);
+    const dm = dmgMul() * (G.od.t > 0 ? OD.dmg * (G.rl ? G.rl.odx : 1) : 1);
     const hs0 = G.stats.shots;
     G.curLabel = 'p-' + G.pw.R.key; weaponTick(dt, p, 'R', G.pw.R, A.b0 && !(G.jam.R > 0), G.aimPoint, G.lockTarget, 'P', G.locks, dm);
     const hs1 = G.stats.shots;
@@ -24357,7 +24653,7 @@ function frame(now) {
 // music theme by state / environment, ambience, wheel-tread-hover loops, boss arrival cue, listener for panning
 let ambK = null, ambL = -1, bossN = 0;
 function audioFrame(dt) {
-  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
+  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || state === 'draft' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
   listen(camera.position.x, camera.position.z, cam.yaw);
   if (inRun) music(themeFor(M.env), run.over ? 0 : (run.musI ?? 0.45));
   else if (state === 'result') music('result', 0.2, true);
@@ -24375,7 +24671,7 @@ function audioFrame(dt) {
   bossN = nb;
 }
 function render(dt) {
-  if (state === 'play' || state === 'pause') drawHUD(dt);
+  if (state === 'play' || state === 'pause' || state === 'draft') drawHUD(dt);
   sky.material.uniforms.cT.value += dt * 0.012; feedPost(); atmo.update(camera, SUN_DIR);
   impact.tick(dt);
   composer.render();
@@ -24399,6 +24695,7 @@ window.__iv = {
   },
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
+  draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,
   mouse, pad, setPadActive, pollPad, touch, setTouch,
 };

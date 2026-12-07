@@ -233,6 +233,15 @@ function onStart(res) {
       else if (inRect(Q.d, x, y)) I.setState(RW.earned > 0 ? 'garage' : 'title');   // money to spend -> hangar
       continue;
     }
+    if (st === 'draft') {
+      const R = draftRects(), i = R.cards.findIndex((r) => inRect(r, x, y)), D = I.draft && I.draft.view();
+      if (i >= 0 && D && i < D.cards.length) { I.draft.pick(i); continue; }
+      if (D && inRect(R.reroll, x, y)) {
+        if (D.rerolls > 0) I.draft.reroll();
+        else if (RW.drAdWave !== D.wave && !adBusy()) { RW.drAdWave = D.wave; showRewarded((ok) => { onAd('reroll', ok); if (ok && I.G.rl && I.G.rl.hand) { I.G.rl.rerolls++; I.draft.reroll(); } else if (!ok) toast('视频未看完，未能重抽'); redraw = true; }); }
+      }
+      continue;
+    }
     if (st !== 'play') continue;
     if (hit(pausePos(), x, y, 1.5)) { I.setState('pause'); continue; }
     const b = BTN.find((bb) => hit(btnPos(bb), x, y));
@@ -348,7 +357,7 @@ function drawPlay() {
   }
   // banner / hint (mirrors main.js's DOM text)
   const bn = el('banner');
-  const busy = I.state() === 'revive' || I.state() === 'pause';   // those panels have their own title
+  const busy = I.state() === 'revive' || I.state() === 'pause' || I.state() === 'draft';   // those panels have their own title
   if (bn.classList.contains('show') && !busy) {
     let [t1, t2] = stripTags(bn.innerHTML).split('\n').map(zh);
     if (!t1) { t1 = t2; t2 = ''; }
@@ -478,6 +487,41 @@ function drawPause() {
   const r = menuRects().quit; button({ ...r, y: r.y + unit() * 1.6 }, '返回标题', PAL.amber);
 }
 const VID = () => (adMode() === 'video' ? '▶ ' : '');   // the ▶ mark means "this button plays a video"
+// endless draft (main.js state 'draft'): three cards from __iv.draft.view(), tap one; the button rerolls
+function draftRects() {
+  const W = innerWidth, H = innerHeight, u = unit(), gap = 0.35 * u, w = Math.min((W - 3 * u - 2 * gap) / 3, 6.4 * u), h = 4.3 * u, x0 = W / 2 - (3 * w + 2 * gap) / 2, y = H * 0.24 + 1.45 * u;
+  return { cards: [0, 1, 2].map((i) => ({ x: x0 + i * (w + gap), y, w, h })), reroll: { x: W / 2 - 2.6 * u, y: y + h + 0.4 * u, w: 5.2 * u, h: 0.95 * u } };
+}
+function wrapLines(str, maxW, size, weight = 500) {   // Chinese wraps per character
+  g.font = `${weight} ${Math.round(size)}px ${FONT}`;
+  const out = []; let cur = '';
+  for (const ch of String(str)) { if (g.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; }
+  if (cur) out.push(cur);
+  return out;
+}
+function drawDraft() {
+  const I = iv(), D = I.draft && I.draft.view();
+  if (!D) { panel('选择强化'); return; }
+  panel('选择强化', `第 ${D.wave} 波完成${D.boss ? ' · 头目奖励：史诗与换装' : ''} · 点一张卡`);
+  const R = draftRects(), u = unit();
+  D.cards.forEach((c, i) => {
+    const r = R.cards[i], pad = 0.3 * u, tw = r.w - 2 * pad;
+    box(r, 'rgba(12,20,28,0.94)', c.col, 2);
+    g.fillStyle = c.col; g.fillRect(r.x, r.y, r.w, 0.12 * u);
+    flat(`${c.tag} · ${c.rar}`, r.x + pad, r.y + 0.5 * u, 0.28 * u, c.col, 'left', 700, tw);
+    flat(c.r === 'w' ? wName(cnOnly(c.name)) : c.name, r.x + pad, r.y + 1.1 * u, 0.46 * u, PAL.ink, 'left', 800, tw);
+    const lines = wrapLines(zh(c.d), tw, 0.3 * u).slice(0, 5);
+    lines.forEach((ln, j) => flat(ln, r.x + pad, r.y + 1.75 * u + j * 0.42 * u, 0.3 * u, PAL.dim, 'left', 500, tw));
+    if (c.max && c.max <= 5) for (let j = 0; j < c.max; j++) {
+      const q = { x: r.x + pad + j * 0.34 * u, y: r.y + r.h - 0.48 * u, w: 0.22 * u, h: 0.22 * u };
+      box(q, j < c.lv ? c.col : j === c.lv ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.3)', c.col, 1);
+    }
+    if (c.lv) flat(`等级 ${c.lv} → ${c.lv + 1}`, r.x + r.w - pad, r.y + r.h - 0.37 * u, 0.26 * u, PAL.dim, 'right', 600, tw);
+  });
+  const lab = D.rerolls > 0 ? `重抽（剩 ${D.rerolls} 次）` : RW.drAdWave !== D.wave ? `${VID()}重抽一次` : '重抽次数已用完';
+  button(R.reroll, lab, D.rerolls > 0 || RW.drAdWave !== D.wave ? PAL.cyan : PAL.off, 0.4);
+  if (D.build.length) flat('已有：' + D.build.map((b) => `${b.name}${b.n > 1 ? '×' + b.n : ''}`).join(' · '), innerWidth / 2, R.reroll.y + R.reroll.h + 0.45 * u, 0.26 * u, PAL.dim, 'center', 500, innerWidth - 2 * u);
+}
 function drawRevive() {
   panel('机体损毁', adMode() === 'video' ? '看一段视频，原地复活并修复 50% 装甲（每局一次）' : '原地复活并修复 50% 装甲（每局一次）');
   const Q = gridRects();
@@ -552,7 +596,7 @@ function afterRender(dt = 1 / 60) {
     else if (!WX.introDone && !(I.save.earned > 0) && !stats.summary().length) { startMission(INTRO_KEY); st = I.state(); }               // first launch: tutorial
   }
   // state transitions
-  if (st === 'play' && !['play', 'pause', 'revive'].includes(prevSt)) newRun(I);
+  if (st === 'play' && !['play', 'pause', 'revive', 'draft'].includes(prevSt)) newRun(I);
   if (st === 'result' && prevSt !== 'result') readResult(I);
   if ((st === 'garage') !== (prevSt === 'garage')) { setGarageView(st === 'garage'); if (st === 'garage') garageEnter(); }
   if (st === 'play') {
@@ -569,6 +613,7 @@ function afterRender(dt = 1 / 60) {
     if (st === 'play') drawPlay();
     else if (st === 'pause') { drawPlay(); drawPause(); }
     else if (st === 'revive') { drawPlay(); drawRevive(); }
+    else if (st === 'draft') { drawPlay(); drawDraft(); }
     else if (splash) drawSplash();
     else if (st === 'title') drawTitle();
     else if (st === 'garage') drawGarage();

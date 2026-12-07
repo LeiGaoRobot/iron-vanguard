@@ -182,6 +182,14 @@ function dealDamage(ent, dmg, team, at, label) {
     if (team === 'P' && !ent.isBarrel && (isAlly(lb) || lb === 'drone-pack')) { const fb = G.stats.fb || (G.stats.fb = { air: 0, brace: 0, hunt: 0 }); fb.cmd = (fb.cmd || 0) + dmg * (MECHX.cmdDmg - 1); dmg *= MECHX.cmdDmg; }
     else if (team !== 'P' && ent.isAlly && !ent.isPlayer && !(ent.maxHp > 3000)) { G.stats.cmdSaved = (G.stats.cmdSaved || 0) + dmg * (1 - MECHX.cmdCut); dmg *= MECHX.cmdCut; }
   }
+  if (G.rl && team === 'P' && !ent.isBarrel) {   // endless draft: crits on your own hits, command link on allies / drones / swarm
+    const lb = label || G.curLabel || '';
+    if (G.rl.ally !== 1 && (isAlly(lb) || lb === 'drone-pack' || lb === 'p-swarm')) { G.stats.rlAlly = (G.stats.rlAlly || 0) + dmg * (G.rl.ally - 1); dmg *= G.rl.ally; }
+    else if (G.rl.crit > 0 && !isAlly(lb) && Math.random() < G.rl.crit) {
+      G.stats.crits = (G.stats.crits || 0) + 1; G.stats.critDmg = (G.stats.critDmg || 0) + dmg * (G.rl.critX - 1); dmg *= G.rl.critX;
+      if (!(G.time - (G.critFxT ?? -9) < 0.07)) { G.critFxT = G.time; const q = ent.c || at; if (q) G.fx.ring(q, null, 0.3, 1.9, 0.2, 0xffd24a); }
+    }
+  }
   if (G.tl && team === 'P' && (label || G.curLabel || '').startsWith('ally-ghost')) G.tl.gdmg += dmg;
   ent.hit(dmg, at, label || G.curLabel);
   if (dmg >= 4) hitFlash(ent.kind === 'cpart' ? ent.owner : ent);
@@ -219,7 +227,7 @@ function damagePlayer(dmg, src, label) {
   if (G.refl && G.refl.t > 0) dmg *= 1 - G.refl.d.cut;
   if (G.burn && G.burn.t > 0) dmg *= 1 - G.burn.d.cut;   // afterburner   // reflector: what it can't bounce, it softens
   if (G.curShooter && G.curShooter.burnT > 0) dmg *= BURN_WEAK;   // direct hits (melee, beams) from a burning enemy
-  let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1);
+  let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1) * (G.rl ? G.rl.taken : 1);   // rl: endless draft cards
   if (p.stance) { G.stats.braced = (G.stats.braced || 0) + d * (1 - MECHX.braceCut); d *= MECHX.braceCut; }   // bedrock frame: braced
   if (p.frame.reactive && d >= MECHX.react.min && !(G.time - (G.reactT ?? -99) < MECHX.react.cd)) {   // reactive armour: the brick goes off
     G.reactT = G.time; G.stats.react = (G.stats.react || 0) + 1; G.stats.reactCut = (G.stats.reactCut || 0) + d * MECHX.react.cut; d *= 1 - MECHX.react.cut; reactBurst(p);

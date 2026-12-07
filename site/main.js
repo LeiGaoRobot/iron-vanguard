@@ -14,6 +14,7 @@ import { initAudio, sfx, thrust, setVolume, setMusicVolume, music, musicMuffle, 
 import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_NAMES, BUILDS, PATTERNS, partStats, partsReady, partAvail } from './mech.js';
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
+import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -377,7 +378,7 @@ const MISSIONS = {
     { title: 'ROUND 3', sub: T_('巨像 · 先毁武器舱再打核心'), spawn: { colossus: 1, bossHp: 0.8, drone: 2 } },
     { title: 'FINAL ROUND', sub: T_('「暴君」与「幻影」同时出击'), spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.55, jammer: 1 } },
   ] },
-  endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每 5 波一个头目'), seed: 5, env: 'dusk', endless: true, reward: 0 },
+  endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每波清完三选一强化 · 每 5 波一个头目，打完可换装'), seed: 5, env: 'dusk', endless: true, reward: 0 },
 };
 const ENVS = {
   day: { top: 0x6f98bf, hor: 0xc4cfd8, fog: [90, 560], hemi: [0xdfe9f2, 0x6a6660, 0.6], sun: [0xfff1de, 2.2], env: 0.42, exp: 0.9, dir: [0.45, 0.55, 0.7], disc: 1 },
@@ -526,7 +527,7 @@ function playerWeapon(key) {   // weapon state with chip modifiers applied to a 
   ws.d = d; ws.ammo = d.mag || 0; return ws;
 }
 const freshPW = () => ({ R: playerWeapon(cfg.R), L: playerWeapon(cfg.L), S: playerWeapon(cfg.S) });
-const dmgMul = () => 1 + 0.06 * save.up.fcs;
+const dmgMul = () => (1 + 0.06 * save.up.fcs) * (G.rl ? G.rl.dmg : 1);   // endless draft cards stack on top
 
 // ------------------------------------------------------------------ config (per-viewer convenience only)
 const CFG_KEY = 'ironvanguard.cfg.v1';
@@ -863,6 +864,7 @@ addEventListener('keydown', (e) => {
   if (keyIs('reload', e.code) && state === 'play') manualReload();
   if (keyIs('od', e.code) && state === 'play') odPressed = true;
   if (keyIs('pol', e.code) && state === 'play') togglePol();
+  if (state === 'draft') draftKey(e.code);
   if (e.code === 'Escape' && state === 'play' && !pointerLocked) setState('pause');
   else if (e.code === 'Escape' && state === 'pause') resume();
   else if (e.code === 'Escape' && (state === 'settings' || state === 'help')) closePanel();
@@ -925,6 +927,10 @@ function pollPad() {
   else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
   else if (state === 'garage' && padHit(0)) uiSortie();
   else if (state === 'garage' && padHit(1)) { saveCfg(); setState('title'); }
+  else if (state === 'draft' && padHit(14)) draftSel(-1);
+  else if (state === 'draft' && padHit(15)) draftSel(1);
+  else if (state === 'draft' && padHit(0)) pickDraft(G.rl ? G.rl.sel : 0);
+  else if (state === 'draft' && padHit(3)) rerollDraft();
   else if (state === 'pause' && (padHit(9) || padHit(0))) resume();
   else if (state === 'pause' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
   else if (state === 'result' && padHit(0)) uiSortie();
@@ -1203,6 +1209,7 @@ function newGame() {
     G.player.pos.set(M.path[0][0] + 6, 0, M.path[0][1] - 9); cam.yaw = -Math.PI / 2; G.player.aimYaw = cam.yaw;
   }
   G.od = { k: 0, t: 0, ringT: 0, dur: OD.dur + (chipOn('cap') ? 3 : 0) }; G.odGain = (chipOn('cap') ? 1.4 : 1) * (G.player.frame.od || 1); G.hurtAt = -99; G.nanBank = 0; G.aegisSaid = false; G.reactT = -99; G.swarmT = 3; G.rageFxT = 0;
+  G.rl = M.endless ? newRun(G.player) : null; run.draftT = 0;
   $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
   aceReset(); run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
@@ -1244,7 +1251,9 @@ function startWave(i) {
   if (run.ring) shrinkStorm(i);
   if (MISSIONS[cfg.mission] && MISSIONS[cfg.mission].ascend && i > 0) setStage(i, false);
   if (tide && MISSIONS[cfg.mission].tide) tide.yT = MISSIONS[cfg.mission].tide[Math.min(i, MISSIONS[cfg.mission].tide.length - 1)];
-  if (run.endless) G.diff.hp = DIFFS[cfg.diff].hp * (1 + 0.05 * i) * (modOn('elite') ? 1.3 : 1);
+  if (run.endless) G.diff.hp = DIFFS[cfg.diff].hp * (1 + 0.05 * i + 0.003 * i * i) * (modOn('elite') ? 1.3 : 1);   // quadratic: draft builds snowball, the waves have to as well
+  if (run.endless) G.diff.dmg = DIFFS[cfg.diff].dmg * (1 + 0.03 * Math.max(0, i - 4)) * (G.rl ? G.rl.edmg : 1);
+  if (G.rl && G.rl.odStart && G.od && !(G.od.t > 0)) G.od.k = Math.min(1, G.od.k + 0.35 * G.rl.odStart);
   const S = W.spawn, R = run.defense ? 1.15 : 1;
   banner(W.title, W.sub, !!(S.boss || S.colossus || S.train || S.leviathan));
   sfx(S.boss ? 'alarm' : 'wave');
@@ -1440,6 +1449,10 @@ G.onKill = (e) => {
     const big = e.kind === 'boss' || e.isAce || e.isColossus || e.isLev || e.isTrain || e.isBeast;
     if (big || (e.maxHp || 0) >= 650) { const c = e.c || e.pos; G.impact(c, new V3().subVectors(c, G.player.center(new V3())).normalize(), big ? 1.5 : 0.75, big ? 0 : 0.05); }
   }
+  if (G.rl && e._lastTeam === 'P' && !(e._lastLbl || '').startsWith('ally') && (e.c || e.pos)) {
+    if (G.rl.boom && G.rl.booms.length < 24) G.rl.booms.push({ p: (e.c || e.pos).clone(), t: 0.14 });
+    if (G.rl.odKill && G.od && G.od.t > 0) G.od.t += G.rl.odKill;
+  }
   const T = save.tally; T.all = (T.all || 0) + 1; T[e.kind] = (T[e.kind] || 0) + 1;
   if (e.isColossus) T.colossus = (T.colossus || 0) + 1;
   if (e.isLev) T.leviathan = (T.leviathan || 0) + 1;
@@ -1449,7 +1462,7 @@ G.onKill = (e) => {
   if (e.kind === 'dropship' && e.full) T.dropFull = (T.dropFull || 0) + 1;
   if (chipOn('leech') && G.player.alive) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.025);
   const cr = Math.round((KILL_CR[e.isTrain ? 'train' : e.kind] || 50) * DIFFS[cfg.diff].cr);
-  run.cr += cr; G.hud.cr = 1.2; G.hud.crLast = cr;
+  run.cr += Math.round(cr * (G.rl ? G.rl.cr : 1)); G.hud.cr = 1.2; G.hud.crLast = cr;
   if (e.kind === 'bulwark' && Math.random() < 0.5) dropRepair(e.c);
   if (e.kind === 'gunship') dropRepair(e.c);
   if (e.kind === 'walker' && Math.random() < 0.6) dropRepair(e.c);
@@ -1656,6 +1669,7 @@ function waveLogic(dt) {
     return;
   }
   if (run.escort && run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
+  if (run.draftT > 0) { run.draftT -= dt; if (run.draftT <= 0) openDraft(); }
   if (run.breakT > 0) {
     run.breakT -= dt;
     if (run.breakT <= 0) {
@@ -1742,10 +1756,93 @@ function waveLogic(dt) {
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (big ? 0.5 : 0.25));
     if (big) showHint(nx.spawn.boss2 ? T_('下一波是双头目 · 已额外修复装甲') : T_('连战整备 · 修复 50% 装甲'), 3);
     if (G.wing) G.wing.repair(0.4);
+    if (G.rl) { if (G.rl.fix && !G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15 * G.rl.fix); if ((run.wave + 1) % 5 === 0) G.rl.rerolls++; run.draftT = 1.1; }
     if (run.gauntlet) G.od.k = Math.min(1, G.od.k + 0.35);
     if (G.core && G.core.alive) { G.core.hp = Math.min(G.core.maxHp, G.core.hp + G.core.maxHp * 0.15); if (G.core.hp > G.core.maxHp * 0.3) run.coreLowSaid = false; }
     run.breakT = run.gauntlet ? 6 : run.fortify ? 11 : 4.5;
   }
+}
+
+// ------------------------------------------------------------------ endless draft (roguelite pick-one-of-three)
+function draftCtx() {
+  return { p: G.player, G, rl: G.rl, pw: G.pw, od: G.od, fresh: (k) => playerWeapon(k),
+    heal: (f) => { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * f); },
+    addCr: (n) => { run.cr += Math.round(n * DIFFS[cfg.diff].cr); },
+    swap: (slot, key) => { const lo = { R: G.pw.R.key, L: G.pw.L.key, S: G.pw.S.key }; lo[slot] = key; G.player.mount(lo); G.pw[slot] = tuneWeapon(playerWeapon(key), G.rl); } };
+}
+const SLOT_CN = { R: ['右臂', 'right arm'], L: ['左臂', 'left arm'], S: ['肩部', 'shoulder'] };
+function draftWeapon() {   // boss clears: one card swaps a random slot for a weapon you are not carrying
+  const slot = ['R', 'L', 'S'][Math.floor(Math.random() * 3)], have = [G.pw.R.key, G.pw.L.key, G.pw.S.key];
+  const pool = (slot === 'S' ? SHOULDER_KEYS : ARM_KEYS).filter((k) => WEAPONS[k] && !have.includes(k));
+  return pool.length ? { slot, w: pool[Math.floor(Math.random() * pool.length)] } : null;
+}
+function openDraft() {
+  const rl = G.rl; if (!rl || !G.player || !G.player.alive || run.over || run.won) return;
+  rl.boss = (run.wave + 1) % 5 === 0;
+  rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss ? draftWeapon() : null }); rl.sel = 0;
+  if (auto.on || G.autoDraft) { pickDraft(typeof G.autoDraft === 'function' ? G.autoDraft(rl.hand) : Math.floor(Math.random() * rl.hand.length)); return; }
+  buildDraft(); setState('draft'); sfx('ui');
+}
+function cardInfo(k) {   // display fields for a hand entry (card key or weapon-swap object)
+  if (typeof k === 'object') {
+    const W = WEAPONS[k.w];
+    return { r: 'w', tag: TAG.gear, name: W.name, d: tx(`替换${SLOT_CN[k.slot][0]}：`, `Replaces your ${SLOT_CN[k.slot][1]}: `) + (W.desc || ''), lv: 0, max: 0 };
+  }
+  const C = CARDS[k];
+  return { r: C.r, tag: TAG[C.tag], name: tx(C.name, C.en), d: tx(C.d, C.de), lv: stackOf(G.rl, k), max: C.once || C.fallback ? 0 : C.max };
+}
+function buildDraft() {
+  const rl = G.rl; if (!rl || !rl.hand) return;
+  $('dTitle').textContent = tx('选择强化', 'CHOOSE AN UPGRADE');
+  $('dSub').textContent = tx(`第 ${run.wave + 1} 波完成${rl.boss ? ' · 头目奖励：史诗与换装' : ''} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`, `Wave ${run.wave + 1} cleared${rl.boss ? ' · boss reward: epic and new weapon' : ''} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
+  const box = $('dHand'); box.innerHTML = '';
+  rl.hand.forEach((k, i) => {
+    const c = cardInfo(k), R = RAR[c.r], b = document.createElement('button');
+    b.type = 'button'; b.className = 'dcard' + (i === rl.sel ? ' sel' : ''); b.style.setProperty('--rc', R.col);
+    const pips = c.max && c.max <= 5 ? Array.from({ length: c.max }, (_, j) => `<i class="${j < c.lv ? 'on' : j === c.lv ? 'nx' : ''}"></i>`).join('') : '';
+    b.innerHTML = `<span class="dk">${i + 1}</span><div class="dt">${tx(c.tag[0], c.tag[1])} · ${tx(R.zh, R.en)}</div><div class="dn">${c.name}</div><div class="dd">${c.d}</div><div class="dl">${pips}${c.lv ? ` Lv ${c.lv} → ${c.lv + 1}` : ''}</div>`;
+    b.onclick = () => pickDraft(i);
+    box.appendChild(b);
+  });
+  $('dBuild').innerHTML = rl.picks.length ? tx('已有：', 'Build: ') + buildChips(rl) : tx('还没有强化。每波清完都会再选一次。', 'No upgrades yet. You pick again after every wave.');
+  const rr = $('dReroll'); rr.textContent = tx(`重抽 (${rl.rerolls})  [R]`, `Reroll (${rl.rerolls})  [R]`); rr.disabled = rl.rerolls <= 0; rr.onclick = rerollDraft;
+}
+function buildChips(rl) {   // stacked picks as small chips, in the order first taken
+  const seen = [];
+  for (const k of rl.picks) { const id = typeof k === 'object' ? 'w:' + k.w : k; if (!seen.includes(id)) seen.push(id); }
+  return seen.map((id) => {
+    if (id.startsWith('w:')) return `<span class="bchip" style="--rc:${RAR.w.col}">${WEAPONS[id.slice(2)].name}</span>`;
+    const C = CARDS[id], n = rl.picks.filter((x) => x === id).length;
+    return `<span class="bchip" style="--rc:${RAR[C.r].col}">${tx(C.name, C.en)}${n > 1 ? `<b>×${n}</b>` : ''}</span>`;
+  }).join('');
+}
+function draftView() {   // for the WeChat canvas HUD and tests
+  const rl = G.rl; if (!rl || !rl.hand) return null;
+  return { wave: run.wave + 1, boss: rl.boss, rerolls: rl.rerolls, sel: rl.sel, cards: rl.hand.map((k) => { const c = cardInfo(k); return { ...c, col: RAR[c.r].col, rar: tx(RAR[c.r].zh, RAR[c.r].en), tag: tx(c.tag[0], c.tag[1]) }; }),
+    build: (() => { const out = []; for (const k of rl.picks) { const nm = typeof k === 'object' ? WEAPONS[k.w].name : tx(CARDS[k].name, CARDS[k].en); const o = out.find((x) => x.name === nm); if (o) o.n++; else out.push({ name: nm, n: 1, col: RAR[typeof k === 'object' ? 'w' : CARDS[k].r].col }); } return out; })() };
+}
+function pickDraft(i) {
+  const rl = G.rl; if (!rl || !rl.hand) return;
+  const k = rl.hand[i]; if (k === undefined) return;
+  rl.hand = null;
+  applyCard(k, draftCtx());
+  const c = typeof k === 'object' ? { name: WEAPONS[k.w].name } : { name: tx(CARDS[k].name, CARDS[k].en) };
+  sfx('repair'); showHint(tx(`获得强化：${c.name}`, `Upgrade: ${c.name}`), 2.4);
+  if (state === 'draft') resume();
+}
+function rerollDraft() {
+  const rl = G.rl; if (!rl || !rl.hand || rl.rerolls <= 0) return;
+  rl.rerolls--; rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss ? draftWeapon() : null }); rl.sel = 0;
+  sfx('ui'); if (state === 'draft') buildDraft();
+}
+function draftSel(d) { const rl = G.rl; if (!rl || !rl.hand) return; rl.sel = (rl.sel + d + rl.hand.length) % rl.hand.length; sfx('ui'); buildDraft(); }
+function draftKey(code) {
+  const m = /^(?:Digit|Numpad)([1-3])$/.exec(code);
+  if (m) pickDraft(+m[1] - 1);
+  else if (code === 'KeyR') rerollDraft();
+  else if (code === 'ArrowLeft' || code === 'KeyA') draftSel(-1);
+  else if (code === 'ArrowRight' || code === 'KeyD') draftSel(1);
+  else if (code === 'Enter' || code === 'Space') pickDraft(G.rl ? G.rl.sel : 0);
 }
 
 // ------------------------------------------------------------------ ion storm (shrinking safe zone)
@@ -3152,6 +3249,7 @@ function finish(win) {
   $('rTitle').textContent = run.endless ? 'LINE BROKEN' : win ? 'MISSION COMPLETE' : 'MISSION FAILED';
   $('rSub').textContent = `${M.name} · ${D.name} · ` + (run.endless ? T_`坚守 ${Math.max(0, run.wave)} 波` : win ? (G.core ? T_`任务完成 · ${G.core.label}剩余 ${Math.ceil(G.core.hp / G.core.maxHp * 100)}%` : G.salv ? T_`任务完成 · 回收 ${G.salv.delivered} 个核心` : G.depot ? T_`任务完成 · 油罐剩余 ${G.depot.tanks.filter((t) => t.alive).length}/${G.depot.tanks.length}` : T_('任务完成')) : run.coreLost ? T_`${G.core ? G.core.label : T_('反应堆')}在第 ${run.wave + 1} 波被摧毁` : run.vipLost ? T_('敌方指挥官登上运输机撤离了') : run.orbLost ? T_('能源塔没能在轨道炮充能前全部炸毁') : run.civLost ? T_`平民伤亡 ${EVAC.maxLost} 人，撤离失败` : run.cityLost ? T_('三座避难所全部被摧毁') : run.dataLost ? T_('数据信使完成了上传') : run.turfLost ? T_`地盘被抢走 · 青色 ${Math.round(turfShare()[0] * 100)}% 对 洋红 ${Math.round(turfShare()[1] * 100)}%` : run.wanted && G.wanted ? T_`被追兵击毁 · 赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 最高 ${G.wanted.maxStars} 星通缉` : run.hillLost ? T_`敌方先占满王座 · ${Math.floor(G.hill ? G.hill.ps : 0)} : ${HILL.win}` : run.flagLost ? T_('敌方三次夺走了你的旗') : run.hypeLost ? T_('观众冷场太久，被轰下台') : run.meltLost ? T_('堆芯熔毁') : run.depotLost ? T_('三座油罐全部被炸毁') : run.trainLost ? T_('装甲列车逃脱') : run.timeUp ? (G.beacon && G.beacon.done ? T_('时间耗尽 · 没能及时击破「幻影」') : T_`时间耗尽 · 通过 ${G.beacon ? G.beacon.i : 0}/${BEACON.total} 道信标`) : T_`在第 ${run.wave + 1} 波被击毁`) + (G.wing ? T_(' · 僚机随行（报酬 ×0.85）') : '') + (mm > 1 ? T_` · 挑战 ×${mm.toFixed(2)}` : '');
   const bestTxt = run.endless ? (save.best[bk] ? T_`${save.best[bk]} 波` : '—') : (save.best[bk] ? fmt(save.best[bk]) : '—');
+  $('rBuild').innerHTML = G.rl && G.rl.picks.length ? tx('本局构筑：', 'Build: ') + buildChips(G.rl) : '';
   $('rStats').innerHTML = T_`<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? T_('最佳波数') : T_('最佳用时')}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
     + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
     + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
@@ -3164,12 +3262,12 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft'];
 let panelFrom = 'title';
 function setState(s) {
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
-  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause'));
+  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || s === 'draft'));
   $('touch').classList.toggle('hidden', !(touch.active && s === 'play'));
   if (s !== 'play') { touch.b = {}; touch.mx = touch.my = 0; touch.stick = touch.look = null; for (const b of document.querySelectorAll('#tBtns button')) b.classList.remove('on'); }
   if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
@@ -3180,7 +3278,7 @@ function setState(s) {
   if (s === 'medals') buildMedals();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
-  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; }
+  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
   applyLang();
   if (s === 'garage' || s === 'title') camera.setViewOffset(innerWidth, innerHeight, s === 'garage' && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
@@ -4542,16 +4640,22 @@ function step(dt) {
   updateOD(dt);
   if (chipOn('nano') && G.player.alive && state === 'play' && G.time - G.hurtAt > 5) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.006 * dt);
   { const p = G.player; if (p.alive && state === 'play') {   // nanite core pays back banked damage; the aegis shield recharges after 6 s unhurt
-    { const want = (p.frame.drone ? 1 : 0) + (p.frame.cmd ? 1 : 0), have = G.minis.filter((m) => m.pack && m.owner === p);   // escort drone pack / commander frame
-      if (have.length < want) { G.droneT = (G.droneT || 0) + dt; if (G.droneT > 1.5) { G.droneT = 0; spawnPackDrone(p, have.some((m) => !m.off) ? Math.PI : 0); } } }
+    { const want = (+p.frame.drone || 0) + (p.frame.cmd ? 1 : 0), have = G.minis.filter((m) => m.pack && m.owner === p);   // escort drone pack / commander frame
+      if (have.length < want) { G.droneT = (G.droneT || 0) + dt; if (G.droneT > 1.5) { G.droneT = 0; spawnPackDrone(p, [0, Math.PI, Math.PI / 2, Math.PI * 1.5].find((o) => !have.some((m) => Math.abs((m.off || 0) - o) < 0.01)) ?? 0); } } }
     thermalScan(p);   // thermal head
-    if (p.frame.swarm && p.alive) { G.swarmT -= dt; if (G.swarmT <= 0) { const n = swarmSalvo(p, dmgMul() * (G.od && G.od.t > 0 ? OD.dmg : 1)); G.swarmT = n ? MECHX.swarm.cd : 0.5; if (n) G.stats.swarm = (G.stats.swarm || 0) + 1; } }   // swarm pack
+    if (p.frame.swarm && p.alive) { G.swarmT -= dt; if (G.swarmT <= 0) { const n = swarmSalvo(p, dmgMul() * (G.od && G.od.t > 0 ? OD.dmg : 1)); G.swarmT = n ? MECHX.swarm.cd * (G.rl ? G.rl.swarmCd : 1) : 0.5; if (n) G.stats.swarm = (G.stats.swarm || 0) + 1; } }   // swarm pack
     if (p.frame.rage && p.alive && p.hp < p.maxHp * MECHX.rageFrom) { G.rageFxT -= dt; if (G.rageFxT <= 0) { G.rageFxT = 0.3 - 0.18 * Math.min(1, (MECHX.rageFrom - p.hp / p.maxHp) / (MECHX.rageFrom - MECHX.rageFull)); const q = p.center(new V3()); fx.sparks(q, new V3(0, 1, 0), 3, 0xff3a20, 6, 0.5, 0.3, 0.25); } }   // berserker frame: it burns hotter as it breaks
+    if (G.rl && G.rl.booms.length) {   // draft: sympathetic blasts go off a beat after the kill, so chains ripple outwards
+      for (const b of G.rl.booms) b.t -= dt;
+      const due = G.rl.booms.filter((b) => b.t <= 0), lb = G.curLabel; G.rl.booms = G.rl.booms.filter((b) => b.t > 0); G.curLabel = 'p-boom';
+      for (const b of due) explodeAt(b.p, 5 + 1.5 * G.rl.boom, (30 + 15 * G.rl.boom) * dmgMul(), 'P', 0.9);
+      G.curLabel = lb;
+    }
     if (G.nanBank > 0 && G.time - G.hurtAt > 0.8) { const h = Math.min(G.nanBank, p.maxHp * 0.04 * dt); p.hp = Math.min(p.maxHp, p.hp + h); G.nanBank -= h; G.stats.nanite = (G.stats.nanite || 0) + h; }
     if (p.frame.aegis && p.aegis < p.frame.aegis && G.time - G.hurtAt > 6) p.aegis = Math.min(p.frame.aegis, p.aegis + 30 * dt);
   } }
   if (p.alive && !run.won && !frz) {
-    const dm = dmgMul() * (G.od.t > 0 ? OD.dmg : 1);
+    const dm = dmgMul() * (G.od.t > 0 ? OD.dmg * (G.rl ? G.rl.odx : 1) : 1);
     const hs0 = G.stats.shots;
     G.curLabel = 'p-' + G.pw.R.key; weaponTick(dt, p, 'R', G.pw.R, A.b0 && !(G.jam.R > 0), G.aimPoint, G.lockTarget, 'P', G.locks, dm);
     const hs1 = G.stats.shots;
@@ -4604,7 +4708,7 @@ function frame(now) {
 // music theme by state / environment, ambience, wheel-tread-hover loops, boss arrival cue, listener for panning
 let ambK = null, ambL = -1, bossN = 0;
 function audioFrame(dt) {
-  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
+  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || state === 'draft' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
   listen(camera.position.x, camera.position.z, cam.yaw);
   if (inRun) music(themeFor(M.env), run.over ? 0 : (run.musI ?? 0.45));
   else if (state === 'result') music('result', 0.2, true);
@@ -4622,7 +4726,7 @@ function audioFrame(dt) {
   bossN = nb;
 }
 function render(dt) {
-  if (state === 'play' || state === 'pause') drawHUD(dt);
+  if (state === 'play' || state === 'pause' || state === 'draft') drawHUD(dt);
   sky.material.uniforms.cT.value += dt * 0.012; feedPost(); atmo.update(camera, SUN_DIR);
   impact.tick(dt);
   composer.render();
@@ -4646,6 +4750,7 @@ window.__iv = {
   },
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
+  draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,
   mouse, pad, setPadActive, pollPad, touch, setTouch,
 };

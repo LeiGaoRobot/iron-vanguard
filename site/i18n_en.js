@@ -291,6 +291,7 @@ export const EN_DICT = {
 "阴天 · 敌军用运输机空投部队 · 在舱门打开前击落运输机，连货一起消灭 · 头目「暴君」乘重型运输机降落": "Overcast · the enemy air-drops its troops · down the dropships before they open to kill the cargo too · the Tyrant lands in a heavy transport",
 "日蚀 · 连续四场头目战，最后「暴君」与「幻影」同时出击 · 每场之间修复 50% 装甲 · 当心干扰机": "Eclipse · four boss fights in a row, ending with the Tyrant and Phantom together · 50% armour repaired between fights · watch out for jammers",
 "黄昏 · 无限波次，越来越强 · 每 5 波一个头目": "Dusk · endless waves that keep getting stronger · a boss every 5 waves",
+"黄昏 · 无限波次，越来越强 · 每波清完三选一强化 · 每 5 波一个头目，打完可换装": "Dusk · endless waves that keep getting stronger · pick one of three upgrades after every wave · a boss every 5 waves, then a weapon swap",
 "新兵": "Rookie",
 "受到伤害 ×0.5 · 敌方耐久 ×0.8 · 报酬 ×0.7": "Damage taken x0.5 · enemy HP x0.8 · reward x0.7",
 "正规": "Regular",
