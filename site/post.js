@@ -143,7 +143,7 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
     gl_FragColor = vec4(c, 1.0);
   }`;
 
-const _v = new THREE.Vector3(), _f = new THREE.Vector3();
+const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _c = new THREE.Color();
 // lens dirt: soft dust specks, a few larger smears and wipe streaks (linear data, sampled additively)
 function dirtTex() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
@@ -311,4 +311,143 @@ export function makeRidge(seed = 1) {
       }` }));
   m.frustumCulled = false; m.renderOrder = -5; m.userData.U = U;
   return m;
+}
+
+// ------------------------------------------------------------------ impact frame
+// anime-style "impact frame" on heavy hits: for a few frames the screen turns to ink — paper-white background, everything
+// above the floor and nearer than the hit point becomes a black silhouette, far geometry keeps only its outlines, and a jagged
+// burst of spikes is thrown from the hit point along the hit direction. Full strength runs positive -> negative -> positive,
+// then fades out through a desaturated frame; the "soft" setting keeps a single positive frame and the fade (no inversion).
+// It sits after OutputPass (LDR, display-encoded) and is disabled when idle, so OutputPass renders to screen and it costs nothing.
+// grab (right after the scene render, only while an impact is running): r = linear view depth, g = world height, b = sky
+const GRAB_FS = `uniform sampler2D tDepth; uniform mat4 projInv; uniform mat4 camWorld; uniform float near, far; varying vec2 vUv;
+  void main(){
+    float d = texture2D(tDepth, vUv).x;
+    vec4 vp = projInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp /= vp.w;
+    gl_FragColor = vec4(-vp.z, (camWorld * vp).y, step(0.99999, d), 1.0);
+  }`;
+// unit mask: player, enemies and allies drawn alone with their view depth, so only units turn into ink silhouettes
+// (buildings stay outlines). Instancing / skinning chunks keep any unit mesh type working with the override.
+const MASK_VS = `#include <common>
+#include <skinning_pars_vertex>
+varying float vZ;
+  void main(){
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+  vZ = -mvPosition.z; }`;
+const MASKZ_FS = 'varying float vZ; void main(){ gl_FragColor = vec4(vZ, 0.0, 0.0, 1.0); }';
+const IMPACT_FS = `uniform sampler2D tColor; uniform sampler2D tGrab; uniform sampler2D tMask;
+  uniform vec2 hit; uniform vec2 dir; uniform vec2 res; uniform float aspect, hitZ, str, seed, ph, grow, fade, floorY, soft;
+  varying vec2 vUv;
+  float lz(vec2 uv){ return texture2D(tGrab, uv).x; }
+  float hs(float x){ return fract(sin(x * 127.1 + seed * 311.7) * 43758.5453); }
+  float pn(float a, float n){ float x = a * n, i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hs(mod(i, n)), hs(mod(i + 1.0, n)), f); }   // periodic in angle
+  float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+  void main(){
+    vec3 c = texture2D(tColor, vUv).rgb; float l = lum(c);
+    if (ph > 3.5) { gl_FragColor = vec4(c, 1.0); return; }
+    vec3 gr = texture2D(tGrab, vUv).xyz; float z = gr.x; float wy = gr.y; float sky = gr.z;
+    // outlines: relative depth jumps + strong luminance jumps
+    vec2 px = 1.25 / res;
+    float zl = lz(vUv - vec2(px.x, 0.0)), zr = lz(vUv + vec2(px.x, 0.0));
+    float zd = lz(vUv - vec2(0.0, px.y)), zu = lz(vUv + vec2(0.0, px.y));
+    float ez = max(max(abs(zl - z), abs(zr - z)), max(abs(zd - z), abs(zu - z))) / max(z, 0.5);
+    float edge = smoothstep(0.05, 0.14, ez) * (1.0 - sky);
+    float ll = lum(texture2D(tColor, vUv - vec2(px.x, 0.0)).rgb), lr = lum(texture2D(tColor, vUv + vec2(px.x, 0.0)).rgb);
+    float ld = lum(texture2D(tColor, vUv - vec2(0.0, px.y)).rgb), lu = lum(texture2D(tColor, vUv + vec2(0.0, px.y)).rgb);
+    edge = max(edge, smoothstep(0.28, 0.5, abs(lr - ll) + abs(lu - ld)) * step(floorY, wy) * (1.0 - sky));
+    // silhouettes: anything standing above the floor that is not far behind the hit
+    float mz = texture2D(tMask, vUv).r;
+    float sil = step(0.05, mz) * step(mz, z + 1.0) * step(mz, hitZ + 60.0);   // a unit, not hidden behind scenery
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+    float glow = smoothstep(0.9, 0.99, mx) * smoothstep(0.3, 0.55, mx - mn);   // visors, sparks, fire (bright AND saturated) stay white; white paint does not
+    // the burst: jagged spikes around the hit point, longest along the hit direction
+    vec2 q = (vUv - hit) * vec2(aspect, 1.0); float r = length(q);
+    float a = atan(q.y, q.x) / 6.28318 + 0.5;
+    float al = dot(q / max(r, 1e-4), dir);
+    float L = str * grow * (0.03 + 0.085 * pow(pn(a, 9.0), 2.2) + 0.17 * pow(pn(a, 31.0), 7.0)) * (1.0 + 1.2 * max(0.0, al) * max(0.0, al));
+    float spike = step(r, L);
+    float core = step(r, L * 0.33 + 0.012 * str);
+    float lines = step(0.83, pn(a, 140.0)) * smoothstep(0.18 * str, 0.75, r) * step(0.5, ph) * (1.0 - step(2.5, ph));   // speed lines on the later frames
+    float ink = max(max(sil * (1.0 - glow), edge), max(spike, lines));
+    if (ph > 1.5 && ph < 2.5) ink = max(ink * (1.0 - core), 0.0);   // last ink frame: white-hot core inside the burst
+    vec3 paper = vec3(0.97, 0.96, 0.93), inkC = vec3(0.025, 0.02, 0.03);
+    vec3 o = mix(paper, inkC, clamp(ink, 0.0, 1.0));
+    if (ph > 0.5 && ph < 1.5 && soft < 0.5) o = vec3(1.0) - o;   // negative frame
+    if (ph > 2.5) {                                          // fade: punchy greyscale back into colour
+      o = mix(c, vec3(smoothstep(0.06, 0.92, l)), fade);
+    }
+    gl_FragColor = vec4(o, 1.0);
+  }`;
+const IMPACT_SEQ = [0.045, 0.085, 0.125, 0.26];   // end of each phase (s): ink, negative, ink + core, fade
+export class ImpactPass extends Pass {
+  constructor(atmo) {
+    super();
+    this.atmo = atmo; this.enabled = false; this.t = 0; this.cool = 0; this.mode = 2; this.cur = 0;
+    this.rtG = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.gU = { tDepth: { value: null }, projInv: atmo.cU.projInv, camWorld: atmo.cU.camWorld, near: { value: 0.1 }, far: { value: 1000 } };
+    this.rtM = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    this.maskScene = new THREE.Scene(); this.maskScene.matrixWorldAutoUpdate = false;   // borrows the units; their world matrices are already current
+    this.maskScene.overrideMaterial = new THREE.ShaderMaterial({ vertexShader: MASK_VS, fragmentShader: MASKZ_FS, side: THREE.DoubleSide });
+    this.roots = null; this.camera = null;   // set by main: () => [Object3D...] of units, and the scene camera
+    this.U = { tColor: { value: null }, tGrab: { value: this.rtG.texture }, tMask: { value: this.rtM.texture }, hit: { value: new THREE.Vector2(0.5, 0.5) }, dir: { value: new THREE.Vector2(1, 0) },
+      res: { value: new THREE.Vector2(1, 1) }, aspect: { value: 1 }, hitZ: { value: 20 }, str: { value: 1 }, seed: { value: 0 },
+      ph: { value: 9 }, grow: { value: 1 }, fade: { value: 1 }, floorY: { value: 0.4 }, soft: { value: 0 } };
+    this.q = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: VS, fragmentShader: IMPACT_FS, depthTest: false, depthWrite: false }));
+    this.qG = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.gU, vertexShader: VS, fragmentShader: GRAB_FS, depthTest: false, depthWrite: false }));
+    // the scene depth is only intact straight after the RenderPass (later passes reuse that target), so a tiny pass placed
+    // there copies what the ink needs; add `impact.grabPass` to the composer right after the RenderPass
+    const self = this;
+    this.grabPass = new (class extends Pass {
+      constructor() { super(); this.needsSwap = false; this.enabled = false; }
+      render(renderer, writeBuffer, readBuffer) { self.gU.tDepth.value = readBuffer.depthTexture; renderer.setRenderTarget(self.rtG); self.qG.render(renderer); self.drawMask(renderer); }
+    })();
+    this.count = 0;
+  }
+  setSize(w, h) { this.U.res.value.set(w, h); this.U.aspect.value = w / Math.max(1, h); this.rtG.setSize(w, h); this.rtM.setSize(w, h); }
+  drawMask(renderer) {
+    const S = this.maskScene, oc = renderer.getClearColor(_c), oa = renderer.getClearAlpha(), sm = renderer.shadowMap.autoUpdate;
+    S.children = this.roots && this.camera ? this.roots() : [];
+    renderer.setClearColor(0x000000, 0); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(this.rtM); renderer.clear();
+    if (S.children.length) renderer.render(S, this.camera);
+    renderer.setClearColor(oc, oa); renderer.shadowMap.autoUpdate = sm; S.children = [];
+  }
+  // pos / dir: world-space hit point and hit direction; s: 0.6 small kill ... 1.5 boss. Returns false when skipped.
+  trigger(camera, pos, wdir, s = 1, floorY = 0.4) {
+    if (!this.mode || (this.cool > 0 && s <= this.cur)) return false;
+    camera.updateMatrixWorld();
+    _v.copy(pos).applyMatrix4(camera.matrixWorldInverse); const z = -_v.z;
+    if (z < 0.5) return false;
+    _v.copy(pos).project(camera); if (Math.abs(_v.x) > 1.15 || Math.abs(_v.y) > 1.15) return false;
+    const u = _v.x * 0.5 + 0.5, v = _v.y * 0.5 + 0.5, A = this.U.aspect.value;
+    _v.copy(pos).addScaledVector(wdir, 3).project(camera);
+    let dx = (_v.x * 0.5 + 0.5 - u) * A, dy = _v.y * 0.5 + 0.5 - v; const dl = Math.hypot(dx, dy);
+    if (dl < 1e-4) { const a = Math.random() * 6.28; dx = Math.cos(a); dy = Math.sin(a); } else { dx /= dl; dy /= dl; }
+    const U = this.U; U.hit.value.set(u, v); U.dir.value.set(dx, dy); U.hitZ.value = z; U.str.value = s; U.seed.value = Math.random() * 100;
+    this.gU.near.value = camera.near; this.gU.far.value = camera.far; U.floorY.value = floorY; U.soft.value = this.mode === 1 ? 1 : 0;
+    this.full = this.mode === 2 && s >= 1.2 && !(this.fullCool > 0); if (this.full) this.fullCool = 2;   // at most one inverting sequence per 2 s
+    this.t = 0; this.cur = this.s = s; this.cool = 0.9;   // <= ~3 light/dark flips per second (photosensitivity)
+    this.enabled = this.grabPass.enabled = true; this.count++;
+    return true;
+  }
+  tick(dt) {
+    this.cool = Math.max(0, this.cool - dt); if (this.cool === 0) this.cur = 0; this.fullCool = Math.max(0, (this.fullCool || 0) - dt);
+    if (!this.enabled) return;
+    this.t += Math.min(dt, 1 / 30);   // never skip a phase on a slow frame
+    // full sequence (ink, negative, ink + core) only for big moments; ordinary heavy hits and the soft setting get a
+    // single ink frame with speed lines, so a melee string does not strobe black/white every second
+    const t = this.t, S = IMPACT_SEQ, U = this.U, short = !this.full;
+    let ph = t < S[0] ? 0 : t < S[1] ? 1 : t < S[2] ? 2 : t < S[3] ? 3 : 9;
+    if (short) ph = t < S[0] ? 2 : t < S[3] - 0.04 ? 3 : 9;
+    U.ph.value = ph; U.grow.value = short ? 1 : 0.75 + 0.5 * Math.min(1, t / S[2]);
+    U.fade.value = ph === 3 ? 1 - THREE.MathUtils.smoothstep(t, short ? S[0] : S[2], short ? S[3] - 0.04 : S[3]) : 1;
+    if (ph === 9) this.enabled = this.grabPass.enabled = false;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    this.U.tColor.value = readBuffer.texture;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.q.render(renderer);
+  }
+  dispose() { this.q.dispose(); this.qG.dispose(); this.rtG.dispose(); this.rtM.dispose(); }
 }

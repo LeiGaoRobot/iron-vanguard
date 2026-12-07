@@ -745,7 +745,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, dmg);
       if (w.solid === 'floor' || (w.solid && end.y < 1)) fx.decal(end, 1.5 + k * 1.5);
       mslot.recoil = 0.6 + k * 0.6;
-      if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.15 + k * 0.25); }
+      if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.15 + k * 0.25); if (k > 0.75 && hits.length && G.impact) G.impact(hits[0].ent.c, _d, 0.7 + k * 0.4, 0.05); }
       sfx('rail', dist);
       if (ws.ammo <= 0) startReload();
     }
@@ -1736,9 +1736,10 @@ function bladeLunge(owner, slot, ws, team, dmgMul) {
     const hc = oc.clone().addScaledVector(fwd, 3.2 * owner.scale);
     if (tgt) hc.lerp(tgt.c, 0.5);
     const R = d.range * owner.scale;
-    let hits = 0;
+    let hits = 0, hitP = null;
     for (const e of entsFor(team === 'P' ? 'P' : 'E')) {
       if (e.c.distanceTo(hc) > R + e.r) continue;
+      if (!hitP) hitP = e.c.clone();
       G.curSrc = owner.pos; G.pierce = true;
       dealDamage(e, d.dmg * dmgMul, team, e.c.clone().lerp(oc, 0.3));
       G.pierce = false;
@@ -1756,7 +1757,7 @@ function bladeLunge(owner, slot, ws, team, dmgMul) {
       if (prev) { G.fx.streak(prev, p, 1.1, 0x48d8ff, 0.16); G.fx.streak(prev, p, 0.35, 0xf0ffff, 0.12); }
       prev = p;
     }
-    if (hits) { sfx('bladehit', owner === G.player ? 0 : dist2); if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.3); G.hitStop = 0.07; } }
+    if (hits) { sfx('bladehit', owner === G.player ? 0 : dist2); if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.3); G.hitStop = 0.07; G.impact && G.impact(hitP, fwd, 1); } }
   } });
 }
 
@@ -1798,7 +1799,7 @@ function pileLunge(owner, slot, ws, team, dmgMul) {
     G.fx.ring(at, fwd, 0.6, 7, 0.32, 0xffb060);
     G.fx.streak(oc.clone().addScaledVector(fwd, 1.5), at.clone().addScaledVector(fwd, 4), 0.6, 0xfff0d0, 0.12);
     sfx('pilehit', owner === G.player ? 0 : dist2);
-    if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.55); G.hitStop = 0.13; }
+    if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.55); G.hitStop = 0.13; G.impact && G.impact(at, fwd, 1.25); }
   } });
 }
 
@@ -7746,6 +7747,7 @@ function updatePound(dt) {
     G.fx.ring(at, null, 1, R, 0.45, 0x80c8ff); G.fx.ring(at, null, 1, R * 0.6, 0.3, 0xe0f4ff); G.fx.sparks(at, null, 30, 0xc8e0ff, 18, 1, 0.45, 0.3);
     G.fx.emit('add', { x: at.x, y: at.y + 0.5, z: at.z, vy: 1, life: 0.5, s0: R * 0.6, s1: R * 1.4, c0: 0xc0d8f0, c1: 0x404858 });
     G.fx.trauma = Math.min(1, G.fx.trauma + 0.3 + h * 0.012); sfx('boom', 0);
+    if (n && G.impact) G.impact(at.clone().setY(at.y + 1.5), new V3(0, -1, 0), 0.9 + Math.min(0.5, h * 0.02), 0.06);
     G.pounds = (G.pounds || 0) + 1; G.poundHits = (G.poundHits || 0) + n; G.poundMaxH = Math.max(G.poundMaxH || 0, h);
     G.pound = null;
   }

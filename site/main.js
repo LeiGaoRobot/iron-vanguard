@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadKit, loadParts, cloneKit } from './kit.js';
 import { buildArena, addSolid, ARENA, solids, raySolids, groundAt, pointInSolid, clearLine, relaySites, mulberry32, STORM_RODS, LAVA, lavaAt, PLAT, WATER, GRID } from './world.js';
 import { FX, TEX } from './fx.js';
-import { AtmospherePass, makeRidge } from './post.js';
+import { AtmospherePass, ImpactPass, makeRidge } from './post.js';
 import { initAudio, sfx, thrust, setVolume, setMusicVolume, music, musicMuffle, stinger, themeFor, ambience, ambTick, AMBS, footstep, moveLoop, listen, panOf } from './audio.js';
 import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_NAMES, BUILDS, PATTERNS, partStats, partsReady, partAvail } from './mech.js';
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
@@ -758,6 +758,25 @@ const ridge = makeRidge(7); scene.add(ridge); G.ridge = ridge;
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.45, 2.6);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const impact = new ImpactPass(atmo); composer.insertPass(impact.grabPass, 1); composer.addPass(impact); impact.mode = cfg.impact ?? 2; G.impactPass = impact;
+impact.camera = camera;
+impact.roots = () => {   // the units that become ink silhouettes on an impact frame
+  const R = [], add = (o) => { if (o && o.visible && o.parent) R.push(o); };
+  if (G.player) add(G.player.root);
+  for (const e of G.enemies) if (e.alive || e.dying) add(e.obj || (e.mech && e.mech.root));
+  for (const f of G.friends) add(f.obj || (f.mech && f.mech.root) || f.root);
+  return R;
+};   // anime impact frame, idle = disabled
+// heavy hit: a few frames of ink (post.js ImpactPass) plus an optional hitstop. s: 0.7 heavy kill ... 1.5 boss
+const _ip = new V3();
+G.impact = (pos, dir, s = 1, stop = 0) => {
+  if (state !== 'play' || !pos) return false;
+  const fy = Math.max(groundAt(pos.x, pos.z, pos.y), WATER.on ? WATER.y : 0) + 0.4;
+  if (!dir) { const a = Math.random() * 6.28; dir = _ip.set(Math.cos(a), 0.3, Math.sin(a)); }
+  const ok = impact.trigger(camera, pos, dir, s, fy);
+  if (ok && stop > 0) G.hitStop = Math.max(G.hitStop || 0, stop);
+  return ok;
+};
 function resize() {
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -1387,6 +1406,10 @@ G.onKill = (e) => {
   } }
   noteWreck(e); decaySpread(e); gladKill(e); turfKill(e);
   G.hud.kill = 0.3;
+  if (e._lastTeam === 'P' && !(e._lastLbl || '').startsWith('ally') && G.player && (e.c || e.pos)) {   // impact frame on heavy kills
+    const big = e.kind === 'boss' || e.isAce || e.isColossus || e.isLev || e.isTrain || e.isBeast;
+    if (big || (e.maxHp || 0) >= 650) { const c = e.c || e.pos; G.impact(c, new V3().subVectors(c, G.player.center(new V3())).normalize(), big ? 1.5 : 0.75, big ? 0 : 0.05); }
+  }
   const T = save.tally; T.all = (T.all || 0) + 1; T[e.kind] = (T[e.kind] || 0) + 1;
   if (e.isColossus) T.colossus = (T.colossus || 0) + 1;
   if (e.isLev) T.leviathan = (T.leviathan || 0) + 1;
@@ -1414,6 +1437,7 @@ G.onKill = (e) => {
   if (e.kind === 'relay') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.enemies.filter((x) => x.kind === 'relay' && x.alive).length; banner('中继塔已摧毁', n ? `剩余 ${n} 座` : '全部中继塔已摧毁 · 清除残敌', false); }
 };
 G.onBossPhase = (b) => {
+  G.impact(b.c, null, 1.3, 0.09);
   banner(b.B.phase2[0], b.B.phase2[1], true); sfx('alarm');
   if (b.type === 'echo') { for (let k = 0; k < 2; k++) { const a = Math.random() * 6.28; const q = new V3(b.pos.x + Math.cos(a) * 9, 0, b.pos.z + Math.sin(a) * 9); if (pointInSolid(q.clone().setY(1.5), 3)) q.copy(spot(30, 50)); new Boss(q, mctx, 'shard', 1); fx.flash(q.clone().setY(3), 0xff40e0, 40, 30, 0.4); fx.ring(q, null, 1, 10, 0.5, 0xff40e0); } return; }
   if (!b.isTrain && !b.isBeast) for (let k = 0; k < 3; k++) new Drone(spot(50, 90, true));
@@ -1447,7 +1471,7 @@ function activateOD() {
   const c = p.center(new V3());
   G.curLabel = 'p-od'; explodeAt(c, 16, 160, 'P', 2.2, 0xffa040); G.curLabel = null;
   fx.ring(new V3(p.pos.x, 0.4, p.pos.z), null, 1, 22, 0.6, 0xffa040);
-  fx.trauma = Math.min(1, fx.trauma + 0.6); timeScaleT = Math.max(timeScaleT, 0.45);
+  fx.trauma = Math.min(1, fx.trauma + 0.6); timeScaleT = Math.max(timeScaleT, 0.45); G.impact(c, null, 1.2);
   p.en = p.maxEn; p.overheat = 0;
   banner('OVERDRIVE', '超载启动 · 伤害 ×1.4 · 受伤 −35% · 能量无限', false); sfx('od');
 }
@@ -3081,6 +3105,7 @@ $('sens').value = cfg.sens; $('vol').value = cfg.vol; $('invY').checked = cfg.in
 $('sens').oninput = (e) => { cfg.sens = +e.target.value; saveCfg(); };
 $('vol').oninput = (e) => { cfg.vol = +e.target.value; setVolume(cfg.vol); saveCfg(); };
 $('mus').value = cfg.mus; $('mus').oninput = (e) => { cfg.mus = +e.target.value; setMusicVolume(cfg.mus); saveCfg(); };
+$('impactSel').value = String(cfg.impact ?? 2); $('impactSel').onchange = (e) => { cfg.impact = +e.target.value; impact.mode = cfg.impact; saveCfg(); };
 $('invY').onchange = (e) => { cfg.invY = e.target.checked; saveCfg(); };
 setVolume(cfg.vol); setMusicVolume(cfg.mus);
 
@@ -4270,6 +4295,7 @@ function audioFrame(dt) {
 function render(dt) {
   if (state === 'play' || state === 'pause') drawHUD(dt);
   sky.material.uniforms.cT.value += dt * 0.012; feedPost(); atmo.update(camera, SUN_DIR);
+  impact.tick(dt);
   composer.render();
   if (G.afterRender) G.afterRender(dt);   // WeChat build draws its canvas HUD here
 }
