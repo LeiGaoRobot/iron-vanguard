@@ -1,4 +1,5 @@
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
+import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -12,6 +13,7 @@ import { AtmospherePass, ImpactPass, makeRidge } from './post.js';
 import { initAudio, sfx, thrust, setVolume, setMusicVolume, music, musicMuffle, stinger, themeFor, ambience, ambTick, AMBS, footstep, moveLoop, listen, panOf } from './audio.js';
 import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_NAMES, BUILDS, PATTERNS, partStats, partsReady, partAvail } from './mech.js';
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
+import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,363 +21,363 @@ const $ = (id) => document.getElementById(id);
 const TRACK = (() => { const a = []; for (let i = 0; i <= 96; i++) { const t = i / 96 * Math.PI * 2; a.push([118 * Math.cos(t), 82 * Math.sin(t)]); } a[96] = a[0]; a.rail = true; return a; })();
 const V3 = THREE.Vector3;
 const DIFFS = {
-  easy: { name: '新兵', desc: '受到伤害 ×0.5 · 敌方耐久 ×0.8 · 报酬 ×0.7', dmg: 0.5, hp: 0.8, cr: 0.7 },
-  normal: { name: '正规', desc: '标准 · 报酬 ×1', dmg: 0.8, hp: 1, cr: 1 },
-  hard: { name: '王牌', desc: '受到伤害 ×1.6 · 敌方耐久 ×1.25 · 报酬 ×1.5', dmg: 1.25, hp: 1.25, cr: 1.5 },
+  easy: { name: T_('新兵'), desc: T_('受到伤害 ×0.5 · 敌方耐久 ×0.8 · 报酬 ×0.7'), dmg: 0.5, hp: 0.8, cr: 0.7 },
+  normal: { name: T_('正规'), desc: T_('标准 · 报酬 ×1'), dmg: 0.8, hp: 1, cr: 1 },
+  hard: { name: T_('王牌'), desc: T_('受到伤害 ×1.6 · 敌方耐久 ×1.25 · 报酬 ×1.5'), dmg: 1.25, hp: 1.25, cr: 1.5 },
 };
 const CTF_LANES = Object.assign([[0, -158], [0, 158], [-80, -158], [-80, 158], [80, -158], [80, 158], [-80, -140], [80, -140], [-80, 140], [80, 140]], { skip: [1, 3, 5, 7] });   // v61: three clear north-south lanes + a cross lane at each base
 const MISSIONS = {
-  drill: { name: '演习场', en: 'PROVING GROUND', desc: '白天 · 炮台 / 无人机 / 步行机 · 头目「暴君」', seed: 3, env: 'day', reward: 2000, waves: [
-    { title: 'WAVE 1', sub: '清除外围炮台与无人机', spawn: { turret: 5, drone: 6 } },
-    { title: 'WAVE 2', sub: '装甲步行机接近', spawn: { walker: 3, drone: 6, turret: 3 } },
-    { title: 'WAVE 3', sub: '全面进攻', spawn: { walker: 4, drone: 8, turret: 4 } },
-    { title: 'FINAL WAVE', sub: '击破重装指挥机「暴君」', spawn: { boss: 'tyrant', drone: 3 } },
+  drill: { name: T_('演习场'), en: 'PROVING GROUND', desc: T_('白天 · 炮台 / 无人机 / 步行机 · 头目「暴君」'), seed: 3, env: 'day', reward: 2000, waves: [
+    { title: 'WAVE 1', sub: T_('清除外围炮台与无人机'), spawn: { turret: 5, drone: 6 } },
+    { title: 'WAVE 2', sub: T_('装甲步行机接近'), spawn: { walker: 3, drone: 6, turret: 3 } },
+    { title: 'WAVE 3', sub: T_('全面进攻'), spawn: { walker: 4, drone: 8, turret: 4 } },
+    { title: 'FINAL WAVE', sub: T_('击破重装指挥机「暴君」'), spawn: { boss: 'tyrant', drone: 3 } },
   ] },
-  harbor: { name: '夜袭 · 港湾区', en: 'NIGHT RAID', desc: '夜间 · 护盾坦克 / 武装直升机 · 头目「幻影」', seed: 11, env: 'night', reward: 3200, waves: [
-    { title: 'WAVE 1', sub: '护盾坦克推进 · 从侧面、背后、上方攻击，或用光束剑斩开', spawn: { bulwark: 2, drone: 5, turret: 3 } },
-    { title: 'WAVE 2', sub: '武装直升机来袭 · 导弹警报时急闪躲避 · 布雷机会在你周围撒地雷', spawn: { gunship: 1, walker: 2, drone: 3, sapper: 1 } },
-    { title: 'WAVE 3', sub: '全面进攻 · 当心隐形狙击机「潜猎者」的红色激光', spawn: { gunship: 2, bulwark: 2, turret: 3, drone: 3, stalker: 1 } },
-    { title: 'FINAL WAVE', sub: '击破强袭机「幻影」 · 注意它的光束剑', spawn: { boss: 'phantom', drone: 2 } },
+  harbor: { name: T_('夜袭 · 港湾区'), en: 'NIGHT RAID', desc: T_('夜间 · 护盾坦克 / 武装直升机 · 头目「幻影」'), seed: 11, env: 'night', reward: 3200, waves: [
+    { title: 'WAVE 1', sub: T_('护盾坦克推进 · 从侧面、背后、上方攻击，或用光束剑斩开'), spawn: { bulwark: 2, drone: 5, turret: 3 } },
+    { title: 'WAVE 2', sub: T_('武装直升机来袭 · 导弹警报时急闪躲避 · 布雷机会在你周围撒地雷'), spawn: { gunship: 1, walker: 2, drone: 3, sapper: 1 } },
+    { title: 'WAVE 3', sub: T_('全面进攻 · 当心隐形狙击机「潜猎者」的红色激光'), spawn: { gunship: 2, bulwark: 2, turret: 3, drone: 3, stalker: 1 } },
+    { title: 'FINAL WAVE', sub: T_('击破强袭机「幻影」 · 注意它的光束剑'), spawn: { boss: 'phantom', drone: 2 } },
   ] },
-  snow: { name: '雪原 · 中继站强袭', en: 'SNOWFIELD STRIKE', desc: '暴雪 · 摧毁 3 座中继塔 · 双头目「暴君」与「幻影」', seed: 21, env: 'snow', reward: 4400, waves: [
-    { title: 'OBJECTIVE', sub: '摧毁 3 座通讯中继塔 · 塔会持续呼叫增援，贴近会遭电磁脉冲', spawn: { relay: 3, turret: 4, walker: 2, drone: 3 } },
-    { title: 'WAVE 2', sub: '敌军反扑', spawn: { bulwark: 2, gunship: 1, walker: 2, drone: 4 } },
-    { title: 'FINAL WAVE', sub: '双头目来袭：「暴君」与「幻影」', spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.62 } },
+  snow: { name: T_('雪原 · 中继站强袭'), en: 'SNOWFIELD STRIKE', desc: T_('暴雪 · 摧毁 3 座中继塔 · 双头目「暴君」与「幻影」'), seed: 21, env: 'snow', reward: 4400, waves: [
+    { title: 'OBJECTIVE', sub: T_('摧毁 3 座通讯中继塔 · 塔会持续呼叫增援，贴近会遭电磁脉冲'), spawn: { relay: 3, turret: 4, walker: 2, drone: 3 } },
+    { title: 'WAVE 2', sub: T_('敌军反扑'), spawn: { bulwark: 2, gunship: 1, walker: 2, drone: 4 } },
+    { title: 'FINAL WAVE', sub: T_('双头目来袭：「暴君」与「幻影」'), spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.62 } },
   ] },
-  defense: { name: '要塞 · 反应堆防卫', en: 'REACTOR DEFENSE', desc: '黄昏 · 守住中央反应堆 · 敌军四面合围', seed: 31, env: 'dusk', reward: 3800, defense: true, coreHp: 7000, waves: [
-    { title: 'WAVE 1', sub: '敌军接近反应堆 · 守住它', spawn: { walker: 4, drone: 6 }, late: { walker: 2, drone: 4 } },
-    { title: 'WAVE 2', sub: '护盾坦克推进 · 迫击炮会轰击反应堆', spawn: { bulwark: 2, walker: 3, drone: 4 }, late: { bulwark: 1, walker: 2, drone: 3 } },
-    { title: 'WAVE 3', sub: '空中突击 · 布雷机随行', spawn: { gunship: 2, drone: 5, walker: 2, sapper: 1 }, late: { gunship: 1, drone: 5 } },
-    { title: 'WAVE 4', sub: '全面合围 · 维修无人机随行', spawn: { bulwark: 2, walker: 3, gunship: 1, drone: 4, mender: 1 }, late: { gunship: 1, walker: 2, drone: 4 } },
-    { title: 'FINAL WAVE', sub: '击破「暴君」 · 它会直扑反应堆', spawn: { boss: 'tyrant', walker: 3, drone: 4, bossHp: 0.85 }, late: { bulwark: 2, drone: 4 } },
+  defense: { name: T_('要塞 · 反应堆防卫'), en: 'REACTOR DEFENSE', desc: T_('黄昏 · 守住中央反应堆 · 敌军四面合围'), seed: 31, env: 'dusk', reward: 3800, defense: true, coreHp: 7000, waves: [
+    { title: 'WAVE 1', sub: T_('敌军接近反应堆 · 守住它'), spawn: { walker: 4, drone: 6 }, late: { walker: 2, drone: 4 } },
+    { title: 'WAVE 2', sub: T_('护盾坦克推进 · 迫击炮会轰击反应堆'), spawn: { bulwark: 2, walker: 3, drone: 4 }, late: { bulwark: 1, walker: 2, drone: 3 } },
+    { title: 'WAVE 3', sub: T_('空中突击 · 布雷机随行'), spawn: { gunship: 2, drone: 5, walker: 2, sapper: 1 }, late: { gunship: 1, drone: 5 } },
+    { title: 'WAVE 4', sub: T_('全面合围 · 维修无人机随行'), spawn: { bulwark: 2, walker: 3, gunship: 1, drone: 4, mender: 1 }, late: { gunship: 1, walker: 2, drone: 4 } },
+    { title: 'FINAL WAVE', sub: T_('击破「暴君」 · 它会直扑反应堆'), spawn: { boss: 'tyrant', walker: 3, drone: 4, bossHp: 0.85 }, late: { bulwark: 2, drone: 4 } },
   ] },
-  storm: { name: '暴雨 · 机甲猎杀', en: 'STORM HUNT', desc: '雷暴夜雨 · 敌方机甲小队「掠夺者」「枪骑兵」 · 头目「幻影」', seed: 41, env: 'storm', reward: 4200, waves: [
-    { title: 'WAVE 1', sub: '掠夺者小队接近 · 它们和你一样会推进、急闪', spawn: { raider: 2, drone: 4, turret: 3 } },
-    { title: 'WAVE 2', sub: '枪骑兵加入 · 光束剑冲刺前会红光预警 · 雨中有隐形狙击机', spawn: { raider: 2, lancer: 1, walker: 2, drone: 3, stalker: 1 } },
-    { title: 'WAVE 3', sub: '机甲猎杀队 · 干扰机随行，靠近它锁定会失效', spawn: { lancer: 1, raider: 2, gunship: 1, jammer: 1 }, late: { lancer: 1, drone: 3 } },
-    { title: 'FINAL WAVE', sub: '猎杀队队长「幻影」亲自出击', spawn: { boss: 'phantom' } },
+  storm: { name: T_('暴雨 · 机甲猎杀'), en: 'STORM HUNT', desc: T_('雷暴夜雨 · 敌方机甲小队「掠夺者」「枪骑兵」 · 头目「幻影」'), seed: 41, env: 'storm', reward: 4200, waves: [
+    { title: 'WAVE 1', sub: T_('掠夺者小队接近 · 它们和你一样会推进、急闪'), spawn: { raider: 2, drone: 4, turret: 3 } },
+    { title: 'WAVE 2', sub: T_('枪骑兵加入 · 光束剑冲刺前会红光预警 · 雨中有隐形狙击机'), spawn: { raider: 2, lancer: 1, walker: 2, drone: 3, stalker: 1 } },
+    { title: 'WAVE 3', sub: T_('机甲猎杀队 · 干扰机随行，靠近它锁定会失效'), spawn: { lancer: 1, raider: 2, gunship: 1, jammer: 1 }, late: { lancer: 1, drone: 3 } },
+    { title: 'FINAL WAVE', sub: T_('猎杀队队长「幻影」亲自出击'), spawn: { boss: 'phantom' } },
   ] },
-  convoy: { name: '沙漠 · 运输车护送', en: 'CONVOY ESCORT', desc: '白天 · 护送装甲运输车穿越敌区 · 头目「暴君」', seed: 51, env: 'desert', reward: 4000, convoy: true, coreHp: 4200,
+  convoy: { name: T_('沙漠 · 运输车护送'), en: 'CONVOY ESCORT', desc: T_('白天 · 护送装甲运输车穿越敌区 · 头目「暴君」'), seed: 51, env: 'desert', reward: 4000, convoy: true, coreHp: 4200,
     path: [[-140, 135], [-40, 135], [10, 90], [60, 60], [90, -10], [60, -80], [-20, -110], [-100, -100], [-140, -140]],
     stops: [45, 185, 315, 430, 520], waves: [
-    { title: 'AMBUSH', sub: '车队遭遇伏击 · 运输车停车等待 · 清除敌人后继续前进', spawn: { turret: 4, drone: 5, walker: 3 } },
-    { title: 'WAVE 2', sub: '装甲部队拦截 · 布雷机在路上撒雷，地雷也会炸运输车', spawn: { walker: 3, bulwark: 2, drone: 3, sapper: 1 }, late: { walker: 2, drone: 3 } },
-    { title: 'WAVE 3', sub: '空中拦截 · 掠夺者出现', spawn: { gunship: 2, raider: 1, drone: 4 }, late: { walker: 2, raider: 1 } },
-    { title: 'WAVE 4', sub: '敌方机甲小队 · 维修无人机随行', spawn: { bulwark: 2, raider: 2, lancer: 1, drone: 3, mender: 1 }, late: { gunship: 1, walker: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」封锁撤离点', spawn: { boss: 'tyrant', drone: 3, walker: 2 }, late: { raider: 1, bulwark: 1, drone: 3 } },
+    { title: 'AMBUSH', sub: T_('车队遭遇伏击 · 运输车停车等待 · 清除敌人后继续前进'), spawn: { turret: 4, drone: 5, walker: 3 } },
+    { title: 'WAVE 2', sub: T_('装甲部队拦截 · 布雷机在路上撒雷，地雷也会炸运输车'), spawn: { walker: 3, bulwark: 2, drone: 3, sapper: 1 }, late: { walker: 2, drone: 3 } },
+    { title: 'WAVE 3', sub: T_('空中拦截 · 掠夺者出现'), spawn: { gunship: 2, raider: 1, drone: 4 }, late: { walker: 2, raider: 1 } },
+    { title: 'WAVE 4', sub: T_('敌方机甲小队 · 维修无人机随行'), spawn: { bulwark: 2, raider: 2, lancer: 1, drone: 3, mender: 1 }, late: { gunship: 1, walker: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」封锁撤离点'), spawn: { boss: 'tyrant', drone: 3, walker: 2 }, late: { raider: 1, bulwark: 1, drone: 3 } },
   ] },
-  ash: { name: '灰烬 · 巨像', en: 'COLOSSUS', desc: '火山灰夜幕 · 巨型四足攻城兵器「巨像」 · 先毁武器舱再打核心', seed: 61, env: 'ash', reward: 5200, waves: [
-    { title: 'WAVE 1', sub: '先遣部队', spawn: { walker: 3, drone: 5, turret: 3 } },
-    { title: 'WAVE 2', sub: '护卫机甲', spawn: { raider: 2, bulwark: 1, drone: 4 } },
-    { title: 'FINAL WAVE', sub: '巨像来袭 · 摧毁两座武器舱，再攻击腹部核心 · 别站在它脚下', spawn: { colossus: 1, drone: 3 } },
+  ash: { name: T_('灰烬 · 巨像'), en: 'COLOSSUS', desc: T_('火山灰夜幕 · 巨型四足攻城兵器「巨像」 · 先毁武器舱再打核心'), seed: 61, env: 'ash', reward: 5200, waves: [
+    { title: 'WAVE 1', sub: T_('先遣部队'), spawn: { walker: 3, drone: 5, turret: 3 } },
+    { title: 'WAVE 2', sub: T_('护卫机甲'), spawn: { raider: 2, bulwark: 1, drone: 4 } },
+    { title: 'FINAL WAVE', sub: T_('巨像来袭 · 摧毁两座武器舱，再攻击腹部核心 · 别站在它脚下'), spawn: { colossus: 1, drone: 3 } },
   ] },
-  uplink: { name: '工业区 · 据点争夺', en: 'UPLINK CONTROL', desc: '白天 · 占领并守住 A / B / C 三个据点，上行链路满载后击破「暴君」', seed: 71, env: 'day', reward: 4600, capture: true,
+  uplink: { name: T_('工业区 · 据点争夺'), en: 'UPLINK CONTROL', desc: T_('白天 · 占领并守住 A / B / C 三个据点，上行链路满载后击破「暴君」'), seed: 71, env: 'day', reward: 4600, capture: true,
     zones: [[-100, 30], [96, 10], [-4, -104]], waves: [
-    { title: 'CAPTURE', sub: '占领 A / B / C 据点 · 站进圈内，并清除圈内的敌方地面单位', spawn: { drone: 4, mender: 1 }, zoneDef: { turret: 1, walker: 2 } },
-    { title: 'COUNTERATTACK', sub: '敌军反攻据点 · 维修无人机随行', spawn: { walker: 3, bulwark: 2, drone: 4, mender: 1 }, at: 0.3 },
-    { title: 'COUNTERATTACK', sub: '掠夺者小队前来夺点 · 当心隐形狙击机与干扰机', spawn: { raider: 2, lancer: 1, walker: 2, drone: 3, stalker: 1, mender: 1, jammer: 1 }, at: 0.65 },
-    { title: 'FINAL WAVE', sub: '上行链路完成 · 击破来袭的「暴君」', spawn: { boss: 'tyrant', drone: 3, mender: 1 } },
+    { title: 'CAPTURE', sub: T_('占领 A / B / C 据点 · 站进圈内，并清除圈内的敌方地面单位'), spawn: { drone: 4, mender: 1 }, zoneDef: { turret: 1, walker: 2 } },
+    { title: 'COUNTERATTACK', sub: T_('敌军反攻据点 · 维修无人机随行'), spawn: { walker: 3, bulwark: 2, drone: 4, mender: 1 }, at: 0.3 },
+    { title: 'COUNTERATTACK', sub: T_('掠夺者小队前来夺点 · 当心隐形狙击机与干扰机'), spawn: { raider: 2, lancer: 1, walker: 2, drone: 3, stalker: 1, mender: 1, jammer: 1 }, at: 0.65 },
+    { title: 'FINAL WAVE', sub: T_('上行链路完成 · 击破来袭的「暴君」'), spawn: { boss: 'tyrant', drone: 3, mender: 1 } },
   ] },
-  extract: { name: '废城 · 数据撤离', en: 'EXTRACTION', desc: '黎明 · 下载 3 处数据终端，再到撤离点坚守 30 秒等待回收 · 自爆蜘蛛群 · 头目「幻影」追击', seed: 81, env: 'dawn', reward: 5000, extract: true,
+  extract: { name: T_('废城 · 数据撤离'), en: 'EXTRACTION', desc: T_('黎明 · 下载 3 处数据终端，再到撤离点坚守 30 秒等待回收 · 自爆蜘蛛群 · 头目「幻影」追击'), seed: 81, env: 'dawn', reward: 5000, extract: true,
     zones: [[-112, 18], [104, -40], [-10, -118]], evac: [126, 116], waves: [
-    { title: 'INFILTRATE', sub: '潜入废城 · 站在数据终端旁下载（12 秒）· 每个终端都有守军', spawn: { turret: 3, drone: 4 }, zoneDef: { turret: 1, walker: 1 } },
-    { title: 'AMBUSH', sub: '下载被发现 · 自爆蜘蛛群来袭 · 扑击前会闪红光，跳起或急闪躲开', spawn: { crawler: 10, drone: 3, walker: 1 } },
-    { title: 'AMBUSH', sub: '掠夺者追踪信号而来 · 维修无人机随行', spawn: { crawler: 12, raider: 1, walker: 1, mender: 1 } },
-    { title: 'AMBUSH', sub: '全面追击 · 当心隐形狙击机', spawn: { crawler: 14, bulwark: 1, lancer: 1, stalker: 1 } },
-    { title: 'EXTRACT', sub: '数据已全部取得 · 前往撤离点坚守 30 秒 · 「幻影」正在追击', spawn: { crawler: 8, drone: 3 }, lateBoss: { type: 'phantom', hp: 0.5, t: 8 } },
+    { title: 'INFILTRATE', sub: T_('潜入废城 · 站在数据终端旁下载（12 秒）· 每个终端都有守军'), spawn: { turret: 3, drone: 4 }, zoneDef: { turret: 1, walker: 1 } },
+    { title: 'AMBUSH', sub: T_('下载被发现 · 自爆蜘蛛群来袭 · 扑击前会闪红光，跳起或急闪躲开'), spawn: { crawler: 10, drone: 3, walker: 1 } },
+    { title: 'AMBUSH', sub: T_('掠夺者追踪信号而来 · 维修无人机随行'), spawn: { crawler: 12, raider: 1, walker: 1, mender: 1 } },
+    { title: 'AMBUSH', sub: T_('全面追击 · 当心隐形狙击机'), spawn: { crawler: 14, bulwark: 1, lancer: 1, stalker: 1 } },
+    { title: 'EXTRACT', sub: T_('数据已全部取得 · 前往撤离点坚守 30 秒 · 「幻影」正在追击'), spawn: { crawler: 8, drone: 3 }, lateBoss: { type: 'phantom', hp: 0.5, t: 8 } },
   ] },
-  forge: { name: '熔岩 · 地心锻炉', en: 'MAGMA FORGE', desc: '熔岩河横贯战场，踩上去持续受伤 · 火山弹从河中喷发 · 钻地虫从脚下破土而出 · 头目「暴君」', seed: 131, env: 'forge', reward: 5000, waves: [
-    { title: 'WAVE 1', sub: '熔岩河 · 跳起或悬停越过 · 当心追着你的尘土', spawn: { turret: 2, walker: 3, drone: 3, burrower: 3 } },
-    { title: 'WAVE 2', sub: '钻地虫群 · 红圈出现立刻离开 · 它钻出地面才能被击中', spawn: { walker: 3, burrower: 3, gunship: 2, crawler: 5 } },
-    { title: 'WAVE 3', sub: '重装部队在熔岩对岸推进', spawn: { bulwark: 1, raider: 2, burrower: 3, drone: 3, howitzer: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」踏着熔岩而来', spawn: { boss: 'tyrant', burrower: 3, drone: 3 } },
+  forge: { name: T_('熔岩 · 地心锻炉'), en: 'MAGMA FORGE', desc: T_('熔岩河横贯战场，踩上去持续受伤 · 火山弹从河中喷发 · 钻地虫从脚下破土而出 · 头目「暴君」'), seed: 131, env: 'forge', reward: 5000, waves: [
+    { title: 'WAVE 1', sub: T_('熔岩河 · 跳起或悬停越过 · 当心追着你的尘土'), spawn: { turret: 2, walker: 3, drone: 3, burrower: 3 } },
+    { title: 'WAVE 2', sub: T_('钻地虫群 · 红圈出现立刻离开 · 它钻出地面才能被击中'), spawn: { walker: 3, burrower: 3, gunship: 2, crawler: 5 } },
+    { title: 'WAVE 3', sub: T_('重装部队在熔岩对岸推进'), spawn: { bulwark: 1, raider: 2, burrower: 3, drone: 3, howitzer: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」踏着熔岩而来'), spawn: { boss: 'tyrant', burrower: 3, drone: 3 } },
   ] },
-  ion: { name: '离子风暴 · 收缩战区', en: 'ION STORM', desc: '离子风暴从四周收拢 · 安全区每波缩小并移动，区外持续受伤 · 钩锁机躲在风暴里把你拖出去 · 头目「暴君」', seed: 161, env: 'ion', reward: 5600, storm: true, waves: [
-    { title: 'WAVE 1', sub: '风暴正在收拢 · 留在安全区内', spawn: { drone: 4, walker: 4, grappler: 2, crawler: 6 } },
-    { title: 'WAVE 2', sub: '钩锁机 · 被钩中立刻急闪或跃迁挣脱', spawn: { walker: 3, grappler: 2, gunship: 1, crawler: 6, stalker: 1 } },
-    { title: 'WAVE 3', sub: '安全区再次缩小 · 敌机守在风暴边缘', spawn: { raider: 2, grappler: 3, drone: 3, sapper: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」在风暴眼中等你', spawn: { boss: 'tyrant', bossHp: 1.2, grappler: 2, drone: 2 } },
+  ion: { name: T_('离子风暴 · 收缩战区'), en: 'ION STORM', desc: T_('离子风暴从四周收拢 · 安全区每波缩小并移动，区外持续受伤 · 钩锁机躲在风暴里把你拖出去 · 头目「暴君」'), seed: 161, env: 'ion', reward: 5600, storm: true, waves: [
+    { title: 'WAVE 1', sub: T_('风暴正在收拢 · 留在安全区内'), spawn: { drone: 4, walker: 4, grappler: 2, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('钩锁机 · 被钩中立刻急闪或跃迁挣脱'), spawn: { walker: 3, grappler: 2, gunship: 1, crawler: 6, stalker: 1 } },
+    { title: 'WAVE 3', sub: T_('安全区再次缩小 · 敌机守在风暴边缘'), spawn: { raider: 2, grappler: 3, drone: 3, sapper: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」在风暴眼中等你'), spawn: { boss: 'tyrant', bossHp: 1.2, grappler: 2, drone: 2 } },
   ] },
-  abyss: { name: '深渊 · 海底基地', en: 'ABYSS', desc: '海底 · 浮力让跳跃更高、下坠更慢 · 能见度低 · 雷鳗蓄力后高速冲刺撕咬 · 隐形狙击机藏在暗处 · 头目「幻影」', seed: 171, env: 'abyss', grav: 0.55, reward: 5800, waves: [
-    { title: 'WAVE 1', sub: '雷鳗 · 蓄力时蓝线就是它的冲刺路线，横向闪开', spawn: { drone: 3, walker: 3, eel: 3, crawler: 6 } },
-    { title: 'WAVE 2', sub: '暗处的隐形狙击机与干扰机 · 声呐能把它们照出来', spawn: { eel: 3, stalker: 1, sapper: 2, walker: 2, jammer: 1 } },
-    { title: 'WAVE 3', sub: '鳗群与敌方机甲小队', spawn: { raider: 2, lancer: 1, eel: 3, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「幻影」在深渊中潜行', spawn: { boss: 'phantom', eel: 2, drone: 2 } },
+  abyss: { name: T_('深渊 · 海底基地'), en: 'ABYSS', desc: T_('海底 · 浮力让跳跃更高、下坠更慢 · 能见度低 · 雷鳗蓄力后高速冲刺撕咬 · 隐形狙击机藏在暗处 · 头目「幻影」'), seed: 171, env: 'abyss', grav: 0.55, reward: 5800, waves: [
+    { title: 'WAVE 1', sub: T_('雷鳗 · 蓄力时蓝线就是它的冲刺路线，横向闪开'), spawn: { drone: 3, walker: 3, eel: 3, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('暗处的隐形狙击机与干扰机 · 声呐能把它们照出来'), spawn: { eel: 3, stalker: 1, sapper: 2, walker: 2, jammer: 1 } },
+    { title: 'WAVE 3', sub: T_('鳗群与敌方机甲小队'), spawn: { raider: 2, lancer: 1, eel: 3, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「幻影」在深渊中潜行'), spawn: { boss: 'phantom', eel: 2, drone: 2 } },
   ] },
-  elevator: { name: '天梯 · 轨道电梯', en: 'SKY ELEVATOR', desc: '在爬升的轨道电梯平台上作战 · 平台外是万丈虚空 · 攻击机俯冲扫射，地面红线就是弹道 · 越往上重力越弱 · 头目「暴君」乘运输机降落', seed: 181, env: 'sky1', platform: 140, reward: 6000,
+  elevator: { name: T_('天梯 · 轨道电梯'), en: 'SKY ELEVATOR', desc: T_('在爬升的轨道电梯平台上作战 · 平台外是万丈虚空 · 攻击机俯冲扫射，地面红线就是弹道 · 越往上重力越弱 · 头目「暴君」乘运输机降落'), seed: 181, env: 'sky1', platform: 140, reward: 6000,
     ascend: [{ env: 'sky1', y: -140, cA: 0xffffff, cB: 0x9fb4c8, cover: 0.45, puff: 1, v: 18, g: 1 }, { env: 'sky2', y: -420, cA: 0xffd2b0, cB: 0x7a5a78, cover: 0.5, puff: 0.7, v: 24, g: 0.92 },
       { env: 'sky3', y: -1100, cA: 0xdde6ff, cB: 0x2a4680, cover: 0.56, puff: 0.25, v: 30, g: 0.8 }, { env: 'sky4', y: -2600, cA: 0xeef4ff, cB: 0x103470, cover: 0.62, puff: 0, v: 36, g: 0.6 }], waves: [
-    { title: 'WAVE 1', sub: '海拔 3 km · 平台开始爬升', spawn: { drone: 4, walker: 3, jet: 2, crawler: 6 } },
-    { title: 'WAVE 2', sub: '海拔 12 km · 黄昏云海 · 运输机在平台上卸兵', spawn: { jet: 2, dropship: 2, gunship: 1, walker: 2, drone: 2 } },
-    { title: 'WAVE 3', sub: '海拔 40 km · 平流层 · 敌方机甲小队登台', spawn: { jet: 2, raider: 2, lancer: 1, sapper: 1, dropship: 1 } },
-    { title: 'FINAL WAVE', sub: '海拔 100 km · 轨道 · 重力减弱 · 「暴君」乘重型运输机降落', spawn: { dropBoss: 'tyrant', bossHp: 1.15, jet: 3, drone: 2 } },
+    { title: 'WAVE 1', sub: T_('海拔 3 km · 平台开始爬升'), spawn: { drone: 4, walker: 3, jet: 2, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('海拔 12 km · 黄昏云海 · 运输机在平台上卸兵'), spawn: { jet: 2, dropship: 2, gunship: 1, walker: 2, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('海拔 40 km · 平流层 · 敌方机甲小队登台'), spawn: { jet: 2, raider: 2, lancer: 1, sapper: 1, dropship: 1 } },
+    { title: 'FINAL WAVE', sub: T_('海拔 100 km · 轨道 · 重力减弱 · 「暴君」乘重型运输机降落'), spawn: { dropBoss: 'tyrant', bossHp: 1.15, jet: 3, drone: 2 } },
   ] },
-  dune: { name: '沙海 · 巨虫', en: 'DUNE LEVIATHAN', desc: '无边沙海 · 沙下有东西在追着震动走 · 红圈是它破土的位置 · 终波头目「沙海巨虫」', seed: 211, env: 'dune', reward: 5800, waves: [
-    { title: 'WAVE 1', sub: '沙海 · 地面在动 · 红圈出现立刻离开', spawn: { walker: 3, drone: 3, burrower: 3, crawler: 6, gunship: 1 } },
-    { title: 'WAVE 2', sub: '沙暴中的炮火 · 用烟幕或建筑挡住视线', spawn: { walker: 2, burrower: 3, gunship: 1, howitzer: 1, bulwark: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '敌方机甲小队 · 钻地虫掩护', spawn: { raider: 2, lancer: 1, burrower: 2, mender: 1, sapper: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「沙海巨虫」破沙而出 · 它露出身体时才能被击中 · 头部受伤更重', spawn: { leviathan: 1, drone: 3, burrower: 2 } },
+  dune: { name: T_('沙海 · 巨虫'), en: 'DUNE LEVIATHAN', desc: T_('无边沙海 · 沙下有东西在追着震动走 · 红圈是它破土的位置 · 终波头目「沙海巨虫」'), seed: 211, env: 'dune', reward: 5800, waves: [
+    { title: 'WAVE 1', sub: T_('沙海 · 地面在动 · 红圈出现立刻离开'), spawn: { walker: 3, drone: 3, burrower: 3, crawler: 6, gunship: 1 } },
+    { title: 'WAVE 2', sub: T_('沙暴中的炮火 · 用烟幕或建筑挡住视线'), spawn: { walker: 2, burrower: 3, gunship: 1, howitzer: 1, bulwark: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('敌方机甲小队 · 钻地虫掩护'), spawn: { raider: 2, lancer: 1, burrower: 2, mender: 1, sapper: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「沙海巨虫」破沙而出 · 它露出身体时才能被击中 · 头部受伤更重'), spawn: { leviathan: 1, drone: 3, burrower: 2 } },
   ] },
-  toxic: { name: '毒沼 · 化工厂', en: 'TOXIC WORKS', desc: '泄漏的化工厂 · 绿色酸雾随风飘移，雾里持续腐蚀装甲（敌机同样）· 「栅栏机」两两拉起激光栅栏横扫 · 头目「暴君」', seed: 231, env: 'toxic', acid: 5, reward: 6000, waves: [
-    { title: 'WAVE 1', sub: '泄漏区 · 红线闪烁就是栅栏要扫过来了 · 起跳越过它，别站在绿雾里', spawn: { fencer: 2, walker: 2, drone: 3, crawler: 6 } },
-    { title: 'WAVE 2', sub: '储罐区 · 栅栏与炮火', spawn: { fencer: 2, bulwark: 1, gunship: 1, walker: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '反应釜 · 敌方机甲小队', spawn: { fencer: 2, raider: 1, lancer: 1, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与栅栏网 · 把它引进酸雾里', spawn: { boss: 'tyrant', bossHp: 0.9, fencer: 2, drone: 2 } },
+  toxic: { name: T_('毒沼 · 化工厂'), en: 'TOXIC WORKS', desc: T_('泄漏的化工厂 · 绿色酸雾随风飘移，雾里持续腐蚀装甲（敌机同样）· 「栅栏机」两两拉起激光栅栏横扫 · 头目「暴君」'), seed: 231, env: 'toxic', acid: 5, reward: 6000, waves: [
+    { title: 'WAVE 1', sub: T_('泄漏区 · 红线闪烁就是栅栏要扫过来了 · 起跳越过它，别站在绿雾里'), spawn: { fencer: 2, walker: 2, drone: 3, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('储罐区 · 栅栏与炮火'), spawn: { fencer: 2, bulwark: 1, gunship: 1, walker: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('反应釜 · 敌方机甲小队'), spawn: { fencer: 2, raider: 1, lancer: 1, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与栅栏网 · 把它引进酸雾里'), spawn: { boss: 'tyrant', bossHp: 0.9, fencer: 2, drone: 2 } },
   ] },
-  lane: { name: '前线 · 兵线推进', en: 'PUSH THE LINE', desc: '黄昏兵线 · 友军坦克每 18 秒从基地出发推进 · 两座防御塔不倒，敌方要塞就有护盾 · 幽影会隐藏身边的敌机（开火时现形）· 守住基地，攻破要塞', seed: 373, env: 'front', reward: 8200, lane: true, coreHp: 4000, bossHp: 1.0, sites: [[125, 0], [-130, 0], [-60, 16], [-60, -16]], waves: [
-    { title: 'PUSH THE LINE', sub: '跟随友军坦克推进 · 摧毁两座防御塔，再攻破敌方要塞', spawn: {} },
+  lane: { name: T_('前线 · 兵线推进'), en: 'PUSH THE LINE', desc: T_('黄昏兵线 · 友军坦克每 18 秒从基地出发推进 · 两座防御塔不倒，敌方要塞就有护盾 · 幽影会隐藏身边的敌机（开火时现形）· 守住基地，攻破要塞'), seed: 373, env: 'front', reward: 8200, lane: true, coreHp: 4000, bossHp: 1.0, sites: [[125, 0], [-130, 0], [-60, 16], [-60, -16]], waves: [
+    { title: 'PUSH THE LINE', sub: T_('跟随友军坦克推进 · 摧毁两座防御塔，再攻破敌方要塞'), spawn: {} },
   ] },
-  decap: { name: '斩首 · 指挥官', en: 'DECAPITATION', desc: '琥珀暮色 · 敌方指挥官混在三台全息诱饵里，都罩着干扰力场（只吃 15% 伤害）· 进入 30 m 黄圈扫描 3.5 秒识别真身 · 真身会逃向运输机，登机前击毁它 · 小心眩惑机的强光', seed: 433, env: 'decap', reward: 8400, decap: true, sites: DECAP.sites.concat(DECAP.pads), waves: [
-    { title: 'DECAPITATION', sub: '找出真正的指挥官', spawn: {} },
+  decap: { name: T_('斩首 · 指挥官'), en: 'DECAPITATION', desc: T_('琥珀暮色 · 敌方指挥官混在三台全息诱饵里，都罩着干扰力场（只吃 15% 伤害）· 进入 30 m 黄圈扫描 3.5 秒识别真身 · 真身会逃向运输机，登机前击毁它 · 小心眩惑机的强光'), seed: 433, env: 'decap', reward: 8400, decap: true, sites: DECAP.sites.concat(DECAP.pads), waves: [
+    { title: 'DECAPITATION', sub: T_('找出真正的指挥官'), spawn: {} },
   ] },
-  factory: { name: '工厂 · 流水线', en: 'ASSEMBLY LINE', desc: '黄昏的总装车间 · 传送带会把站在上面的一切往前推 · 液压机砸下前地面红色闪烁 · 摧毁 3 座不停造兵的制造厂，再击破「暴君」 · 装卸机举着油桶时一打就炸', seed: 461, env: 'factory', reward: 8800, factory: true, bossHp: 1.0,
+  factory: { name: T_('工厂 · 流水线'), en: 'ASSEMBLY LINE', desc: T_('黄昏的总装车间 · 传送带会把站在上面的一切往前推 · 液压机砸下前地面红色闪烁 · 摧毁 3 座不停造兵的制造厂，再击破「暴君」 · 装卸机举着油桶时一打就炸'), seed: 461, env: 'factory', reward: 8800, factory: true, bossHp: 1.0,
     sites: [-60, 0, 60].flatMap((z) => [-140, -115, -90, -65, -40, -15, 10, 35, 60, 85, 110, 135].map((x) => [x, z])), waves: [
-    { title: 'ASSEMBLY LINE', sub: '摧毁 3 座制造厂 · 当心液压机', spawn: {} },
+    { title: 'ASSEMBLY LINE', sub: T_('摧毁 3 座制造厂 · 当心液压机'), spawn: {} },
   ] },
-  hotfuse: { name: '引信 · 定时炸弹', en: 'HOT FUSE', desc: '定时炸弹轮流挂在你和敌机身上 · 在你身上时贴近敌机 7 m 把它传出去，在敌机身上时它会冲过来塞回给你 · 时间到就爆：炸你 110，炸敌机直接炸毁 · 扰频机让你方向反转 · 头目「暴君」', seed: 559, env: 'fuse', reward: 9400, hotfuse: true, waves: [
-    { title: 'WAVE 1', sub: '第一枚炸弹 · 扰频机', spawn: { scrambler: 1, walker: 4, crawler: 6, drone: 3 } },
-    { title: 'WAVE 2', sub: '护盾坦克 · 双扰频', spawn: { scrambler: 2, walker: 4, bulwark: 1, drone: 3, crawler: 6 } },
-    { title: 'WAVE 3', sub: '敌方机甲', spawn: { scrambler: 2, raider: 1, walker: 2, crawler: 6, drone: 2 } },
-    { title: 'WAVE 4', sub: '爬虫潮 · 三扰频', spawn: { scrambler: 3, walker: 3, crawler: 10, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」· 把炸弹塞给它', spawn: { boss: 'tyrant', bossHp: 1.1, scrambler: 1, crawler: 4 } },
+  hotfuse: { name: T_('引信 · 定时炸弹'), en: 'HOT FUSE', desc: T_('定时炸弹轮流挂在你和敌机身上 · 在你身上时贴近敌机 7 m 把它传出去，在敌机身上时它会冲过来塞回给你 · 时间到就爆：炸你 110，炸敌机直接炸毁 · 扰频机让你方向反转 · 头目「暴君」'), seed: 559, env: 'fuse', reward: 9400, hotfuse: true, waves: [
+    { title: 'WAVE 1', sub: T_('第一枚炸弹 · 扰频机'), spawn: { scrambler: 1, walker: 4, crawler: 6, drone: 3 } },
+    { title: 'WAVE 2', sub: T_('护盾坦克 · 双扰频'), spawn: { scrambler: 2, walker: 4, bulwark: 1, drone: 3, crawler: 6 } },
+    { title: 'WAVE 3', sub: T_('敌方机甲'), spawn: { scrambler: 2, raider: 1, walker: 2, crawler: 6, drone: 2 } },
+    { title: 'WAVE 4', sub: T_('爬虫潮 · 三扰频'), spawn: { scrambler: 3, walker: 3, crawler: 10, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」· 把炸弹塞给它'), spawn: { boss: 'tyrant', bossHp: 1.1, scrambler: 1, crawler: 4 } },
   ] },
-  polar: { name: '极性 · 双色战场', en: 'POLARITY', desc: '你和每台敌机都带红或蓝极性 · 按 X 切换 · 打异色 ×1.5、打同色 ×0.6 · 同色的子弹被你吸收并充能超载 · 每 25 秒极性波让敌机全部翻转 · 双子机的光索只放同色通过 · 「暴君」每 10 秒换色', seed: 560, env: 'polar', reward: 9600, polar: true, waves: [
-    { title: 'WAVE 1', sub: '双色敌军 · 第一对双子机', spawn: { dyad: 1, walker: 5, drone: 4, crawler: 4 } },
-    { title: 'WAVE 2', sub: '护盾坦克 · 两对双子机', spawn: { dyad: 2, walker: 4, bulwark: 1, drone: 3, crawler: 6 } },
-    { title: 'WAVE 3', sub: '炮艇 · 两对双子机', spawn: { dyad: 2, walker: 4, gunship: 1, crawler: 6 } },
-    { title: 'WAVE 4', sub: '敌方机甲 · 两种颜色交替开火', spawn: { dyad: 1, raider: 2, walker: 2, drone: 2, crawler: 6 } },
-    { title: 'FINAL WAVE', sub: '「暴君」· 每 10 秒换色 · 双色火力', spawn: { boss: 'tyrant', bossHp: 1.35, dyad: 1, walker: 2, crawler: 4 } },
+  polar: { name: T_('极性 · 双色战场'), en: 'POLARITY', desc: T_('你和每台敌机都带红或蓝极性 · 按 X 切换 · 打异色 ×1.5、打同色 ×0.6 · 同色的子弹被你吸收并充能超载 · 每 25 秒极性波让敌机全部翻转 · 双子机的光索只放同色通过 · 「暴君」每 10 秒换色'), seed: 560, env: 'polar', reward: 9600, polar: true, waves: [
+    { title: 'WAVE 1', sub: T_('双色敌军 · 第一对双子机'), spawn: { dyad: 1, walker: 5, drone: 4, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('护盾坦克 · 两对双子机'), spawn: { dyad: 2, walker: 4, bulwark: 1, drone: 3, crawler: 6 } },
+    { title: 'WAVE 3', sub: T_('炮艇 · 两对双子机'), spawn: { dyad: 2, walker: 4, gunship: 1, crawler: 6 } },
+    { title: 'WAVE 4', sub: T_('敌方机甲 · 两种颜色交替开火'), spawn: { dyad: 1, raider: 2, walker: 2, drone: 2, crawler: 6 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」· 每 10 秒换色 · 双色火力'), spawn: { boss: 'tyrant', bossHp: 1.35, dyad: 1, walker: 2, crawler: 4 } },
   ] },
-  ctf: { name: '夺旗 · 双基地', en: 'CAPTURE THE FLAG', desc: '两端各一座基地 · 在红旗旁站 1.5 秒拔旗、扛着它变慢，趁你的旗在家时带回得分 · 夺 3 次获胜 · 迅猛机会偷你的旗，被带回 3 次就输 · 击毁携旗者、碰一下落地的旗就能送回 · 夺 2 次后「暴君」守旗', seed: 561, env: 'ctf', reward: 9800, ctf: true, bossHp: 0.9, path: CTF_LANES, sites: [[0, 140], [0, -140]], waves: [
-    { title: 'CAPTURE THE FLAG', sub: '夺取敌旗 3 次 · 别让迅猛机把你的旗带走', spawn: {} },
+  ctf: { name: T_('夺旗 · 双基地'), en: 'CAPTURE THE FLAG', desc: T_('两端各一座基地 · 在红旗旁站 1.5 秒拔旗、扛着它变慢，趁你的旗在家时带回得分 · 夺 3 次获胜 · 迅猛机会偷你的旗，被带回 3 次就输 · 击毁携旗者、碰一下落地的旗就能送回 · 夺 2 次后「暴君」守旗'), seed: 561, env: 'ctf', reward: 9800, ctf: true, bossHp: 0.9, path: CTF_LANES, sites: [[0, 140], [0, -140]], waves: [
+    { title: 'CAPTURE THE FLAG', sub: T_('夺取敌旗 3 次 · 别让迅猛机把你的旗带走'), spawn: {} },
   ] },
-  singularity: { name: '奇点 · 黑洞', en: 'SINGULARITY', desc: '广场上空悬着一个黑洞，把机甲和子弹都往里拽，掉进视界每秒 70 伤害 · 普通敌机会被它整个吞掉 · 摧毁四座注入塔让它缩小、坍缩，再击破「暴君」', seed: 562, env: 'void', reward: 9900, singularity: true, bossHp: 1.1, sites: [[95, 95], [-95, 95], [95, -95], [-95, -95], [0, 0]], waves: [
-    { title: 'SINGULARITY', sub: '摧毁 4 座注入塔 · 别被吸进视界', spawn: {} },
+  singularity: { name: T_('奇点 · 黑洞'), en: 'SINGULARITY', desc: T_('广场上空悬着一个黑洞，把机甲和子弹都往里拽，掉进视界每秒 70 伤害 · 普通敌机会被它整个吞掉 · 摧毁四座注入塔让它缩小、坍缩，再击破「暴君」'), seed: 562, env: 'void', reward: 9900, singularity: true, bossHp: 1.1, sites: [[95, 95], [-95, 95], [95, -95], [-95, -95], [0, 0]], waves: [
+    { title: 'SINGULARITY', sub: T_('摧毁 4 座注入塔 · 别被吸进视界'), spawn: {} },
   ] },
-  aerie: { name: '浮岛 · 空中要塞', en: 'AERIE', desc: '四座浮空平台悬在 24–45 m 高空，各由一台升力引擎托着 · 踩地面的跳台弹上平台 · 打掉引擎平台就坠落、砸毁下方敌机 · 拍击机专把飞着的你拍回地面', seed: 563, env: 'aerie', reward: 9900, aerie: true, bossHp: 0.8, sites: [...AER.decks.map((d) => [d.x, d.z]), ...aerPads()], waves: [
-    { title: 'AERIE', sub: '摧毁 4 台升力引擎 · 小心拍击机', spawn: {} },
+  aerie: { name: T_('浮岛 · 空中要塞'), en: 'AERIE', desc: T_('四座浮空平台悬在 24–45 m 高空，各由一台升力引擎托着 · 踩地面的跳台弹上平台 · 打掉引擎平台就坠落、砸毁下方敌机 · 拍击机专把飞着的你拍回地面'), seed: 563, env: 'aerie', reward: 9900, aerie: true, bossHp: 0.8, sites: [...AER.decks.map((d) => [d.x, d.z]), ...aerPads()], waves: [
+    { title: 'AERIE', sub: T_('摧毁 4 台升力引擎 · 小心拍击机'), spawn: {} },
   ] },
-  beh: { name: '荒原 · 巨龟', en: 'BEHEMOTH', desc: '36 m 的移动堡垒巨龟沿环路行进 · 外壳挡住远程火力，跳上龟背近距离打排气口 · 红光闪起就跳 · 最后打爆核心', seed: 567, env: 'beh', reward: 10800, beast: true, bossHp: 1, path: BEH_PATH, waves: [
-    { title: 'BEHEMOTH', sub: '跳上龟背 · 近距离摧毁 4 个排气口', spawn: {} },
+  beh: { name: T_('荒原 · 巨龟'), en: 'BEHEMOTH', desc: T_('36 m 的移动堡垒巨龟沿环路行进 · 外壳挡住远程火力，跳上龟背近距离打排气口 · 红光闪起就跳 · 最后打爆核心'), seed: 567, env: 'beh', reward: 10800, beast: true, bossHp: 1, path: BEH_PATH, waves: [
+    { title: 'BEHEMOTH', sub: T_('跳上龟背 · 近距离摧毁 4 个排气口'), spawn: {} },
   ] },
-  liberate: { name: '解放 · 战俘营', en: 'LIBERATION', desc: '五座牢笼关着被俘的友军机甲 · 打掉笼顶的锁放他们出来并肩作战 · 典狱机会把友军关进能量牢笼，7 秒内打碎才救得回 · 全部解放后「暴君」出场', seed: 568, env: 'liberate', reward: 11000, liberate: true, bossHp: 2.0, sites: jailSites(), waves: [
-    { title: 'LIBERATION', sub: '打掉 5 座牢笼的锁 · 保护放出来的友军', spawn: {} },
+  liberate: { name: T_('解放 · 战俘营'), en: 'LIBERATION', desc: T_('五座牢笼关着被俘的友军机甲 · 打掉笼顶的锁放他们出来并肩作战 · 典狱机会把友军关进能量牢笼，7 秒内打碎才救得回 · 全部解放后「暴君」出场'), seed: 568, env: 'liberate', reward: 11000, liberate: true, bossHp: 2.0, sites: jailSites(), waves: [
+    { title: 'LIBERATION', sub: T_('打掉 5 座牢笼的锁 · 保护放出来的友军'), spawn: {} },
   ] },
-  hill: { name: '高地 · 王者之丘', en: 'KING OF THE HILL', desc: '一座发光的王座高地每 45 秒换一个广场 · 站在圈里且圈里没有敌人就得分 · 敌人独占时他们得分 · 先到 100 分获胜 · 筑墙机会用能量墙挡住你', seed: 569, env: 'hill', reward: 11000, hill: true, bossHp: 0.85, sites: hillSites(), waves: [
-    { title: 'KING OF THE HILL', sub: '占住王座高地 · 先到 100 分', spawn: {} },
+  hill: { name: T_('高地 · 王者之丘'), en: 'KING OF THE HILL', desc: T_('一座发光的王座高地每 45 秒换一个广场 · 站在圈里且圈里没有敌人就得分 · 敌人独占时他们得分 · 先到 100 分获胜 · 筑墙机会用能量墙挡住你'), seed: 569, env: 'hill', reward: 11000, hill: true, bossHp: 0.85, sites: hillSites(), waves: [
+    { title: 'KING OF THE HILL', sub: T_('占住王座高地 · 先到 100 分'), spawn: {} },
   ] },
-  wanted: { name: '通缉 · 悬赏', en: 'MOST WANTED', desc: '全城通缉 · 击毁追兵赚赏金，星级越高赏金越多、追兵越凶 · 标定机的激光让你受伤 +25% · 甩开视线或躲进蓝色停车棚降温 · 攒满 140 赏金后登上撤离穿梭机', seed: 570, env: 'wanted', reward: 11200, wanted: true, bossHp: 1.0, sites: [...WANTED.hides, ...WANTED.pads], waves: [
-    { title: 'MOST WANTED', sub: '攒满 140 赏金 · 然后登上撤离穿梭机', spawn: {} },
+  wanted: { name: T_('通缉 · 悬赏'), en: 'MOST WANTED', desc: T_('全城通缉 · 击毁追兵赚赏金，星级越高赏金越多、追兵越凶 · 标定机的激光让你受伤 +25% · 甩开视线或躲进蓝色停车棚降温 · 攒满 140 赏金后登上撤离穿梭机'), seed: 570, env: 'wanted', reward: 11200, wanted: true, bossHp: 1.0, sites: [...WANTED.hides, ...WANTED.pads], waves: [
+    { title: 'MOST WANTED', sub: T_('攒满 140 赏金 · 然后登上撤离穿梭机'), spawn: {} },
   ] },
-  tloop: { name: '时环 · 循环', en: 'TIME LOOP', desc: '每 36 秒时间回卷：时序锚恢复本轮 75% 的损伤，上一轮的你化作回声重演路线和射击 · 回声被毁会引发悖论 · 摧毁 3 座时序锚后「镜像」出场', seed: 566, env: 'tloop', reward: 10600, tloop: true, bossHp: 1.2, sites: [...tlSites(), [0, -10]], waves: [
-    { title: 'TIME LOOP', sub: '摧毁 3 座时序锚 · 每个循环集中打同一座', spawn: {} },
+  tloop: { name: T_('时环 · 循环'), en: 'TIME LOOP', desc: T_('每 36 秒时间回卷：时序锚恢复本轮 75% 的损伤，上一轮的你化作回声重演路线和射击 · 回声被毁会引发悖论 · 摧毁 3 座时序锚后「镜像」出场'), seed: 566, env: 'tloop', reward: 10600, tloop: true, bossHp: 1.2, sites: [...tlSites(), [0, -10]], waves: [
+    { title: 'TIME LOOP', sub: T_('摧毁 3 座时序锚 · 每个循环集中打同一座'), spawn: {} },
   ] },
-  heatwave: { name: '酷暑 · 过热', en: 'HEATWAVE', desc: '开火、推进和烈日都会让机甲升温，过热会锁死全部武器 3.5 秒 · 站进蓝色冷却池降温 · 摧毁 3 座太阳能熔炉后「暴君」出场', seed: 565, env: 'heatwave', reward: 10400, heatwave: true, bossHp: 1, sites: heatSites(), waves: [
-    { title: 'HEATWAVE', sub: '摧毁 3 座太阳能熔炉 · 别让机甲过热', spawn: {} },
+  heatwave: { name: T_('酷暑 · 过热'), en: 'HEATWAVE', desc: T_('开火、推进和烈日都会让机甲升温，过热会锁死全部武器 3.5 秒 · 站进蓝色冷却池降温 · 摧毁 3 座太阳能熔炉后「暴君」出场'), seed: 565, env: 'heatwave', reward: 10400, heatwave: true, bossHp: 1, sites: heatSites(), waves: [
+    { title: 'HEATWAVE', sub: T_('摧毁 3 座太阳能熔炉 · 别让机甲过热'), spawn: {} },
   ] },
-  hunted: { name: '猎杀 · 追猎者', en: 'HUNTED', desc: '一台打不死的追猎者全程追着你 · 收集城区四周的 5 个能量电池点亮中央陷阱 · 把它引进品红色陷阱圈击碎护盾再击毁它 · 短时间内打它够狠会让它踉跄', seed: 564, env: 'hunted', reward: 10200, hunted: true, bossHp: 1, sites: [...NEM.cells, [0, 0], ...nemPylons()], waves: [
-    { title: 'HUNTED', sub: '收集 5 个能量电池 · 把追猎者引进陷阱', spawn: {} },
+  hunted: { name: T_('猎杀 · 追猎者'), en: 'HUNTED', desc: T_('一台打不死的追猎者全程追着你 · 收集城区四周的 5 个能量电池点亮中央陷阱 · 把它引进品红色陷阱圈击碎护盾再击毁它 · 短时间内打它够狠会让它踉跄'), seed: 564, env: 'hunted', reward: 10200, hunted: true, bossHp: 1, sites: [...NEM.cells, [0, 0], ...nemPylons()], waves: [
+    { title: 'HUNTED', sub: T_('收集 5 个能量电池 · 把追猎者引进陷阱'), spawn: {} },
   ] },
-  turf: { name: '涂装 · 领地争夺', en: 'TURF WAR', desc: '你走过、打中地面、击毁敌机的地方涂成青色，敌人走过和打中的地方涂成洋红 · 站在青色上移速 ×1.2、能量回复 ×1.6，站在洋红上减速并掉装甲 · 喷涂车专涂你的地盘，背后的油漆罐是弱点 · 4 分钟后覆盖多的一方获胜', seed: 558, env: 'paint', reward: 9800, turf: true, bossHp: 0.8, waves: [
-    { title: 'TURF WAR', sub: '4 分钟内涂得比敌人多', spawn: {} },
+  turf: { name: T_('涂装 · 领地争夺'), en: 'TURF WAR', desc: T_('你走过、打中地面、击毁敌机的地方涂成青色，敌人走过和打中的地方涂成洋红 · 站在青色上移速 ×1.2、能量回复 ×1.6，站在洋红上减速并掉装甲 · 喷涂车专涂你的地盘，背后的油漆罐是弱点 · 4 分钟后覆盖多的一方获胜'), seed: 558, env: 'paint', reward: 9800, turf: true, bossHp: 0.8, waves: [
+    { title: 'TURF WAR', sub: T_('4 分钟内涂得比敌人多'), spawn: {} },
   ] },
-  coliseum: { name: '角斗场 · 人气', en: 'COLISEUM', desc: '五轮角斗 · 观众的人气随击杀上涨、随时间回落：换着武器杀、空中杀、连杀、把敌人引进火焰喷口都更加分 · 人气 80% 以上全场沸腾（伤害 ×1.25、扔修理包），25% 以下喝倒彩往场里扔东西，冷场 7 秒就被轰下台 · 适应者的装甲会适应你最常用的伤害类型', seed: 557, env: 'glad', platform: 116, reward: 9600, glad: true, bossHp: 1.15,
+  coliseum: { name: T_('角斗场 · 人气'), en: 'COLISEUM', desc: T_('五轮角斗 · 观众的人气随击杀上涨、随时间回落：换着武器杀、空中杀、连杀、把敌人引进火焰喷口都更加分 · 人气 80% 以上全场沸腾（伤害 ×1.25、扔修理包），25% 以下喝倒彩往场里扔东西，冷场 7 秒就被轰下台 · 适应者的装甲会适应你最常用的伤害类型'), seed: 557, env: 'glad', platform: 116, reward: 9600, glad: true, bossHp: 1.15,
     waves: [
-    { title: 'COLISEUM', sub: '五轮角斗 · 让观众保持兴奋', spawn: {} },
+    { title: 'COLISEUM', sub: T_('五轮角斗 · 让观众保持兴奋'), spawn: {} },
   ] },
-  meltdown: { name: '核电站 · 熔毁', en: 'MELTDOWN', desc: '核电站堆芯过热 · 四台冷却泵泡在辐射区里，落地站在泵旁 4 秒重启它 · 待在辐射里会积累剂量：受伤加重，过 100 rad 还会掉装甲，去洗消台洗掉 · 胀辐球吸饱辐射后会冲过来炸你 · 堆芯到 100% 就熔毁', seed: 503, env: 'atom', reward: 9400, meltdown: true, bossHp: 1.1,
+  meltdown: { name: T_('核电站 · 熔毁'), en: 'MELTDOWN', desc: T_('核电站堆芯过热 · 四台冷却泵泡在辐射区里，落地站在泵旁 4 秒重启它 · 待在辐射里会积累剂量：受伤加重，过 100 rad 还会掉装甲，去洗消台洗掉 · 胀辐球吸饱辐射后会冲过来炸你 · 堆芯到 100% 就熔毁'), seed: 503, env: 'atom', reward: 9400, meltdown: true, bossHp: 1.1,
     sites: ATOM.pumps.concat(ATOM.decon, ATOM.towers, [[0, 0], [14, -8]]), waves: [
-    { title: 'MELTDOWN', sub: '重启 4 台冷却泵 · 别让堆芯过热', spawn: {} },
+    { title: 'MELTDOWN', sub: T_('重启 4 台冷却泵 · 别让堆芯过热'), spawn: {} },
   ] },
-  creep: { name: '虫巢 · 菌毯', en: 'HIVE CREEP', desc: '外星虫巢落在城郊 · 三座菌巢不断向外蔓延菌毯，站在上面减速并掉装甲，敌机在上面会回血 · 播种者把菌瘤种到菌毯前沿，一路种向中央净化塔，菌毯碰到净化塔就会侵蚀它 · 摧毁菌巢让菌毯退去', seed: 491, env: 'creep', reward: 9200, creep: true, coreHp: 4000, bossHp: 0.9,
+  creep: { name: T_('虫巢 · 菌毯'), en: 'HIVE CREEP', desc: T_('外星虫巢落在城郊 · 三座菌巢不断向外蔓延菌毯，站在上面减速并掉装甲，敌机在上面会回血 · 播种者把菌瘤种到菌毯前沿，一路种向中央净化塔，菌毯碰到净化塔就会侵蚀它 · 摧毁菌巢让菌毯退去'), seed: 491, env: 'creep', reward: 9200, creep: true, coreHp: 4000, bossHp: 0.9,
     sites: BIO.nodes.concat([[0, 0]]), waves: [
-    { title: 'HIVE CREEP', sub: '摧毁 3 座菌巢 · 打断播种者，别让菌毯碰到净化塔', spawn: {} },
+    { title: 'HIVE CREEP', sub: T_('摧毁 3 座菌巢 · 打断播种者，别让菌毯碰到净化塔'), spawn: {} },
   ] },
-  tsunami: { name: '海啸 · 巨浪', en: 'TSUNAMI', desc: '风暴将至的港口城 · 西侧海边三台潮汐泵每 26 秒掀起一道 15 m 巨浪，自西向东横扫全图，浪里的一切都被卷走并受伤 · 飞到浪头之上或躲上屋顶 · 每摧毁一台泵浪就矮 3 m · 交换机锁定后会和你互换位置', seed: 477, env: 'tsunami', reward: 9000, tsunami: true, bossHp: 1.0,
+  tsunami: { name: T_('海啸 · 巨浪'), en: 'TSUNAMI', desc: T_('风暴将至的港口城 · 西侧海边三台潮汐泵每 26 秒掀起一道 15 m 巨浪，自西向东横扫全图，浪里的一切都被卷走并受伤 · 飞到浪头之上或躲上屋顶 · 每摧毁一台泵浪就矮 3 m · 交换机锁定后会和你互换位置'), seed: 477, env: 'tsunami', reward: 9000, tsunami: true, bossHp: 1.0,
     sites: TSU.pumps.concat([[-150, -45], [-150, 45]]), waves: [
-    { title: 'TSUNAMI', sub: '摧毁 3 台潮汐泵 · 巨浪来时升到浪头之上', spawn: {} },
+    { title: 'TSUNAMI', sub: T_('摧毁 3 台潮汐泵 · 巨浪来时升到浪头之上'), spawn: {} },
   ] },
-  maze: { name: '迷城 · 升降壁垒', en: 'SHIFTING WALLS', desc: '钢灰午后的迷城 · 两组墙体每 20 秒升降换位，黄色条纹处的墙将升起，站在上面会被掀飞 · 11 m 以上会被激光天幕灼烧 · 「脉冲塔」放出低环（跳过去）与高环（落地躲）', seed: 457, env: 'maze', reward: 8600, maze: true,
+  maze: { name: T_('迷城 · 升降壁垒'), en: 'SHIFTING WALLS', desc: T_('钢灰午后的迷城 · 两组墙体每 20 秒升降换位，黄色条纹处的墙将升起，站在上面会被掀飞 · 11 m 以上会被激光天幕灼烧 · 「脉冲塔」放出低环（跳过去）与高环（落地躲）'), seed: 457, env: 'maze', reward: 8600, maze: true,
     sites: [[-66, -66], [-22, -66], [22, -66], [66, -66], [-66, -22], [-22, -22], [22, -22], [66, -22], [-66, 22], [-22, 22], [22, 22], [66, 22], [-66, 66], [-22, 66], [22, 66], [66, 66]], waves: [
-    { title: 'WAVE 1', sub: '外环 · 橙色低环跳过去，青色高环落地躲 · 墙壁挡得住脉冲环', spawn: { pulsar: 1, walker: 2, drone: 2, crawler: 4 } },
-    { title: 'WAVE 2', sub: '中庭 · 把敌人引到黄色条纹上，让升起的墙掀飞它们', spawn: { pulsar: 2, bulwark: 1, walker: 3, gunship: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '内城 · 敌方机甲小队', spawn: { pulsar: 2, raider: 1, lancer: 1, mender: 1, walker: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」入场 · 墙会掀飞它，也挡得住它的子弹', spawn: { boss: 'tyrant', bossHp: 1.2, pulsar: 2, walker: 1, drone: 2 } },
+    { title: 'WAVE 1', sub: T_('外环 · 橙色低环跳过去，青色高环落地躲 · 墙壁挡得住脉冲环'), spawn: { pulsar: 1, walker: 2, drone: 2, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('中庭 · 把敌人引到黄色条纹上，让升起的墙掀飞它们'), spawn: { pulsar: 2, bulwark: 1, walker: 3, gunship: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('内城 · 敌方机甲小队'), spawn: { pulsar: 2, raider: 1, lancer: 1, mender: 1, walker: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」入场 · 墙会掀飞它，也挡得住它的子弹'), spawn: { boss: 'tyrant', bossHp: 1.2, pulsar: 2, walker: 1, drone: 2 } },
   ] },
-  sabot: { name: '破袭 · 敌后爆破', en: 'SABOTAGE', desc: '黎明前的敌后基地 · 四座能源塔为敌军轨道炮供能，武器打不动它们：落地站在塔下 2.5 秒安放炸药，22 秒后引爆 · 敌方步行机会冲过去拆弹 · 复苏者能把残骸重建成敌机 · 轨道炮充能完毕前炸掉全部能源塔，再击破「幻影」', seed: 427, env: 'sabot', reward: 8300, sabot: true, sites: SABOT.sites, bossHp: 0.75, waves: [
-    { title: 'SABOTAGE', sub: '炸掉四座能源塔', spawn: {} },
+  sabot: { name: T_('破袭 · 敌后爆破'), en: 'SABOTAGE', desc: T_('黎明前的敌后基地 · 四座能源塔为敌军轨道炮供能，武器打不动它们：落地站在塔下 2.5 秒安放炸药，22 秒后引爆 · 敌方步行机会冲过去拆弹 · 复苏者能把残骸重建成敌机 · 轨道炮充能完毕前炸掉全部能源塔，再击破「幻影」'), seed: 427, env: 'sabot', reward: 8300, sabot: true, sites: SABOT.sites, bossHp: 0.75, waves: [
+    { title: 'SABOTAGE', sub: T_('炸掉四座能源塔'), spawn: {} },
   ] },
-  rescue: { name: '撤离 · 平民疏散', en: 'EVACUATION', desc: '黄昏战火 · 三座避难所里的平民沿道路走向中央撤离点，救援穿梭机每隔一阵降落接走一批 · 敌军优先攻击平民，织网者的蛛网会把平民和你粘住 · 撤离 40 人即胜利（「暴君」出现后须先击破），平民伤亡 15 人即失败', seed: 417, env: 'evac', reward: 8200, rescue: true, path: EVAC_ROAD, sites: [...EVAC.routes.map((r) => r[0]), EVAC.pad], bossHp: 1.0, waves: [
-    { title: 'EVACUATION', sub: '掩护平民前往撤离点', spawn: {} },
+  rescue: { name: T_('撤离 · 平民疏散'), en: 'EVACUATION', desc: T_('黄昏战火 · 三座避难所里的平民沿道路走向中央撤离点，救援穿梭机每隔一阵降落接走一批 · 敌军优先攻击平民，织网者的蛛网会把平民和你粘住 · 撤离 40 人即胜利（「暴君」出现后须先击破），平民伤亡 15 人即失败'), seed: 417, env: 'evac', reward: 8200, rescue: true, path: EVAC_ROAD, sites: [...EVAC.routes.map((r) => r[0]), EVAC.pad], bossHp: 1.0, waves: [
+    { title: 'EVACUATION', sub: T_('掩护平民前往撤离点'), spawn: {} },
   ] },
-  sky: { name: '防空 · 导弹拦截', en: 'SKYSHIELD', desc: '暮色 · 敌方导弹车在城郊的隐蔽点之间转移，停车架起发射架后向三座避难所发射巡航导弹 · 导弹飞得慢、可以击落 · 在发射前摧毁导弹车 · 三座避难所全毁即失败 · 三波，最后一波「暴君」压阵', seed: 409, env: 'shield', reward: 8000, sky: true, sites: [...SKY.shelters, ...SKY.sites], bossHp: 1.0, waves: [
-    { title: 'SKYSHIELD', sub: '击落巡航导弹 · 摧毁导弹车', spawn: {} },
+  sky: { name: T_('防空 · 导弹拦截'), en: 'SKYSHIELD', desc: T_('暮色 · 敌方导弹车在城郊的隐蔽点之间转移，停车架起发射架后向三座避难所发射巡航导弹 · 导弹飞得慢、可以击落 · 在发射前摧毁导弹车 · 三座避难所全毁即失败 · 三波，最后一波「暴君」压阵'), seed: 409, env: 'shield', reward: 8000, sky: true, sites: [...SKY.shelters, ...SKY.sites], bossHp: 1.0, waves: [
+    { title: 'SKYSHIELD', sub: T_('击落巡航导弹 · 摧毁导弹车'), spawn: {} },
   ] },
-  pursuit: { name: '追击 · 数据信使', en: 'PURSUIT', desc: '暮色城区 · 一辆装甲信使车载着情报沿环城路狂奔，每到一座上传站就停车上传 · 传满 100% 任务失败 · 上传时贴近它 24 m 内能干扰 · 车头装甲厚、车尾是弱点 · 它会沿路撒地雷，残血时放烟幕加速 · 喷火坦克会来拦你', seed: 401, env: 'chase', reward: 7800, pursuit: true, path: COURIER_PATH, sites: COURIER.stations.map((i) => { const [x, z] = COURIER.path[i], l = Math.hypot(x, z) || 1; return [x + x / l * 11, z + z / l * 11]; }), bossHp: 0.8, waves: [
-    { title: 'PURSUIT', sub: '追上数据信使 · 在它上传完之前击毁它', spawn: {} },
+  pursuit: { name: T_('追击 · 数据信使'), en: 'PURSUIT', desc: T_('暮色城区 · 一辆装甲信使车载着情报沿环城路狂奔，每到一座上传站就停车上传 · 传满 100% 任务失败 · 上传时贴近它 24 m 内能干扰 · 车头装甲厚、车尾是弱点 · 它会沿路撒地雷，残血时放烟幕加速 · 喷火坦克会来拦你'), seed: 401, env: 'chase', reward: 7800, pursuit: true, path: COURIER_PATH, sites: COURIER.stations.map((i) => { const [x, z] = COURIER.path[i], l = Math.hypot(x, z) || 1; return [x + x / l * 11, z + z / l * 11]; }), bossHp: 0.8, waves: [
+    { title: 'PURSUIT', sub: T_('追上数据信使 · 在它上传完之前击毁它'), spawn: {} },
   ] },
-  lance: { name: '轨道炮 · 灼光', en: 'SUNLANCE', desc: '正午 · 敌方的轨道激光炮从天而降、一路追着你烧（飞得再高也躲不开光柱）· 摧毁 3 座卫星天线，每座让光柱变慢变细 · 三座全毁就能夺取光柱，它会转去追烧敌机 · 重力锁会把你按在地上', seed: 397, env: 'noon', reward: 7800, lance: true, sites: LANCE.sites, bossHp: 1.1, waves: [
-    { title: 'SUNLANCE', sub: '摧毁 3 座卫星天线 · 别让光柱追上你', spawn: {} },
+  lance: { name: T_('轨道炮 · 灼光'), en: 'SUNLANCE', desc: T_('正午 · 敌方的轨道激光炮从天而降、一路追着你烧（飞得再高也躲不开光柱）· 摧毁 3 座卫星天线，每座让光柱变慢变细 · 三座全毁就能夺取光柱，它会转去追烧敌机 · 重力锁会把你按在地上'), seed: 397, env: 'noon', reward: 7800, lance: true, sites: LANCE.sites, bossHp: 1.1, waves: [
+    { title: 'SUNLANCE', sub: T_('摧毁 3 座卫星天线 · 别让光柱追上你'), spawn: {} },
   ] },
-  beacon: { name: '赛道 · 信标冲刺', en: 'BEACON RUN', desc: '两圈飞过 14 道信标门（青色光柱指向下一道）· 过门 +2.5 秒，击毁敌机 +1.5 秒 · 工程车会在前方门边焊出炮台 · 时间耗尽即失败，最后击破「幻影」', seed: 383, env: 'sprint', reward: 7600, beacon: true, path: BEACON_PATH, bossHp: 0.75, waves: [
-    { title: 'BEACON RUN', sub: '飞过第一道信标门 · 计时开始', spawn: {} },
+  beacon: { name: T_('赛道 · 信标冲刺'), en: 'BEACON RUN', desc: T_('两圈飞过 14 道信标门（青色光柱指向下一道）· 过门 +2.5 秒，击毁敌机 +1.5 秒 · 工程车会在前方门边焊出炮台 · 时间耗尽即失败，最后击破「幻影」'), seed: 383, env: 'sprint', reward: 7600, beacon: true, path: BEACON_PATH, bossHp: 0.75, waves: [
+    { title: 'BEACON RUN', sub: T_('飞过第一道信标门 · 计时开始'), spawn: {} },
   ] },
-  fortify: { name: '防线 · 炮台工事', en: 'FORTIFY', desc: '晨雾前线 · 守住中央反应堆 · 击毁敌机赚工事点，站上周围 6 个基座建造永久炮台（再站一次升级，受损可维修）· 劫控机炮台看不见，会入侵炮台让它掉转枪口：击落它或打断入侵', seed: 363, env: 'fort', reward: 7800, defense: true, fortify: true, coreHp: 5000, sites: [[0, 0], ...FORT_PADS], waves: [
-    { title: 'WAVE 1', sub: '击毁敌机赚取工事点 · 站上基座建造炮台', spawn: { walker: 4, drone: 6 }, late: { walker: 2, drone: 4 } },
-    { title: 'HIJACKERS', sub: '劫控机会入侵炮台 · 炮台看不见它，只能靠你', spawn: { walker: 4, bulwark: 1, gunship: 1, drone: 5, hijack: 2 }, late: { walker: 2, drone: 4, hijack: 1 } },
-    { title: 'WAVE 3', sub: '空中突击 · 两架劫控机', spawn: { gunship: 1, walker: 4, drone: 5, hijack: 2, raider: 1 }, late: { gunship: 1, walker: 2, drone: 3, hijack: 1 } },
-    { title: 'WAVE 4', sub: '全面合围 · 维修无人机随行', spawn: { bulwark: 2, walker: 4, drone: 5, hijack: 3, mender: 1, raider: 1 }, late: { gunship: 1, walker: 2, drone: 4, hijack: 1 } },
-    { title: 'FINAL WAVE', sub: '击破「暴君」 · 劫控机随行', spawn: { boss: 'tyrant', walker: 3, raider: 1, drone: 4, hijack: 2, bossHp: 1.6 }, late: { bulwark: 1, walker: 2, drone: 3, hijack: 1 } },
+  fortify: { name: T_('防线 · 炮台工事'), en: 'FORTIFY', desc: T_('晨雾前线 · 守住中央反应堆 · 击毁敌机赚工事点，站上周围 6 个基座建造永久炮台（再站一次升级，受损可维修）· 劫控机炮台看不见，会入侵炮台让它掉转枪口：击落它或打断入侵'), seed: 363, env: 'fort', reward: 7800, defense: true, fortify: true, coreHp: 5000, sites: [[0, 0], ...FORT_PADS], waves: [
+    { title: 'WAVE 1', sub: T_('击毁敌机赚取工事点 · 站上基座建造炮台'), spawn: { walker: 4, drone: 6 }, late: { walker: 2, drone: 4 } },
+    { title: 'HIJACKERS', sub: T_('劫控机会入侵炮台 · 炮台看不见它，只能靠你'), spawn: { walker: 4, bulwark: 1, gunship: 1, drone: 5, hijack: 2 }, late: { walker: 2, drone: 4, hijack: 1 } },
+    { title: 'WAVE 3', sub: T_('空中突击 · 两架劫控机'), spawn: { gunship: 1, walker: 4, drone: 5, hijack: 2, raider: 1 }, late: { gunship: 1, walker: 2, drone: 3, hijack: 1 } },
+    { title: 'WAVE 4', sub: T_('全面合围 · 维修无人机随行'), spawn: { bulwark: 2, walker: 4, drone: 5, hijack: 3, mender: 1, raider: 1 }, late: { gunship: 1, walker: 2, drone: 4, hijack: 1 } },
+    { title: 'FINAL WAVE', sub: T_('击破「暴君」 · 劫控机随行'), spawn: { boss: 'tyrant', walker: 3, raider: 1, drone: 4, hijack: 2, bossHp: 1.6 }, late: { bulwark: 1, walker: 2, drone: 3, hijack: 1 } },
   ] },
-  salvage: { name: '残骸场 · 回收', en: 'SALVAGE RUN', desc: '阴天的机甲残骸场 · 击毁敌机会掉出发光的回收核心，飞过去就能拾取（最多带 4 个，每个减速 5%）· 送回中央回收台交付 · 受到 30 以上的重击会掉一个 · 拾荒者会把地上的核心抢走飞出地图，还会扑过来偷你身上的 · 交满 24 个后头目「暴君」来袭', seed: 353, env: 'wreck', reward: 7600, salvage: true, quota: 24, waves: [
-    { title: 'SALVAGE', sub: '击毁敌机 · 把掉出的核心送回回收台', spawn: { walker: 2, drone: 3, scav: 1 } },
-    { title: 'SCAVENGERS', sub: '拾荒者成群而来 · 别让它们把核心带走', spawn: { walker: 1, bulwark: 1, drone: 2, scav: 2 }, at: 0.3 },
-    { title: 'RAID', sub: '掠夺者护送拾荒者', spawn: { raider: 1, walker: 1, drone: 2, scav: 2, mender: 1 }, at: 0.65 },
-    { title: 'FINAL WAVE', sub: '回收完成 · 击破「暴君」', spawn: { boss: 'tyrant', bossHp: 1.4, drone: 2 } },
+  salvage: { name: T_('残骸场 · 回收'), en: 'SALVAGE RUN', desc: T_('阴天的机甲残骸场 · 击毁敌机会掉出发光的回收核心，飞过去就能拾取（最多带 4 个，每个减速 5%）· 送回中央回收台交付 · 受到 30 以上的重击会掉一个 · 拾荒者会把地上的核心抢走飞出地图，还会扑过来偷你身上的 · 交满 24 个后头目「暴君」来袭'), seed: 353, env: 'wreck', reward: 7600, salvage: true, quota: 24, waves: [
+    { title: 'SALVAGE', sub: T_('击毁敌机 · 把掉出的核心送回回收台'), spawn: { walker: 2, drone: 3, scav: 1 } },
+    { title: 'SCAVENGERS', sub: T_('拾荒者成群而来 · 别让它们把核心带走'), spawn: { walker: 1, bulwark: 1, drone: 2, scav: 2 }, at: 0.3 },
+    { title: 'RAID', sub: T_('掠夺者护送拾荒者'), spawn: { raider: 1, walker: 1, drone: 2, scav: 2, mender: 1 }, at: 0.65 },
+    { title: 'FINAL WAVE', sub: T_('回收完成 · 击破「暴君」'), spawn: { boss: 'tyrant', bossHp: 1.4, drone: 2 } },
   ] },
-  refinery: { name: '炼油厂 · 拆弹', en: 'REFINERY DEFUSE', desc: '黄昏的炼油厂 · 守住三座油罐 · 爆破机会开到油罐边装炸药，16 秒后爆炸（同时最多三枚），炸掉油罐一半耐久 · 站到炸药旁 5 m 内 2 秒就能拆除 · 爆破机装炸药要 2.2 秒，这时击毁它炸药就装不上 · 三座油罐全被炸毁则任务失败 · 头目「暴君」', seed: 347, env: 'refinery', reward: 7500, depot: true, waves: [
-    { title: 'WAVE 1', sub: '爆破机', spawn: { planter: 2, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '掩护爆破', spawn: { planter: 2, bulwark: 1, walker: 3, gunship: 1 } },
-    { title: 'WAVE 3', sub: '多点爆破', spawn: { planter: 3, raider: 1, walker: 3, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与爆破机', spawn: { boss: 'tyrant', bossHp: 1.3, planter: 2 } },
+  refinery: { name: T_('炼油厂 · 拆弹'), en: 'REFINERY DEFUSE', desc: T_('黄昏的炼油厂 · 守住三座油罐 · 爆破机会开到油罐边装炸药，16 秒后爆炸（同时最多三枚），炸掉油罐一半耐久 · 站到炸药旁 5 m 内 2 秒就能拆除 · 爆破机装炸药要 2.2 秒，这时击毁它炸药就装不上 · 三座油罐全被炸毁则任务失败 · 头目「暴君」'), seed: 347, env: 'refinery', reward: 7500, depot: true, waves: [
+    { title: 'WAVE 1', sub: T_('爆破机'), spawn: { planter: 2, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('掩护爆破'), spawn: { planter: 2, bulwark: 1, walker: 3, gunship: 1 } },
+    { title: 'WAVE 3', sub: T_('多点爆破'), spawn: { planter: 3, raider: 1, walker: 3, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与爆破机'), spawn: { boss: 'tyrant', bossHp: 1.3, planter: 2 } },
   ] },
-  fog: { name: '雾港 · 伏击', en: 'FOG HARBOR', desc: '浓雾笼罩的港口 · 雷达只显示 40 m 内、刚开过火、或靠近已点亮雾灯的敌机 · 在四盏雾灯旁站 3 秒点亮它，每点亮一盏雾气退后 30 m · 伏击者伪装成货箱，靠近 20 m 才会醒来——眼睛偶尔会闪红光，趁它沉睡开火伤害 ×1.5 · 头目「暴君」', seed: 341, env: 'fog', reward: 7400, fog: true, waves: [
-    { title: 'WAVE 1', sub: '雾中的货箱', spawn: { lurker: 3, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '看不见的狙击手', spawn: { lurker: 3, stalker: 1, walker: 2, gunship: 1, bulwark: 1 } },
-    { title: 'WAVE 3', sub: '伏击圈', spawn: { lurker: 4, raider: 1, walker: 3, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与伏击者', spawn: { boss: 'tyrant', bossHp: 1.3, lurker: 2 } },
+  fog: { name: T_('雾港 · 伏击'), en: 'FOG HARBOR', desc: T_('浓雾笼罩的港口 · 雷达只显示 40 m 内、刚开过火、或靠近已点亮雾灯的敌机 · 在四盏雾灯旁站 3 秒点亮它，每点亮一盏雾气退后 30 m · 伏击者伪装成货箱，靠近 20 m 才会醒来——眼睛偶尔会闪红光，趁它沉睡开火伤害 ×1.5 · 头目「暴君」'), seed: 341, env: 'fog', reward: 7400, fog: true, waves: [
+    { title: 'WAVE 1', sub: T_('雾中的货箱'), spawn: { lurker: 3, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('看不见的狙击手'), spawn: { lurker: 3, stalker: 1, walker: 2, gunship: 1, bulwark: 1 } },
+    { title: 'WAVE 3', sub: T_('伏击圈'), spawn: { lurker: 4, raider: 1, walker: 3, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与伏击者'), spawn: { boss: 'tyrant', bossHp: 1.3, lurker: 2 } },
   ] },
-  supply: { name: '空投 · 补给争夺', en: 'SUPPLY RACE', desc: '晴空下的城区 · 每 16–20 秒有一个补给箱伞降到你附近（地面金圈标出落点）· 抢到能修理、充超载或 15 秒伤害强化 · 让敌人先碰到，它就被强化：血量 ×1.5、伤害 ×1.4 · 抢夺机会把箱子抢走送给同伴，打爆它箱子就掉下来 · 头目「暴君」', seed: 337, env: 'supply', reward: 7300, supply: true, waves: [
-    { title: 'WAVE 1', sub: '第一批空投 · 抢夺机', spawn: { snatcher: 2, walker: 3, drone: 2, crawler: 4 } },
-    { title: 'WAVE 2', sub: '争夺补给线', spawn: { snatcher: 2, bulwark: 1, walker: 3, gunship: 1 } },
-    { title: 'WAVE 3', sub: '抢夺机群', spawn: { snatcher: 3, raider: 1, bulwark: 1, walker: 3, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与抢夺机', spawn: { boss: 'tyrant', bossHp: 1.4, snatcher: 2 } },
+  supply: { name: T_('空投 · 补给争夺'), en: 'SUPPLY RACE', desc: T_('晴空下的城区 · 每 16–20 秒有一个补给箱伞降到你附近（地面金圈标出落点）· 抢到能修理、充超载或 15 秒伤害强化 · 让敌人先碰到，它就被强化：血量 ×1.5、伤害 ×1.4 · 抢夺机会把箱子抢走送给同伴，打爆它箱子就掉下来 · 头目「暴君」'), seed: 337, env: 'supply', reward: 7300, supply: true, waves: [
+    { title: 'WAVE 1', sub: T_('第一批空投 · 抢夺机'), spawn: { snatcher: 2, walker: 3, drone: 2, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('争夺补给线'), spawn: { snatcher: 2, bulwark: 1, walker: 3, gunship: 1 } },
+    { title: 'WAVE 3', sub: T_('抢夺机群'), spawn: { snatcher: 3, raider: 1, bulwark: 1, walker: 3, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与抢夺机'), spawn: { boss: 'tyrant', bossHp: 1.4, snatcher: 2 } },
   ] },
-  rift: { name: '裂隙 · 传送门', en: 'RIFT GATES', desc: '紫夜废城里开着三对相连的传送门（同色一对）· 机甲和子弹飞进一扇门就从另一扇出来 · 隔着门开枪能打到远处的敌人 · 每 32 秒门会闪烁后换位置，每 20 秒有一扇门吐出增援 · 缴械机的紫色光球会锁死你一个武器槽 4 秒 · 头目「暴君」', seed: 331, env: 'rift', reward: 7200, rift: true, waves: [
-    { title: 'WAVE 1', sub: '裂隙初开 · 缴械机', spawn: { disarmer: 1, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '门后来客', spawn: { disarmer: 1, gunship: 1, bulwark: 1, walker: 3, leech: 3 } },
-    { title: 'WAVE 3', sub: '双缴械机 · 闪影', spawn: { disarmer: 2, raider: 1, walker: 2, drone: 3, blinker: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」穿门而来', spawn: { boss: 'tyrant', bossHp: 1.35, disarmer: 1 } },
+  rift: { name: T_('裂隙 · 传送门'), en: 'RIFT GATES', desc: T_('紫夜废城里开着三对相连的传送门（同色一对）· 机甲和子弹飞进一扇门就从另一扇出来 · 隔着门开枪能打到远处的敌人 · 每 32 秒门会闪烁后换位置，每 20 秒有一扇门吐出增援 · 缴械机的紫色光球会锁死你一个武器槽 4 秒 · 头目「暴君」'), seed: 331, env: 'rift', reward: 7200, rift: true, waves: [
+    { title: 'WAVE 1', sub: T_('裂隙初开 · 缴械机'), spawn: { disarmer: 1, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('门后来客'), spawn: { disarmer: 1, gunship: 1, bulwark: 1, walker: 3, leech: 3 } },
+    { title: 'WAVE 3', sub: T_('双缴械机 · 闪影'), spawn: { disarmer: 2, raider: 1, walker: 2, drone: 3, blinker: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」穿门而来'), spawn: { boss: 'tyrant', bossHp: 1.35, disarmer: 1 } },
   ] },
-  highway: { name: '高速 · 车流', en: 'HIGHWAY RUSH', desc: '黄昏的四车道高速穿城而过 · 装甲卡车不停地呼啸而过，挡子弹也挡视线，路面上的机甲（敌我都算）会被撞飞 · 跳起或悬空就能让它从脚下开过 · 寄生体会扑到你背上吸能量，急闪（Shift）甩掉 · 头目「暴君」', seed: 317, env: 'highway', reward: 7100, highway: true, waves: [
-    { title: 'WAVE 1', sub: '匝道口 · 寄生体', spawn: { leech: 4, walker: 3, drone: 2 } },
-    { title: 'WAVE 2', sub: '高架下 · 寄生体群', spawn: { leech: 5, bulwark: 1, gunship: 1, walker: 2, crawler: 4 } },
-    { title: 'WAVE 3', sub: '收费站 · 敌方机甲', spawn: { leech: 4, raider: 1, lancer: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与车流', spawn: { boss: 'tyrant', bossHp: 1.3, leech: 4 } },
+  highway: { name: T_('高速 · 车流'), en: 'HIGHWAY RUSH', desc: T_('黄昏的四车道高速穿城而过 · 装甲卡车不停地呼啸而过，挡子弹也挡视线，路面上的机甲（敌我都算）会被撞飞 · 跳起或悬空就能让它从脚下开过 · 寄生体会扑到你背上吸能量，急闪（Shift）甩掉 · 头目「暴君」'), seed: 317, env: 'highway', reward: 7100, highway: true, waves: [
+    { title: 'WAVE 1', sub: T_('匝道口 · 寄生体'), spawn: { leech: 4, walker: 3, drone: 2 } },
+    { title: 'WAVE 2', sub: T_('高架下 · 寄生体群'), spawn: { leech: 5, bulwark: 1, gunship: 1, walker: 2, crawler: 4 } },
+    { title: 'WAVE 3', sub: T_('收费站 · 敌方机甲'), spawn: { leech: 4, raider: 1, lancer: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与车流'), spawn: { boss: 'tyrant', bossHp: 1.3, leech: 4 } },
   ] },
-  thunder: { name: '雷暴 · 避雷塔', en: 'THUNDERHEAD', desc: '雷暴压城 · 每 5–7 秒一道闪电锁定离地最高、又不在避雷塔保护圈里的机甲（敌我都算），1.4 秒后劈下 · 落地或躲进蓝色圈里就能躲开 · 号令机让红圈里的敌机更快更狠，战号响起时还会减伤 · 头目「暴君」', seed: 313, env: 'thunder', reward: 7000, thunder: true, waves: [
-    { title: 'WAVE 1', sub: '雷云压境 · 号令机', spawn: { herald: 1, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '避雷塔之间 · 空中部队', spawn: { herald: 1, gunship: 1, bulwark: 1, walker: 3, leaper: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '双号令 · 敌方机甲', spawn: { herald: 2, raider: 1, walker: 3, drone: 2, crawler: 4 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与雷暴', spawn: { boss: 'tyrant', bossHp: 1.45, herald: 2 } },
+  thunder: { name: T_('雷暴 · 避雷塔'), en: 'THUNDERHEAD', desc: T_('雷暴压城 · 每 5–7 秒一道闪电锁定离地最高、又不在避雷塔保护圈里的机甲（敌我都算），1.4 秒后劈下 · 落地或躲进蓝色圈里就能躲开 · 号令机让红圈里的敌机更快更狠，战号响起时还会减伤 · 头目「暴君」'), seed: 313, env: 'thunder', reward: 7000, thunder: true, waves: [
+    { title: 'WAVE 1', sub: T_('雷云压境 · 号令机'), spawn: { herald: 1, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('避雷塔之间 · 空中部队'), spawn: { herald: 1, gunship: 1, bulwark: 1, walker: 3, leaper: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('双号令 · 敌方机甲'), spawn: { herald: 2, raider: 1, walker: 3, drone: 2, crawler: 4 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与雷暴'), spawn: { boss: 'tyrant', bossHp: 1.45, herald: 2 } },
   ] },
-  flare: { name: '日冕 · 太阳风暴', en: 'SOLAR FLARE', desc: '低悬的烈日 · 每二十多秒一次耀斑：警报 3 秒后持续 5.5 秒，站在建筑阴影外的机甲（敌我都算）都会被灼烧 · 看地上的影子躲进阴影里 · 跃击者会跳到你身上，空中打掉它四分之一血就会摔下来 · 头目「暴君」', seed: 311, env: 'flare', reward: 6900, flare: true, waves: [
-    { title: 'WAVE 1', sub: '烈日街区 · 跃击者', spawn: { leaper: 3, walker: 3, drone: 2 } },
-    { title: 'WAVE 2', sub: '长影广场 · 跃击小队', spawn: { leaper: 3, bulwark: 1, gunship: 1, walker: 1, crawler: 4 } },
-    { title: 'WAVE 3', sub: '日冕之下 · 敌方机甲', spawn: { leaper: 2, raider: 1, lancer: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与耀斑', spawn: { boss: 'tyrant', bossHp: 1.4, leaper: 2 } },
+  flare: { name: T_('日冕 · 太阳风暴'), en: 'SOLAR FLARE', desc: T_('低悬的烈日 · 每二十多秒一次耀斑：警报 3 秒后持续 5.5 秒，站在建筑阴影外的机甲（敌我都算）都会被灼烧 · 看地上的影子躲进阴影里 · 跃击者会跳到你身上，空中打掉它四分之一血就会摔下来 · 头目「暴君」'), seed: 311, env: 'flare', reward: 6900, flare: true, waves: [
+    { title: 'WAVE 1', sub: T_('烈日街区 · 跃击者'), spawn: { leaper: 3, walker: 3, drone: 2 } },
+    { title: 'WAVE 2', sub: T_('长影广场 · 跃击小队'), spawn: { leaper: 3, bulwark: 1, gunship: 1, walker: 1, crawler: 4 } },
+    { title: 'WAVE 3', sub: T_('日冕之下 · 敌方机甲'), spawn: { leaper: 2, raider: 1, lancer: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与耀斑'), spawn: { boss: 'tyrant', bossHp: 1.4, leaper: 2 } },
   ] },
-  quake: { name: '断层城 · 地震', en: 'FAULT LINE', desc: '断层带上的废城 · 每二十秒一次地震：先闷响预警，随后三条地裂依次喷发（橙色线预警，站在地面上会被灼烧，悬空可以躲开），碎石落在你周围（红圈）· 破城锤会瞄准冲锋，正面装甲很厚，撞墙后瘫痪 · 头目「暴君」', seed: 307, env: 'quake', reward: 6800, quake: true, waves: [
-    { title: 'WAVE 1', sub: '断层带 · 破城锤', spawn: { rammer: 1, walker: 3, drone: 2, crawler: 4 } },
-    { title: 'WAVE 2', sub: '塌陷街区 · 双破城锤', spawn: { rammer: 2, bulwark: 1, walker: 2, gunship: 1 } },
-    { title: 'WAVE 3', sub: '震中 · 敌方机甲', spawn: { rammer: 1, raider: 1, lancer: 1, mender: 1, crawler: 4 } },
-    { title: 'FINAL WAVE', sub: '「暴君」在震中等你', spawn: { boss: 'tyrant', bossHp: 1.2, rammer: 1 } },
+  quake: { name: T_('断层城 · 地震'), en: 'FAULT LINE', desc: T_('断层带上的废城 · 每二十秒一次地震：先闷响预警，随后三条地裂依次喷发（橙色线预警，站在地面上会被灼烧，悬空可以躲开），碎石落在你周围（红圈）· 破城锤会瞄准冲锋，正面装甲很厚，撞墙后瘫痪 · 头目「暴君」'), seed: 307, env: 'quake', reward: 6800, quake: true, waves: [
+    { title: 'WAVE 1', sub: T_('断层带 · 破城锤'), spawn: { rammer: 1, walker: 3, drone: 2, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('塌陷街区 · 双破城锤'), spawn: { rammer: 2, bulwark: 1, walker: 2, gunship: 1 } },
+    { title: 'WAVE 3', sub: T_('震中 · 敌方机甲'), spawn: { rammer: 1, raider: 1, lancer: 1, mender: 1, crawler: 4 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」在震中等你'), spawn: { boss: 'tyrant', bossHp: 1.2, rammer: 1 } },
   ] },
-  scrap: { name: '废料场 · 电磁吊', en: 'SCRAPYARD', desc: '生锈的废料场 · 三台电磁起重机轮流通电，把四周的机甲（敌我都算）吸到磁盘下面，断电时整堆废铁砸下来 · 偏导机的磁场会把你的实弹推偏，导弹、光束、近战不受影响 · 头目「暴君」', seed: 301, env: 'scrap', cranes: [[-58, -36, 0.4], [62, -18, -0.9], [4, 62, 1.6]], reward: 6700, waves: [
-    { title: 'WAVE 1', sub: '废料场 · 偏导机护着谁', spawn: { deflector: 1, walker: 4, drone: 2, crawler: 5 } },
-    { title: 'WAVE 2', sub: '吊臂下 · 双偏导机', spawn: { deflector: 2, bulwark: 1, walker: 3, gunship: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '熔炉区 · 敌方机甲', spawn: { deflector: 1, raider: 1, lancer: 1, mender: 1, crawler: 4 } },
-    { title: 'FINAL WAVE', sub: '「暴君」在磁盘下等你', spawn: { boss: 'tyrant', bossHp: 1.35, deflector: 1 } },
+  scrap: { name: T_('废料场 · 电磁吊'), en: 'SCRAPYARD', desc: T_('生锈的废料场 · 三台电磁起重机轮流通电，把四周的机甲（敌我都算）吸到磁盘下面，断电时整堆废铁砸下来 · 偏导机的磁场会把你的实弹推偏，导弹、光束、近战不受影响 · 头目「暴君」'), seed: 301, env: 'scrap', cranes: [[-58, -36, 0.4], [62, -18, -0.9], [4, 62, 1.6]], reward: 6700, waves: [
+    { title: 'WAVE 1', sub: T_('废料场 · 偏导机护着谁'), spawn: { deflector: 1, walker: 4, drone: 2, crawler: 5 } },
+    { title: 'WAVE 2', sub: T_('吊臂下 · 双偏导机'), spawn: { deflector: 2, bulwark: 1, walker: 3, gunship: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('熔炉区 · 敌方机甲'), spawn: { deflector: 1, raider: 1, lancer: 1, mender: 1, crawler: 4 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」在磁盘下等你'), spawn: { boss: 'tyrant', bossHp: 1.35, deflector: 1 } },
   ] },
-  salt: { name: '盐湖 · 海市蜃楼', en: 'MIRAGE FLATS', desc: '刺眼的盐壳平原 · 低悬的太阳晃眼 · 幻象机躲在太阳方向，带着两个镜像分身和一群全息无人机（打一下就碎、子弹无害）· 声呐能照出真身 · 头目「幻影」', seed: 297, env: 'salt', glare: true, reward: 6600, waves: [
-    { title: 'WAVE 1', sub: '盐壳平原 · 哪个才是真的', spawn: { mirage: 1, walker: 3, drone: 2 } },
-    { title: 'WAVE 2', sub: '烈日 · 背着太阳的敌人', spawn: { mirage: 1, gunship: 1, bulwark: 1, walker: 2, crawler: 4 } },
-    { title: 'WAVE 3', sub: '镜面 · 双幻象机与隐形狙击', spawn: { mirage: 2, raider: 1, stalker: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「幻影」从光里走出来', spawn: { boss: 'phantom', bossHp: 0.65, mirage: 1 } },
+  salt: { name: T_('盐湖 · 海市蜃楼'), en: 'MIRAGE FLATS', desc: T_('刺眼的盐壳平原 · 低悬的太阳晃眼 · 幻象机躲在太阳方向，带着两个镜像分身和一群全息无人机（打一下就碎、子弹无害）· 声呐能照出真身 · 头目「幻影」'), seed: 297, env: 'salt', glare: true, reward: 6600, waves: [
+    { title: 'WAVE 1', sub: T_('盐壳平原 · 哪个才是真的'), spawn: { mirage: 1, walker: 3, drone: 2 } },
+    { title: 'WAVE 2', sub: T_('烈日 · 背着太阳的敌人'), spawn: { mirage: 1, gunship: 1, bulwark: 1, walker: 2, crawler: 4 } },
+    { title: 'WAVE 3', sub: T_('镜面 · 双幻象机与隐形狙击'), spawn: { mirage: 2, raider: 1, stalker: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「幻影」从光里走出来'), spawn: { boss: 'phantom', bossHp: 0.65, mirage: 1 } },
   ] },
-  gale: { name: '狂风 · 高原', en: 'GALE RIDGE', desc: '风电高原 · 狂风每十几秒转向，把机甲（尤其空中）和弹道都吹偏 · 飞艇顺风飘到头顶投弹 · 头目「暴君」', seed: 293, env: 'gale', wind: true, reward: 6500, waves: [
-    { title: 'WAVE 1', sub: '山脊 · 迎风悬停会被吹走，贴地更稳', spawn: { blimp: 1, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '风电场 · 飞艇与炮火', spawn: { blimp: 1, bulwark: 1, gunship: 1, walker: 3, drone: 2 } },
-    { title: 'WAVE 3', sub: '垭口 · 双飞艇与敌方机甲', spawn: { blimp: 2, raider: 1, lancer: 1, mender: 1, crawler: 5 } },
-    { title: 'FINAL WAVE', sub: '「暴君」顶风而来', spawn: { boss: 'tyrant', bossHp: 1, blimp: 1, drone: 2 } },
+  gale: { name: T_('狂风 · 高原'), en: 'GALE RIDGE', desc: T_('风电高原 · 狂风每十几秒转向，把机甲（尤其空中）和弹道都吹偏 · 飞艇顺风飘到头顶投弹 · 头目「暴君」'), seed: 293, env: 'gale', wind: true, reward: 6500, waves: [
+    { title: 'WAVE 1', sub: T_('山脊 · 迎风悬停会被吹走，贴地更稳'), spawn: { blimp: 1, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('风电场 · 飞艇与炮火'), spawn: { blimp: 1, bulwark: 1, gunship: 1, walker: 3, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('垭口 · 双飞艇与敌方机甲'), spawn: { blimp: 2, raider: 1, lancer: 1, mender: 1, crawler: 5 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」顶风而来'), spawn: { boss: 'tyrant', bossHp: 1, blimp: 1, drone: 2 } },
   ] },
-  icelake: { name: '冰湖 · 薄冰', en: 'FROZEN LAKE', desc: '结冰的湖港 · 冰面打滑，脚下冰层会裂开成冰窟 · 寒霜炮的冰弹叠满就把你冻住 · 头目「暴君」', seed: 289, env: 'icelake', ice: true, grip: 0.3, reward: 6400, waves: [
-    { title: 'WAVE 1', sub: '冰面 · 刹车要提前 · 冰层裂纹处马上会塌', spawn: { frost: 2, walker: 3, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '码头 · 寒霜炮编队', spawn: { frost: 3, bulwark: 1, gunship: 1, walker: 2 } },
-    { title: 'WAVE 3', sub: '湖心 · 敌方机甲小队', spawn: { frost: 3, raider: 1, lancer: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」踏冰而来', spawn: { boss: 'tyrant', bossHp: 1, frost: 2, drone: 2 } },
+  icelake: { name: T_('冰湖 · 薄冰'), en: 'FROZEN LAKE', desc: T_('结冰的湖港 · 冰面打滑，脚下冰层会裂开成冰窟 · 寒霜炮的冰弹叠满就把你冻住 · 头目「暴君」'), seed: 289, env: 'icelake', ice: true, grip: 0.3, reward: 6400, waves: [
+    { title: 'WAVE 1', sub: T_('冰面 · 刹车要提前 · 冰层裂纹处马上会塌'), spawn: { frost: 2, walker: 3, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('码头 · 寒霜炮编队'), spawn: { frost: 3, bulwark: 1, gunship: 1, walker: 2 } },
+    { title: 'WAVE 3', sub: T_('湖心 · 敌方机甲小队'), spawn: { frost: 3, raider: 1, lancer: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」踏冰而来'), spawn: { boss: 'tyrant', bossHp: 1, frost: 2, drone: 2 } },
   ] },
-  lockdown: { name: '封锁线 · 探照灯', en: 'LOCKDOWN', desc: '宵禁中的封锁区 · 瞭望塔探照灯来回扫，被照到就招来炮击 · 打掉灯塔或躲进阴影 · 头目「暴君」', seed: 277, env: 'lockdown', reward: 6300, waves: [
-    { title: 'WAVE 1', sub: '检查站 · 别站进探照灯的光圈 · 被照到后用掩体挡住视线', spawn: { watch: 2, walker: 2, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '仓储区 · 灯塔与炮火', spawn: { watch: 2, bulwark: 1, gunship: 1, walker: 2 } },
-    { title: 'WAVE 3', sub: '指挥所 · 敌方机甲小队', spawn: { watch: 3, raider: 1, lancer: 1, mender: 1, walker: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」入场 · 先熄灯', spawn: { boss: 'tyrant', bossHp: 1, watch: 3, drone: 2, gunship: 1 } },
+  lockdown: { name: T_('封锁线 · 探照灯'), en: 'LOCKDOWN', desc: T_('宵禁中的封锁区 · 瞭望塔探照灯来回扫，被照到就招来炮击 · 打掉灯塔或躲进阴影 · 头目「暴君」'), seed: 277, env: 'lockdown', reward: 6300, waves: [
+    { title: 'WAVE 1', sub: T_('检查站 · 别站进探照灯的光圈 · 被照到后用掩体挡住视线'), spawn: { watch: 2, walker: 2, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('仓储区 · 灯塔与炮火'), spawn: { watch: 2, bulwark: 1, gunship: 1, walker: 2 } },
+    { title: 'WAVE 3', sub: T_('指挥所 · 敌方机甲小队'), spawn: { watch: 3, raider: 1, lancer: 1, mender: 1, walker: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」入场 · 先熄灯'), spawn: { boss: 'tyrant', bossHp: 1, watch: 3, drone: 2, gunship: 1 } },
   ] },
-  twister: { name: '龙卷 · 荒原', en: 'TWISTER PLAINS', desc: '雷暴下的荒原 · 四股龙卷游走，卷住就被抛起甩出（敌机同样）· 「闪影」瞬移到侧后开火 · 头目「暴君」', seed: 263, env: 'twister', twisters: 4, reward: 6200, waves: [
-    { title: 'WAVE 1', sub: '麦田 · 侧后方地上的红圈是「闪影」要瞬移过去的地方 · 转身对准它', spawn: { blinker: 2, walker: 2, drone: 3, crawler: 4 } },
-    { title: 'WAVE 2', sub: '风场 · 把敌人引进龙卷里', spawn: { blinker: 3, bulwark: 1, gunship: 1, walker: 2 } },
-    { title: 'WAVE 3', sub: '农庄 · 敌方机甲小队', spawn: { blinker: 3, raider: 1, lancer: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」入场 · 它不怕龙卷', spawn: { boss: 'tyrant', bossHp: 0.9, blinker: 2, drone: 2 } },
+  twister: { name: T_('龙卷 · 荒原'), en: 'TWISTER PLAINS', desc: T_('雷暴下的荒原 · 四股龙卷游走，卷住就被抛起甩出（敌机同样）· 「闪影」瞬移到侧后开火 · 头目「暴君」'), seed: 263, env: 'twister', twisters: 4, reward: 6200, waves: [
+    { title: 'WAVE 1', sub: T_('麦田 · 侧后方地上的红圈是「闪影」要瞬移过去的地方 · 转身对准它'), spawn: { blinker: 2, walker: 2, drone: 3, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('风场 · 把敌人引进龙卷里'), spawn: { blinker: 3, bulwark: 1, gunship: 1, walker: 2 } },
+    { title: 'WAVE 3', sub: T_('农庄 · 敌方机甲小队'), spawn: { blinker: 3, raider: 1, lancer: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」入场 · 它不怕龙卷'), spawn: { boss: 'tyrant', bossHp: 0.9, blinker: 2, drone: 2 } },
   ] },
-  grid: { name: '电网 · 发电站', en: 'POWER GRID', desc: '夜间发电站 · 地块轮流通电，黄框预警后放电 · 「蜂巢」放出成群自爆无人机 · 头目「暴君」', seed: 247, env: 'grid', reward: 6100, waves: [
-    { title: 'WAVE 1', sub: '变电区 · 黄框闪烁的地块马上通电 · 离开那一格，或起跳悬停躲过去', spawn: { hive: 1, walker: 2, drone: 2, crawler: 6 } },
-    { title: 'WAVE 2', sub: '冷却塔 · 蜂巢与护盾坦克', spawn: { hive: 1, bulwark: 1, gunship: 1, walker: 2 } },
-    { title: 'WAVE 3', sub: '主控室 · 敌方机甲小队', spawn: { hive: 2, raider: 1, lancer: 1, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」入场 · 把它引到通电的地块上', spawn: { boss: 'tyrant', bossHp: 0.9, hive: 2, drone: 2 } },
+  grid: { name: T_('电网 · 发电站'), en: 'POWER GRID', desc: T_('夜间发电站 · 地块轮流通电，黄框预警后放电 · 「蜂巢」放出成群自爆无人机 · 头目「暴君」'), seed: 247, env: 'grid', reward: 6100, waves: [
+    { title: 'WAVE 1', sub: T_('变电区 · 黄框闪烁的地块马上通电 · 离开那一格，或起跳悬停躲过去'), spawn: { hive: 1, walker: 2, drone: 2, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('冷却塔 · 蜂巢与护盾坦克'), spawn: { hive: 1, bulwark: 1, gunship: 1, walker: 2 } },
+    { title: 'WAVE 3', sub: T_('主控室 · 敌方机甲小队'), spawn: { hive: 2, raider: 1, lancer: 1, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」入场 · 把它引到通电的地块上'), spawn: { boss: 'tyrant', bossHp: 0.9, hive: 2, drone: 2 } },
   ] },
-  jungle: { name: '丛林 · 雨林遗迹', en: 'JUNGLE RUINS', desc: '雨林吞没的旧城 · 「棱镜」的镜面会把子弹和导弹原路弹回 · 绕到侧后、从高处打，或用光束 / 爆炸 / 近战 / 音波 · 头目「暴君」', seed: 221, env: 'jungle', reward: 5900, waves: [
-    { title: 'WAVE 1', sub: '遗迹外围 · 青色镜面朝着你时别开枪 · 绕到侧面，或等它开火后镜面放下散热', spawn: { prism: 2, walker: 2, drone: 3, crawler: 6 } },
-    { title: 'WAVE 2', sub: '密林伏击 · 棱镜掩护炮击', spawn: { prism: 3, walker: 1, howitzer: 1, gunship: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '镜阵 · 敌方机甲小队', spawn: { prism: 3, raider: 1, lancer: 1, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「暴君」与镜阵 · 先拆镜子', spawn: { boss: 'tyrant', bossHp: 0.9, prism: 2, drone: 2 } },
+  jungle: { name: T_('丛林 · 雨林遗迹'), en: 'JUNGLE RUINS', desc: T_('雨林吞没的旧城 · 「棱镜」的镜面会把子弹和导弹原路弹回 · 绕到侧后、从高处打，或用光束 / 爆炸 / 近战 / 音波 · 头目「暴君」'), seed: 221, env: 'jungle', reward: 5900, waves: [
+    { title: 'WAVE 1', sub: T_('遗迹外围 · 青色镜面朝着你时别开枪 · 绕到侧面，或等它开火后镜面放下散热'), spawn: { prism: 2, walker: 2, drone: 3, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('密林伏击 · 棱镜掩护炮击'), spawn: { prism: 3, walker: 1, howitzer: 1, gunship: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('镜阵 · 敌方机甲小队'), spawn: { prism: 3, raider: 1, lancer: 1, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」与镜阵 · 先拆镜子'), spawn: { boss: 'tyrant', bossHp: 0.9, prism: 2, drone: 2 } },
   ] },
-  surge: { name: '港湾 · 风暴潮', en: 'STORM SURGE', desc: '暴风雨中的港区 · 每波潮水上涨，水里走得慢 · 气垫炮艇绕圈扫射、放鱼雷 · 爬上屋顶占高处 · 头目「幻影」', seed: 201, env: 'surge', tide: [0.5, 1.5, 2.5, 3.3], reward: 5600, waves: [
-    { title: 'WAVE 1', sub: '潮位 0.5 m · 气垫炮艇贴着水面绕圈扫射', spawn: { skimmer: 3, walker: 3, drone: 3 } },
-    { title: 'WAVE 2', sub: '潮位 1.5 m · 水里移动变慢 · 用推进或爬上屋顶', spawn: { skimmer: 4, gunship: 1, bulwark: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: '潮位 2.5 m · 敌方机甲小队', spawn: { skimmer: 4, raider: 1, lancer: 1, mender: 1, jammer: 1 } },
-    { title: 'FINAL WAVE', sub: '潮位 3.3 m · 「幻影」踏浪而来', spawn: { boss: 'phantom', bossHp: 0.9, skimmer: 2, drone: 2 } },
+  surge: { name: T_('港湾 · 风暴潮'), en: 'STORM SURGE', desc: T_('暴风雨中的港区 · 每波潮水上涨，水里走得慢 · 气垫炮艇绕圈扫射、放鱼雷 · 爬上屋顶占高处 · 头目「幻影」'), seed: 201, env: 'surge', tide: [0.5, 1.5, 2.5, 3.3], reward: 5600, waves: [
+    { title: 'WAVE 1', sub: T_('潮位 0.5 m · 气垫炮艇贴着水面绕圈扫射'), spawn: { skimmer: 3, walker: 3, drone: 3 } },
+    { title: 'WAVE 2', sub: T_('潮位 1.5 m · 水里移动变慢 · 用推进或爬上屋顶'), spawn: { skimmer: 4, gunship: 1, bulwark: 1, drone: 2 } },
+    { title: 'WAVE 3', sub: T_('潮位 2.5 m · 敌方机甲小队'), spawn: { skimmer: 4, raider: 1, lancer: 1, mender: 1, jammer: 1 } },
+    { title: 'FINAL WAVE', sub: T_('潮位 3.3 m · 「幻影」踏浪而来'), spawn: { boss: 'phantom', bossHp: 0.9, skimmer: 2, drone: 2 } },
   ] },
-  meteor: { name: '陨坑 · 流星雨', en: 'METEOR FALL', desc: '紫夜流星雨 · 陨石砸向红圈，敌我都会被砸中 · 有的陨石里滚出分裂球，打碎会一分为二、二分为四 · 头目「暴君」', seed: 191, env: 'meteor', meteors: true, reward: 5400, waves: [
-    { title: 'WAVE 1', sub: '分裂球 · 大球远处放散射，打碎后分成两个中球、再分成小球', spawn: { splitter: 3, walker: 3, drone: 4, crawler: 6 } },
-    { title: 'WAVE 2', sub: '中球蓄力后直线冲撞 · 横向闪开', spawn: { splitter: 4, gunship: 1, bulwark: 1, mender: 1, drone: 3 } },
-    { title: 'WAVE 3', sub: '流星雨加密 · 敌方机甲小队', spawn: { splitter: 4, raider: 2, lancer: 1, sapper: 1, howitzer: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」在陨石雨中出击', spawn: { boss: 'tyrant', bossHp: 1.1, splitter: 3, drone: 2 } },
+  meteor: { name: T_('陨坑 · 流星雨'), en: 'METEOR FALL', desc: T_('紫夜流星雨 · 陨石砸向红圈，敌我都会被砸中 · 有的陨石里滚出分裂球，打碎会一分为二、二分为四 · 头目「暴君」'), seed: 191, env: 'meteor', meteors: true, reward: 5400, waves: [
+    { title: 'WAVE 1', sub: T_('分裂球 · 大球远处放散射，打碎后分成两个中球、再分成小球'), spawn: { splitter: 3, walker: 3, drone: 4, crawler: 6 } },
+    { title: 'WAVE 2', sub: T_('中球蓄力后直线冲撞 · 横向闪开'), spawn: { splitter: 4, gunship: 1, bulwark: 1, mender: 1, drone: 3 } },
+    { title: 'WAVE 3', sub: T_('流星雨加密 · 敌方机甲小队'), spawn: { splitter: 4, raider: 2, lancer: 1, sapper: 1, howitzer: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」在陨石雨中出击'), spawn: { boss: 'tyrant', bossHp: 1.1, splitter: 3, drone: 2 } },
   ] },
-  mirror: { name: '数据空间 · 镜像试炼', en: 'MIRROR TRIAL', desc: '赛博空间 · 霓虹网格 · 隐形狙击机与干扰机 · 头目「镜像」复制你当前的全部武装，变身后分裂出镜像碎片', seed: 151, env: 'cyber', reward: 5400, waves: [
-    { title: 'WAVE 1', sub: '数据空间 · 当心隐形狙击机', spawn: { turret: 2, drone: 4, walker: 4, stalker: 1 } },
-    { title: 'WAVE 2', sub: '防火墙 · 敌方机甲小队与干扰机', spawn: { raider: 1, lancer: 1, jammer: 1, walker: 3, mender: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: '「镜像」读取了你的机体数据 · 它用的就是你的武器', spawn: { boss: 'echo', drone: 2, walker: 2 } },
+  mirror: { name: T_('数据空间 · 镜像试炼'), en: 'MIRROR TRIAL', desc: T_('赛博空间 · 霓虹网格 · 隐形狙击机与干扰机 · 头目「镜像」复制你当前的全部武装，变身后分裂出镜像碎片'), seed: 151, env: 'cyber', reward: 5400, waves: [
+    { title: 'WAVE 1', sub: T_('数据空间 · 当心隐形狙击机'), spawn: { turret: 2, drone: 4, walker: 4, stalker: 1 } },
+    { title: 'WAVE 2', sub: T_('防火墙 · 敌方机甲小队与干扰机'), spawn: { raider: 1, lancer: 1, jammer: 1, walker: 3, mender: 1, drone: 2 } },
+    { title: 'FINAL WAVE', sub: T_('「镜像」读取了你的机体数据 · 它用的就是你的武器'), spawn: { boss: 'echo', drone: 2, walker: 2 } },
   ] },
-  rail: { name: '铁道 · 装甲列车拦截', en: 'RAIL INTERCEPT', desc: '秋日午后 · 装甲列车沿环形铁轨巡行 · 先毁三节武装车厢，再打车头反应堆 · 三圈内不击毁就让它逃了', seed: 141, env: 'autumn', reward: 5200, track: TRACK, waves: [
-    { title: 'WAVE 1', sub: '铁道沿线的守备部队 · 别在铁轨上停留', spawn: { turret: 2, walker: 3, drone: 4, crawler: 4 } },
-    { title: 'WAVE 2', sub: '护卫部队 · 列车即将进站', spawn: { walker: 3, bulwark: 1, gunship: 2, raider: 2 } },
-    { title: 'FINAL WAVE', sub: '装甲列车 IRONCLAD · 三圈内击毁它 · 先打武装车厢', spawn: { train: 1, drone: 3, walker: 2, raider: 1 } },
+  rail: { name: T_('铁道 · 装甲列车拦截'), en: 'RAIL INTERCEPT', desc: T_('秋日午后 · 装甲列车沿环形铁轨巡行 · 先毁三节武装车厢，再打车头反应堆 · 三圈内不击毁就让它逃了'), seed: 141, env: 'autumn', reward: 5200, track: TRACK, waves: [
+    { title: 'WAVE 1', sub: T_('铁道沿线的守备部队 · 别在铁轨上停留'), spawn: { turret: 2, walker: 3, drone: 4, crawler: 4 } },
+    { title: 'WAVE 2', sub: T_('护卫部队 · 列车即将进站'), spawn: { walker: 3, bulwark: 1, gunship: 2, raider: 2 } },
+    { title: 'FINAL WAVE', sub: T_('装甲列车 IRONCLAD · 三圈内击毁它 · 先打武装车厢'), spawn: { train: 1, drone: 3, walker: 2, raider: 1 } },
   ] },
-  lunar: { name: '月面 · 静海基地', en: 'LUNAR BASE', desc: '低重力 · 跳得更高、滞空更久 · 穹盾发生器护住敌群，从外面打不进去 · 冲进护罩内作战 · 头目「幻影」', seed: 121, env: 'lunar', grav: 0.4, reward: 4800, waves: [
-    { title: 'WAVE 1', sub: '低重力 · 跳得更高、落得更慢 · 琥珀色穹盾从外面打不进去', spawn: { turret: 2, walker: 3, drone: 3, warden: 1 } },
-    { title: 'WAVE 2', sub: '两座穹盾 · 冲进护罩，或用电磁脉冲 / 重力井破局', spawn: { walker: 3, bulwark: 1, warden: 2, drone: 3, crawler: 5 } },
-    { title: 'WAVE 3', sub: '掠夺者小队在穹盾下推进', spawn: { raider: 2, warden: 1, mender: 1, drone: 3 } },
-    { title: 'FINAL WAVE', sub: '「幻影」在穹盾掩护下现身', spawn: { boss: 'phantom', warden: 1, drone: 2 } },
+  lunar: { name: T_('月面 · 静海基地'), en: 'LUNAR BASE', desc: T_('低重力 · 跳得更高、滞空更久 · 穹盾发生器护住敌群，从外面打不进去 · 冲进护罩内作战 · 头目「幻影」'), seed: 121, env: 'lunar', grav: 0.4, reward: 4800, waves: [
+    { title: 'WAVE 1', sub: T_('低重力 · 跳得更高、落得更慢 · 琥珀色穹盾从外面打不进去'), spawn: { turret: 2, walker: 3, drone: 3, warden: 1 } },
+    { title: 'WAVE 2', sub: T_('两座穹盾 · 冲进护罩，或用电磁脉冲 / 重力井破局'), spawn: { walker: 3, bulwark: 1, warden: 2, drone: 3, crawler: 5 } },
+    { title: 'WAVE 3', sub: T_('掠夺者小队在穹盾下推进'), spawn: { raider: 2, warden: 1, mender: 1, drone: 3 } },
+    { title: 'FINAL WAVE', sub: T_('「幻影」在穹盾掩护下现身'), spawn: { boss: 'phantom', warden: 1, drone: 2 } },
   ] },
-  canyon: { name: '峡谷 · 炮火压制', en: 'BOMBARDMENT', desc: '沙尘 · 自走炮在远处隔山轰击 · 红圈是落点 · 找到并摧毁炮兵 · 头目「暴君」', seed: 111, env: 'haze', reward: 4600, waves: [
-    { title: 'WAVE 1', sub: '炮击来袭 · 地面红圈是落点 · 自走炮躲在远处，不需要视线', spawn: { turret: 3, drone: 3, walker: 1, howitzer: 2 } },
-    { title: 'WAVE 2', sub: '炮兵阵地推进 · 无人机在为炮兵校射', spawn: { walker: 2, bulwark: 1, drone: 4, turret: 2, howitzer: 2, sapper: 1 } },
-    { title: 'WAVE 3', sub: '三门自走炮 · 掠夺者与维修无人机护卫', spawn: { howitzer: 3, raider: 1, gunship: 1, drone: 3, mender: 1 } },
-    { title: 'FINAL WAVE', sub: '「暴君」在炮火掩护下推进', spawn: { boss: 'tyrant', howitzer: 3, drone: 3, walker: 1 } },
+  canyon: { name: T_('峡谷 · 炮火压制'), en: 'BOMBARDMENT', desc: T_('沙尘 · 自走炮在远处隔山轰击 · 红圈是落点 · 找到并摧毁炮兵 · 头目「暴君」'), seed: 111, env: 'haze', reward: 4600, waves: [
+    { title: 'WAVE 1', sub: T_('炮击来袭 · 地面红圈是落点 · 自走炮躲在远处，不需要视线'), spawn: { turret: 3, drone: 3, walker: 1, howitzer: 2 } },
+    { title: 'WAVE 2', sub: T_('炮兵阵地推进 · 无人机在为炮兵校射'), spawn: { walker: 2, bulwark: 1, drone: 4, turret: 2, howitzer: 2, sapper: 1 } },
+    { title: 'WAVE 3', sub: T_('三门自走炮 · 掠夺者与维修无人机护卫'), spawn: { howitzer: 3, raider: 1, gunship: 1, drone: 3, mender: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「暴君」在炮火掩护下推进'), spawn: { boss: 'tyrant', howitzer: 3, drone: 3, walker: 1 } },
   ] },
-  airborne: { name: '高原 · 空降拦截', en: 'AIRBORNE', desc: '阴天 · 敌军用运输机空投部队 · 在舱门打开前击落运输机，连货一起消灭 · 头目「暴君」乘重型运输机降落', seed: 101, env: 'overcast', reward: 4800, waves: [
-    { title: 'WAVE 1', sub: '敌方运输机接近 · 地面红圈是投放点 · 在舱门打开前击落它，连货一起消灭', spawn: { turret: 3, drone: 3, drops: [{ walker: 2 }, { walker: 2 }] } },
-    { title: 'WAVE 2', sub: '第二批空降 · 武装直升机掩护', spawn: { drone: 3, gunship: 1, drops: [{ bulwark: 1, drone: 2 }, { walker: 2 }, { walker: 1, sapper: 1 }] } },
-    { title: 'WAVE 3', sub: '精锐空降 · 掠夺者小队 · 干扰机随行', spawn: { drone: 3, jammer: 1, drops: [{ raider: 1 }, { lancer: 1 }, { walker: 2 }] } },
-    { title: 'FINAL WAVE', sub: '重型运输机载着「暴君」降落 · 击落它挡不住暴君，但能让它带伤出场', spawn: { drone: 2, drops: [{ walker: 2 }], dropBoss: 'tyrant', bossHp: 1 } },
+  airborne: { name: T_('高原 · 空降拦截'), en: 'AIRBORNE', desc: T_('阴天 · 敌军用运输机空投部队 · 在舱门打开前击落运输机，连货一起消灭 · 头目「暴君」乘重型运输机降落'), seed: 101, env: 'overcast', reward: 4800, waves: [
+    { title: 'WAVE 1', sub: T_('敌方运输机接近 · 地面红圈是投放点 · 在舱门打开前击落它，连货一起消灭'), spawn: { turret: 3, drone: 3, drops: [{ walker: 2 }, { walker: 2 }] } },
+    { title: 'WAVE 2', sub: T_('第二批空降 · 武装直升机掩护'), spawn: { drone: 3, gunship: 1, drops: [{ bulwark: 1, drone: 2 }, { walker: 2 }, { walker: 1, sapper: 1 }] } },
+    { title: 'WAVE 3', sub: T_('精锐空降 · 掠夺者小队 · 干扰机随行'), spawn: { drone: 3, jammer: 1, drops: [{ raider: 1 }, { lancer: 1 }, { walker: 2 }] } },
+    { title: 'FINAL WAVE', sub: T_('重型运输机载着「暴君」降落 · 击落它挡不住暴君，但能让它带伤出场'), spawn: { drone: 2, drops: [{ walker: 2 }], dropBoss: 'tyrant', bossHp: 1 } },
   ] },
-  gauntlet: { name: '头目连战', en: 'GAUNTLET', desc: '日蚀 · 连续四场头目战，最后「暴君」与「幻影」同时出击 · 每场之间修复 50% 装甲 · 当心干扰机', seed: 91, env: 'eclipse', reward: 6000, gauntlet: true, waves: [
-    { title: 'ROUND 1', sub: '击破「暴君」', spawn: { boss: 'tyrant', drone: 2 } },
-    { title: 'ROUND 2', sub: '击破「幻影」 · 干扰机随行，靠近它锁定与雷达失效', spawn: { boss: 'phantom', jammer: 1 } },
-    { title: 'ROUND 3', sub: '巨像 · 先毁武器舱再打核心', spawn: { colossus: 1, bossHp: 0.8, drone: 2 } },
-    { title: 'FINAL ROUND', sub: '「暴君」与「幻影」同时出击', spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.55, jammer: 1 } },
+  gauntlet: { name: T_('头目连战'), en: 'GAUNTLET', desc: T_('日蚀 · 连续四场头目战，最后「暴君」与「幻影」同时出击 · 每场之间修复 50% 装甲 · 当心干扰机'), seed: 91, env: 'eclipse', reward: 6000, gauntlet: true, waves: [
+    { title: 'ROUND 1', sub: T_('击破「暴君」'), spawn: { boss: 'tyrant', drone: 2 } },
+    { title: 'ROUND 2', sub: T_('击破「幻影」 · 干扰机随行，靠近它锁定与雷达失效'), spawn: { boss: 'phantom', jammer: 1 } },
+    { title: 'ROUND 3', sub: T_('巨像 · 先毁武器舱再打核心'), spawn: { colossus: 1, bossHp: 0.8, drone: 2 } },
+    { title: 'FINAL ROUND', sub: T_('「暴君」与「幻影」同时出击'), spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.55, jammer: 1 } },
   ] },
-  endless: { name: '无尽防线', en: 'ENDLESS', desc: '黄昏 · 无限波次，越来越强 · 每 5 波一个头目', seed: 5, env: 'dusk', endless: true, reward: 0 },
+  endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每 5 波一个头目'), seed: 5, env: 'dusk', endless: true, reward: 0 },
 };
 const ENVS = {
   day: { top: 0x6f98bf, hor: 0xc4cfd8, fog: [90, 560], hemi: [0xdfe9f2, 0x6a6660, 0.6], sun: [0xfff1de, 2.2], env: 0.42, exp: 0.9, dir: [0.45, 0.55, 0.7], disc: 1 },
@@ -451,30 +453,30 @@ const ENVS = {
 };
 const KILL_CR = { designator: 200, mason: 220, jailer: 200, jaillock: 450, icpt: 200, revert: 220, chrono: 650, scorch: 200, furnace: 600, nemesis: 900, swatter: 180, aerogen: 500, gyro: 170, injector: 600, raptor: 160, dyad: 190, scrambler: 200, sprayer: 220, adaptor: 260, bloater: 200, seeder: 220, tumor: 70, bionode: 600, swapper: 190, pump: 600, forklift: 200, fab: 600, pulsar: 230, marshal: 600, dazzler: 200, reviver: 240, weaver: 190, launcher: 260, cruise: 25, courier: 1200, torcher: 170, dish: 600, anchor: 220, engineer: 180, tower: 400, citadel: 1200, shade: 160, hijack: 130, scav: 140, planter: 150, lurker: 160, snatcher: 140, disarmer: 200, leech: 45, herald: 260, leaper: 220, rammer: 240, deflector: 200, mirage: 260, blimp: 420, frost: 180, watch: 250, blinker: 160, hive: 300, swarm: 5, fencer: 110, prism: 220, skimmer: 200, splitter: 60, jet: 220, eel: 200, grappler: 240, train: 2500, burrower: 180, warden: 200, howitzer: 220, dropship: 350, jammer: 180, sapper: 160, crawler: 20, mender: 140, stalker: 260, drone: 40, turret: 60, walker: 120, bulwark: 150, gunship: 220, raider: 300, relay: 450, boss: 1200 };
 const UPGRADES = {
-  armor: { name: '装甲强化', desc: 'AP +8%' },
-  gen: { name: '发电机', desc: 'EN 上限与回复 +8%' },
-  thr: { name: '推进器', desc: '推进与急闪速度 +4%' },
-  fcs: { name: '火控系统', desc: '全武器伤害 +6%' },
+  armor: { name: T_('装甲强化'), desc: 'AP +8%' },
+  gen: { name: T_('发电机'), desc: T_('EN 上限与回复 +8%') },
+  thr: { name: T_('推进器'), desc: T_('推进与急闪速度 +4%') },
+  fcs: { name: T_('火控系统'), desc: T_('全武器伤害 +6%') },
 };
 const UP_COST = [600, 1200, 2000, 3000, 4200];
 // passive chips: one slot, a second one for CHIP2_COST
 const CHIPS = {
-  nano: { name: '纳米自修复', desc: '5 秒未受伤后每秒修复 0.6% AP' },
-  mag: { name: '扩容弹匣', desc: '臂部弹匣 +40% · 换弹 −20%' },
-  cool: { name: '冷却回路', desc: '肩部武器冷却 −25%' },
-  thrust: { name: '推进增压', desc: '推进 +10% · EN 回复 +25%' },
-  cap: { name: '超载电容', desc: '超载充能 +40% · 持续 +3 秒' },
-  leech: { name: '吸能装甲', desc: '每次击毁回复 2.5% AP' },
+  nano: { name: T_('纳米自修复'), desc: T_('5 秒未受伤后每秒修复 0.6% AP') },
+  mag: { name: T_('扩容弹匣'), desc: T_('臂部弹匣 +40% · 换弹 −20%') },
+  cool: { name: T_('冷却回路'), desc: T_('肩部武器冷却 −25%') },
+  thrust: { name: T_('推进增压'), desc: T_('推进 +10% · EN 回复 +25%') },
+  cap: { name: T_('超载电容'), desc: T_('超载充能 +40% · 持续 +3 秒') },
+  leech: { name: T_('吸能装甲'), desc: T_('每次击毁回复 2.5% AP') },
 };
 const CHIP2_COST = 3000;
 // challenge modifiers: toggled on the title screen, each raises the payout
 const MODS = {
-  glass: { name: '玻璃机体', desc: '机体 AP ×0.6', cr: 0.3 },
-  elite: { name: '精锐敌军', desc: '敌方耐久 ×1.3', cr: 0.3 },
-  nofix: { name: '无补给', desc: '敌人不掉修理包 · 波间不修复装甲', cr: 0.25 },
+  glass: { name: T_('玻璃机体'), desc: T_('机体 AP ×0.6'), cr: 0.3 },
+  elite: { name: T_('精锐敌军'), desc: T_('敌方耐久 ×1.3'), cr: 0.3 },
+  nofix: { name: T_('无补给'), desc: T_('敌人不掉修理包 · 波间不修复装甲'), cr: 0.25 },
 };
 // daily challenge: one seeded mission per local date: arena, lighting, enemy mix, final boss and forced modifiers
-const ENV_CN = { day: '白天', dawn: '黎明', dusk: '黄昏', night: '夜间', snow: '暴雪', desert: '沙漠', storm: '雷暴', ash: '火山灰' };
+const ENV_CN = { day: T_('白天'), dawn: T_('黎明'), dusk: T_('黄昏'), night: T_('夜间'), snow: T_('暴雪'), desert: T_('沙漠'), storm: T_('雷暴'), ash: T_('火山灰') };
 function dailyMission() {
   const now = new Date(), ds = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   let h = 2166136261; for (const ch of 'iv-daily-' + ds) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -483,11 +485,11 @@ function dailyMission() {
   const mk = Object.keys(MODS), m1 = pick(mk), forceMods = [m1];
   if (rnd() < 0.5) forceMods.push(pick(mk.filter((k) => k !== m1)));
   const boss = pick(['tyrant', 'phantom', 'colossus']);
-  const waves = [3, 6, 9].map((n, i) => ({ title: `WAVE ${i + 1}`, sub: ['今日敌情：先遣部队', '敌军增援', '主力部队'][i], spawn: mixWave(n, rnd) }));
-  waves.push(boss === 'colossus' ? { title: 'FINAL WAVE', sub: '今日头目：巨像 · 先毁武器舱再打核心', spawn: { colossus: 1, drone: 3 } }
-    : { title: 'FINAL WAVE', sub: `今日头目：${BOSSES[boss].name.split(' ')[0]}`, spawn: { boss, drone: 3, stalker: rnd() < 0.5 ? 1 : 0 } });
+  const waves = [3, 6, 9].map((n, i) => ({ title: `WAVE ${i + 1}`, sub: [T_('今日敌情：先遣部队'), T_('敌军增援'), T_('主力部队')][i], spawn: mixWave(n, rnd) }));
+  waves.push(boss === 'colossus' ? { title: 'FINAL WAVE', sub: T_('今日头目：巨像 · 先毁武器舱再打核心'), spawn: { colossus: 1, drone: 3 } }
+    : { title: 'FINAL WAVE', sub: T_`今日头目：${BOSSES[boss].name.split(' ')[0]}`, spawn: { boss, drone: 3, stalker: rnd() < 0.5 ? 1 : 0 } });
   const mods = forceMods.map((k) => MODS[k].name).join(' / ');
-  return { name: '每日挑战', en: 'DAILY ' + ds.slice(5), desc: `${ds} · ${ENV_CN[env]} · 强制词条：${mods} · 头目 ${boss === 'colossus' ? '巨像' : BOSSES[boss].name.split(' ')[0]} · 每天一套新地图与敌军`,
+  return { name: T_('每日挑战'), en: 'DAILY ' + ds.slice(5), desc: T_`${ds} · ${ENV_CN[env]} · 强制词条：${mods} · 头目 ${boss === 'colossus' ? T_('巨像') : BOSSES[boss].name.split(' ')[0]} · 每天一套新地图与敌军`,
     seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, bestKey: 'daily@' + ds, date: ds };
 }
 MISSIONS.daily = dailyMission();
@@ -528,7 +530,7 @@ const dmgMul = () => 1 + 0.06 * save.up.fcs;
 
 // ------------------------------------------------------------------ config (per-viewer convenience only)
 const CFG_KEY = 'ironvanguard.cfg.v1';
-const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true };
+const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true, shake: 1, cvd: false, unlockAll: false, lang: 'zh', keys: {} };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
 // migrate the v1 per-difficulty best times (proving ground only)
@@ -537,6 +539,25 @@ if (!MISSIONS[cfg.mission]) cfg.mission = 'drill';
 if (!cfg.mods || typeof cfg.mods !== 'object') cfg.mods = {};
 if (!Array.isArray(cfg.chips)) cfg.chips = [];
 if (!cfg.parts || typeof cfg.parts !== 'object') cfg.parts = {};
+if (!cfg.keys || typeof cfg.keys !== 'object') cfg.keys = {};
+cfg.lang = LANG;   // i18n.js decides at load (saved choice, ?lang=, or the browser language)
+const EN = () => cfg.lang === 'en';
+const tx = (zh, en) => (EN() ? en : zh);
+// ---- key bindings (keyboard only; mouse buttons stay on the arms)
+const KB_DEF = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', boost: 'ShiftLeft', sh: 'KeyE', reload: 'KeyR', od: 'KeyV', pol: 'KeyX' };
+const KB_NAME = { fwd: [T_('前进'), 'Forward'], back: [T_('后退'), 'Back'], left: [T_('左移'), 'Strafe left'], right: [T_('右移'), 'Strafe right'], jump: [T_('跳跃 / 悬浮'), 'Jump / hover'], boost: [T_('推进 / 急闪'), 'Boost / dash'], sh: [T_('肩部武器'), 'Shoulder weapon'], reload: [T_('换弹'), 'Reload'], od: [T_('超载'), 'Overdrive'], pol: [T_('切换极性'), 'Switch polarity'] };
+const kb = (a) => cfg.keys[a] || KB_DEF[a];
+const SHIFTS = ['ShiftLeft', 'ShiftRight'];
+const keyIs = (a, code) => { const c = kb(a); return code === c || (SHIFTS.includes(c) && SHIFTS.includes(code)); };
+const keyLabel = (c) => ({ Space: 'SPACE', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ControlLeft: 'CTRL', ControlRight: 'R-CTRL', AltLeft: 'ALT', AltRight: 'R-ALT', Tab: 'TAB', CapsLock: 'CAPS', Enter: 'ENTER', Backspace: 'BKSP', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' }[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'NUM '));
+const kl = (a) => keyLabel(kb(a));
+function setBind(a, code) {   // swap with whatever action had this key
+  const old = kb(a);
+  for (const o of Object.keys(KB_DEF)) if (o !== a && keyIs(o, code)) cfg.keys[o] = old;
+  cfg.keys[a] = code;
+  for (const o of Object.keys(KB_DEF)) if (cfg.keys[o] === KB_DEF[o]) delete cfg.keys[o];
+  saveCfg();
+}
 
 // ------------------------------------------------------------------ renderer / scene
 const canvas = $('c');
@@ -710,7 +731,7 @@ function tideLogic(dt) {
     tide.splT = 0.05;
     for (let k = 0; k < 2; k++) fx.emit('add', { x: p.pos.x + (Math.random() - 0.5) * 3, y: tide.y + 0.2, z: p.pos.z + (Math.random() - 0.5) * 3, vy: 3 + Math.random() * 2, life: 0.45, s0: 1, s1: 2.2, c0: 0xd0eaf2 });
   }
-  if (p.wade > 0.3 && !G.wadeSaid) { G.wadeSaid = true; showHint('涨潮 · 在水里移动变慢 · 用推进或钩爪 / 跳跃爬上屋顶占据高处', 4); }
+  if (p.wade > 0.3 && !G.wadeSaid) { G.wadeSaid = true; showHint(T_('涨潮 · 在水里移动变慢 · 用推进或钩爪 / 跳跃爬上屋顶占据高处'), 4); }
 }
 const storm = { on: false, k: 0, t: 6, hemi: 0.4, top: new THREE.Color(), flashTop: new THREE.Color(0xb8c8e8) };
 function updateRain(dt) {
@@ -826,25 +847,28 @@ const mctx = {
   onAnchor(m, k) { if (m === G.player) { G.stats.anchored = (G.stats.anchored || 0) + k; G.stats.anchors = (G.stats.anchors || 0) + 1; if (k > 5) fx.sparks(m.pos.clone(), new V3(0, 1, 0), 5, 0xffd27a, 8, 0.4, 0.25, 0.2); } },
   anchorFree(m) { return m === G.player && (!!G.pound || G.time - (m.blinkAt ?? -9) < 0.15 || !!(G.hooks && G.hooks.some && G.hooks.some((h) => h.owner === m))); },
   onBrace(m) { fx.ring(m.pos.clone(), null, 0.8, 4.2, 0.45, 0xffb347); if (m === G.player) { sfx('shield', 0); G.stats.braces = (G.stats.braces || 0) + 1; } },
-  onOverheat(m) { if (m === G.player) { sfx('overheat'); showHint('能量过热！停止推进 2 秒', 1.6); } },
+  onOverheat(m) { if (m === G.player) { sfx('overheat'); showHint(T_('能量过热！停止推进 2 秒'), 1.6); } },
 };
 
 // ------------------------------------------------------------------ input
 const keys = new Set();
 const mouse = { b0: false, b2: false, dx: 0, dy: 0, x: innerWidth / 2, y: innerHeight / 2 };
 let pointerLocked = false, freeMouse = false, ePressed = false;
+let kbWait = null;   // action waiting for a new key in the settings panel
 addEventListener('keydown', (e) => {
+  if (kbWait) { e.preventDefault(); e.stopPropagation(); if (e.code !== 'Escape') setBind(kbWait, e.code); kbWait = null; buildKeyBinds(); return; }
   if (e.repeat) { return; }
   keys.add(e.code);
-  if (e.code === 'KeyE') ePressed = true;
-  if (e.code === 'KeyR' && state === 'play') manualReload();
-  if (e.code === 'KeyV' && state === 'play') odPressed = true;
-  if (e.code === 'KeyX' && state === 'play') togglePol();
+  if (keyIs('sh', e.code)) ePressed = true;
+  if (keyIs('reload', e.code) && state === 'play') manualReload();
+  if (keyIs('od', e.code) && state === 'play') odPressed = true;
+  if (keyIs('pol', e.code) && state === 'play') togglePol();
   if (e.code === 'Escape' && state === 'play' && !pointerLocked) setState('pause');
   else if (e.code === 'Escape' && state === 'pause') resume();
-  if (['Space', 'ShiftLeft', 'ShiftRight', 'Tab'].includes(e.code) && state === 'play') e.preventDefault();
+  else if (e.code === 'Escape' && (state === 'settings' || state === 'help')) closePanel();
+  if (state === 'play' && (['Space', 'ShiftLeft', 'ShiftRight', 'Tab'].includes(e.code) || Object.keys(KB_DEF).some((a) => keyIs(a, e.code)))) e.preventDefault();
 });
-addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyE') ePressed = false; });
+addEventListener('keyup', (e) => { keys.delete(e.code); if (keyIs('sh', e.code)) ePressed = false; });
 addEventListener('blur', () => { keys.clear(); mouse.b0 = mouse.b2 = false; ePressed = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
@@ -864,7 +888,7 @@ addEventListener('mousemove', (e) => {
 function requestLock() {
   try {
     const r = canvas.requestPointerLock && canvas.requestPointerLock();
-    if (r && r.catch) r.catch(() => { freeMouse = true; showHint('浏览器不允许锁定鼠标：准星跟随光标，光标靠近屏幕边缘会转动视角', 4); });
+    if (r && r.catch) r.catch(() => { freeMouse = true; showHint(T_('浏览器不允许锁定鼠标：准星跟随光标，光标靠近屏幕边缘会转动视角'), 4); });
   } catch (e) { freeMouse = true; }
 }
 document.addEventListener('pointerlockchange', () => {
@@ -882,7 +906,7 @@ function setPadActive(on) {
   pad.active = on;
   if (G.pw && G.pw.R) buildWeaponPanel();
   $('keyHints') && $('keyHints').classList.toggle('pad', on);
-  if (on && state === 'play') showHint('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填', 4);
+  if (on && state === 'play') showHint(T_('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填'), 4);
 }
 function pollPad() {
   let gp = null;
@@ -894,15 +918,16 @@ function pollPad() {
   pad.lx = padDz(ax[0] || 0, 0.2); pad.ly = padDz(ax[1] || 0, 0.2); pad.rx = padDz(ax[2] || 0, 0.12); pad.ry = padDz(ax[3] || 0, 0.12);
   if (!pad.active && (pad.b.some(Boolean) || Math.abs(pad.lx) + Math.abs(pad.ly) + Math.abs(pad.rx) + Math.abs(pad.ry) > 0.2)) setPadActive(true);
   // menu buttons
-  if (state === 'title' && padHit(0)) sortie();
+  if (state === 'title' && padHit(0)) uiSortie();
   else if (state === 'title' && padHit(3)) { initAudio(); setState('garage'); }
   else if (state === 'title' && padHit(2)) { initAudio(); setState('medals'); }
   else if (state === 'medals' && (padHit(1) || padHit(0))) setState('title');
-  else if (state === 'garage' && padHit(0)) sortie();
+  else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
+  else if (state === 'garage' && padHit(0)) uiSortie();
   else if (state === 'garage' && padHit(1)) { saveCfg(); setState('title'); }
   else if (state === 'pause' && (padHit(9) || padHit(0))) resume();
   else if (state === 'pause' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
-  else if (state === 'result' && padHit(0)) sortie();
+  else if (state === 'result' && padHit(0)) uiSortie();
   else if (state === 'result' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
   else if (state === 'play' && padHit(9)) setState('pause');
   if (state === 'play' && padHit(2)) manualReload();
@@ -961,7 +986,7 @@ for (const b of document.querySelectorAll('#tBtns button')) {
   b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
 }
 $('tPause').addEventListener('touchstart', (e) => { e.preventDefault(); if (state === 'play') setState('pause'); }, { passive: false });
-document.addEventListener('pointerlockerror', () => { freeMouse = true; showHint('浏览器不允许锁定鼠标：准星跟随光标，光标靠近屏幕边缘会转动视角', 4); });
+document.addEventListener('pointerlockerror', () => { freeMouse = true; showHint(T_('浏览器不允许锁定鼠标：准星跟随光标，光标靠近屏幕边缘会转动视角'), 4); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setState('pause'); });
 
 // ------------------------------------------------------------------ camera
@@ -982,7 +1007,7 @@ function updateCamera(dt) {
   d = Math.max(2.5, d);
   camera.position.copy(pivot).addScaledVector(back, d);
   if (camera.position.y < 0.6) camera.position.y = 0.6;
-  const tr = fx.trauma * fx.trauma;
+  const tr = fx.trauma * fx.trauma * (cfg.shake ?? 1);
   camera.position.x += (Math.random() - 0.5) * tr * 0.9; camera.position.y += (Math.random() - 0.5) * tr * 0.9; camera.position.z += (Math.random() - 0.5) * tr * 0.9;
   camera.lookAt(pivot.x + dir.x * 20, pivot.y + dir.y * 20, pivot.z + dir.z * 20);
   camera.rotation.z += (Math.random() - 0.5) * tr * 0.05;
@@ -1054,13 +1079,13 @@ const run = { wave: -1, breakT: 0, t: 0, over: false, deathT: 0, won: false, bos
 function endlessWave(i) {
   const n = i + 1;
   if (n % 5 === 0) {
-    if (n % 10 === 0) return { title: `WAVE ${n}`, sub: '巨像来袭：先摧毁武器舱', boss: true, spawn: { colossus: 1, bossHp: 0.7 + 0.1 * (n / 10 - 1), drone: Math.min(6, 2 + n / 10) } };
+    if (n % 10 === 0) return { title: `WAVE ${n}`, sub: T_('巨像来袭：先摧毁武器舱'), boss: true, spawn: { colossus: 1, bossHp: 0.7 + 0.1 * (n / 10 - 1), drone: Math.min(6, 2 + n / 10) } };
     const type = ((n - 5) / 10) % 2 ? 'phantom' : 'tyrant';
-    return { title: `WAVE ${n}`, sub: `头目来袭：${BOSSES[type].name}`, boss: true, spawn: { boss: type, bossHp: 0.75 + 0.15 * (n / 5 - 1), drone: Math.min(6, 1 + n / 5), turret: n >= 10 ? 2 : 0 } };
+    return { title: `WAVE ${n}`, sub: T_`头目来袭：${BOSSES[type].name}`, boss: true, spawn: { boss: type, bossHp: 0.75 + 0.15 * (n / 5 - 1), drone: Math.min(6, 1 + n / 5), turret: n >= 10 ? 2 : 0 } };
   }
   const sp = mixWave(n, Math.random);
-  const subs = ['敌军增援抵达', '更多敌机接近', '防线承压', '坚守阵地'];
-  return { title: `WAVE ${n}`, sub: subs[i % subs.length] + ` · 敌方耐久 +${Math.round(i * 5)}%`, spawn: sp };
+  const subs = [T_('敌军增援抵达'), T_('更多敌机接近'), T_('防线承压'), T_('坚守阵地')];
+  return { title: `WAVE ${n}`, sub: subs[i % subs.length] + T_` · 敌方耐久 +${Math.round(i * 5)}%`, spawn: sp };
 }
 const curWave = () => run.waves[run.wave];
 function mixWave(n, rnd) {
@@ -1140,23 +1165,23 @@ function newGame() {
     G.player.pos.set(0, 0, 22);
   }
   if (M.lane) {
-    G.core = new Reactor(scene, new V3(LANE.home[0], 0, LANE.home[1]), M.coreHp); G.core.label = '基地'; G.friends.push(G.core);
+    G.core = new Reactor(scene, new V3(LANE.home[0], 0, LANE.home[1]), M.coreHp); G.core.label = T_('基地'); G.friends.push(G.core);
     G.player.pos.set(LANE.home[0] - 24, 0, 0); cam.yaw = Math.PI / 2; G.player.aimYaw = cam.yaw;
   }
   if (M.maze) startMaze();
   if (M.glad) { startGlad(); G.player.pos.set(0, 0, -66); }
   if (M.hotfuse) startFuse();
-  if (M.polar) { startPolar(); showHint('按 X 切换红 / 蓝极性 · 同色的子弹会被你吸收 · 打异色的敌机伤害更高', 4.5); }
+  if (M.polar) { startPolar(); showHint(T_('按 X 切换红 / 蓝极性 · 同色的子弹会被你吸收 · 打异色的敌机伤害更高'), 4.5); }
   document.body.classList.toggle('polarmode', !!M.polar);
   if (M.turf) { startTurf(); G.player.pos.set(0, 0, -70); turfGarrison(); }
   if (M.meltdown) { startAtom(); G.player.pos.set(-30, 0, -96); atomGarrison(); }
-  if (M.creep) { G.core = new Reactor(scene, new V3(0, 0, 0), M.coreHp); G.core.label = '净化塔'; G.core.foeW = 1.8; G.core.foeWAir = 1.8; G.core.foeWBoss = 4; G.friends.push(G.core); G.player.pos.set(0, 0, 24); startBio(); creepGarrison(); }
+  if (M.creep) { G.core = new Reactor(scene, new V3(0, 0, 0), M.coreHp); G.core.label = T_('净化塔'); G.core.foeW = 1.8; G.core.foeWAir = 1.8; G.core.foeWBoss = 4; G.friends.push(G.core); G.player.pos.set(0, 0, 24); startBio(); creepGarrison(); }
   if (M.tsunami) { startTsunami(); G.player.pos.set(40, 0, 0); cam.yaw = Math.PI / 2; G.player.aimYaw = cam.yaw; tsunamiGarrison(); }
   if (M.beast) { G.player.pos.set(0, 0, -10); cam.yaw = 0; G.player.aimYaw = 0; }
   if (M.tloop) { startTLoop((lo) => new Mech(scene, mctx, { palette: cfg.palette, frame: myFrame(), parts: myParts(), pattern: myPattern(), cosmetic: true, loadout: lo, yaw: 0, hpMul: TLOOP.ghostHp })); G.player.pos.set(0, 0, -10); cam.yaw = 0; G.player.aimYaw = 0; tlGarrison(); }
   if (M.liberate) { startJail(); libGarrison(); }
-  if (M.wanted) { startWanted(); wantedGarrison(); showHint('你被通缉了 · 击毁追兵赚赏金 · 甩开视线或躲进蓝色停车棚可以降低星级', 4.5); }
-  if (M.hill) { startHill(); hillGarrison(); showHint('站进金色的王座高地得分 · 圈里有敌人时谁都不得分 · 先到 100 分', 4.5); }
+  if (M.wanted) { startWanted(); wantedGarrison(); showHint(T_('你被通缉了 · 击毁追兵赚赏金 · 甩开视线或躲进蓝色停车棚可以降低星级'), 4.5); }
+  if (M.hill) { startHill(); hillGarrison(); showHint(T_('站进金色的王座高地得分 · 圈里有敌人时谁都不得分 · 先到 100 分'), 4.5); }
   if (M.heatwave) { startHeatwave(); G.player.pos.set(HEATW.pools[0][0], 0, HEATW.pools[0][1] + 3); cam.yaw = 0; G.player.aimYaw = 0; heatGarrison(); }
   if (M.hunted) { startHunted(); G.player.pos.set(0, 0, 30); cam.yaw = 0; G.player.aimYaw = 0; hunGarrison(); }
   if (M.aerie) { startAerie(); G.player.pos.set(0, 0, 20); cam.yaw = 0; G.player.aimYaw = 0; aerGarrison(); }
@@ -1178,7 +1203,7 @@ function newGame() {
     G.player.pos.set(M.path[0][0] + 6, 0, M.path[0][1] - 9); cam.yaw = -Math.PI / 2; G.player.aimYaw = cam.yaw;
   }
   G.od = { k: 0, t: 0, ringT: 0, dur: OD.dur + (chipOn('cap') ? 3 : 0) }; G.odGain = (chipOn('cap') ? 1.4 : 1) * (G.player.frame.od || 1); G.hurtAt = -99; G.nanBank = 0; G.aegisSaid = false; G.reactT = -99; G.swarmT = 3; G.rageFxT = 0;
-  $('coreName').textContent = G.core ? (M.creep ? '净化塔 PURIFIER' : M.convoy ? '运输车 CONVOY' : M.lane ? '基地 HQ' : '反应堆 REACTOR') : '';
+  $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
   aceReset(); run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
   run.ring = M.storm ? { x: 0, z: 0, r: STORM.r0, x0: 0, z0: 0, r0: STORM.r0, x1: 0, z1: 0, r1: STORM.r0, t: 0, T: 1, wait: 0, outT: 0, said: false } : null; G.ring = run.ring; G.tether = null; G.blinkInv = 0; G.grapHits = 0; G.snaps = 0; G.blinks = 0; G.stormT = 0; run.tetherSaid = false;
@@ -1236,7 +1261,7 @@ function startWave(i) {
     for (let k = 0; k < (W.zoneDef.walker || 0); k++) new Walker(zoneSpot(z, 3, 9));
     for (const e of G.enemies.slice(m0)) { e.goalP = z.pos; e.goalR = 7; }
   }
-  if (goalZ) { for (const e of G.enemies.slice(n0)) if (GROUND.has(e.kind)) { e.goalP = goalZ.pos; e.goalR = 7; } showHint(`敌军目标：据点 ${goalZ.name}`, 3); }
+  if (goalZ) { for (const e of G.enemies.slice(n0)) if (GROUND.has(e.kind)) { e.goalP = goalZ.pos; e.goalR = 7; } showHint(T_`敌军目标：据点 ${goalZ.name}`, 3); }
   run.late = W.late || null; run.lateT = run.t + 20; run.lateB = b0 === undefined ? undefined : b0 + Math.PI;
   for (let k = 0; k < (S.relay || 0); k++) new Relay(relaySites[k].clone());
   G.bosses = [];
@@ -1275,7 +1300,7 @@ G.onDrop = (at, cg, ds, crashed) => {
     if (crashed) b.hp = b.maxHp * 0.7;
     G.boss = b; G.bosses = (G.bosses || []).concat([b]);
     $('bossName').textContent = BOSSES[cg.boss].name; $('bossBox').classList.remove('hidden');
-    banner(crashed ? '暴君从残骸中走出' : '头目着陆', crashed ? `${BOSSES[cg.boss].name} · 带伤出场（70%）` : BOSSES[cg.boss].name, true); sfx('alarm');
+    banner(crashed ? T_('暴君从残骸中走出') : T_('头目着陆'), crashed ? T_`${BOSSES[cg.boss].name} · 带伤出场（70%）` : BOSSES[cg.boss].name, true); sfx('alarm');
     fx.trauma = Math.min(1, fx.trauma + 0.6);
     return;
   }
@@ -1287,54 +1312,54 @@ G.onDrop = (at, cg, ds, crashed) => {
   for (let k = 0; k < (cg.sapper || 0); k++) { const p = ring(i++, n, 3); p.y = 11; new Sapper(p); }
   for (let k = 0; k < (cg.crawler || 0); k++) new Crawler(ring(i++, n, 3));
 };
-G.onSpot = (e) => { if (!G.spotSaid) { G.spotSaid = true; showHint('被探照灯照到了 · 炮弹会落在你脚下的红圈 · 躲到掩体后挡住灯光、用干扰弹，或打掉灯塔头部的探照灯', 4.5); } };
-G.onDeflDown = (f) => { if (!G.deflSaid) { G.deflSaid = true; showHint('偏导场过载 · 3 秒内实弹能打进去 · 持续射击会让磁场过载，贴进磁场里开火也不会被推偏', 4.5); } };
+G.onSpot = (e) => { if (!G.spotSaid) { G.spotSaid = true; showHint(T_('被探照灯照到了 · 炮弹会落在你脚下的红圈 · 躲到掩体后挡住灯光、用干扰弹，或打掉灯塔头部的探照灯'), 4.5); } };
+G.onDeflDown = (f) => { if (!G.deflSaid) { G.deflSaid = true; showHint(T_('偏导场过载 · 3 秒内实弹能打进去 · 持续射击会让磁场过载，贴进磁场里开火也不会被推偏'), 4.5); } };
 G.onTally = (k) => { save.tally[k] = (save.tally[k] || 0) + 1; };
-G.onSquad = (n) => { if (!run.squadSaid) { run.squadSaid = true; showHint('友军坦克出发了 · 它们会沿兵线推进，攻击防御塔', 3); } };
-G.onArmor = () => { if (!run.armorSaid) { run.armorSaid = true; showHint('防御塔装甲很厚 · 友军坦克在旁边时才能打出全额伤害 · 掩护坦克推进', 4); } };
+G.onSquad = (n) => { if (!run.squadSaid) { run.squadSaid = true; showHint(T_('友军坦克出发了 · 它们会沿兵线推进，攻击防御塔'), 3); } };
+G.onArmor = () => { if (!run.armorSaid) { run.armorSaid = true; showHint(T_('防御塔装甲很厚 · 友军坦克在旁边时才能打出全额伤害 · 掩护坦克推进'), 4); } };
 G.onCitadelOpen = () => { fx.trauma = Math.min(1, fx.trauma + 0.5); };
-G.onFortWork = (k) => { G.onTally('build'); sfx('wave'); showHint(k === 'build' ? '炮台已建成 · 它会自动射击敌机' : k === 'up' ? '炮台已升级 · 耐久提升、射速加快、加装导弹' : '炮台已修复', 2.5); };
-G.onFortLost = () => { showHint('一座炮台被摧毁 · 基座空出来了，可以重建', 3); };
-G.onHackGo = () => { if (!run.hackSaid) { run.hackSaid = true; showHint('劫控机飞向你的炮台 · 炮台看不见它，击落它', 4); } };
-G.onHackStart = () => { banner('HIJACK', '劫控机正在入侵炮台 · 2 秒内打断它', true); };
-G.onFortHack = () => { banner('炮台被劫持', '它在向你开火 · 击落劫控机即可夺回', true); sfx('warn'); };
-G.onFortFree = () => { showHint('炮台已夺回', 2); };
-G.onHackBreak = () => { showHint('入侵被打断', 1.6); };
-G.onSalvDeliver = (n) => { G.onTally('salvage'); if (n === 1) showHint('核心已交付 · 继续击毁敌机回收核心', 3); };
-G.onSalvPick = (n) => { if (n === 1 && !run.salvPickSaid) { run.salvPickSaid = true; showHint('拾取了回收核心 · 带回中央回收台（雷达上的绿圈）· 最多带 4 个，带得越多越慢', 5); } };
-G.onSalvKnock = () => { showHint('重击打掉了一个核心 · 捡回来', 2); };
-G.onScavSteal = () => { banner('STOLEN', '拾荒者偷走了一个核心 · 击落它就会掉出来', true); };
-G.onScavExit = (e) => { if (e.load > 0) showHint(`拾荒者带着 ${e.load} 个核心飞向地图边缘 · 拦住它`, 3); };
-G.onScavEscape = (e, n) => { if (n > 0) banner('LOST', `拾荒者带走了 ${n} 个核心`, true); };
-G.onPlant = (t) => { banner('CHARGE', '油罐上被装了炸药 · 16 秒后爆炸 · 站到旁边 2 秒拆除', true); if (!G.plantSaid) { G.plantSaid = true; showHint('雷达上闪红的方块是炸药 · 落到它 5 m 内站 2 秒就能拆除（悬空 6 m 以上不算）', 5); } };
-G.onDefuse = () => { banner('DEFUSED', '炸药已拆除'); };
-G.onTankLost = () => { const D = G.depot; banner('TANK LOST', `一座油罐被炸毁 · 剩余 ${D.tanks.filter((t) => t.alive).length}/${D.tanks.length}`, true); };
-G.onLamp = (n, N) => { banner('LAMP', n >= N ? '雾灯全部点亮 · 港口的雾散开了' : `雾灯 ${n}/${N} · 雾气退后、灯下 60 m 的敌机显示在雷达上`); };
-G.onLurk = (e) => { if (!G.lurkSaid && state === 'play') { G.lurkSaid = true; showHint('货箱醒了——那是伏击者 · 离它 34 m 以上它会重新缩回箱子里 · 看见闪红光的货箱就先开火', 4); } };
-G.onSupply = () => { if (!G.supplySaid) { G.supplySaid = true; showHint('补给箱正在伞降 · 地面金圈是落点 · 抢在敌人之前碰到它', 4); } };
-G.onCrate = (k) => { banner('SUPPLY', k === 'repair' ? '补给 · 修理 +35%' : k === 'od' ? '补给 · 超载 +50%' : '补给 · 伤害强化 15 秒'); };
-G.onEmpower = (e) => { if (!G.empSaid && state === 'play') { G.empSaid = true; showHint('一台敌机抢到了补给 · 金圈标记的敌机血量 ×1.5、伤害 ×1.4 · 优先解决它', 4); } };
-G.onSnatch = () => { if (!G.snatchSaid) { G.snatchSaid = true; showHint('抢夺机抓走了补给箱 · 它要把箱子送给同伴 · 打爆它箱子就会掉下来', 4); } };
-G.onJam = (k) => { if (!G.jamSaid2) { G.jamSaid2 = true; showHint('武器槽被缴械机锁死 4 秒 · 紫色光球会慢慢追你，侧向急闪就能甩开', 4); } };
+G.onFortWork = (k) => { G.onTally('build'); sfx('wave'); showHint(k === 'build' ? T_('炮台已建成 · 它会自动射击敌机') : k === 'up' ? T_('炮台已升级 · 耐久提升、射速加快、加装导弹') : T_('炮台已修复'), 2.5); };
+G.onFortLost = () => { showHint(T_('一座炮台被摧毁 · 基座空出来了，可以重建'), 3); };
+G.onHackGo = () => { if (!run.hackSaid) { run.hackSaid = true; showHint(T_('劫控机飞向你的炮台 · 炮台看不见它，击落它'), 4); } };
+G.onHackStart = () => { banner('HIJACK', T_('劫控机正在入侵炮台 · 2 秒内打断它'), true); };
+G.onFortHack = () => { banner(T_('炮台被劫持'), T_('它在向你开火 · 击落劫控机即可夺回'), true); sfx('warn'); };
+G.onFortFree = () => { showHint(T_('炮台已夺回'), 2); };
+G.onHackBreak = () => { showHint(T_('入侵被打断'), 1.6); };
+G.onSalvDeliver = (n) => { G.onTally('salvage'); if (n === 1) showHint(T_('核心已交付 · 继续击毁敌机回收核心'), 3); };
+G.onSalvPick = (n) => { if (n === 1 && !run.salvPickSaid) { run.salvPickSaid = true; showHint(T_('拾取了回收核心 · 带回中央回收台（雷达上的绿圈）· 最多带 4 个，带得越多越慢'), 5); } };
+G.onSalvKnock = () => { showHint(T_('重击打掉了一个核心 · 捡回来'), 2); };
+G.onScavSteal = () => { banner('STOLEN', T_('拾荒者偷走了一个核心 · 击落它就会掉出来'), true); };
+G.onScavExit = (e) => { if (e.load > 0) showHint(T_`拾荒者带着 ${e.load} 个核心飞向地图边缘 · 拦住它`, 3); };
+G.onScavEscape = (e, n) => { if (n > 0) banner('LOST', T_`拾荒者带走了 ${n} 个核心`, true); };
+G.onPlant = (t) => { banner('CHARGE', T_('油罐上被装了炸药 · 16 秒后爆炸 · 站到旁边 2 秒拆除'), true); if (!G.plantSaid) { G.plantSaid = true; showHint(T_('雷达上闪红的方块是炸药 · 落到它 5 m 内站 2 秒就能拆除（悬空 6 m 以上不算）'), 5); } };
+G.onDefuse = () => { banner('DEFUSED', T_('炸药已拆除')); };
+G.onTankLost = () => { const D = G.depot; banner('TANK LOST', T_`一座油罐被炸毁 · 剩余 ${D.tanks.filter((t) => t.alive).length}/${D.tanks.length}`, true); };
+G.onLamp = (n, N) => { banner('LAMP', n >= N ? T_('雾灯全部点亮 · 港口的雾散开了') : T_`雾灯 ${n}/${N} · 雾气退后、灯下 60 m 的敌机显示在雷达上`); };
+G.onLurk = (e) => { if (!G.lurkSaid && state === 'play') { G.lurkSaid = true; showHint(T_('货箱醒了——那是伏击者 · 离它 34 m 以上它会重新缩回箱子里 · 看见闪红光的货箱就先开火'), 4); } };
+G.onSupply = () => { if (!G.supplySaid) { G.supplySaid = true; showHint(T_('补给箱正在伞降 · 地面金圈是落点 · 抢在敌人之前碰到它'), 4); } };
+G.onCrate = (k) => { banner('SUPPLY', k === 'repair' ? T_('补给 · 修理 +35%') : k === 'od' ? T_('补给 · 超载 +50%') : T_('补给 · 伤害强化 15 秒')); };
+G.onEmpower = (e) => { if (!G.empSaid && state === 'play') { G.empSaid = true; showHint(T_('一台敌机抢到了补给 · 金圈标记的敌机血量 ×1.5、伤害 ×1.4 · 优先解决它'), 4); } };
+G.onSnatch = () => { if (!G.snatchSaid) { G.snatchSaid = true; showHint(T_('抢夺机抓走了补给箱 · 它要把箱子送给同伴 · 打爆它箱子就会掉下来'), 4); } };
+G.onJam = (k) => { if (!G.jamSaid2) { G.jamSaid2 = true; showHint(T_('武器槽被缴械机锁死 4 秒 · 紫色光球会慢慢追你，侧向急闪就能甩开'), 4); } };
 G.onJamOrb = (sh) => { sh.react = Math.random() < 0.5; };
-G.onRift = () => { if (!G.riftSaid) { G.riftSaid = true; showHint('穿过了传送门 · 同色的两扇门相连 · 子弹也能穿门，隔门开火打远处的敌人', 4); } };
-G.onRiftMove = () => { if (state === 'play') showHint('传送门换位置了', 2); };
+G.onRift = () => { if (!G.riftSaid) { G.riftSaid = true; showHint(T_('穿过了传送门 · 同色的两扇门相连 · 子弹也能穿门，隔门开火打远处的敌人'), 4); } };
+G.onRiftMove = () => { if (state === 'play') showHint(T_('传送门换位置了'), 2); };
 G.onRiftSpawn = (p) => { if (state !== 'play' || !run || run.over) return; if (Math.random() < 0.6) { for (let j = 0; j < 3; j++) new Crawler(new V3(p.x + (Math.random() - 0.5) * 4, 0, p.z + (Math.random() - 0.5) * 4)); } else new Walker(new V3(p.x, 0, p.z)); };
-G.onLeech = () => { if (!G.leechSaid) { G.leechSaid = true; showHint('寄生体扑到背上了 · 它在吸你的能量 · 急闪（Shift）把它们全甩下去', 4); } };
-G.onBolt = (k) => { if (k === 'strike') storm.k = 1; else if (k === 'lock' && !G.boltSaid) { G.boltSaid = true; showHint('雷击锁定 · 1.4 秒后闪电劈下 · 立刻落地，或躲进避雷塔的蓝色圈里', 4); } };
-G.onFlare = () => { if (!G.flareSaid) { G.flareSaid = true; showHint('耀斑警报 · 3 秒后烈日灼烧一切不在阴影里的机甲 · 看地上的影子，躲到建筑背光的一侧（悬空太高也会暴露）', 5); } };
-G.onQuake = () => { if (!G.quakeSaid) { G.quakeSaid = true; showHint('地震要来了 · 地裂会沿橙色线喷发（站在地面上才会被烧，悬空能躲）· 碎石落在红圈里', 4.5); } };
-G.onMagnet = (c) => { if (!G.magSaid) { G.magSaid = true; showHint('电磁吊在通电 · 38 m 内的机甲会被吸到磁盘下，断电后废铁砸下（红圈）· 推进逃开，或者把敌人引过去', 5); } };
-G.onHolo = (e) => { if (!G.holoSaid) { G.holoSaid = true; showHint('幻象机投出了全息无人机和两个镜像分身 · 幻象一碰就碎、子弹无害 · 真身躲在太阳方向 · 声呐能把幻象全部照没', 5); } };
-G.onWindShift = () => { G.windShiftT = 3; if (!G.windSaid) { G.windSaid = true; showHint('风向 3 秒后改变 · 右上角箭头是风吹去的方向 · 空中被吹得最厉害，火箭和炮弹也会顺风偏', 4.5); } };
-G.onBombRun = (e) => { if (!G.bombSaid && e.tg() === G.player) { G.bombSaid = true; showHint('飞艇在头顶投弹 · 红圈是每颗炸弹的落点，炸弹会顺风飘 · 侧向闪开或者打掉它', 4); } };
-G.onFrozen = () => { if (!G.frozeSaid) { G.frozeSaid = true; showHint('被冻住了 · 冰弹会叠加寒冷，叠满就冻结 1 秒 · 躲开淡蓝色冰弹，或用冰墙挡住寒霜炮', 4.5); } };
-G.onHole = () => { if (!G.holeSaid) { G.holeSaid = true; showHint('掉进冰窟了 · 冰水持续扣装甲并减速 · 看到冰面裂纹和红圈就跳开，悬停也能越过', 4.5); } };
-G.onBlink = (e) => { if (!G.blinkSaid && e.lockOn === G.player) { G.blinkSaid = true; showHint('闪影 · 地上的紫红圈就是它要瞬移到的位置 · 转身对准，或在它现身前急闪离开 · 开火后它会停顿片刻', 4.5); } };
-G.onHive = (e) => { if (!G.hiveSaid && G.player && e.c.distanceTo(G.player.pos) < 110) { G.hiveSaid = true; showHint('蜂巢 · 一次放出六架自爆无人机 · 优先打掉蜂巢，蜂群用高射炮或范围武器清', 4.5); } };
-G.onFence = (e) => { if (!G.fenceSaid && G.player && e.c.distanceTo(G.player.pos) < 90) { G.fenceSaid = true; showHint('激光栅栏 · 两台栅栏机之间的红线马上横扫过来 · 起跳或推进越过它，绕到端头，或击毁其中一台', 4.5); } };
-G.onFenceLink = () => { if (!G.linkSaid) { G.linkSaid = true; showHint('落单的栅栏机和另一台重新组网了', 3); } };
-G.onDropWarn = () => { if (!run.dropSaid) { run.dropSaid = true; showHint('运输机正在降落投放 · 舱门打开前击落它，货物一起报废', 3.5); } };
+G.onLeech = () => { if (!G.leechSaid) { G.leechSaid = true; showHint(T_('寄生体扑到背上了 · 它在吸你的能量 · 急闪（Shift）把它们全甩下去'), 4); } };
+G.onBolt = (k) => { if (k === 'strike') storm.k = 1; else if (k === 'lock' && !G.boltSaid) { G.boltSaid = true; showHint(T_('雷击锁定 · 1.4 秒后闪电劈下 · 立刻落地，或躲进避雷塔的蓝色圈里'), 4); } };
+G.onFlare = () => { if (!G.flareSaid) { G.flareSaid = true; showHint(T_('耀斑警报 · 3 秒后烈日灼烧一切不在阴影里的机甲 · 看地上的影子，躲到建筑背光的一侧（悬空太高也会暴露）'), 5); } };
+G.onQuake = () => { if (!G.quakeSaid) { G.quakeSaid = true; showHint(T_('地震要来了 · 地裂会沿橙色线喷发（站在地面上才会被烧，悬空能躲）· 碎石落在红圈里'), 4.5); } };
+G.onMagnet = (c) => { if (!G.magSaid) { G.magSaid = true; showHint(T_('电磁吊在通电 · 38 m 内的机甲会被吸到磁盘下，断电后废铁砸下（红圈）· 推进逃开，或者把敌人引过去'), 5); } };
+G.onHolo = (e) => { if (!G.holoSaid) { G.holoSaid = true; showHint(T_('幻象机投出了全息无人机和两个镜像分身 · 幻象一碰就碎、子弹无害 · 真身躲在太阳方向 · 声呐能把幻象全部照没'), 5); } };
+G.onWindShift = () => { G.windShiftT = 3; if (!G.windSaid) { G.windSaid = true; showHint(T_('风向 3 秒后改变 · 右上角箭头是风吹去的方向 · 空中被吹得最厉害，火箭和炮弹也会顺风偏'), 4.5); } };
+G.onBombRun = (e) => { if (!G.bombSaid && e.tg() === G.player) { G.bombSaid = true; showHint(T_('飞艇在头顶投弹 · 红圈是每颗炸弹的落点，炸弹会顺风飘 · 侧向闪开或者打掉它'), 4); } };
+G.onFrozen = () => { if (!G.frozeSaid) { G.frozeSaid = true; showHint(T_('被冻住了 · 冰弹会叠加寒冷，叠满就冻结 1 秒 · 躲开淡蓝色冰弹，或用冰墙挡住寒霜炮'), 4.5); } };
+G.onHole = () => { if (!G.holeSaid) { G.holeSaid = true; showHint(T_('掉进冰窟了 · 冰水持续扣装甲并减速 · 看到冰面裂纹和红圈就跳开，悬停也能越过'), 4.5); } };
+G.onBlink = (e) => { if (!G.blinkSaid && e.lockOn === G.player) { G.blinkSaid = true; showHint(T_('闪影 · 地上的紫红圈就是它要瞬移到的位置 · 转身对准，或在它现身前急闪离开 · 开火后它会停顿片刻'), 4.5); } };
+G.onHive = (e) => { if (!G.hiveSaid && G.player && e.c.distanceTo(G.player.pos) < 110) { G.hiveSaid = true; showHint(T_('蜂巢 · 一次放出六架自爆无人机 · 优先打掉蜂巢，蜂群用高射炮或范围武器清'), 4.5); } };
+G.onFence = (e) => { if (!G.fenceSaid && G.player && e.c.distanceTo(G.player.pos) < 90) { G.fenceSaid = true; showHint(T_('激光栅栏 · 两台栅栏机之间的红线马上横扫过来 · 起跳或推进越过它，绕到端头，或击毁其中一台'), 4.5); } };
+G.onFenceLink = () => { if (!G.linkSaid) { G.linkSaid = true; showHint(T_('落单的栅栏机和另一台重新组网了'), 3); } };
+G.onDropWarn = () => { if (!run.dropSaid) { run.dropSaid = true; showHint(T_('运输机正在降落投放 · 舱门打开前击落它，货物一起报废'), 3.5); } };
 
 function spawnGroup(S, R = 1, b) {
   for (let k = 0; k < (S.turret || 0); k++) new Turret((Math.random() < 0.45 && roofSpot(50, 150)) || spot(55, 140));
@@ -1434,12 +1459,12 @@ G.onKill = (e) => {
   if (G.salv && !run.finalOn) dropCores(e.c || e.pos, SALV.drops[e.kind] ?? 1);
   if (G.fort) G.fort.pts += FORT.pts[e.kind] ?? FORT.ptsDef;
   if (G.beacon && G.beacon.i > 0) beaconTime(BCN_SMALL.has(e.kind) ? 'small' : null);
-  if (e.kind === 'tower') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.lane ? G.lane.towers.filter((x) => x.alive).length : 0; banner('防御塔已摧毁', n ? `还剩 ${n} 座 · 要塞护盾仍在` : '要塞护盾正在瓦解', false); sfx('repair'); }
+  if (e.kind === 'tower') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.lane ? G.lane.towers.filter((x) => x.alive).length : 0; banner(T_('防御塔已摧毁'), n ? T_`还剩 ${n} 座 · 要塞护盾仍在` : T_('要塞护盾正在瓦解'), false); sfx('repair'); }
   if (e.kind === 'courier') { G.courierUp = G.courier ? G.courier.up : 0; fx.trauma = Math.min(1, fx.trauma + 0.9); }
-  if (e.kind === 'fab') { fx.trauma = Math.min(1, fx.trauma + 0.7); const n = G.factory ? G.factory.fabs.filter((x) => x.alive).length : 0; if (n) banner('制造厂已摧毁', `还剩 ${n} 座 · 这条传送带不再出兵`, false); sfx('repair'); }
-  if (e.kind === 'dish') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.lance ? G.lance.dishes.filter((x) => x.alive).length : 0; if (n) banner('卫星天线已摧毁', `还剩 ${n} 座 · 光柱变慢变细了`, false); sfx('repair'); }
-  if (e.kind === 'anchor' && !G.gravSaid0) { G.gravSaid0 = true; showHint('重力锁已击毁 · 紫色力场消失', 2); }
-  if (e.kind === 'relay') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.enemies.filter((x) => x.kind === 'relay' && x.alive).length; banner('中继塔已摧毁', n ? `剩余 ${n} 座` : '全部中继塔已摧毁 · 清除残敌', false); }
+  if (e.kind === 'fab') { fx.trauma = Math.min(1, fx.trauma + 0.7); const n = G.factory ? G.factory.fabs.filter((x) => x.alive).length : 0; if (n) banner(T_('制造厂已摧毁'), T_`还剩 ${n} 座 · 这条传送带不再出兵`, false); sfx('repair'); }
+  if (e.kind === 'dish') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.lance ? G.lance.dishes.filter((x) => x.alive).length : 0; if (n) banner(T_('卫星天线已摧毁'), T_`还剩 ${n} 座 · 光柱变慢变细了`, false); sfx('repair'); }
+  if (e.kind === 'anchor' && !G.gravSaid0) { G.gravSaid0 = true; showHint(T_('重力锁已击毁 · 紫色力场消失'), 2); }
+  if (e.kind === 'relay') { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.enemies.filter((x) => x.kind === 'relay' && x.alive).length; banner(T_('中继塔已摧毁'), n ? T_`剩余 ${n} 座` : T_('全部中继塔已摧毁 · 清除残敌'), false); }
 };
 G.onBossPhase = (b) => {
   G.impact(b.c, null, 1.3, 0.09);
@@ -1451,21 +1476,21 @@ G.onRelayCall = (r) => {
   if (G.enemies.filter((e) => e.kind === 'drone' && e.alive).length >= 7) return;
   for (let k = 0; k < 2; k++) { const a = Math.random() * 6.28; new Drone(new V3(r.pos.x + Math.cos(a) * 8, 15 + Math.random() * 4, r.pos.z + Math.sin(a) * 8)); }
   G.fx.ring(new V3(r.pos.x, 13.5, r.pos.z), null, 1, 10, 0.6, 0xff6040);
-  if (!run.relayHintT || run.t - run.relayHintT > 40) { run.relayHintT = run.t; showHint('中继塔正在呼叫增援 · 优先摧毁中继塔', 2.5); }
+  if (!run.relayHintT || run.t - run.relayHintT > 40) { run.relayHintT = run.t; showHint(T_('中继塔正在呼叫增援 · 优先摧毁中继塔'), 2.5); }
 };
 G.onHint = (t, d) => showHint(t, d);
-G.onMazeWarn = () => { if (!G.mzSaid) { G.mzSaid = true; showHint('黄色条纹处的墙 2.4 秒后升起 · 站在上面会被掀飞受伤 · 把敌人引过去', 5); } };
-G.onCanopy = () => { if (!G.cnSaid) { G.cnSaid = true; showHint('激光天幕 · 飞到 11 m 以上会被灼烧 · 墙高 9 m，可以贴着墙顶翻过去', 4.5); } };
-G.onPulseCharge = (e) => { if (!G.puSaid && e.c.distanceTo(G.player.pos) < 80) { G.puSaid = true; showHint('脉冲塔 · 核心橙色 = 低环，跳起越过 · 青色 = 高环，落地躲在下面 · 墙壁挡得住脉冲环', 5); } };
-G.onSnipe = (e, tg) => { if (tg === G.player && !snipeSaid) { snipeSaid = true; showHint('狙击警报 · 隐形的潜猎者正在瞄准你 · 红线定住闪烁时立刻急闪，或打它打断瞄准', 4.5); } };
+G.onMazeWarn = () => { if (!G.mzSaid) { G.mzSaid = true; showHint(T_('黄色条纹处的墙 2.4 秒后升起 · 站在上面会被掀飞受伤 · 把敌人引过去'), 5); } };
+G.onCanopy = () => { if (!G.cnSaid) { G.cnSaid = true; showHint(T_('激光天幕 · 飞到 11 m 以上会被灼烧 · 墙高 9 m，可以贴着墙顶翻过去'), 4.5); } };
+G.onPulseCharge = (e) => { if (!G.puSaid && e.c.distanceTo(G.player.pos) < 80) { G.puSaid = true; showHint(T_('脉冲塔 · 核心橙色 = 低环，跳起越过 · 青色 = 高环，落地躲在下面 · 墙壁挡得住脉冲环'), 5); } };
+G.onSnipe = (e, tg) => { if (tg === G.player && !snipeSaid) { snipeSaid = true; showHint(T_('狙击警报 · 隐形的潜猎者正在瞄准你 · 红线定住闪烁时立刻急闪，或打它打断瞄准'), 4.5); } };
 G.onEnemyMissile = () => { if (run.msslT <= 0) { sfx('warn'); run.msslT = 1; } };
 G.onPlayerHit = () => {};
-G.onAllyDown = (w) => { if (w && w instanceof Freed) { if (G.jail) G.jail.dead++; showHint('一名友军机甲被击毁', 2.2); return; } showHint(`僚机被击毁 · ${WING.respawn} 秒后重新空投`, 3); };
-G.onAllyBack = () => { showHint('僚机已重新空投', 2.5); sfx('repair'); };
+G.onAllyDown = (w) => { if (w && w instanceof Freed) { if (G.jail) G.jail.dead++; showHint(T_('一名友军机甲被击毁'), 2.2); return; } showHint(T_`僚机被击毁 · ${WING.respawn} 秒后重新空投`, 3); };
+G.onAllyBack = () => { showHint(T_('僚机已重新空投'), 2.5); sfx('repair'); };
 G.onCoreHit = () => {
   const c = G.core; if (!c) return;
-  if (run.t - run.coreWarnT > 9) { run.coreWarnT = run.t; showHint(`${c.label}遭受攻击 · 剩余 ${Math.ceil(c.hp / c.maxHp * 100)}%`, 2.2); sfx('warn'); }
-  if (!run.coreLowSaid && c.hp < c.maxHp * 0.3) { run.coreLowSaid = true; banner(c.label + '危急', '耐久低于 30%', true); sfx('alarm'); }
+  if (run.t - run.coreWarnT > 9) { run.coreWarnT = run.t; showHint(T_`${c.label}遭受攻击 · 剩余 ${Math.ceil(c.hp / c.maxHp * 100)}%`, 2.2); sfx('warn'); }
+  if (!run.coreLowSaid && c.hp < c.maxHp * 0.3) { run.coreLowSaid = true; banner(c.label + T_('危急'), T_('耐久低于 30%'), true); sfx('alarm'); }
 };
 let timeScaleT = 0;
 let odPressed = false;
@@ -1478,7 +1503,7 @@ function activateOD() {
   fx.ring(new V3(p.pos.x, 0.4, p.pos.z), null, 1, 22, 0.6, 0xffa040);
   fx.trauma = Math.min(1, fx.trauma + 0.6); timeScaleT = Math.max(timeScaleT, 0.45); G.impact(c, null, 1.2);
   p.en = p.maxEn; p.overheat = 0;
-  banner('OVERDRIVE', '超载启动 · 伤害 ×1.4 · 受伤 −35% · 能量无限', false); sfx('od');
+  banner('OVERDRIVE', T_('超载启动 · 伤害 ×1.4 · 受伤 −35% · 能量无限'), false); sfx('od');
 }
 function updateOD(dt) {
   const o = G.od, p = G.player; if (!o || !(o.t > 0)) return;
@@ -1490,7 +1515,7 @@ function updateOD(dt) {
     if (Math.random() < 0.5) fx.sparks(p.center(new V3()).add(new V3((Math.random() - 0.5) * 2, (Math.random() - 0.3) * 3, (Math.random() - 0.5) * 2)), { x: 0, y: 1, z: 0 }, 1, 0xffb050, 6, 0.8, 0.4, 0.22);
     o.ringT -= dt; if (o.ringT <= 0) { o.ringT = 0.55; fx.ring(new V3(p.pos.x, 0.3, p.pos.z), null, 1.5, 6, 0.4, 0xff9030); }
   }
-  if (o.t <= 0) { showHint('超载结束', 1.6); sfx('odend'); }
+  if (o.t <= 0) { showHint(T_('超载结束'), 1.6); sfx('odend'); }
 }
 
 // ---- v63.2 ace pilots (combat.js ACES): in 35% of runs one named ace drops in 45-120 s after the sortie (it waits
@@ -1510,7 +1535,7 @@ function aceSpawn(id) {
   run.aceE = e; run.aceT = Infinity;
   if (!save.aceSeen) save.aceSeen = {};
   save.aceSeen[id] = true; writeSave();
-  banner('王牌出击 · ' + A.short, `${A.trait} · 击败可解锁「${A.short}」涂装`, true); sfx('alarm');
+  banner(T_('王牌出击 · ') + A.short, T_`${A.trait} · 击败可解锁「${A.short}」涂装`, true); sfx('alarm');
   fx.ring(e.mech.pos.clone(), null, 2, 14, 0.6, 0xffd040);
   return e;
 }
@@ -1526,7 +1551,7 @@ function aceKilled(e) {
   save.aces[e.type] = (save.aces[e.type] || 0) + 1; writeSave();
   const bonus = Math.round(ACE_BONUS * DIFFS[cfg.diff].cr);
   run.cr += bonus; G.hud.cr = 1.2;
-  banner('击败王牌 · ' + A.short, `+${bonus} C` + (first ? ` · 解锁涂装「${A.short}」` : ''), false); sfx('medal');
+  banner(T_('击败王牌 · ') + A.short, `+${bonus} C` + (first ? T_` · 解锁涂装「${A.short}」` : ''), false); sfx('medal');
 }
 function buildAces() {
   const el = $('gAces'); if (!el) return;
@@ -1535,7 +1560,7 @@ function buildAces() {
   el.innerHTML = ids.map((k) => {
     const A = ACES[k], P = PALETTES[A.palette], seen = !!(save.aceSeen && save.aceSeen[k]), w = (save.aces || {})[k] || 0;
     const sw = seen ? `linear-gradient(135deg, ${P.Armor} 0 55%, ${P.Accent} 55% 75%, ${P.Armor2} 75%)` : '#2a2d33';
-    return `<div class="opt ace${w ? ' on' : ''}"><i style="background:${sw}"></i>${seen ? A.short : '？？？'}<small>${w ? `击败 ${w} 次 · 涂装已解锁` : seen ? A.trait : '尚未遭遇'}</small></div>`;
+    return `<div class="opt ace${w ? ' on' : ''}"><i style="background:${sw}"></i>${seen ? A.short : '？？？'}<small>${w ? T_`击败 ${w} 次 · 涂装已解锁` : seen ? A.trait : T_('尚未遭遇')}</small></div>`;
   }).join('');
 }
 function waveLogic(dt) {
@@ -1547,85 +1572,85 @@ function waveLogic(dt) {
   if (G.hf) G.hf.pause = run.breakT > 0 || !!run.won;
   if (G.polar) G.polar.pause = run.breakT > 0 || !!run.won;
   if (!p.alive) {
-    if (!run.deathT) { run.deathT = 2.8; fx.explosion(p.center(new V3()), 2.6, 0xff8040); sfx('bigboom'); p.root.visible = false; banner('机体损毁', 'SYSTEM DOWN', true); }
+    if (!run.deathT) { run.deathT = 2.8; fx.explosion(p.center(new V3()), 2.6, 0xff8040); sfx('bigboom'); p.root.visible = false; banner(T_('机体损毁'), 'SYSTEM DOWN', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.core && !G.core.alive) {
-    if (!run.deathT) { run.deathT = 3.2; run.coreLost = true; fx.trauma = 1; sfx('bigboom'); banner(G.core.label + '被摧毁', run.escort ? 'CONVOY LOST' : 'REACTOR LOST', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.coreLost = true; fx.trauma = 1; sfx('bigboom'); banner(G.core.label + T_('被摧毁'), run.escort ? 'CONVOY LOST' : 'REACTOR LOST', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.decap && G.decap.lost) {
-    if (!run.deathT) { run.deathT = 3.4; run.vipLost = true; sfx('alarm', 0); banner('目标已撤离', 'DECAPITATION FAILED', true); }
+    if (!run.deathT) { run.deathT = 3.4; run.vipLost = true; sfx('alarm', 0); banner(T_('目标已撤离'), 'DECAPITATION FAILED', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.sabot && G.sabot.lost) {
-    if (!run.deathT) { run.deathT = 3.4; run.orbLost = true; fx.trauma = 0.9; fx.flash(G.player.center(new V3()), 0xffe0c0, 300, 200, 0.6); sfx('bigboom', 0); banner('轨道炮充能完毕', 'SABOTAGE FAILED', true); }
+    if (!run.deathT) { run.deathT = 3.4; run.orbLost = true; fx.trauma = 0.9; fx.flash(G.player.center(new V3()), 0xffe0c0, 300, 200, 0.6); sfx('bigboom', 0); banner(T_('轨道炮充能完毕'), 'SABOTAGE FAILED', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.evac && G.evac.lost >= EVAC.maxLost && G.evac.saved < EVAC.goal) {
-    if (!run.deathT) { run.deathT = 3.2; run.civLost = true; fx.trauma = 0.6; sfx('alarm'); banner('平民伤亡过多', 'EVACUATION FAILED', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.civLost = true; fx.trauma = 0.6; sfx('alarm'); banner(T_('平民伤亡过多'), 'EVACUATION FAILED', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.sky && G.sky.lost) {
-    if (!run.deathT) { run.deathT = 3.2; run.cityLost = true; fx.trauma = 1; sfx('bigboom'); banner('避难所全部被摧毁', 'CITY LOST', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.cityLost = true; fx.trauma = 1; sfx('bigboom'); banner(T_('避难所全部被摧毁'), 'CITY LOST', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.courier && G.courier.done) {
-    if (!run.deathT) { run.deathT = 3.2; run.dataLost = true; fx.trauma = 0.6; sfx('alarm'); banner('情报已上传完毕', 'DATA LOST', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.dataLost = true; fx.trauma = 0.6; sfx('alarm'); banner(T_('情报已上传完毕'), 'DATA LOST', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.turf && G.turf.lost) {
-    if (!run.deathT) { const [a, b] = turfShare(); run.deathT = 3; run.turfLost = true; fx.trauma = 0.5; banner('地盘被抢走', `青色 ${Math.round(a * 100)}% · 洋红 ${Math.round(b * 100)}%`, true); sfx('alarm'); }
+    if (!run.deathT) { const [a, b] = turfShare(); run.deathT = 3; run.turfLost = true; fx.trauma = 0.5; banner(T_('地盘被抢走'), T_`青色 ${Math.round(a * 100)}% · 洋红 ${Math.round(b * 100)}%`, true); sfx('alarm'); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.glad && G.glad.lost) {
-    if (!run.deathT) { run.deathT = 3; run.hypeLost = true; fx.trauma = 0.6; banner('被轰下台', '观众冷场太久，把你赶出了角斗场', true); sfx('alarm'); }
+    if (!run.deathT) { run.deathT = 3; run.hypeLost = true; fx.trauma = 0.6; banner(T_('被轰下台'), T_('观众冷场太久，把你赶出了角斗场'), true); sfx('alarm'); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.hill && G.hill.es >= HILL.win) {
-    if (!run.deathT) { run.deathT = 3; run.hillLost = true; G.hill.pause = true; fx.trauma = 0.5; banner('王座失守', `敌方先拿到 ${HILL.win} 分 · ${Math.floor(G.hill.ps)} : ${HILL.win}`, true); sfx('alarm'); }
+    if (!run.deathT) { run.deathT = 3; run.hillLost = true; G.hill.pause = true; fx.trauma = 0.5; banner(T_('王座失守'), T_`敌方先拿到 ${HILL.win} 分 · ${Math.floor(G.hill.ps)} : ${HILL.win}`, true); sfx('alarm'); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.ctf && G.ctf.lost >= CTF.foeNeed) {
-    if (!run.deathT) { run.deathT = 3; run.flagLost = true; G.ctf.done = true; fx.trauma = 0.5; banner('旗帜失守', `敌方已 ${G.ctf.lost} 次把你的旗带回基地`, true); sfx('alarm'); }
+    if (!run.deathT) { run.deathT = 3; run.flagLost = true; G.ctf.done = true; fx.trauma = 0.5; banner(T_('旗帜失守'), T_`敌方已 ${G.ctf.lost} 次把你的旗带回基地`, true); sfx('alarm'); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.atom && G.atom.melted) {
-    if (!run.deathT) { run.deathT = 3.4; run.meltLost = true; fx.trauma = 1; fx.flash(new V3(0, 10, 0), 0x9cff3a, 400, 300, 0.8); sfx('bigboom', 0); banner('堆芯熔毁', 'MELTDOWN', true); }
+    if (!run.deathT) { run.deathT = 3.4; run.meltLost = true; fx.trauma = 1; fx.flash(new V3(0, 10, 0), 0x9cff3a, 400, 300, 0.8); sfx('bigboom', 0); banner(T_('堆芯熔毁'), 'MELTDOWN', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.depot && G.depot.lost) {
-    if (!run.deathT) { run.deathT = 3.2; run.depotLost = true; fx.trauma = 1; banner('油罐全部被炸毁', 'DEPOTS LOST', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.depotLost = true; fx.trauma = 1; banner(T_('油罐全部被炸毁'), 'DEPOTS LOST', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
   }
   if (G.train && G.train.escaped) {
-    if (!run.deathT) { run.deathT = 3.2; run.trainLost = true; sfx('horn', 30); banner('装甲列车逃脱', 'TARGET ESCAPED', true); }
+    if (!run.deathT) { run.deathT = 3.2; run.trainLost = true; sfx('horn', 30); banner(T_('装甲列车逃脱'), 'TARGET ESCAPED', true); }
     run.deathT -= dt;
     if (run.deathT <= 0) finish(false);
     return;
@@ -1634,7 +1659,7 @@ function waveLogic(dt) {
   if (run.breakT > 0) {
     run.breakT -= dt;
     if (run.breakT <= 0) {
-      if (run.escort) { const nx = run.wave + 1; G.core.target = nx < run.stops.length ? run.stops[nx] : G.core.total; run.driving = true; if (nx > 0) showHint(nx < run.stops.length ? '运输车继续前进 · 跟紧车队' : '前往撤离点', 2.5); }
+      if (run.escort) { const nx = run.wave + 1; G.core.target = nx < run.stops.length ? run.stops[nx] : G.core.total; run.driving = true; if (nx > 0) showHint(nx < run.stops.length ? T_('运输车继续前进 · 跟紧车队') : T_('前往撤离点'), 2.5); }
       else startWave(run.wave + 1);
     }
     return;
@@ -1669,7 +1694,7 @@ function waveLogic(dt) {
   if (run.driving) {
     const c = G.core, far = c.pos.distanceTo(p.pos) > 60;
     c.wait = far;
-    if (far && run.t - run.waitSaid > 8) { run.waitSaid = run.t; showHint('运输车在等你 · 回到车队附近', 2.2); }
+    if (far && run.t - run.waitSaid > 8) { run.waitSaid = run.t; showHint(T_('运输车在等你 · 回到车队附近'), 2.2); }
     run.harT -= dt;
     if (run.harT <= 0) {   // light harassment on the road
       run.harT = 13 + Math.random() * 5;
@@ -1679,7 +1704,7 @@ function waveLogic(dt) {
       run.driving = false; c.wait = false;
       const nx = run.wave + 1;
       if (nx < run.waves.length) startWave(nx);
-      else { run.won = true; banner('MISSION COMPLETE', '运输车安全抵达撤离点', false); sfx('wave'); run.deathT = 3.5; }
+      else { run.won = true; banner('MISSION COMPLETE', T_('运输车安全抵达撤离点'), false); sfx('wave'); run.deathT = 3.5; }
     }
     return;
   }
@@ -1687,7 +1712,7 @@ function waveLogic(dt) {
   run.msslT -= dt;
   if (run.late && (run.t > run.lateT || alive <= 2)) {
     spawnGroup(run.late, run.defense ? 1.15 : 1, run.lateB); run.late = null;
-    banner('敌军增援', run.defense ? '从反应堆另一侧逼近' : run.escort ? '从车队后方逼近' : '更多敌机接近', true); sfx('warn');
+    banner(T_('敌军增援'), run.defense ? T_('从反应堆另一侧逼近') : run.escort ? T_('从车队后方逼近') : T_('更多敌机接近'), true); sfx('warn');
     return;
   }
   if (run.boss2 && G.boss) {
@@ -1697,7 +1722,7 @@ function waveLogic(dt) {
       G.bosses.push(new Boss(spot(70, 100), mctx, T, curWave().spawn.bossHp || 1));
       $('bossName').textContent = G.bosses.map((b) => b.B.name.split(' · ')[0]).join(' ＆ ');
       $('bossBox').classList.remove('hidden');
-      banner('增援头目出现', BOSSES[T].name, true); sfx('alarm');
+      banner(T_('增援头目出现'), BOSSES[T].name, true); sfx('alarm');
       return;
     }
   }
@@ -1706,16 +1731,16 @@ function waveLogic(dt) {
     if (run.droneT <= 0) { run.droneT = 22; if (G.enemies.filter((e) => e.kind === 'drone' && e.alive).length < 3) for (let k = 0; k < 2; k++) new Drone(spot(60, 100, true)); }
   }
   if (alive === 0) {
-    if (!run.endless && !run.escort && run.wave >= run.waves.length - 1) { if (!run.won) { run.won = true; banner('MISSION COMPLETE', '头目已击破', false); run.deathT = 3.5; } run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
+    if (!run.endless && !run.escort && run.wave >= run.waves.length - 1) { if (!run.won) { run.won = true; banner('MISSION COMPLETE', T_('头目已击破'), false); run.deathT = 3.5; } run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
     if (run.endless) { const b = Math.round(150 * (run.wave + 1) * DIFFS[cfg.diff].cr); run.cr += b; }
     G.boss = null; G.bosses = [];
-    banner(run.gauntlet ? 'ROUND CLEAR' : run.waves[run.wave].spawn.relay ? 'OBJECTIVE CLEAR' : run.escort && run.wave >= run.waves.length - 1 ? 'AREA CLEAR' : 'WAVE CLEAR', run.endless ? `第 ${run.wave + 1} 波完成 · 弹药补满 · 修复 25% 装甲` : (G.noRepair ? '短暂整备 · 弹药补满' : '短暂整备 · 弹药补满 · 修复 25% 装甲'), false);
+    banner(run.gauntlet ? 'ROUND CLEAR' : run.waves[run.wave].spawn.relay ? 'OBJECTIVE CLEAR' : run.escort && run.wave >= run.waves.length - 1 ? 'AREA CLEAR' : 'WAVE CLEAR', run.endless ? T_`第 ${run.wave + 1} 波完成 · 弹药补满 · 修复 25% 装甲` : (G.noRepair ? T_('短暂整备 · 弹药补满') : T_('短暂整备 · 弹药补满 · 修复 25% 装甲')), false);
     sfx('repair');
-    if (G.fort) { G.fort.pts += FORT.clear; showHint(`整备时间 · 工事点 +${FORT.clear} · 站上基座建造或升级炮台`, 4); }
+    if (G.fort) { G.fort.pts += FORT.clear; showHint(T_`整备时间 · 工事点 +${FORT.clear} · 站上基座建造或升级炮台`, 4); }
     for (const k of ['R', 'L', 'S']) { const w = G.pw[k]; w.ammo = w.d.mag || 0; w.reloadT = 0; w.cd = 0; }
     const nx = run.waves[run.wave + 1], big = nx && (nx.spawn.boss2 || run.gauntlet);
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (big ? 0.5 : 0.25));
-    if (big) showHint(nx.spawn.boss2 ? '下一波是双头目 · 已额外修复装甲' : '连战整备 · 修复 50% 装甲', 3);
+    if (big) showHint(nx.spawn.boss2 ? T_('下一波是双头目 · 已额外修复装甲') : T_('连战整备 · 修复 50% 装甲'), 3);
     if (G.wing) G.wing.repair(0.4);
     if (run.gauntlet) G.od.k = Math.min(1, G.od.k + 0.35);
     if (G.core && G.core.alive) { G.core.hp = Math.min(G.core.maxHp, G.core.hp + G.core.maxHp * 0.15); if (G.core.hp > G.core.maxHp * 0.3) run.coreLowSaid = false; }
@@ -1814,7 +1839,7 @@ function shrinkStorm(i) {
   const lim = ARENA - r1 * 0.6; x1 = Math.max(-lim, Math.min(lim, x1)); z1 = Math.max(-lim, Math.min(lim, z1));
   Object.assign(R, { x0: R.x, z0: R.z, r0: R.r, x1, z1, r1, t: 0, T: STORM.dur * (last ? 0.8 : 1), wait: i === 0 ? 4 : STORM.wait });
   stormNext.visible = true; stormNext.position.set(x1, 0.25, z1); stormNext.scale.setScalar(r1);
-  if (i > 0) showHint(`风暴将在 ${Math.round(R.wait)} 秒后收缩 · 白圈是下一个安全区`, 3);
+  if (i > 0) showHint(T_`风暴将在 ${Math.round(R.wait)} 秒后收缩 · 白圈是下一个安全区`, 3);
 }
 function stormLogic(dt) {
   const R = run.ring, p = G.player;
@@ -1829,12 +1854,12 @@ function stormLogic(dt) {
   R.out = out;
   if (out > 0) {
     hurtPlayer(STORM.dps * (1 + Math.min(2, out / 25)) * dt, 'storm'); G.stormT += dt; R.outT += dt;
-    if (!R.said) { R.said = true; showHint('离子风暴 · 安全区外持续受伤，离得越远越痛 · 回到圈内', 3.5); }
+    if (!R.said) { R.said = true; showHint(T_('离子风暴 · 安全区外持续受伤，离得越远越痛 · 回到圈内'), 3.5); }
     if (Math.random() < dt * 3) sfx('stormz', 0);
     if (Math.random() < 0.4) fx.sparks(p.center(new V3()).add(new V3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 4)), null, 1, Math.random() < 0.5 ? 0xb080ff : 0x50ffd0, 9, 0.8, 0.25, 0.15);
   } else R.outT = 0;
 }
-G.onTether = () => { if (!run.tetherSaid) { run.tetherSaid = true; showHint('被钩锁拖拽 · 急闪（Shift）或跃迁挣断钢缆 · 也可以集火钩锁机', 4); } };
+G.onTether = () => { if (!run.tetherSaid) { run.tetherSaid = true; showHint(T_('被钩锁拖拽 · 急闪（Shift）或跃迁挣断钢缆 · 也可以集火钩锁机'), 4); } };
 
 // ------------------------------------------------------------------ capture zones (uplink mission)
 const ZONE_R = 13, CAP_T = 6, UP_RATE = 0.0045, GROUND = new Set(['walker', 'prism', 'bulwark', 'raider', 'turret', 'boss']);
@@ -1918,12 +1943,12 @@ function laneWave(n, room) {
   for (let k = 0; k < (S.gunship || 0); k++) new Gunship(at(true));
   for (let k = 0; k < (S.shade || 0); k++) new Shade(at(true));
   for (const e of G.enemies.slice(n0)) if (GROUND.has(e.kind) && G.core) { e.goalP = G.core.pos; e.goalR = 22; }
-  if (S.shade && !run.shadeSaid) { run.shadeSaid = true; showHint('幽影（紫色光环）正在隐藏身边的敌机 · 隐身的敌机无法锁定，开火或靠近时现形 · 先击落幽影', 5); }
+  if (S.shade && !run.shadeSaid) { run.shadeSaid = true; showHint(T_('幽影（紫色光环）正在隐藏身边的敌机 · 隐身的敌机无法锁定，开火或靠近时现形 · 先击落幽影'), 5); }
 }
 function laneLogic(dt) {
   const L = G.lane, p = G.player; if (!L) return;
   if (!L.cit.alive) {
-    if (!run.won) { run.won = true; banner('MISSION COMPLETE', '敌方要塞已攻破', false); sfx('wave'); run.deathT = 3.5; }
+    if (!run.won) { run.won = true; banner('MISSION COMPLETE', T_('敌方要塞已攻破'), false); sfx('wave'); run.deathT = 3.5; }
     run.deathT -= dt; if (run.deathT <= 0) finish(true);
     return;
   }
@@ -1932,7 +1957,7 @@ function laneLogic(dt) {
     const M = MISSIONS[cfg.mission];
     G.boss = new Boss(new V3(LANE.cit[0] + 26, 0, 0), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('要塞护盾已瓦解', '「暴君」从要塞出击 · 攻破要塞即可获胜', true); sfx('alarm'); run.laneT = Math.max(run.laneT, 30);
+    banner(T_('要塞护盾已瓦解'), T_('「暴君」从要塞出击 · 攻破要塞即可获胜'), true); sfx('alarm'); run.laneT = Math.max(run.laneT, 30);
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
   }
   run.laneT -= dt;
@@ -1991,22 +2016,22 @@ function decapSquad() {
 function decapLogic(dt) {
   const S = G.decap; if (!S) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (S.real && !S.real.alive && !S.escaped) { run.won = true; banner('MISSION COMPLETE', `敌方指挥官被击毁 · 用时 ${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, '0')}`, false); sfx('wave'); run.deathT = 3.5; return; }
-  if (!S.found) { const w = S.t > DECAP.alertAt - 15 ? 2 : S.t > DECAP.alertAt - 60 ? 1 : 0; if (w > run.dcWarn) { run.dcWarn = w; banner('指挥官起疑', w === 2 ? '15 秒后它会自行撤离' : '一分钟内找不出真身，它就会撤离', true); sfx('alarm'); } }
+  if (S.real && !S.real.alive && !S.escaped) { run.won = true; banner('MISSION COMPLETE', T_`敌方指挥官被击毁 · 用时 ${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, '0')}`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (!S.found) { const w = S.t > DECAP.alertAt - 15 ? 2 : S.t > DECAP.alertAt - 60 ? 1 : 0; if (w > run.dcWarn) { run.dcWarn = w; banner(T_('指挥官起疑'), w === 2 ? T_('15 秒后它会自行撤离') : T_('一分钟内找不出真身，它就会撤离'), true); sfx('alarm'); } }
   run.dcT -= dt;
   if (run.dcT <= 0) { run.dcT = S.found ? 18 : 24; decapSquad(); }
 }
 G.onVipFound = (m, why) => {
   const P = G.player, d = Math.round(Math.hypot(G.decap.pad.x - m.pos.x, G.decap.pad.z - m.pos.z));
-  banner('目标确认', why === 'alert' ? `指挥官起疑了 · 正赶往 ${d} m 外的运输机` : `真正的指挥官 · 正赶往 ${d} m 外的运输机`, true); sfx('alarm');
-  showHint('干扰力场已失效 · 运输机 28 秒后在红色光柱处降落，登机要 7 秒 · 在那之前击毁它', 4);
+  banner(T_('目标确认'), why === 'alert' ? T_`指挥官起疑了 · 正赶往 ${d} m 外的运输机` : T_`真正的指挥官 · 正赶往 ${d} m 外的运输机`, true); sfx('alarm');
+  showHint(T_('干扰力场已失效 · 运输机 28 秒后在红色光柱处降落，登机要 7 秒 · 在那之前击毁它'), 4);
   new Walker(nearPt(m.pos.x, m.pos.z, false, 14, 24));
 };
-G.onDecoyFound = (m) => { const S = G.decap, k = S.ms.filter((x) => !x.real && x.known).length; banner('全息诱饵', `${k}/${S.ms.length - 1} · 它要炸了，离远点`, true); if (!G.dcSaid) { G.dcSaid = true; showHint('诱饵被识破后会自爆并放出两架无人机 · 继续扫描下一台', 3.5); } };
+G.onDecoyFound = (m) => { const S = G.decap, k = S.ms.filter((x) => !x.real && x.known).length; banner(T_('全息诱饵'), T_`${k}/${S.ms.length - 1} · 它要炸了，离远点`, true); if (!G.dcSaid) { G.dcSaid = true; showHint(T_('诱饵被识破后会自爆并放出两架无人机 · 继续扫描下一台'), 3.5); } };
 G.onDecoyPop = (at) => { new Drone(nearPt(at.x, at.z, true, 4, 10)); new Drone(nearPt(at.x, at.z, true, 4, 10)); };
-G.onVipBoard = () => { banner('目标正在登机', '7 秒内击毁它', true); sfx('alarm'); };
-G.onVipGuard = (m) => { new Boss(nearPt(m.pos.x, m.pos.z, false, 16, 28), mctx, 'lancer', 0.7); showHint('指挥官呼叫了护卫机甲「枪骑兵」', 3); };
-G.onDazzle = () => { sfx('hurt', 0); if (!G.dazSaid) { G.dazSaid = true; showHint('被眩惑机强光致盲 · 它亮起蓄力时把视线移开或躲到掩体后', 4); } };
+G.onVipBoard = () => { banner(T_('目标正在登机'), T_('7 秒内击毁它'), true); sfx('alarm'); };
+G.onVipGuard = (m) => { new Boss(nearPt(m.pos.x, m.pos.z, false, 16, 28), mctx, 'lancer', 0.7); showHint(T_('指挥官呼叫了护卫机甲「枪骑兵」'), 3); };
+G.onDazzle = () => { sfx('hurt', 0); if (!G.dazSaid) { G.dazSaid = true; showHint(T_('被眩惑机强光致盲 · 它亮起蓄力时把视线移开或躲到掩体后'), 4); } };
 
 // ---- v50 sabotage director: four pylons (combat.js updateSabot) each with a walker and a turret, a reviver from the start;
 // squads land beside the pylon nearest to you every 18 s, a planted charge brings two walkers running; the Phantom comes
@@ -2031,29 +2056,29 @@ function sabotSquad() {
 function sabotLogic(dt) {
   const S = G.sabot; if (!S) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (S.done >= S.gens.length && run.sbBoss && !(G.boss && G.boss.alive)) { run.won = true; banner('MISSION COMPLETE', `四座能源塔全部摧毁 · 轨道炮剩余 ${Math.ceil(S.t)} 秒`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (S.done >= S.gens.length && run.sbBoss && !(G.boss && G.boss.alive)) { run.won = true; banner('MISSION COMPLETE', T_`四座能源塔全部摧毁 · 轨道炮剩余 ${Math.ceil(S.t)} 秒`, false); sfx('wave'); run.deathT = 3.5; return; }
   if (!run.sbBoss && S.done >= S.gens.length) {
     run.sbBoss = true; const M = MISSIONS[cfg.mission];
     G.boss = new Boss(nearPt(0, 0, false, 20, 40), mctx, 'phantom', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.phantom.name; $('bossBox').classList.remove('hidden');
-    banner('能源塔全部炸毁', '「幻影」出击 · 击破它', true); sfx('alarm');
+    banner(T_('能源塔全部炸毁'), T_('「幻影」出击 · 击破它'), true); sfx('alarm');
   }
   if (S.done < S.gens.length) {
     const w = S.t < 30 ? 3 : S.t < 60 ? 2 : S.t < 120 ? 1 : 0;
-    if (w > run.sbWarn) { run.sbWarn = w; banner('轨道炮充能', `剩余 ${Math.ceil(S.t)} 秒 · 还有 ${S.gens.length - S.done} 座能源塔`, true); sfx('alarm'); }
+    if (w > run.sbWarn) { run.sbWarn = w; banner(T_('轨道炮充能'), T_`剩余 ${Math.ceil(S.t)} 秒 · 还有 ${S.gens.length - S.done} 座能源塔`, true); sfx('alarm'); }
   }
   run.sbT -= dt;
   if (run.sbT <= 0) { run.sbT = 16; if (!(G.boss && G.boss.alive)) sabotSquad(); }
 }
 G.onSabPlant = (g, c) => {
-  if (!G.sabSaid) { G.sabSaid = true; showHint('炸药已安放 · 22 秒后引爆 · 敌方步行机会冲过去拆弹，守住它，引爆前离开 15 m', 4); }
+  if (!G.sabSaid) { G.sabSaid = true; showHint(T_('炸药已安放 · 22 秒后引爆 · 敌方步行机会冲过去拆弹，守住它，引爆前离开 15 m'), 4); }
   const f0 = sabFoes();
   for (let k = 0; k < 2; k++) if (f0 + k < 9) new Walker(nearPt(g.x, g.z, false, 36, 52));
 };
-G.onSabDefuse = () => { banner('炸药被拆除', '回去重新安放', true); };
-G.onGenDown = (g) => { const S = G.sabot; if (S && S.done < S.gens.length) showHint(`能源塔被摧毁 · 还剩 ${S.gens.length - S.done} 座`, 2.5); };
-G.onReviveStart = () => { if (!G.revSaid) { G.revSaid = true; showHint('复苏者正在重建残骸 · 打断它（短时间内造成大量伤害）或打碎地上的残骸', 4); } };
-G.onCamo = (on) => { if (on && !G.camoSaid) { G.camoSaid = true; showHint('光学迷彩：10 m 外的敌人看不见你 · 开火命中后 0.8 秒现形', 3); } };
+G.onSabDefuse = () => { banner(T_('炸药被拆除'), T_('回去重新安放'), true); };
+G.onGenDown = (g) => { const S = G.sabot; if (S && S.done < S.gens.length) showHint(T_`能源塔被摧毁 · 还剩 ${S.gens.length - S.done} 座`, 2.5); };
+G.onReviveStart = () => { if (!G.revSaid) { G.revSaid = true; showHint(T_('复苏者正在重建残骸 · 打断它（短时间内造成大量伤害）或打碎地上的残骸'), 4); } };
+G.onCamo = (on) => { if (on && !G.camoSaid) { G.camoSaid = true; showHint(T_('光学迷彩：10 m 外的敌人看不见你 · 开火命中后 0.8 秒现形'), 3); } };
 
 // ---- v49 evacuation director: civilians walk three roads to the pad (combat.js updateEvac); squads of weavers / walkers
 // (later drones and gunships) land beside whoever is walking; the Tyrant comes at 26 saved
@@ -2069,26 +2094,26 @@ function rescueSquad() {
   if (foes + 1 < run.rsCap) new Walker(nearPt(ax, az, false, 40, 62));
   if (run.rsN >= 2 && foes + 2 < run.rsCap) new Drone(nearPt(ax, az, true, 34, 50));
   if (run.rsN >= 4 && foes + 3 < run.rsCap && Math.random() < 0.5) new Gunship(nearPt(ax, az, true, 50, 70));
-  if (!G.rescueSaid) { G.rescueSaid = true; showHint('敌军正在接近平民 · 织网者（蜘蛛）会喷蛛网把人粘住', 3.5); }
+  if (!G.rescueSaid) { G.rescueSaid = true; showHint(T_('敌军正在接近平民 · 织网者（蜘蛛）会喷蛛网把人粘住'), 3.5); }
 }
 function rescueLogic(dt) {
   const E = G.evac; if (!E) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (E.saved >= EVAC.goal && !(G.boss && G.boss.alive)) { run.won = true; banner('MISSION COMPLETE', `撤离 ${E.saved} 人 · 平民伤亡 ${E.lost}`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (E.saved >= EVAC.goal && !(G.boss && G.boss.alive)) { run.won = true; banner('MISSION COMPLETE', T_`撤离 ${E.saved} 人 · 平民伤亡 ${E.lost}`, false); sfx('wave'); run.deathT = 3.5; return; }
   if (!run.rsBoss && E.saved >= 24) {
     run.rsBoss = true; const M = MISSIONS[cfg.mission];
     G.boss = new Boss(nearPt(EVAC.pad[0], EVAC.pad[1], false, 80, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('「暴君」来袭', '击破它 · 撤离才能完成', true); sfx('alarm');
+    banner(T_('「暴君」来袭'), T_('击破它 · 撤离才能完成'), true); sfx('alarm');
   }
   run.rsT -= dt;
   if (run.rsT <= 0) { run.rsT = G.boss && G.boss.alive ? 24 : 15; rescueSquad(); }
 }
-G.onCivGroup = () => { if (!G.civSaid) { G.civSaid = true; showHint('平民正从避难所出发 · 沿道路走向中央撤离点 · 掩护他们', 4); } };
-G.onWebbed = () => { if (!G.webSaid) { G.webSaid = true; showHint('被蛛网粘住：移动变慢、无法悬停 · 急闪挣脱 · 爆炸和火焰能烧掉地上的蛛网', 4); } };
-G.onHacked = () => { if (!G.hackSaid) { G.hackSaid = true; showHint('入侵成功 · 这台敌机倒戈 10 秒，会替你作战', 2.5); } };
-G.onCivLost = () => { const E = G.evac; if (E && (E.lost <= 3 || E.lost % 3 === 0 || E.lost >= EVAC.maxLost - 3)) showHint(`一名平民遇难 · 伤亡 ${E.lost}/${EVAC.maxLost}`, 1.6); };
-G.onShuttle = (st) => { if (st === 'down' && (G.shuttleSaid || 0) < 2) { G.shuttleSaid = (G.shuttleSaid || 0) + 1; showHint('救援穿梭机正在降落 · 撤离点的平民准备登机', 2.5); } };
+G.onCivGroup = () => { if (!G.civSaid) { G.civSaid = true; showHint(T_('平民正从避难所出发 · 沿道路走向中央撤离点 · 掩护他们'), 4); } };
+G.onWebbed = () => { if (!G.webSaid) { G.webSaid = true; showHint(T_('被蛛网粘住：移动变慢、无法悬停 · 急闪挣脱 · 爆炸和火焰能烧掉地上的蛛网'), 4); } };
+G.onHacked = () => { if (!G.hackSaid) { G.hackSaid = true; showHint(T_('入侵成功 · 这台敌机倒戈 10 秒，会替你作战'), 2.5); } };
+G.onCivLost = () => { const E = G.evac; if (E && (E.lost <= 3 || E.lost % 3 === 0 || E.lost >= EVAC.maxLost - 3)) showHint(T_`一名平民遇难 · 伤亡 ${E.lost}/${EVAC.maxLost}`, 1.6); };
+G.onShuttle = (st) => { if (st === 'down' && (G.shuttleSaid || 0) < 2) { G.shuttleSaid = (G.shuttleSaid || 0) + 1; showHint(T_('救援穿梭机正在降落 · 撤离点的平民准备登机'), 2.5); } };
 
 // ---- v48 skyshield director: three waves of missile trucks (2 / 3 / 2 + the Tyrant); escorts every 20 s
 const SKY_WAVES = [2, 3, 2];
@@ -2104,8 +2129,8 @@ function skyWave() {
     const M = MISSIONS[cfg.mission];
     G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner(`第 ${run.skyW} 波 · 最后一波`, `${n} 辆导弹车 · 「暴君」压阵`, true); sfx('alarm');
-  } else banner(`第 ${run.skyW} 波`, `${n} 辆导弹车正在进入阵地`, true);
+    banner(T_`第 ${run.skyW} 波 · 最后一波`, T_`${n} 辆导弹车 · 「暴君」压阵`, true); sfx('alarm');
+  } else banner(T_`第 ${run.skyW} 波`, T_`${n} 辆导弹车正在进入阵地`, true);
 }
 function skySquad() {
   const foes = G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss' && e.kind !== 'launcher' && e.kind !== 'cruise').length;
@@ -2121,8 +2146,8 @@ function skyLogic(dt) {
   if (run.skyBreak > 0) { run.skyBreak -= dt; if (run.skyBreak <= 0) skyWave(); return; }
   const lns = G.enemies.filter((e) => e.kind === 'launcher' && e.alive && !e.dying).length;
   if (!lns && !(G.boss && G.boss.alive)) {
-    if (run.skyW >= SKY_WAVES.length) { run.won = true; banner('MISSION COMPLETE', `城市防空成功 · 避难所 ${S.shelters.filter((q) => q.alive).length}/3`, false); sfx('wave'); run.deathT = 3.5; }
-    else { run.skyBreak = 8; banner('本波导弹车已全部摧毁', `第 ${run.skyW + 1} 波即将到来 · 装甲修复 30%`, false); sfx('wave'); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); }
+    if (run.skyW >= SKY_WAVES.length) { run.won = true; banner('MISSION COMPLETE', T_`城市防空成功 · 避难所 ${S.shelters.filter((q) => q.alive).length}/3`, false); sfx('wave'); run.deathT = 3.5; }
+    else { run.skyBreak = 8; banner(T_('本波导弹车已全部摧毁'), T_`第 ${run.skyW + 1} 波即将到来 · 装甲修复 30%`, false); sfx('wave'); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); }
     return;
   }
   run.skyT -= dt;
@@ -2138,12 +2163,12 @@ function skyBarrage(n) {   // bombers beyond the city edge: a salvo of cruise mi
     const dir = new V3(q.pos.x - pos.x, 0, q.pos.z - pos.z).normalize();
     G.queue.push({ label: 'barrage', t: k * 0.6, fn: () => { if (G.sky) new Cruise(pos, dir, q, null); } });
   }
-  showHint(`巡航导弹从城外来袭 ×${n} · 雷达上的橙点`, 2.2);
+  showHint(T_`巡航导弹从城外来袭 ×${n} · 雷达上的橙点`, 2.2);
 }
-G.onLaunchWarn = () => { if (!G.skySaid) { G.skySaid = true; showHint('导弹车停车架起发射架（红圈）· 在它发射前摧毁它', 3.5); } };
-G.onCruise = () => { if (!G.cruiseSaid) { G.cruiseSaid = true; showHint('巡航导弹飞得很慢 · 可以锁定并击落 · 近防炮会自动拦截', 3.5); } };
-G.onShelterHit = (q) => showHint(`避难所被导弹击中 · 还能承受 ${q.hits} 发`, 2);
-G.onShelterLost = () => { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.sky.shelters.filter((q) => q.alive).length; banner('一座避难所被摧毁', n ? `还剩 ${n} 座` : '', true); sfx('bigboom'); };
+G.onLaunchWarn = () => { if (!G.skySaid) { G.skySaid = true; showHint(T_('导弹车停车架起发射架（红圈）· 在它发射前摧毁它'), 3.5); } };
+G.onCruise = () => { if (!G.cruiseSaid) { G.cruiseSaid = true; showHint(T_('巡航导弹飞得很慢 · 可以锁定并击落 · 近防炮会自动拦截'), 3.5); } };
+G.onShelterHit = (q) => showHint(T_`避难所被导弹击中 · 还能承受 ${q.hits} 发`, 2);
+G.onShelterLost = () => { fx.trauma = Math.min(1, fx.trauma + 0.6); const n = G.sky.shelters.filter((q) => q.alive).length; banner(T_('一座避难所被摧毁'), n ? T_`还剩 ${n} 座` : '', true); sfx('bigboom'); };
 
 // ---- v47 pursuit director: squads block the road ahead of the courier; flame tanks from the second squad; the courier down = the Phantom comes for the data
 function pursuitSquad() {
@@ -2167,9 +2192,9 @@ function pursuitLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(60, 90), mctx, 'phantom', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.phantom.name; $('bossBox').classList.remove('hidden');
-      banner('数据信使已击毁', `上传被截断在 ${Math.floor(CP.up)}% · 「幻影」赶来回收数据 · 击破它`, true); sfx('alarm');
+      banner(T_('数据信使已击毁'), T_`上传被截断在 ${Math.floor(CP.up)}% · 「幻影」赶来回收数据 · 击破它`, true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', '情报已截获', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_('情报已截获'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.prsT -= dt;
@@ -2180,9 +2205,9 @@ function pursuitLogic(dt) {
     for (const e of G.enemies) if (e.alive && !e.dying && e.born !== undefined && run.t - e.born > 15 && e.c.distanceTo(p.pos) > 90) { e.alive = false; e.remove(); }
   }
 }
-G.onUpload = () => { if (!G.pursuitSaid) { G.pursuitSaid = true; showHint('信使在上传站停车上传 · 贴近 24 m 内能干扰它（上传变慢）· 打它的车尾', 4); } else showHint('信使开始上传！', 1.4); };
-G.onCourierPanic = () => { const c = G.courier.c, foes = G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss' && e.kind !== 'courier').length; for (let n = 0; n < Math.min(2, 7 - foes); n++) new Drone(nearPt(c.pos.x, c.pos.z, true, 14, 26)).born = run.t; showHint('信使放出烟幕并加速 · 呼叫了无人机护航', 2.4); };
-G.onCourierNet = () => showHint('信使被捕获网缠住 · 车速大减', 1.6);
+G.onUpload = () => { if (!G.pursuitSaid) { G.pursuitSaid = true; showHint(T_('信使在上传站停车上传 · 贴近 24 m 内能干扰它（上传变慢）· 打它的车尾'), 4); } else showHint(T_('信使开始上传！'), 1.4); };
+G.onCourierPanic = () => { const c = G.courier.c, foes = G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss' && e.kind !== 'courier').length; for (let n = 0; n < Math.min(2, 7 - foes); n++) new Drone(nearPt(c.pos.x, c.pos.z, true, 14, 26)).born = run.t; showHint(T_('信使放出烟幕并加速 · 呼叫了无人机护航'), 2.4); };
+G.onCourierNet = () => showHint(T_('信使被捕获网缠住 · 车速大减'), 1.6);
 
 // ---- v46 sunlance director: squads guard the uplink dishes; grav-locks walk in from 40 s; all three dishes down = the beam is yours
 function nearPt(x0, z0, air, r0 = 16, r1 = 34) {
@@ -2218,9 +2243,9 @@ function lanceLogic(dt) {
       new Anchor(nearPt(G.boss.pos.x, G.boss.pos.z, false, 16, 30)); new Bulwark(nearPt(G.boss.pos.x, G.boss.pos.z, false, 16, 30));
       for (let n = 0; n < 2; n++) new Drone(nearPt(G.boss.pos.x, G.boss.pos.z, true, 14, 30));
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('轨道炮已夺取', '光柱变成青色，正在追烧敌机 · 「暴君」亲自来夺 · 击破它', true); sfx('alarm');
+      banner(T_('轨道炮已夺取'), T_('光柱变成青色，正在追烧敌机 · 「暴君」亲自来夺 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
-    } else if (G.boss && !G.boss.alive && !G.enemies.some((e) => e.alive && !e.dying && e.kind === 'anchor')) { run.won = true; banner('MISSION COMPLETE', '轨道炮阵地已攻陷', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive && !G.enemies.some((e) => e.alive && !e.dying && e.kind === 'anchor')) { run.won = true; banner('MISSION COMPLETE', T_('轨道炮阵地已攻陷'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.lcnT -= dt;
@@ -2254,8 +2279,8 @@ function behLogic(dt) {
   }
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
   const B = G.beast;
-  if (!B || !B.alive) { if (B) { run.won = true; banner('MISSION COMPLETE', `巨龟倒下了 · 被甩下 ${B.bucked} 次 · 在龟背上 ${Math.round(B.rideT)} 秒`, false); sfx('wave'); run.deathT = 3.5; } return; }
-  if (!G.bhSaid && run.t > 4) { G.bhSaid = true; showHint('巨龟的外壳挡住远程火力 · 飞上龟背，近距离打四个排气口', 4); }
+  if (!B || !B.alive) { if (B) { run.won = true; banner('MISSION COMPLETE', T_`巨龟倒下了 · 被甩下 ${B.bucked} 次 · 在龟背上 ${Math.round(B.rideT)} 秒`, false); sfx('wave'); run.deathT = 3.5; } return; }
+  if (!G.bhSaid && run.t > 4) { G.bhSaid = true; showHint(T_('巨龟的外壳挡住远程火力 · 飞上龟背，近距离打四个排气口'), 4); }
   run.bhT -= dt;
   if (run.bhT <= 0 && B.alive) {
     run.bhT = 22;
@@ -2279,9 +2304,9 @@ function tlLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(60, 90), mctx, 'echo', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.echo.name; $('bossBox').classList.remove('hidden');
-      banner('时间线稳定了', '三座时序锚已摧毁 · 另一条时间线的你来了', true); sfx('alarm');
+      banner(T_('时间线稳定了'), T_('三座时序锚已摧毁 · 另一条时间线的你来了'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
-    } else if (G.boss && !G.boss.alive && !G.bosses.some((b) => b.alive)) { run.won = true; banner('MISSION COMPLETE', `时间循环已打破 · 回声 ${T.ghosts.length} · 悖论 ${T.para}`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive && !G.bosses.some((b) => b.alive)) { run.won = true; banner('MISSION COMPLETE', T_`时间循环已打破 · 回声 ${T.ghosts.length} · 悖论 ${T.para}`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.tlT -= dt;
@@ -2322,16 +2347,16 @@ const starStr = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 function wantedLogic(dt) {
   const W = G.wanted, p = G.player; if (!W) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (W.done) { run.won = true; banner('MISSION COMPLETE', `带着赏金登上了穿梭机 · 最高 ${W.maxStars} 星通缉`, false); sfx('wave'); run.deathT = 3.5; return; }
-  if (!W.ext && W.bounty >= WANTED.need) { wantedExtract(); banner('赏金到手', '撤离穿梭机正飞往停机坪 · 跟着天上的蓝色光柱走', false); sfx('wave'); }
+  if (W.done) { run.won = true; banner('MISSION COMPLETE', T_`带着赏金登上了穿梭机 · 最高 ${W.maxStars} 星通缉`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (!W.ext && W.bounty >= WANTED.need) { wantedExtract(); banner(T_('赏金到手'), T_('撤离穿梭机正飞往停机坪 · 跟着天上的蓝色光柱走'), false); sfx('wave'); }
   if (!run.wdBoss && W.stars >= 5) {
     run.wdBoss = true; const M = MISSIONS[cfg.mission];
     for (const e of G.enemies) if (e.alive && !e.dying && e.kind !== 'designator' && !e.isObjective && e.c) { fx.ring(e.c.clone(), null, 0.6, 5, 0.45, 0x6fa8ff); fx.flash(e.c, 0x8ab8ff, 40, 30, 0.3); e.alive = false; e.remove(); }   // the rest pull back
     G.boss = new Boss(wdSpot(false), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss]; addSiren(G.boss);
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('五星通缉', `「暴君」亲自来抓你了，其余追兵后撤 · 击破它赏金 +${WANTED.bossBonus}`, true); sfx('alarm');
+    banner(T_('五星通缉'), T_`「暴君」亲自来抓你了，其余追兵后撤 · 击破它赏金 +${WANTED.bossBonus}`, true); sfx('alarm');
   }
-  if (run.wdBoss && G.boss && !G.boss.alive && !run.wdBossDown) { run.wdBossDown = true; wantedBonus(WANTED.bossBonus); showHint(`击破「暴君」 · 赏金 +${WANTED.bossBonus}`, 2.5); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
+  if (run.wdBoss && G.boss && !G.boss.alive && !run.wdBossDown) { run.wdBossDown = true; wantedBonus(WANTED.bossBonus); showHint(T_`击破「暴君」 · 赏金 +${WANTED.bossBonus}`, 2.5); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
   run.wdT -= dt;
   if (run.wdT <= 0) {
     const st = W.stars, bossUp = !!(G.boss && G.boss.alive);
@@ -2342,7 +2367,7 @@ function wantedLogic(dt) {
       let ds = G.enemies.filter((e) => e.kind === 'designator' && e.alive && !e.dying).length, gs = G.enemies.filter((e) => e.kind === 'gunship' && e.alive && !e.dying).length;
       for (const k in Q) for (let j = 0; j < Q[k]; j++) { if (k === 'designator') { if (ds >= 2) continue; ds++; } if (k === 'gunship') { if (gs >= 1) continue; gs++; } wdMake(k, wdSpot(k === 'drone' || k === 'gunship' || k === 'designator')); }
       for (const e of G.enemies.slice(n0)) addSiren(e);
-      if (st >= 2 && !run.wdSqSaid) { run.wdSqSaid = true; showHint('追兵从你看不见的地方包抄过来 · 星级越高来得越快越多', 3); }
+      if (st >= 2 && !run.wdSqSaid) { run.wdSqSaid = true; showHint(T_('追兵从你看不见的地方包抄过来 · 星级越高来得越快越多'), 3); }
     }
   }
 }
@@ -2365,15 +2390,15 @@ function hillFar() {
 function hillLogic(dt) {
   const H = G.hill, p = G.player; if (!H) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (H.ps >= HILL.win) { run.won = true; H.pause = true; banner('MISSION COMPLETE', `王座属于你 · ${HILL.win} : ${Math.floor(H.es)}`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (H.ps >= HILL.win) { run.won = true; H.pause = true; banner('MISSION COMPLETE', T_`王座属于你 · ${HILL.win} : ${Math.floor(H.es)}`, false); sfx('wave'); run.deathT = 3.5; return; }
   if (!run.hlBoss && Math.max(H.ps, H.es) >= HILL.bossAt) {
     run.hlBoss = true; const M = MISSIONS[cfg.mission], f = hillFar();
     G.boss = new Boss(new V3(f.x, 0, f.z), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss]; hillGoal(G.boss);
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('「暴君」降临', `它会去抢王座（在圈里算两个人）· 击破它 +${HILL.bossBonus} 分`, true); sfx('alarm');
+    banner(T_('「暴君」降临'), T_`它会去抢王座（在圈里算两个人）· 击破它 +${HILL.bossBonus} 分`, true); sfx('alarm');
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
   }
-  if (run.hlBoss && G.boss && !G.boss.alive && !run.hlBossDown) { run.hlBossDown = true; H.ps = Math.min(HILL.win, H.ps + HILL.bossBonus); showHint(`击破「暴君」 · +${HILL.bossBonus} 分`, 2.5); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
+  if (run.hlBoss && G.boss && !G.boss.alive && !run.hlBossDown) { run.hlBossDown = true; H.ps = Math.min(HILL.win, H.ps + HILL.bossBonus); showHint(T_`击破「暴君」 · +${HILL.bossBonus} 分`, 2.5); if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
   run.hlT -= dt;
   if (run.hlT <= 0) {
     run.hlT = 15;
@@ -2420,9 +2445,9 @@ function libLogic(dt) {
       G.boss = new Boss(spot(60, 90), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
       for (let j = 0; j < 2; j++) new Jailer(nearPt(G.boss.pos.x, G.boss.pos.z, true, 8, 16));   // two jailers ride in with it to re-cage your squad
-      banner('牢笼全部打开', '友军已全部解放 · 「暴君」带着典狱机赶来了', true); sfx('alarm');
+      banner(T_('牢笼全部打开'), T_('友军已全部解放 · 「暴君」带着典狱机赶来了'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', `战俘营已解放 · 友军存活 ${J.allies.filter((a) => a.mech && a.mech.alive).length}/${JAIL.cages.length}`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_`战俘营已解放 · 友军存活 ${J.allies.filter((a) => a.mech && a.mech.alive).length}/${JAIL.cages.length}`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.lbT -= dt;
@@ -2449,9 +2474,9 @@ function heatLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(60, 90), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('烈日减弱了', '三座太阳能熔炉已摧毁 · 「暴君」赶来了', true); sfx('alarm');
+      banner(T_('烈日减弱了'), T_('三座太阳能熔炉已摧毁 · 「暴君」赶来了'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', `热浪已平息 · 过热 ${H.overs} 次`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_`热浪已平息 · 过热 ${H.overs} 次`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.hwT -= dt;
@@ -2475,9 +2500,9 @@ function hunLogic(dt) {
     if (run.nemT <= 0) {
       const M = MISSIONS[cfg.mission]; S.ent = new Nemesis(spot(100, 130), M.bossHp || 1); G.boss = S.ent; G.bosses = [S.ent];
       $('bossName').textContent = S.ent.B.name; $('bossBox').classList.remove('hidden');
-      banner('追猎者出现了', '护盾挡下 97% 伤害 · 收集电池点亮陷阱 · 集火能让它踉跄', true); sfx('alarm');
+      banner(T_('追猎者出现了'), T_('护盾挡下 97% 伤害 · 收集电池点亮陷阱 · 集火能让它踉跄'), true); sfx('alarm');
     }
-  } else if (!S.ent.alive) { run.won = true; banner('MISSION COMPLETE', `追猎者已击毁 · 被它抓中 ${S.claws} 次`, false); sfx('wave'); run.deathT = 3.5; return; }
+  } else if (!S.ent.alive) { run.won = true; banner('MISSION COMPLETE', T_`追猎者已击毁 · 被它抓中 ${S.claws} 次`, false); sfx('wave'); run.deathT = 3.5; return; }
   run.hnT -= dt;
   if (run.hnT <= 0) {
     run.hnT = 26;
@@ -2504,9 +2529,9 @@ function aerLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(60, 90), mctx, 'phantom', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.phantom.name; $('bossBox').classList.remove('hidden');
-      banner('空中要塞已坠毁', '「幻影」赶来了 · 击破它', true); sfx('alarm');
+      banner(T_('空中要塞已坠毁'), T_('「幻影」赶来了 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', `空中要塞已攻陷 · 坠落平台砸毁 ${S.crushed} 台敌机`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_`空中要塞已攻陷 · 坠落平台砸毁 ${S.crushed} 台敌机`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.aeSqT -= dt;
@@ -2533,9 +2558,9 @@ function bhLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('黑洞已坍缩', '「暴君」赶来了 · 击破它', true); sfx('alarm');
+      banner(T_('黑洞已坍缩'), T_('「暴君」赶来了 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', `奇点已消除 · 黑洞吞掉了 ${B.eaten} 台敌机`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_`奇点已消除 · 黑洞吞掉了 ${B.eaten} 台敌机`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   if (B.st !== 'live') return;
@@ -2566,7 +2591,7 @@ function ctfGarrison() {
 function ctfLogic(dt) {
   const S = G.ctf; if (!S) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (S.caps >= CTF.need) { S.done = true; run.won = true; banner('MISSION COMPLETE', `夺旗 ${S.caps} : ${S.lost}`, false); sfx('wave'); run.deathT = 3.5; return; }
+  if (S.caps >= CTF.need) { S.done = true; run.won = true; banner('MISSION COMPLETE', T_`夺旗 ${S.caps} : ${S.lost}`, false); sfx('wave'); run.deathT = 3.5; return; }
   const raps = G.enemies.filter((e) => e.kind === 'raptor' && e.alive && !e.dying), raiders = raps.filter((e) => e.raid).length;
   const wantN = run.finalOn ? 2 : 2 + Math.min(1, S.caps), wantRaid = S.caps >= 1 ? 2 : 1;
   run.rpT -= dt;
@@ -2575,7 +2600,7 @@ function ctfLogic(dt) {
       run.rpT = 10; const [x, z] = CTF.bases.E;
       if (raps.length >= wantN) { const h = raps.find((e) => !e.raid); if (h) h.raid = true; }
       else new Raptor(nearPt(x, z, false, 6, 16), raiders < wantRaid);
-      if (!run.raidSaid && raiders < wantRaid) { run.raidSaid = true; showHint('迅猛机出发去偷你的旗 · 它们沿三条大道跑 · 盯住雷达上的蓝旗', 3.5); }
+      if (!run.raidSaid && raiders < wantRaid) { run.raidSaid = true; showHint(T_('迅猛机出发去偷你的旗 · 它们沿三条大道跑 · 盯住雷达上的蓝旗'), 3.5); }
     } else run.rpT = 3;
   }
   run.sqT -= dt;
@@ -2588,7 +2613,7 @@ function ctfLogic(dt) {
     run.finalOn = true; const M = MISSIONS[cfg.mission], [x, z] = CTF.bases.E;
     G.boss = new Boss(nearPt(x, z, false, 10, 20), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('「暴君」守住了敌旗', '再夺一次就赢 · 头目就在敌方基地', true); sfx('alarm');
+    banner(T_('「暴君」守住了敌旗'), T_('再夺一次就赢 · 头目就在敌方基地'), true); sfx('alarm');
     if (!G.noRepair) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.25);
   }
 }
@@ -2605,9 +2630,9 @@ function factoryLogic(dt) {
       G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       new Forklift(nearPt(G.boss.pos.x, G.boss.pos.z, false, 16, 30));
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('生产线已停摆', '三座制造厂全部摧毁 · 「暴君」亲自出击 · 击破它', true); sfx('alarm');
+      banner(T_('生产线已停摆'), T_('三座制造厂全部摧毁 · 「暴君」亲自出击 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', '工厂已瘫痪', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_('工厂已瘫痪'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.fcT -= dt;
@@ -2624,11 +2649,11 @@ function factoryLogic(dt) {
 // batch joins when about a third are left; 7 s breaks between rounds (the crowd calms down, 10 % repair); round five is
 // the champion, the Tyrant, with an adaptor at its side; the round is won when the champion falls
 const GLAD_ROUNDS = [
-  { t: 'ROUND 1', sub: '热身 · 爬虫与无人机 · 换着武器击杀，观众更兴奋', s: [['crawler', 8], ['drone', 3], ['walker', 2]], re: [['crawler', 4], ['walker', 1], ['drone', 2]] },
-  { t: 'ROUND 2', sub: '适应者登场 · 它的装甲会适应你最常用的伤害类型 · 换一种武器打它', s: [['adaptor', 1], ['walker', 3], ['drone', 3], ['crawler', 4]], re: [['crawler', 4], ['walker', 1]] },
-  { t: 'ROUND 3', sub: '重装 · 护盾坦克与破城锤 · 把它们引进火焰喷口', s: [['bulwark', 2], ['rammer', 1], ['walker', 2], ['crawler', 6]], re: [['drone', 3], ['crawler', 4]] },
-  { t: 'ROUND 4', sub: '两台适应者 + 跃击者', s: [['adaptor', 2], ['leaper', 2], ['walker', 1], ['drone', 3]], re: [['crawler', 5], ['walker', 2]] },
-  { t: 'CHAMPION', sub: '冠军「暴君」入场 · 别让观众冷场', s: [['boss', 1], ['walker', 1]], re: [['drone', 1], ['crawler', 4]] },
+  { t: 'ROUND 1', sub: T_('热身 · 爬虫与无人机 · 换着武器击杀，观众更兴奋'), s: [['crawler', 8], ['drone', 3], ['walker', 2]], re: [['crawler', 4], ['walker', 1], ['drone', 2]] },
+  { t: 'ROUND 2', sub: T_('适应者登场 · 它的装甲会适应你最常用的伤害类型 · 换一种武器打它'), s: [['adaptor', 1], ['walker', 3], ['drone', 3], ['crawler', 4]], re: [['crawler', 4], ['walker', 1]] },
+  { t: 'ROUND 3', sub: T_('重装 · 护盾坦克与破城锤 · 把它们引进火焰喷口'), s: [['bulwark', 2], ['rammer', 1], ['walker', 2], ['crawler', 6]], re: [['drone', 3], ['crawler', 4]] },
+  { t: 'ROUND 4', sub: T_('两台适应者 + 跃击者'), s: [['adaptor', 2], ['leaper', 2], ['walker', 1], ['drone', 3]], re: [['crawler', 5], ['walker', 2]] },
+  { t: 'CHAMPION', sub: T_('冠军「暴君」入场 · 别让观众冷场'), s: [['boss', 1], ['walker', 1]], re: [['drone', 1], ['crawler', 4]] },
 ];
 function gladMake(kind, gi) {
   const at = gladGate(gi, kind === 'drone');
@@ -2654,22 +2679,22 @@ function gladLogic(dt) {
   }
   const foes = G.enemies.filter((e) => e.alive && !e.dying && !e.hacked).length + run.gq.length;
   if (run.gRound === last) {
-    if (G.boss && !G.boss.alive && !run.gq.some((q) => q.k === 'boss')) { run.won = true; banner('MISSION COMPLETE', '冠军倒下 · 全场起立', false); sfx('wave'); run.deathT = 3.5; return; }
+    if (G.boss && !G.boss.alive && !run.gq.some((q) => q.k === 'boss')) { run.won = true; banner('MISSION COMPLETE', T_('冠军倒下 · 全场起立'), false); sfx('wave'); run.deathT = 3.5; return; }
   }
   if (!run.gRe && foes <= Math.ceil(run.gN0 * 0.35)) { run.gRe = true; gladQueue(GLAD_ROUNDS[run.gRound].re); }
   if (run.gRound === last && run.gRe) { run.gT -= dt; if (run.gT <= 0) { run.gT = 25; if (foes < 5) gladQueue([['crawler', 4]]); } }   // the champion keeps getting company
   if (foes === 0 && run.gRe && run.gRound < last) {
     run.gBreak = true; run.gT = 7; A.calm = true;
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1);
-    banner(`第 ${run.gRound + 1} 轮结束`, `观众人气 ${Math.round(A.h)}% · 下一轮 7 秒后开始`, false);
+    banner(T_`第 ${run.gRound + 1} 轮结束`, T_`观众人气 ${Math.round(A.h)}% · 下一轮 7 秒后开始`, false);
   }
 }
-const HYPE_WHY = { vary: '换武器', air: '空中击杀', multi: '连杀', trap: '火焰陷阱' };
-G.onHype = (v, why) => { if (!run.glad) return; run.hypeMsg = `+${Math.round(v)}` + (HYPE_WHY[why] ? ' ' + HYPE_WHY[why] : ''); run.hypeMsgT = 1.6; if (why === 'trap' && !G.trapSaid) { G.trapSaid = true; showHint('观众最爱看敌人被火焰喷口烧死 · 人气 +8', 3); } };
-G.onFrenzy = () => { if (run.glad) { banner('全场沸腾', `人气 ${GLAD.frenzy}% 以上 · 伤害 ×${GLAD.fdmg} · 观众会扔修理包下来`, false); sfx('wave'); } };
-G.onBooed = () => { if (run.glad) { banner('观众在喝倒彩', `人气跌到 ${GLAD.booed}% 以下 · 他们开始往场里扔东西 · 快去击杀`, true); if (!G.booSaid) { G.booSaid = true; showHint(`人气归零 ${GLAD.zeroT} 秒就会被轰下台 · 换着武器击杀、空中击杀、连杀涨得最快`, 5); } } };
-G.onAdapt = (e) => { if (!G.adSaid) { G.adSaid = true; showHint(`适应者的装甲适应了「${ADAPT.cn[e.res]}」伤害（只吃 25%）· 换一种类型的武器打它：动能 / 爆炸 / 能量`, 5); } };
-G.onCrowdDrop = () => { if (!G.cdSaid) { G.cdSaid = true; showHint('观众扔下了修理包（绿色）', 3); } };
+const HYPE_WHY = { vary: T_('换武器'), air: T_('空中击杀'), multi: T_('连杀'), trap: T_('火焰陷阱') };
+G.onHype = (v, why) => { if (!run.glad) return; run.hypeMsg = `+${Math.round(v)}` + (HYPE_WHY[why] ? ' ' + HYPE_WHY[why] : ''); run.hypeMsgT = 1.6; if (why === 'trap' && !G.trapSaid) { G.trapSaid = true; showHint(T_('观众最爱看敌人被火焰喷口烧死 · 人气 +8'), 3); } };
+G.onFrenzy = () => { if (run.glad) { banner(T_('全场沸腾'), T_`人气 ${GLAD.frenzy}% 以上 · 伤害 ×${GLAD.fdmg} · 观众会扔修理包下来`, false); sfx('wave'); } };
+G.onBooed = () => { if (run.glad) { banner(T_('观众在喝倒彩'), T_`人气跌到 ${GLAD.booed}% 以下 · 他们开始往场里扔东西 · 快去击杀`, true); if (!G.booSaid) { G.booSaid = true; showHint(T_`人气归零 ${GLAD.zeroT} 秒就会被轰下台 · 换着武器击杀、空中击杀、连杀涨得最快`, 5); } } };
+G.onAdapt = (e) => { if (!G.adSaid) { G.adSaid = true; showHint(T_`适应者的装甲适应了「${ADAPT.cn[e.res]}」伤害（只吃 25%）· 换一种类型的武器打它：动能 / 爆炸 / 能量`, 5); } };
+G.onCrowdDrop = () => { if (!G.cdSaid) { G.cdSaid = true; showHint(T_('观众扔下了修理包（绿色）'), 3); } };
 // ---- v56 meltdown director: crawlers and a walker guard the pumps, a bloater is already drifting; squads every 22 s
 // while fewer than 6 are up, bloaters every 15 s (up to 3); starting a pump calls a squad to it; all four pumps
 // restarted and the Tyrant comes for the plant
@@ -2689,15 +2714,15 @@ function turfLogic(dt) {
   const T = G.turf; if (!T) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
   run.tfC += dt; const left = TURF.dur - run.tfC, M = MISSIONS[cfg.mission];
-  if (!run.tfLast && left <= TURF.last) { run.tfLast = true; T.mul = TURF.lastK; banner('最后 30 秒', '你的涂装半径 ×1.5 · 全力抢地盘', true); sfx('alarm'); }
+  if (!run.tfLast && left <= TURF.last) { run.tfLast = true; T.mul = TURF.lastK; banner(T_('最后 30 秒'), T_('你的涂装半径 ×1.5 · 全力抢地盘'), true); sfx('alarm'); }
   if (!run.tfBoss && run.tfC >= TURF.bossAt) {
     run.tfBoss = true; G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-    banner('「暴君」入场', '它走过的地方都会变洋红 · 击破它炸开 24 m 青色', true); sfx('alarm');
+    banner(T_('「暴君」入场'), T_('它走过的地方都会变洋红 · 击破它炸开 24 m 青色'), true); sfx('alarm');
   }
   if (left <= 0) {
     const [a, b] = turfShare();
-    if (a > b) { run.won = true; banner('MISSION COMPLETE', `青色 ${Math.round(a * 100)}% · 洋红 ${Math.round(b * 100)}%`, false); sfx('wave'); run.deathT = 3.5; }
+    if (a > b) { run.won = true; banner('MISSION COMPLETE', T_`青色 ${Math.round(a * 100)}% · 洋红 ${Math.round(b * 100)}%`, false); sfx('wave'); run.deathT = 3.5; }
     else T.lost = true;
     return;
   }
@@ -2717,108 +2742,108 @@ function turfLogic(dt) {
 // ---- v59 hot fuse hints
 G.onFuse = (ev, h) => {
   if (!G.hf) return;
-  if (ev === 'armP') showHint('💣 炸弹挂在你身上 · 贴近敌机 7 m 内把它传出去', 2.6);
-  else if (ev === 'armE') showHint('💣 炸弹挂在一台敌机身上 · 它会冲过来塞给你 · 拉开距离', 2.6);
-  else if (ev === 'back') showHint('💣 炸弹又回到你身上了', 1.6);
-  else if (ev === 'safe') showHint('💣 场上没有敌机可传 · 炸弹已解除', 2);
-  else if (ev === 'boomE' && G.hf.lastKn) showHint(`💥 炸弹炸毁 ${G.hf.lastKn} 台 · 共 ${G.hf.kills} 台`, 1.6);
+  if (ev === 'armP') showHint(T_('💣 炸弹挂在你身上 · 贴近敌机 7 m 内把它传出去'), 2.6);
+  else if (ev === 'armE') showHint(T_('💣 炸弹挂在一台敌机身上 · 它会冲过来塞给你 · 拉开距离'), 2.6);
+  else if (ev === 'back') showHint(T_('💣 炸弹又回到你身上了'), 1.6);
+  else if (ev === 'safe') showHint(T_('💣 场上没有敌机可传 · 炸弹已解除'), 2);
+  else if (ev === 'boomE' && G.hf.lastKn) showHint(T_`💥 炸弹炸毁 ${G.hf.lastKn} 台 · 共 ${G.hf.kills} 台`, 1.6);
 };
 // ---- v67 behemoth hints
 G.onBeast = (ev, x) => {
-  if (ev === 'warn') { if (x) { showHint('巨龟要甩背了 · 跳起来！', 1.3); if (!G.bhWarnSaid) { G.bhWarnSaid = true; banner('甩背！', '龟壳边缘变红就跳起来 · 落地时还站在甲板上会被甩飞', true); } } }
-  else if (ev === 'bucked') showHint('被甩下龟背了 · 再飞上去', 2);
-  else if (ev === 'dodge') showHint('躲过了甩背', 1.2);
-  else if (ev === 'vent') { banner('排气口已摧毁', x ? `还剩 ${x} 个` : '最后一个排气口倒下了', false); sfx('repair'); }
-  else if (ev === 'rider') showHint('甲板上升起了新的拦截者', 2);
+  if (ev === 'warn') { if (x) { showHint(T_('巨龟要甩背了 · 跳起来！'), 1.3); if (!G.bhWarnSaid) { G.bhWarnSaid = true; banner(T_('甩背！'), T_('龟壳边缘变红就跳起来 · 落地时还站在甲板上会被甩飞'), true); } } }
+  else if (ev === 'bucked') showHint(T_('被甩下龟背了 · 再飞上去'), 2);
+  else if (ev === 'dodge') showHint(T_('躲过了甩背'), 1.2);
+  else if (ev === 'vent') { banner(T_('排气口已摧毁'), x ? T_`还剩 ${x} 个` : T_('最后一个排气口倒下了'), false); sfx('repair'); }
+  else if (ev === 'rider') showHint(T_('甲板上升起了新的拦截者'), 2);
 };
 // ---- v66 time loop hints
 G.onTLoop = (ev, n, x) => {
-  if (ev === 'warn') showHint('时间即将回卷 · 3 秒', 1.6);
-  else if (ev === 'loop') { banner('时间回卷', (x > 1 ? `时序锚恢复了 ${Math.round(x)} 点损伤 · ` : '') + `回声 ${G.tl ? G.tl.ghosts.length : 0}/${TLOOP.max}`, false); if (!G.tlSaid) { G.tlSaid = true; showHint('青色的回声会重演你上一轮的路线和射击 · 每轮集中打同一座时序锚，回声会一起打它', 4); } }
-  else if (ev === 'paradox') banner('时间悖论！', `一个回声被摧毁 · 你损失 ${Math.round(TLOOP.paradox * 100)}% 装甲`, true);
-  else if (ev === 'core') showHint(n ? `时序锚已摧毁 · 还剩 ${n} 座` : '最后一座时序锚倒下了', 2.4);
+  if (ev === 'warn') showHint(T_('时间即将回卷 · 3 秒'), 1.6);
+  else if (ev === 'loop') { banner(T_('时间回卷'), (x > 1 ? T_`时序锚恢复了 ${Math.round(x)} 点损伤 · ` : '') + T_`回声 ${G.tl ? G.tl.ghosts.length : 0}/${TLOOP.max}`, false); if (!G.tlSaid) { G.tlSaid = true; showHint(T_('青色的回声会重演你上一轮的路线和射击 · 每轮集中打同一座时序锚，回声会一起打它'), 4); } }
+  else if (ev === 'paradox') banner(T_('时间悖论！'), T_`一个回声被摧毁 · 你损失 ${Math.round(TLOOP.paradox * 100)}% 装甲`, true);
+  else if (ev === 'core') showHint(n ? T_`时序锚已摧毁 · 还剩 ${n} 座` : T_('最后一座时序锚倒下了'), 2.4);
 };
 // ---- v70 most wanted / designator / shrink ray hints
 G.onWanted = (ev, W) => {
-  if (ev === 'up') { sfx('siren'); if (W.stars < 5) banner(`通缉 ${starStr(W.stars)}`, `追兵升级 · 赏金倍率 ×${(1 + WANTED.starK * W.stars).toFixed(2)}`, W.stars >= 4); }
-  else if (ev === 'down') showHint(`甩开了追兵 · 通缉降到 ${W.stars} 星`, 2.4);
-  else if (ev === 'cool' && !run.wdCoolSaid) { run.wdCoolSaid = true; showHint(W.inHide ? '躲进了停车棚 · 通缉快速降温' : '脱离了视线 · 通缉开始降温', 2.6); }
-  else if (ev === 'land') { banner('穿梭机已降落', `站上停机坪 ${WANTED.board} 秒登机`, false); sfx('wave'); }
+  if (ev === 'up') { sfx('siren'); if (W.stars < 5) banner(T_`通缉 ${starStr(W.stars)}`, T_`追兵升级 · 赏金倍率 ×${(1 + WANTED.starK * W.stars).toFixed(2)}`, W.stars >= 4); }
+  else if (ev === 'down') showHint(T_`甩开了追兵 · 通缉降到 ${W.stars} 星`, 2.4);
+  else if (ev === 'cool' && !run.wdCoolSaid) { run.wdCoolSaid = true; showHint(W.inHide ? T_('躲进了停车棚 · 通缉快速降温') : T_('脱离了视线 · 通缉开始降温'), 2.6); }
+  else if (ev === 'land') { banner(T_('穿梭机已降落'), T_`站上停机坪 ${WANTED.board} 秒登机`, false); sfx('wave'); }
 };
 G.onDesig = (ev) => {
-  if (ev === 'mark' && !G.desigSaid) { G.desigSaid = true; showHint('被标定机的红色激光锁定 · 受到伤害 +25% · 躲到掩体后切断视线，或集火打断它', 4); }
-  else if (ev === 'break' && !G.desigBreakSaid) { G.desigBreakSaid = true; showHint('标定被打断 · 它会换个位置重新瞄准', 2.4); }
+  if (ev === 'mark' && !G.desigSaid) { G.desigSaid = true; showHint(T_('被标定机的红色激光锁定 · 受到伤害 +25% · 躲到掩体后切断视线，或集火打断它'), 4); }
+  else if (ev === 'break' && !G.desigBreakSaid) { G.desigBreakSaid = true; showHint(T_('标定被打断 · 它会换个位置重新瞄准'), 2.4); }
 };
-G.onShrink = (ev) => { if (ev === 'small' && !G.shrinkSaid) { G.shrinkSaid = true; showHint('目标缩到一半以下了 · 走过去就能把它踩扁', 3); } };
+G.onShrink = (ev) => { if (ev === 'small' && !G.shrinkSaid) { G.shrinkSaid = true; showHint(T_('目标缩到一半以下了 · 走过去就能把它踩扁'), 3); } };
 // ---- v69 king of the hill hints
 G.onHill = (ev, H, was) => {
-  if (ev === 'warn') showHint(`王座高地 ${HILL.warn} 秒后转移 · 地上闪烁的圈是下一个位置`, 2.6);
-  else if (ev === 'move') { banner('高地转移', `你 ${Math.floor(H.ps)} : 敌 ${Math.floor(H.es)} · 去新的王座`, false); sfx('wave'); }
-  else if (ev === 'state' && H.state === 'E' && G.time - (G.hillSaidE || 0) > 12) { G.hillSaidE = G.time; showHint('敌人正在占领王座 · 冲进去打断他们', 2); }
+  if (ev === 'warn') showHint(T_`王座高地 ${HILL.warn} 秒后转移 · 地上闪烁的圈是下一个位置`, 2.6);
+  else if (ev === 'move') { banner(T_('高地转移'), T_`你 ${Math.floor(H.ps)} : 敌 ${Math.floor(H.es)} · 去新的王座`, false); sfx('wave'); }
+  else if (ev === 'state' && H.state === 'E' && G.time - (G.hillSaidE || 0) > 12) { G.hillSaidE = G.time; showHint(T_('敌人正在占领王座 · 冲进去打断他们'), 2); }
 };
 // ---- v68 liberation hints
 G.onJail = (ev, x) => {
   const J = G.jail; if (!J) return;
-  if (ev === 'open') { const a = J.allies[x.idx]; if (a && a.held) { a.held = false; G.friends.push(a); } banner('友军已解放', `牢笼 ${J.opened}/${JAIL.cages.length} · 放出来的友军会跟着你作战`, false); sfx('repair'); if (!G.libSaid) { G.libSaid = true; showHint('典狱机会追着友军发射能量牢笼 · 先打掉它们', 3.5); } }
-  else if (ev === 'caught') { showHint('友军被关进能量牢笼 · 7 秒内打碎它！', 2.6); if (!G.cellSaid) { G.cellSaid = true; banner('友军被关押', '琥珀色的能量牢笼 360 耐久 · 7 秒内不打碎友军就会被押走 · 能量鞭抽它 ×3', true); } }
-  else if (ev === 'freed') showHint('友军获救', 1.5);
-  else if (ev === 'taken') banner('友军被押走了', `已损失 ${J.lost} 名`, true);
-  else if (ev === 'me') showHint('你被关进能量牢笼 · 急闪挣脱！', 1.6);
+  if (ev === 'open') { const a = J.allies[x.idx]; if (a && a.held) { a.held = false; G.friends.push(a); } banner(T_('友军已解放'), T_`牢笼 ${J.opened}/${JAIL.cages.length} · 放出来的友军会跟着你作战`, false); sfx('repair'); if (!G.libSaid) { G.libSaid = true; showHint(T_('典狱机会追着友军发射能量牢笼 · 先打掉它们'), 3.5); } }
+  else if (ev === 'caught') { showHint(T_('友军被关进能量牢笼 · 7 秒内打碎它！'), 2.6); if (!G.cellSaid) { G.cellSaid = true; banner(T_('友军被关押'), T_('琥珀色的能量牢笼 360 耐久 · 7 秒内不打碎友军就会被押走 · 能量鞭抽它 ×3'), true); } }
+  else if (ev === 'freed') showHint(T_('友军获救'), 1.5);
+  else if (ev === 'taken') banner(T_('友军被押走了'), T_`已损失 ${J.lost} 名`, true);
+  else if (ev === 'me') showHint(T_('你被关进能量牢笼 · 急闪挣脱！'), 1.6);
 };
 // ---- v65 heatwave hints
 G.onHeatW = (ev, n) => {
-  if (ev === 'hot' && !G.hwSaid) { G.hwSaid = true; showHint('热量超过 70 · 受到的伤害 +15% · 停火一会儿，或站进蓝色冷却池', 3.2); }
-  else if (ev === 'over') banner('机甲过热！', `全部武器锁死 ${HEATW.lockT} 秒 · 第 ${n} 次`, true);
-  else if (ev === 'vented') showHint('散热完成 · 武器恢复', 1.6);
-  else if (ev === 'furn') showHint(n ? `太阳能熔炉已摧毁 · 还剩 ${n} 座 · 烈日减弱` : '最后一座熔炉倒下了', 2.4);
+  if (ev === 'hot' && !G.hwSaid) { G.hwSaid = true; showHint(T_('热量超过 70 · 受到的伤害 +15% · 停火一会儿，或站进蓝色冷却池'), 3.2); }
+  else if (ev === 'over') banner(T_('机甲过热！'), T_`全部武器锁死 ${HEATW.lockT} 秒 · 第 ${n} 次`, true);
+  else if (ev === 'vented') showHint(T_('散热完成 · 武器恢复'), 1.6);
+  else if (ev === 'furn') showHint(n ? T_`太阳能熔炉已摧毁 · 还剩 ${n} 座 · 烈日减弱` : T_('最后一座熔炉倒下了'), 2.4);
 };
 // ---- v64 hunted hints
 G.onNEM = (ev, n) => {
   const S = G.nem; if (!S) return;
-  if (ev === 'cell') showHint(`能量电池 ${n}/5 · 陷阱灯柱点亮了一根`, 2.2);
-  else if (ev === 'armed') { banner('陷阱已充能', '把追猎者引进中央的品红色圈', false); sfx('wave'); }
-  else if (ev === 'trap') { banner('追猎者被困住了', '护盾已碎 · 7 秒内它受伤 ×1.5 · 全力输出', true); const p = G.player; if (!G.noRepair && p.alive) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
-  else if (ev === 'free') showHint('追猎者挣脱了陷阱 · 护盾没了，它更快更狂 · 击毁它', 2.6);
-  else if (ev === 'stag' && !G.nemStagSaid) { G.nemStagSaid = true; showHint('追猎者踉跄了 · 短时间内的大量伤害能打断它的追击', 2.6); }
+  if (ev === 'cell') showHint(T_`能量电池 ${n}/5 · 陷阱灯柱点亮了一根`, 2.2);
+  else if (ev === 'armed') { banner(T_('陷阱已充能'), T_('把追猎者引进中央的品红色圈'), false); sfx('wave'); }
+  else if (ev === 'trap') { banner(T_('追猎者被困住了'), T_('护盾已碎 · 7 秒内它受伤 ×1.5 · 全力输出'), true); const p = G.player; if (!G.noRepair && p.alive) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); }
+  else if (ev === 'free') showHint(T_('追猎者挣脱了陷阱 · 护盾没了，它更快更狂 · 击毁它'), 2.6);
+  else if (ev === 'stag' && !G.nemStagSaid) { G.nemStagSaid = true; showHint(T_('追猎者踉跄了 · 短时间内的大量伤害能打断它的追击'), 2.6); }
 };
 // ---- v63 aerie hints
 G.onAER = (ev, D, n) => {
   const S = G.aer; if (!S) return;
-  if (ev === 'pad' && !G.aerPadSaid) { G.aerPadSaid = true; showHint('跳台把你弹上了平台 · 打掉中央的升力引擎，然后在它坠落前跳下去', 3); }
-  else if (ev === 'gen') { const k = S.decks.filter((x) => !x.dead).length; fx.trauma = Math.min(1, fx.trauma + 0.5); banner('升力引擎已摧毁', k ? `平台正在坠落 · 还剩 ${k} 座` : '最后一座平台坠落了', false); sfx('repair'); }
-  else if (ev === 'crash' && n > 0) showHint(`坠落的平台砸毁了 ${n} 台敌机`, 2.2);
+  if (ev === 'pad' && !G.aerPadSaid) { G.aerPadSaid = true; showHint(T_('跳台把你弹上了平台 · 打掉中央的升力引擎，然后在它坠落前跳下去'), 3); }
+  else if (ev === 'gen') { const k = S.decks.filter((x) => !x.dead).length; fx.trauma = Math.min(1, fx.trauma + 0.5); banner(T_('升力引擎已摧毁'), k ? T_`平台正在坠落 · 还剩 ${k} 座` : T_('最后一座平台坠落了'), false); sfx('repair'); }
+  else if (ev === 'crash' && n > 0) showHint(T_`坠落的平台砸毁了 ${n} 台敌机`, 2.2);
 };
 // ---- v62 black-hole hints
 G.onBH = (ev, B) => {
-  if (ev === 'grow') showHint(`黑洞变大了 · 视界半径 ${B.R.toFixed(1)} m · 引力 ×${B.K.toFixed(2)}`, 2.2);
-  else if (ev === 'inj') { const n = B.inj.filter((e) => e.alive).length; fx.trauma = Math.min(1, fx.trauma + 0.5); banner('注入塔已摧毁', n ? `还剩 ${n} 座 · 黑洞缩小了` : '黑洞失去供能', false); sfx('repair'); }
-  else if (ev === 'collapse') banner('黑洞正在坍缩', '远离中心 · 冲击波马上到', true);
-  else if (ev === 'eat') showHint('敌机被黑洞吞掉了 · 把敌人引到视界边缘', 2.6);
-  else if (ev === 'in') showHint('你掉进了事件视界 · 每秒 70 伤害 · 推进逃离', 2.6);
+  if (ev === 'grow') showHint(T_`黑洞变大了 · 视界半径 ${B.R.toFixed(1)} m · 引力 ×${B.K.toFixed(2)}`, 2.2);
+  else if (ev === 'inj') { const n = B.inj.filter((e) => e.alive).length; fx.trauma = Math.min(1, fx.trauma + 0.5); banner(T_('注入塔已摧毁'), n ? T_`还剩 ${n} 座 · 黑洞缩小了` : T_('黑洞失去供能'), false); sfx('repair'); }
+  else if (ev === 'collapse') banner(T_('黑洞正在坍缩'), T_('远离中心 · 冲击波马上到'), true);
+  else if (ev === 'eat') showHint(T_('敌机被黑洞吞掉了 · 把敌人引到视界边缘'), 2.6);
+  else if (ev === 'in') showHint(T_('你掉进了事件视界 · 每秒 70 伤害 · 推进逃离'), 2.6);
 };
 // ---- v61 capture-the-flag hints
 G.onCTF = (ev, f) => {
   const S = G.ctf; if (!S) return;
-  if (ev === 'grab') { showHint('🚩 拿到敌旗 · 带回你的蓝色基地（移速 ×0.85）', 2.6); sfx('charge', 0); }
-  else if (ev === 'return') { showHint('你的旗已送回基地', 1.8); sfx('charge', 0); }
-  else if (ev === 'cap') { ctfReinforce(); banner(`夺旗 ${S.caps} / ${CTF.need}`, S.caps < CTF.need ? '敌旗回到了对方基地 · 再去夺' : '敌方基地失守', false); sfx('wave'); if (!G.noRepair) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.15); }
-  else if (ev === 'stolen') { banner('你的旗被夺走了', '迅猛机正带着它跑回敌方基地 · 击毁携旗者', true); sfx('alarm'); }
-  else if (ev === 'lost') { banner(`失守 ${S.lost} / ${CTF.foeNeed}`, '敌方把你的旗带回了基地 · 旗已归位', true); sfx('alarm'); }
-  else if (ev === 'drop') showHint(f.team === 'P' ? '携旗者被击毁 · 碰一下落地的旗就能送回' : '敌旗掉了 · 20 秒内捡回来', 2.4);
-  else if (ev === 'needHome') showHint('先夺回你的旗，才能得分', 2);
-  else if (ev === 'reset') showHint(f.team === 'P' ? '你的旗自动归位' : '敌旗自动归位', 1.6);
+  if (ev === 'grab') { showHint(T_('🚩 拿到敌旗 · 带回你的蓝色基地（移速 ×0.85）'), 2.6); sfx('charge', 0); }
+  else if (ev === 'return') { showHint(T_('你的旗已送回基地'), 1.8); sfx('charge', 0); }
+  else if (ev === 'cap') { ctfReinforce(); banner(T_`夺旗 ${S.caps} / ${CTF.need}`, S.caps < CTF.need ? T_('敌旗回到了对方基地 · 再去夺') : T_('敌方基地失守'), false); sfx('wave'); if (!G.noRepair) G.player.hp = Math.min(G.player.maxHp, G.player.hp + G.player.maxHp * 0.15); }
+  else if (ev === 'stolen') { banner(T_('你的旗被夺走了'), T_('迅猛机正带着它跑回敌方基地 · 击毁携旗者'), true); sfx('alarm'); }
+  else if (ev === 'lost') { banner(T_`失守 ${S.lost} / ${CTF.foeNeed}`, T_('敌方把你的旗带回了基地 · 旗已归位'), true); sfx('alarm'); }
+  else if (ev === 'drop') showHint(f.team === 'P' ? T_('携旗者被击毁 · 碰一下落地的旗就能送回') : T_('敌旗掉了 · 20 秒内捡回来'), 2.4);
+  else if (ev === 'needHome') showHint(T_('先夺回你的旗，才能得分'), 2);
+  else if (ev === 'reset') showHint(f.team === 'P' ? T_('你的旗自动归位') : T_('敌旗自动归位'), 1.6);
 };
 // ---- v60 polarity hints
 G.onPolar = (ev, e) => {
-  if (ev === 'warn') banner('POLARITY WAVE', '3 秒后敌机极性全部翻转', true);
-  else if (ev === 'flip') showHint('⚡ 极性翻转 · 敌机全部换色', 1.6);
-  else if (ev === 'boss' && e) showHint(`「暴君」换成${e.pol === 'R' ? '红' : '蓝'}色`, 1.4);
+  if (ev === 'warn') banner('POLARITY WAVE', T_('3 秒后敌机极性全部翻转'), true);
+  else if (ev === 'flip') showHint(T_('⚡ 极性翻转 · 敌机全部换色'), 1.6);
+  else if (ev === 'boss' && e) showHint(T_`「暴君」换成${e.pol === 'R' ? T_('红') : T_('蓝')}色`, 1.4);
 };
 G.onDyad = (ev) => {
-  if (ev === 'sweep' && !G.dySaid) { G.dySaid = true; showHint('双子机拉着光索扫过来 · 切成光索的颜色就能穿过去，或跳过 / 躲开', 3); }
-  else if (ev === 'rebuild') showHint('双子机重建了同伴 · 两台要在 8 秒内一起击毁', 2.4);
+  if (ev === 'sweep' && !G.dySaid) { G.dySaid = true; showHint(T_('双子机拉着光索扫过来 · 切成光索的颜色就能穿过去，或跳过 / 躲开'), 3); }
+  else if (ev === 'rebuild') showHint(T_('双子机重建了同伴 · 两台要在 8 秒内一起击毁'), 2.4);
 };
-G.onScramble = () => { if (!G.scrSaid) { G.scrSaid = true; showHint('⇄ 被扰频机干扰 · 方向暂时反转 · 躲到掩体后或在它蓄力时打断', 3); } };
+G.onScramble = () => { if (!G.scrSaid) { G.scrSaid = true; showHint(T_('⇄ 被扰频机干扰 · 方向暂时反转 · 躲到掩体后或在它蓄力时打断'), 3); } };
 function meltdownLogic(dt) {
   const A = G.atom, p = G.player; if (!A) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
@@ -2829,9 +2854,9 @@ function meltdownLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('堆芯正在冷却', '四台冷却泵全部重启 · 「暴君」来夺取核电站 · 击破它', true); sfx('alarm');
+      banner(T_('堆芯正在冷却'), T_('四台冷却泵全部重启 · 「暴君」来夺取核电站 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', '核电站已冷停堆', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_('核电站已冷停堆'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   const foes = G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss' && e.kind !== 'bloater').length;
@@ -2847,12 +2872,12 @@ function meltdownLogic(dt) {
     }
   }
 }
-G.onPumpStart = (q) => { if (run.meltdown && G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss').length < 9) { for (let j = 0; j < 2; j++) new Crawler(nearPt(q.x, q.z, false, 22, 32)); new Walker(nearPt(q.x, q.z, false, 26, 36)); } if (!G.pmSaid) { G.pmSaid = true; showHint(`站在冷却泵旁（离地 6 m 以内）${ATOM.fixT} 秒重启它 · ${ATOM.contR} m 内有地面敌机时进度暂停，离开会慢慢退回`, 4.5); } };
-G.onPumpFixed = (q, A) => { const n = A.pumps.length - A.fixed; if (n) banner('冷却泵已重启', `堆芯升温变慢 · 还剩 ${n} 台`, false); };
-G.onDose = () => { showHint('你站在辐射区里 · 剂量越高受伤越重，超过 100 rad 还会掉装甲 · 飞高一点辐射就弱，去洗消台（蓝灯）洗掉', 5); };
-G.onSick = () => { banner('辐射病', '剂量超过 100 rad · 每秒掉装甲 · 去洗消台', true); sfx('alarm'); };
-G.onAtomHot = () => { banner('堆芯温度 75%', '熔毁在即 · 抓紧重启冷却泵', true); sfx('alarm'); };
-G.onBloatHunt = () => { if (!G.blSaid) { G.blSaid = true; showHint('胀辐球吸饱了辐射，正冲向你 · 在它靠近前打爆它（会就地炸开并留下辐射坑）', 4); } };
+G.onPumpStart = (q) => { if (run.meltdown && G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss').length < 9) { for (let j = 0; j < 2; j++) new Crawler(nearPt(q.x, q.z, false, 22, 32)); new Walker(nearPt(q.x, q.z, false, 26, 36)); } if (!G.pmSaid) { G.pmSaid = true; showHint(T_`站在冷却泵旁（离地 6 m 以内）${ATOM.fixT} 秒重启它 · ${ATOM.contR} m 内有地面敌机时进度暂停，离开会慢慢退回`, 4.5); } };
+G.onPumpFixed = (q, A) => { const n = A.pumps.length - A.fixed; if (n) banner(T_('冷却泵已重启'), T_`堆芯升温变慢 · 还剩 ${n} 台`, false); };
+G.onDose = () => { showHint(T_('你站在辐射区里 · 剂量越高受伤越重，超过 100 rad 还会掉装甲 · 飞高一点辐射就弱，去洗消台（蓝灯）洗掉'), 5); };
+G.onSick = () => { banner(T_('辐射病'), T_('剂量超过 100 rad · 每秒掉装甲 · 去洗消台'), true); sfx('alarm'); };
+G.onAtomHot = () => { banner(T_('堆芯温度 75%'), T_('熔毁在即 · 抓紧重启冷却泵'), true); sfx('alarm'); };
+G.onBloatHunt = () => { if (!G.blSaid) { G.blSaid = true; showHint(T_('胀辐球吸饱了辐射，正冲向你 · 在它靠近前打爆它（会就地炸开并留下辐射坑）'), 4); } };
 function creepGarrison() {
   for (const nd of G.bio.nodes) { for (let j = 0; j < 2; j++) new Crawler(nearPt(nd.pos.x, nd.pos.z, false, 10, 18)); }
   new Seeder(nearPt(G.bio.nodes[0].pos.x, G.bio.nodes[0].pos.z, false, 10, 16)); new Drone(nearPt(0, -40, true, 20, 40));
@@ -2866,9 +2891,9 @@ function creepLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('菌毯正在退去', '三座菌巢全部摧毁 · 「暴君」来回收虫巢样本 · 击破它', true); sfx('alarm');
+      banner(T_('菌毯正在退去'), T_('三座菌巢全部摧毁 · 「暴君」来回收虫巢样本 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', '虫巢已清除', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_('虫巢已清除'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   const foes = G.enemies.filter((e) => e.alive && !e.dying && e.kind !== 'boss' && !e.isObjective && e.kind !== 'tumor').length;
@@ -2890,11 +2915,11 @@ function creepLogic(dt) {
     }
   }
 }
-G.onCreepCore = () => { banner('菌毯碰到净化塔', '净化塔正在被侵蚀 · 打掉前沿的菌瘤，或摧毁它所属的菌巢', true); sfx('alarm'); };
-G.onCreepP = () => { if (!G.cpSaid) { G.cpSaid = true; showHint('站在菌毯上 · 减速 30%、每秒掉 8 装甲，敌机在上面会回血 · 跳起来或悬停就没事', 4.5); } };
-G.onNodeDown = (nd, B) => { G.fx.trauma = Math.min(1, G.fx.trauma + 0.7); const n = B.nodes.filter((x) => x.alive).length; if (n) banner('菌巢已摧毁', `它的菌毯正在退去 · 还剩 ${n} 座`, false); sfx('repair'); };
-G.onSeedDig = () => { if (!G.sdSaid) { G.sdSaid = true; showHint(`播种者在菌毯前沿钻地（绿色波纹）· ${SEED.dig} 秒内打它 ${SEED.brk} 伤害就能打断`, 4); } };
-G.onTumor = () => { if (!G.tmSaid) { G.tmSaid = true; showHint('播种者种下了菌瘤 · 菌毯从这里继续往外长，菌瘤还会吐孢子 · 打掉它菌毯就退回去', 4); } };
+G.onCreepCore = () => { banner(T_('菌毯碰到净化塔'), T_('净化塔正在被侵蚀 · 打掉前沿的菌瘤，或摧毁它所属的菌巢'), true); sfx('alarm'); };
+G.onCreepP = () => { if (!G.cpSaid) { G.cpSaid = true; showHint(T_('站在菌毯上 · 减速 30%、每秒掉 8 装甲，敌机在上面会回血 · 跳起来或悬停就没事'), 4.5); } };
+G.onNodeDown = (nd, B) => { G.fx.trauma = Math.min(1, G.fx.trauma + 0.7); const n = B.nodes.filter((x) => x.alive).length; if (n) banner(T_('菌巢已摧毁'), T_`它的菌毯正在退去 · 还剩 ${n} 座`, false); sfx('repair'); };
+G.onSeedDig = () => { if (!G.sdSaid) { G.sdSaid = true; showHint(T_`播种者在菌毯前沿钻地（绿色波纹）· ${SEED.dig} 秒内打它 ${SEED.brk} 伤害就能打断`, 4); } };
+G.onTumor = () => { if (!G.tmSaid) { G.tmSaid = true; showHint(T_('播种者种下了菌瘤 · 菌毯从这里继续往外长，菌瘤还会吐孢子 · 打掉它菌毯就退回去'), 4); } };
 function tsunamiGarrison() {
   for (const pm of G.tsu.pumps) { new Turret(new V3(pm.pos.x + 3.2, 5.0, pm.pos.z + 3.2)); new Walker(nearPt(pm.pos.x + 22, pm.pos.z, false, 6, 16)); }
   new Swapper(nearPt(-40, 0, true, 10, 30)); new Drone(nearPt(0, 40, true, 20, 40));
@@ -2907,9 +2932,9 @@ function tsunamiLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       G.boss = new Boss(spot(70, 100), mctx, 'tyrant', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.tyrant.name; $('bossBox').classList.remove('hidden');
-      banner('海面已平息', '三台潮汐泵全部摧毁 · 「暴君」从海上登陆 · 击破它', true); sfx('alarm');
+      banner(T_('海面已平息'), T_('三台潮汐泵全部摧毁 · 「暴君」从海上登陆 · 击破它'), true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', '港口城保住了', false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; banner('MISSION COMPLETE', T_('港口城保住了'), false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   run.tsT -= dt;
@@ -2925,22 +2950,22 @@ function tsunamiLogic(dt) {
     }
   }
 }
-G.onTsuWarn = (T) => { if (!G.twSaid) { G.twSaid = true; showHint(`巨浪警报 · ${TSU.warn} 秒后从西边海上涌来，浪高 ${T.h} m · 飞到浪头之上，或躲上足够高的屋顶`, 5); } };
-G.onTsuHit = () => { if (!G.thSaid) { G.thSaid = true; showHint('被巨浪卷住了 · 浪里每秒掉装甲并被一路推着走 · 往上飞出浪头', 4); } };
-G.onPumpDown = (pm, T) => { G.fx.trauma = Math.min(1, G.fx.trauma + 0.7); const n = T.pumps.filter((x) => x.alive).length; if (n) banner('潮汐泵已摧毁', `浪高降到 ${T.h} m · 浪间隔 ${T.per} 秒 · 还剩 ${n} 台`, false); sfx('repair'); };
-G.onSwapLock = () => { if (!G.slSaid) { G.slSaid = true; showHint('交换机在锁定你（紫色连线）· 1.2 秒内打它 220 伤害或躲到掩体后就能断开', 4); } };
-G.onSwap = () => { if (!G.swSaid) { G.swSaid = true; showHint('位置被交换了 · 交换机会把你丢到靠海的一侧，它自己会晕 1.5 秒、受伤 ×1.5', 4); } };
+G.onTsuWarn = (T) => { if (!G.twSaid) { G.twSaid = true; showHint(T_`巨浪警报 · ${TSU.warn} 秒后从西边海上涌来，浪高 ${T.h} m · 飞到浪头之上，或躲上足够高的屋顶`, 5); } };
+G.onTsuHit = () => { if (!G.thSaid) { G.thSaid = true; showHint(T_('被巨浪卷住了 · 浪里每秒掉装甲并被一路推着走 · 往上飞出浪头'), 4); } };
+G.onPumpDown = (pm, T) => { G.fx.trauma = Math.min(1, G.fx.trauma + 0.7); const n = T.pumps.filter((x) => x.alive).length; if (n) banner(T_('潮汐泵已摧毁'), T_`浪高降到 ${T.h} m · 浪间隔 ${T.per} 秒 · 还剩 ${n} 台`, false); sfx('repair'); };
+G.onSwapLock = () => { if (!G.slSaid) { G.slSaid = true; showHint(T_('交换机在锁定你（紫色连线）· 1.2 秒内打它 220 伤害或躲到掩体后就能断开'), 4); } };
+G.onSwap = () => { if (!G.swSaid) { G.swSaid = true; showHint(T_('位置被交换了 · 交换机会把你丢到靠海的一侧，它自己会晕 1.5 秒、受伤 ×1.5'), 4); } };
 function tbAuto(slot, d) { const B = G.tbeams.find((b) => b.owner === G.player && b.slot === slot && b.st === 'hold'); return B ? B.t < 0.9 : d < 40; }
-G.onPressWarn = () => { if (!G.pwSaid) { G.pwSaid = true; showHint('液压机 · 红色闪烁 1.6 秒后砸下 · 站在传送带上会被一路推着走，留意脚下', 4.5); } };
-G.onForkPop = () => { if (!G.fpSaid) { G.fpSaid = true; showHint('油桶在叉子上被打爆了 · 装卸机举着油桶时受伤 ×1.5，累计 150 就会炸到自己', 4); } };
-G.onLanceOn = () => { if (!G.lanceSaid) { G.lanceSaid = true; banner('轨道激光已锁定你', '红色光柱会一路追着你烧 · 飞得再高也躲不开 · 摧毁卫星天线让它变慢', true); } };
-G.onLanceWarn = (drop) => showHint(drop ? '光柱在你前方落下 · 绕开红圈' : '光柱即将冲刺 · 横向躲开它的冲刺方向', 1.6);
+G.onPressWarn = () => { if (!G.pwSaid) { G.pwSaid = true; showHint(T_('液压机 · 红色闪烁 1.6 秒后砸下 · 站在传送带上会被一路推着走，留意脚下'), 4.5); } };
+G.onForkPop = () => { if (!G.fpSaid) { G.fpSaid = true; showHint(T_('油桶在叉子上被打爆了 · 装卸机举着油桶时受伤 ×1.5，累计 150 就会炸到自己'), 4); } };
+G.onLanceOn = () => { if (!G.lanceSaid) { G.lanceSaid = true; banner(T_('轨道激光已锁定你'), T_('红色光柱会一路追着你烧 · 飞得再高也躲不开 · 摧毁卫星天线让它变慢'), true); } };
+G.onLanceWarn = (drop) => showHint(drop ? T_('光柱在你前方落下 · 绕开红圈') : T_('光柱即将冲刺 · 横向躲开它的冲刺方向'), 1.6);
 G.onLanceHijack = () => { fx.trauma = Math.min(1, fx.trauma + 0.8); sfx('repair'); };
 
 function beaconLogic(dt) {
   const B = G.beacon, p = G.player; if (!B) return;
   if (run.won) { run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
-  if (B.t <= 0 && !run.timeUp) { run.timeUp = true; run.deathT = 3.2; fx.trauma = 0.6; banner('时间耗尽', 'TIME UP', true); sfx('alarm'); }
+  if (B.t <= 0 && !run.timeUp) { run.timeUp = true; run.deathT = 3.2; fx.trauma = 0.6; banner(T_('时间耗尽'), 'TIME UP', true); sfx('alarm'); }
   if (run.timeUp) { run.deathT -= dt; if (run.deathT <= 0) finish(false); return; }
   run.bcnFar = (run.bcnFar || 0) - dt;
   if (run.bcnFar <= 0) {   // squads you have left far behind give up the chase (turrets and engineers stay put)
@@ -2952,9 +2977,9 @@ function beaconLogic(dt) {
       run.finalOn = true; const M = MISSIONS[cfg.mission];
       const g = B.gates[3]; G.boss = new Boss(new V3(g.x, 0, g.z), mctx, 'phantom', M.bossHp || 1); G.bosses = [G.boss];
       $('bossName').textContent = BOSSES.phantom.name; $('bossBox').classList.remove('hidden');
-      banner('全部信标已通过', `「幻影」追来了 · 在 ${Math.ceil(B.t)} 秒内击破它（击毁敌机仍然加时）`, true); sfx('alarm');
+      banner(T_('全部信标已通过'), T_`「幻影」追来了 · 在 ${Math.ceil(B.t)} 秒内击破它（击毁敌机仍然加时）`, true); sfx('alarm');
       if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
-    } else if (G.boss && !G.boss.alive) { run.won = true; B.won = true; banner('MISSION COMPLETE', `信标冲刺完成 · 剩余 ${B.t.toFixed(1)} 秒`, false); sfx('wave'); run.deathT = 3.5; }
+    } else if (G.boss && !G.boss.alive) { run.won = true; B.won = true; banner('MISSION COMPLETE', T_`信标冲刺完成 · 剩余 ${B.t.toFixed(1)} 秒`, false); sfx('wave'); run.deathT = 3.5; }
     return;
   }
   if (B.i === 0) return;   // the clock and the squads start at the first gate
@@ -2963,10 +2988,10 @@ function beaconLogic(dt) {
 }
 G.onGate = (i, done) => {
   sfx('coin'); fx.trauma = Math.min(1, fx.trauma + 0.15);
-  if (i === 1) { banner('计时开始', `下一道信标门在青色光柱下 · 每过一门 +${BEACON.add} 秒`, false); run.bcnT = 1; new Turret(nearGate(3, false, 10, 18)); new Engineer(nearGate(2, false, 24, 40)); }
-  else if (!done) showHint(i === BEACON.n ? `第二圈 · 炮台还在原地 · +${BEACON.add} 秒` : `信标 ${i}/${BEACON.total} · +${BEACON.add} 秒`, i === BEACON.n ? 3 : 1.4);
+  if (i === 1) { banner(T_('计时开始'), T_`下一道信标门在青色光柱下 · 每过一门 +${BEACON.add} 秒`, false); run.bcnT = 1; new Turret(nearGate(3, false, 10, 18)); new Engineer(nearGate(2, false, 24, 40)); }
+  else if (!done) showHint(i === BEACON.n ? T_`第二圈 · 炮台还在原地 · +${BEACON.add} 秒` : T_`信标 ${i}/${BEACON.total} · +${BEACON.add} 秒`, i === BEACON.n ? 3 : 1.4);
 };
-G.onWeld = (e) => { if (!G.engSaid) { G.engSaid = true; showHint('工程车（黄色履带车）正在门边焊接炮台 · 焊完前击毁它，或者冲过去别停', 5); } };
+G.onWeld = (e) => { if (!G.engSaid) { G.engSaid = true; showHint(T_('工程车（黄色履带车）正在门边焊接炮台 · 焊完前击毁它，或者冲过去别停'), 5); } };
 
 function salvageLogic(dt) {
   const S = G.salv, p = G.player; if (!S) return;
@@ -2988,7 +3013,7 @@ function salvageLogic(dt) {
     if (alive < 5) spawnGroup(f > 0.45 && Math.random() < 0.5 ? { walker: 1, scav: 1, drone: 1 } : f > 0.2 && Math.random() < 0.4 ? { bulwark: 1, scav: 1 } : { walker: 1, drone: 2 });
   }
   if (run.finalOn && G.bosses.length && G.bosses.every((b) => !b.alive)) {
-    if (!run.won) { run.won = true; banner('MISSION COMPLETE', '回收完成 · 头目已击破', false); run.deathT = 3.5; }
+    if (!run.won) { run.won = true; banner('MISSION COMPLETE', T_('回收完成 · 头目已击破'), false); run.deathT = 3.5; }
     run.deathT -= dt; if (run.deathT <= 0) finish(true);
   }
 }
@@ -3004,11 +3029,11 @@ function captureLogic(dt) {
     const prev = z.own;
     if (z.k >= 1) z.own = 'P'; else if (z.k <= -1) z.own = 'E'; else if ((z.own === 'P' && z.k < 0) || (z.own === 'E' && z.k > 0)) z.own = null;
     if (z.own !== prev) {
-      if (z.own === 'P') { banner(`据点 ${z.name} 已占领`, `上行链路 +${Math.round(UP_RATE * 1000) / 10}%/秒`, false); sfx('repair'); }
-      else if (prev === 'P') { banner(`据点 ${z.name} 失守`, '回去夺回它', true); sfx('alarm'); }
-      else if (z.own === 'E') showHint(`敌军占领了据点 ${z.name}`, 2.5);
+      if (z.own === 'P') { banner(T_`据点 ${z.name} 已占领`, T_`上行链路 +${Math.round(UP_RATE * 1000) / 10}%/秒`, false); sfx('repair'); }
+      else if (prev === 'P') { banner(T_`据点 ${z.name} 失守`, T_('回去夺回它'), true); sfx('alarm'); }
+      else if (z.own === 'E') showHint(T_`敌军占领了据点 ${z.name}`, 2.5);
     }
-    if (z.own === 'P' && z.ein && !z.pin && run.t - (run.zoneWarnT[z.name] || -99) > 12) { run.zoneWarnT[z.name] = run.t; showHint(`据点 ${z.name} 遭到进攻`, 2.5); sfx('warn'); }
+    if (z.own === 'P' && z.ein && !z.pin && run.t - (run.zoneWarnT[z.name] || -99) > 12) { run.zoneWarnT[z.name] = run.t; showHint(T_`据点 ${z.name} 遭到进攻`, 2.5); sfx('warn'); }
     if (z.own === 'P') own++; else if (z.own === 'E') eown++;
     paintZone(z, run.t);
   }
@@ -3034,7 +3059,7 @@ function captureLogic(dt) {
     }
   }
   if (run.finalOn && G.bosses.length && G.bosses.every((b) => !b.alive)) {
-    if (!run.won) { run.won = true; banner('MISSION COMPLETE', '上行链路已建立 · 头目已击破', false); run.deathT = 3.5; }
+    if (!run.won) { run.won = true; banner('MISSION COMPLETE', T_('上行链路已建立 · 头目已击破'), false); run.deathT = 3.5; }
     run.deathT -= dt; if (run.deathT <= 0) finish(true);
   }
 }
@@ -3058,11 +3083,11 @@ function extractLogic(dt) {
       if (z.k >= 1) {
         z.own = 'P'; run.got++;
         const n = run.zones.filter((q) => q.kind === 'cache').length;
-        banner(`数据 ${run.got}/${n} 已取得`, run.got < n ? '前往下一个数据终端' : '前往撤离点', false); sfx('repair');
+        banner(T_`数据 ${run.got}/${n} 已取得`, run.got < n ? T_('前往下一个数据终端') : T_('前往撤离点'), false); sfx('repair');
         if (run.got >= n) {
           run.evac = makeZones([M.evac], { R: 14, kind: 'evac', append: true, names: ['EVAC'] })[0]; run.zones.push(run.evac);
           startWave(run.waves.length - 1); run.trickT = 12; run.lateBoss = { ...(run.waves[run.waves.length - 1].lateBoss || {}) }; if (!run.lateBoss.type) run.lateBoss = null;
-          if (!G.noRepair) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4); showHint('撤离点已开启 · 修复 40% 装甲 · 弹药补满', 3); }
+          if (!G.noRepair) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4); showHint(T_('撤离点已开启 · 修复 40% 装甲 · 弹药补满'), 3); }
           for (const k of ['R', 'L', 'S']) { const w = G.pw[k]; w.ammo = w.d.mag || 0; w.reloadT = 0; }
         }
       }
@@ -3074,7 +3099,7 @@ function extractLogic(dt) {
     const L = run.lateBoss; run.lateBoss = null;
     G.boss = new Boss(spot(100, 130), mctx, L.type, L.hp); G.bosses = [G.boss];
     $('bossName').textContent = BOSSES[L.type].name; $('bossBox').classList.remove('hidden');
-    banner('追击者出现', BOSSES[L.type].name + ' · 守住撤离点', true); sfx('alarm');
+    banner(T_('追击者出现'), BOSSES[L.type].name + T_(' · 守住撤离点'), true); sfx('alarm');
   }
   if (run.evac) {
     const z = run.evac;
@@ -3082,7 +3107,7 @@ function extractLogic(dt) {
     z.ein = 0; for (const e of G.enemies) if (e.alive && !e.dying && GROUND.has(e.kind) && inZ(e, z)) z.ein++;
     if (z.pin && !run.won) z.k = Math.min(1, z.k + dt / EVAC_T * (z.ein ? 0.5 : 1));
     paintZone(z, run.t);
-    if (z.k >= 1 && !run.won) { run.won = true; banner('MISSION COMPLETE', '回收完成 · 数据已安全撤离', false); sfx('wave'); run.deathT = 3.5; }
+    if (z.k >= 1 && !run.won) { run.won = true; banner('MISSION COMPLETE', T_('回收完成 · 数据已安全撤离'), false); sfx('wave'); run.deathT = 3.5; }
     if (run.trickT <= 0 && !run.won) {   // pressure on the evac: a crawler pack every ~11 s
       run.trickT = 9 + Math.random() * 4;
       if (G.enemies.filter((e) => e.alive && e.kind === 'crawler').length < 14) { run.spotC = z.pos; spawnGroup({ crawler: 5 }); run.spotC = null; }
@@ -3125,11 +3150,11 @@ function finish(win) {
   writeSave();
   $('rRank').textContent = rank;
   $('rTitle').textContent = run.endless ? 'LINE BROKEN' : win ? 'MISSION COMPLETE' : 'MISSION FAILED';
-  $('rSub').textContent = `${M.name} · ${D.name} · ` + (run.endless ? `坚守 ${Math.max(0, run.wave)} 波` : win ? (G.core ? `任务完成 · ${G.core.label}剩余 ${Math.ceil(G.core.hp / G.core.maxHp * 100)}%` : G.salv ? `任务完成 · 回收 ${G.salv.delivered} 个核心` : G.depot ? `任务完成 · 油罐剩余 ${G.depot.tanks.filter((t) => t.alive).length}/${G.depot.tanks.length}` : '任务完成') : run.coreLost ? `${G.core ? G.core.label : '反应堆'}在第 ${run.wave + 1} 波被摧毁` : run.vipLost ? '敌方指挥官登上运输机撤离了' : run.orbLost ? '能源塔没能在轨道炮充能前全部炸毁' : run.civLost ? `平民伤亡 ${EVAC.maxLost} 人，撤离失败` : run.cityLost ? '三座避难所全部被摧毁' : run.dataLost ? '数据信使完成了上传' : run.turfLost ? `地盘被抢走 · 青色 ${Math.round(turfShare()[0] * 100)}% 对 洋红 ${Math.round(turfShare()[1] * 100)}%` : run.wanted && G.wanted ? `被追兵击毁 · 赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 最高 ${G.wanted.maxStars} 星通缉` : run.hillLost ? `敌方先占满王座 · ${Math.floor(G.hill ? G.hill.ps : 0)} : ${HILL.win}` : run.flagLost ? '敌方三次夺走了你的旗' : run.hypeLost ? '观众冷场太久，被轰下台' : run.meltLost ? '堆芯熔毁' : run.depotLost ? '三座油罐全部被炸毁' : run.trainLost ? '装甲列车逃脱' : run.timeUp ? (G.beacon && G.beacon.done ? '时间耗尽 · 没能及时击破「幻影」' : `时间耗尽 · 通过 ${G.beacon ? G.beacon.i : 0}/${BEACON.total} 道信标`) : `在第 ${run.wave + 1} 波被击毁`) + (G.wing ? ' · 僚机随行（报酬 ×0.85）' : '') + (mm > 1 ? ` · 挑战 ×${mm.toFixed(2)}` : '');
-  const bestTxt = run.endless ? (save.best[bk] ? `${save.best[bk]} 波` : '—') : (save.best[bk] ? fmt(save.best[bk]) : '—');
-  $('rStats').innerHTML = `<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? '最佳波数' : '最佳用时'}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
-    + `<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? `<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + `<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
-    + got.map((m) => `<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
+  $('rSub').textContent = `${M.name} · ${D.name} · ` + (run.endless ? T_`坚守 ${Math.max(0, run.wave)} 波` : win ? (G.core ? T_`任务完成 · ${G.core.label}剩余 ${Math.ceil(G.core.hp / G.core.maxHp * 100)}%` : G.salv ? T_`任务完成 · 回收 ${G.salv.delivered} 个核心` : G.depot ? T_`任务完成 · 油罐剩余 ${G.depot.tanks.filter((t) => t.alive).length}/${G.depot.tanks.length}` : T_('任务完成')) : run.coreLost ? T_`${G.core ? G.core.label : T_('反应堆')}在第 ${run.wave + 1} 波被摧毁` : run.vipLost ? T_('敌方指挥官登上运输机撤离了') : run.orbLost ? T_('能源塔没能在轨道炮充能前全部炸毁') : run.civLost ? T_`平民伤亡 ${EVAC.maxLost} 人，撤离失败` : run.cityLost ? T_('三座避难所全部被摧毁') : run.dataLost ? T_('数据信使完成了上传') : run.turfLost ? T_`地盘被抢走 · 青色 ${Math.round(turfShare()[0] * 100)}% 对 洋红 ${Math.round(turfShare()[1] * 100)}%` : run.wanted && G.wanted ? T_`被追兵击毁 · 赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 最高 ${G.wanted.maxStars} 星通缉` : run.hillLost ? T_`敌方先占满王座 · ${Math.floor(G.hill ? G.hill.ps : 0)} : ${HILL.win}` : run.flagLost ? T_('敌方三次夺走了你的旗') : run.hypeLost ? T_('观众冷场太久，被轰下台') : run.meltLost ? T_('堆芯熔毁') : run.depotLost ? T_('三座油罐全部被炸毁') : run.trainLost ? T_('装甲列车逃脱') : run.timeUp ? (G.beacon && G.beacon.done ? T_('时间耗尽 · 没能及时击破「幻影」') : T_`时间耗尽 · 通过 ${G.beacon ? G.beacon.i : 0}/${BEACON.total} 道信标`) : T_`在第 ${run.wave + 1} 波被击毁`) + (G.wing ? T_(' · 僚机随行（报酬 ×0.85）') : '') + (mm > 1 ? T_` · 挑战 ×${mm.toFixed(2)}` : '');
+  const bestTxt = run.endless ? (save.best[bk] ? T_`${save.best[bk]} 波` : '—') : (save.best[bk] ? fmt(save.best[bk]) : '—');
+  $('rStats').innerHTML = T_`<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? T_('最佳波数') : T_('最佳用时')}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
+    + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
+    + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
   if (got.length) setTimeout(() => sfx('medal'), 400);
   setState('result');
 }
@@ -3139,7 +3164,8 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help'];
+let panelFrom = 'title';
 function setState(s) {
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
@@ -3152,69 +3178,272 @@ function setState(s) {
   if (s === 'garage') buildGarage();
   if (s === 'title') buildTitle();
   if (s === 'medals') buildMedals();
+  if (s === 'settings') buildSettings();
+  if (s === 'help') buildHelp();
+  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; }
+  applyLang();
   if (s === 'garage' || s === 'title') camera.setViewOffset(innerWidth, innerHeight, s === 'garage' && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
+// menu sortie: refuses a locked mission (or a peeked-at locked card); the test hook and WeChat call sortie() directly
+function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; } sortie(); }
 function sortie() {
   initAudio(); saveCfg();
   newGame();
   setState('play');
-  if (touch.active) { freeMouse = true; showHint('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定', 4); }
-  else if (!pad.active) requestLock(); else { freeMouse = true; showHint('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填', 4); }
+  if (touch.active) { freeMouse = true; showHint(T_('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定'), 4); }
+  else if (!pad.active) requestLock(); else { freeMouse = true; showHint(T_('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填'), 4); }
 }
 function resume() { setState('play'); if (!freeMouse && !touch.active) requestLock(); }
-$('btnSortie').onclick = sortie;
+$('btnSortie').onclick = uiSortie;
 $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
 $('mBack').onclick = () => { sfx('ui'); setState('title'); };
-$('gGo').onclick = sortie;
+$('gGo').onclick = uiSortie;
 $('gBack').onclick = () => { sfx('ui'); saveCfg(); setState('title'); };
 $('pResume').onclick = resume;
 $('pRestart').onclick = sortie;
 $('pGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); };
-$('rAgain').onclick = sortie;
+$('rAgain').onclick = uiSortie;
 $('rGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); };
+$('pSettings').onclick = () => openPanel('settings');
+$('btnSettings').onclick = () => openPanel('settings');
+$('btnHelp').onclick = () => openPanel('help');
+$('sBack').onclick = () => closePanel();
+$('hBack').onclick = () => closePanel();
+function openPanel(s) { initAudio(); sfx('ui'); if (state !== 'settings' && state !== 'help') panelFrom = state; setState(s); }
+function closePanel() { kbWait = null; sfx('ui'); setState(panelFrom === 'pause' ? 'pause' : panelFrom === 'garage' ? 'garage' : 'title'); }
 $('sens').value = cfg.sens; $('vol').value = cfg.vol; $('invY').checked = cfg.invY;
+$('shake').value = cfg.shake ?? 1; $('shake').oninput = (e) => { cfg.shake = +e.target.value; saveCfg(); };
+$('cvd').checked = !!cfg.cvd; $('cvd').onchange = (e) => { cfg.cvd = e.target.checked; saveCfg(); applyCvd(); };
+$('unlockAll').checked = !!cfg.unlockAll; $('unlockAll').onchange = (e) => { cfg.unlockAll = e.target.checked; saveCfg(); };
+$('langSel').value = cfg.lang; $('langSel').onchange = (e) => {   // every text table is translated at load, so switching reloads the page
+  cfg.lang = e.target.value === 'en' ? 'en' : 'zh'; saveCfg();
+  try { const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } catch (err) { location.reload(); }
+};
+$('sKeyReset').onclick = () => { sfx('ui'); cfg.keys = {}; saveCfg(); buildKeyBinds(); };
+function buildKeyBinds() {
+  const el = $('sKeys'); el.innerHTML = '';
+  for (const a of Object.keys(KB_DEF)) {
+    const t = document.createElement('span'); t.textContent = tx(KB_NAME[a][0], KB_NAME[a][1]); el.appendChild(t);
+    const b = document.createElement('button'); b.type = 'button'; b.className = kbWait === a ? 'wait' : '';
+    b.textContent = kbWait === a ? tx('按新键…', 'PRESS…') : kl(a);
+    b.onclick = (e) => { e.stopPropagation(); sfx('ui'); kbWait = kbWait === a ? null : a; buildKeyBinds(); };
+    el.appendChild(b);
+  }
+}
+function buildSettings() {
+  $('langSel').value = cfg.lang; $('shake').value = cfg.shake ?? 1; $('cvd').checked = !!cfg.cvd; $('unlockAll').checked = !!cfg.unlockAll;
+  buildKeyBinds(); applyLang();
+}
+function buildHelp() {
+  const rows = [
+    [`${kl('fwd')} ${kl('left')} ${kl('back')} ${kl('right')}`, T_('移动 · 鼠标转向瞄准'), 'Move · mouse to turn and aim'],
+    [kl('boost'), T_('按下 = 瞬间推进（急闪），按住 = 地面高速滑行'), 'Tap = dash, hold = high-speed ground boost'],
+    [kl('jump'), T_('跳跃，空中按住 = 喷射悬浮上升'), 'Jump; hold in the air to hover and climb'],
+    [tx('左键 / 右键', 'LMB / RMB'), T_('右臂 / 左臂武器'), 'Right arm / left arm weapon'],
+    [kl('sh'), T_('肩部武器（飞弹会锁定准星附近多个目标）'), 'Shoulder weapon (missiles lock several targets near the reticle)'],
+    [tx('光束剑', 'BEAM SWORD'), T_('锁定敌人时按下 = 冲刺斩击，能斩开护盾坦克的护盾'), 'With a lock, lunge and slash; cuts through Bulwark shields'],
+    [kl('od'), T_('超载：伤害积攒，满后发动 10 秒（伤害 ×1.4 · 受伤 −35% · 能量无限）'), 'Overdrive: charges as you deal damage; 10 s of x1.4 damage, -35% damage taken, unlimited energy'],
+    [`${kl('reload')} · ESC`, T_('手动换弹 · 暂停'), 'Reload · pause'],
+    [kl('pol'), T_('切换极性（极性任务）'), 'Switch polarity (Polarity mission)'],
+    [tx('手柄', 'GAMEPAD'), T_('左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库）'), 'Left stick move · right stick look · RT/LT arms · RB shoulder · A jump · B boost · X reload · Y overdrive · Start pause (title: A sortie, Y hangar)'],
+    [tx('触屏', 'TOUCH'), T_('左侧拖动移动 · 右侧拖动转视角 · 右下按钮射击 / 跳跃 / 推进 · 准星靠近敌人会自动吸附'), 'Drag left side to move · drag right side to look · buttons bottom right fire / jump / boost · the reticle snaps to nearby enemies'],
+  ];
+  $('hKeys').innerHTML = rows.map(([k, z, e]) => `<b>${k}</b><span>${tx(z, e)}</span>`).join('');
+}
+// ---- language: static text carries data-en; the Chinese original is kept in data-zh
+function applyLang() {
+  const en = EN();
+  try { document.documentElement.lang = en ? 'en' : 'zh-CN'; } catch (e) { /* no DOM */ }
+  // one pass per element: the language is fixed for the page's life (switching reloads), and some of these
+  // elements (boss name, core name, result subtitle) are rewritten by the game afterwards, so never touch them twice
+  if (!en) return;
+  for (const n of document.querySelectorAll('[data-en]')) { if (n.dataset.lk) continue; n.dataset.lk = '1'; n.innerHTML = n.dataset.en; }
+  for (const n of document.querySelectorAll('[data-en-ph]')) { if (n.dataset.lk) continue; n.dataset.lk = '1'; n.placeholder = n.dataset.enPh; }
+}
+// ---- colour-blind friendly palette: html.cvd swaps the CSS --red / --green, the radar remaps hues as it draws
+const CVD_C = new Map();
+function cvdCol(v) {
+  if (typeof v !== 'string') return v;
+  let r = CVD_C.get(v); if (r) return r;
+  r = v;
+  let m = /^#([0-9a-f]{6})$/i.exec(v), c = null, a = 1;
+  if (m) c = [0, 2, 4].map((i) => parseInt(m[1].substr(i, 2), 16));
+  else if ((m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(v))) { c = [+m[1], +m[2], +m[3]]; a = m[4] == null ? 1 : +m[4]; }
+  if (c) {
+    const [R, Gg, B] = c.map((x) => x / 255), mx = Math.max(R, Gg, B), mn = Math.min(R, Gg, B), l = (mx + mn) / 2, d = mx - mn;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = d === 0 ? 0 : mx === R ? 60 * (((Gg - B) / d) % 6) : mx === Gg ? 60 * ((B - R) / d + 2) : 60 * ((R - Gg) / d + 4); if (h < 0) h += 360;
+    let nh = null;
+    if (sat > 0.35 && h >= 75 && h <= 170) nh = 203;   // greens (friends, pickups, repairs) -> sky blue
+    else if (sat > 0.35 && (h >= 345 || h <= 14)) nh = 24;   // reds (enemies, danger) -> vermillion
+    if (nh != null) {
+      const C2 = (1 - Math.abs(2 * l - 1)) * sat, X = C2 * (1 - Math.abs((nh / 60) % 2 - 1)), m0 = l - C2 / 2;
+      const [r1, g1, b1] = nh < 60 ? [C2, X, 0] : nh < 120 ? [X, C2, 0] : nh < 180 ? [0, C2, X] : nh < 240 ? [0, X, C2] : [X, 0, C2];
+      r = `rgba(${Math.round((r1 + m0) * 255)}, ${Math.round((g1 + m0) * 255)}, ${Math.round((b1 + m0) * 255)}, ${a})`;
+    }
+  }
+  if (CVD_C.size < 500) CVD_C.set(v, r);
+  return r;
+}
+function applyCvd() { try { document.documentElement.classList.toggle('cvd', !!cfg.cvd); } catch (e) { /* no DOM */ } }
+// ---- save backup: a self-checking text code (also offered as a file)
+const SAVE_TAG = 'IVSAVE1';
+const hash32 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
+function exportCode() {
+  const { mission, ...c } = cfg;   // the selected mission is per-device convenience, everything else travels
+  const b = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, at: new Date().toISOString(), save, cfg: c }))));
+  return `${SAVE_TAG}.${b}.${hash32(b)}`;
+}
+function parseCode(str) {
+  const t = String(str || '').replace(/\s+/g, '');
+  const m = /^IVSAVE1\.([A-Za-z0-9+/=]+)\.([0-9a-f]{8})$/.exec(t);
+  if (!m) throw new Error(tx('不是有效的存档码', 'Not a valid save code'));
+  if (hash32(m[1]) !== m[2]) throw new Error(tx('存档码不完整或被改动过（校验失败）', 'The code is incomplete or was changed (checksum failed)'));
+  const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+  if (!o || typeof o.save !== 'object' || typeof o.save.cr !== 'number' || typeof o.save.best !== 'object') throw new Error(tx('存档内容不完整', 'The save data is incomplete'));
+  return o;
+}
+const saveSummary = (sv) => tx(`资金 ${sv.cr} C · 勋章 ${Object.keys(sv.medals || {}).length} 枚 · 战绩 ${Object.keys(sv.best || {}).length} 条`, `${sv.cr} C · ${Object.keys(sv.medals || {}).length} medals · ${Object.keys(sv.best || {}).length} records`);
+const sMsg = (t, ok) => { const m = $('sMsg'); m.textContent = t; m.className = ok ? 'ok' : ok === false ? 'err' : ''; };
+let pendingSave = null;
+$('sExport').onclick = async () => {
+  sfx('ui'); const code = exportCode(), ta = $('sCode'); ta.value = code;
+  let ok = false;
+  try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { /* no clipboard permission */ }
+  if (!ok) { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) { /* ignore */ } }
+  sMsg(ok ? tx(`已复制存档码（${saveSummary(save)}）。粘贴到别的设备的这个框里即可读取。`, `Save code copied (${saveSummary(save)}). Paste it into this box on the other device.`) : tx('存档码已放进下面的框里，请手动全选复制。', 'The save code is in the box below; select it and copy it.'), true);
+};
+$('sDownload').onclick = () => {
+  sfx('ui');
+  try {
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([exportCode()], { type: 'text/plain' }));
+    a.href = u; a.download = `iron-vanguard-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    sMsg(tx('存档文件已下载。', 'Save file downloaded.'), true);
+  } catch (e) { sMsg(tx('这个环境不能下载文件，请改用「复制存档码」。', 'Downloads are not available here; use Copy save code instead.'), false); }
+};
+$('sImport').onclick = () => { sfx('ui'); $('sFile').click(); };
+$('sFile').onchange = (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { $('sCode').value = String(r.result || '').trim(); pendingSave = null; $('sApply').click(); }; r.readAsText(f); e.target.value = '';
+};
+$('sCode').oninput = () => { pendingSave = null; $('sApply').textContent = tx('读取这段存档码', 'Load this code'); };
+$('sApply').onclick = () => {
+  sfx('ui');
+  if (pendingSave) {   // second press: overwrite and reload so every system starts from the imported data
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(pendingSave.save)); localStorage.setItem(CFG_KEY, JSON.stringify({ ...pendingSave.cfg, mission: cfg.mission })); } catch (e) { sMsg(tx('写入失败：浏览器不允许保存数据', 'Could not write: this browser blocks storage'), false); return; }
+    sMsg(tx('存档已读取，正在重新载入…', 'Save loaded, reloading…'), true); setTimeout(() => location.reload(), 400); return;
+  }
+  try {
+    const o = parseCode($('sCode').value);
+    pendingSave = o; $('sApply').textContent = tx('确认覆盖当前进度', 'Confirm: overwrite progress');
+    sMsg(tx(`存档码有效（${saveSummary(o.save)}，导出于 ${String(o.at || '').slice(0, 10)}）。再点一次将覆盖当前进度（${saveSummary(save)}）。`, `Valid code (${saveSummary(o.save)}, exported ${String(o.at || '').slice(0, 10)}). Press again to overwrite your current progress (${saveSummary(save)}).`));
+  } catch (e) { pendingSave = null; sMsg(String(e.message || e), false); }
+};
 $('sens').oninput = (e) => { cfg.sens = +e.target.value; saveCfg(); };
 $('vol').oninput = (e) => { cfg.vol = +e.target.value; setVolume(cfg.vol); saveCfg(); };
 $('mus').value = cfg.mus; $('mus').oninput = (e) => { cfg.mus = +e.target.value; setMusicVolume(cfg.mus); saveCfg(); };
 $('impactSel').value = String(cfg.impact ?? 2); $('impactSel').onchange = (e) => { cfg.impact = +e.target.value; impact.mode = cfg.impact; saveCfg(); };
 $('invY').onchange = (e) => { cfg.invY = e.target.checked; saveCfg(); };
-setVolume(cfg.vol); setMusicVolume(cfg.mus);
+setVolume(cfg.vol); setMusicVolume(cfg.mus); applyCvd();
 
 // ------------------------------------------------------------------ title: mission select
 function bestLine(mk) {
   const parts = [];
   for (const dk of Object.keys(DIFFS)) {
     const v = save.best[(MISSIONS[mk].bestKey || mk) + '.' + dk]; if (!v) continue;
-    parts.push(`${DIFFS[dk].name} ${MISSIONS[mk].endless ? v + ' 波' : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`}`);
+    parts.push(`${tx(DIFFS[dk].name, DIFF_EN[dk])} ${MISSIONS[mk].endless ? v + tx(' 波', ' waves') : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`}`);
   }
   return parts.join(' · ');
 }
-let titleScrolled = false;
+const DIFF_EN = { easy: 'Rookie', normal: 'Regular', hard: 'Ace' };
+const titleCase = (t) => String(t || '').toLowerCase().replace(/(^|[\s\-/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const misName = (k) => { const M = MISSIONS[k]; return !M ? k : EN() ? titleCase(M.en) : M.name; };
+const tagsOf = (k) => { const I = MINFO[k]; return I ? [I.t, I.t2].filter(Boolean) : ['hunt']; };
+const tagName = (t) => (TAGS[t] ? tx(TAGS[t][0], TAGS[t][1]) : t);
+const inChap = (k) => CHAPTERS.some((c) => c.ms.includes(k));
+const groupMs = (c) => (c.special ? c.ms.concat(Object.keys(MISSIONS).filter((k) => !inChap(k))) : c.ms).filter((k) => MISSIONS[k]);
+const chapOf = (k) => CHAPTERS.find((c) => c.ms.includes(k)) || CHAPTERS.find((c) => c.special);
+const wonM = (k) => { const M = MISSIONS[k]; return !!M && Object.keys(DIFFS).some((d) => save.best[(M.bestKey || k) + '.' + d]); };
+const campWins = () => CHAPTERS.reduce((a, c) => a + (c.special ? 0 : c.ms.filter(wonM).length), 0);
+const campTotal = () => CHAPTERS.reduce((a, c) => a + (c.special ? 0 : c.ms.filter((k) => MISSIONS[k]).length), 0);
+const chapOpen = (c) => !!cfg.unlockAll || campWins() >= c.need;
+const misNeed = (k) => Math.max(chapOf(k).need, MNEED[k] || 0);
+const misOpen = (k) => !!cfg.unlockAll || !MISSIONS[k] || campWins() >= misNeed(k);
+const nextMis = () => { for (const c of CHAPTERS) if (!c.special && chapOpen(c)) for (const k of c.ms) if (MISSIONS[k] && !wonM(k)) return k; return null; };
+function misDesc(k) {
+  const M = MISSIONS[k]; if (!M) return '';
+  if (!EN()) return M.desc;
+  if (k === 'daily') return `${M.date} · ${M.forceMods.map((f) => (MODS[f] && MODS[f].en) || f).join(' / ')} · a new map and enemy force every day`;
+  return (MINFO[k] && MINFO[k].de) || M.desc;
+}
+const lockLine = (k) => { const n = misNeed(k) - campWins(); return tx(`🔒 再赢 ${n} 场战役任务解锁（当前 ${campWins()} 胜）`, `🔒 Win ${n} more campaign missions to unlock (${campWins()} won)`); };
+let titleScrolled = false, tChap = null, tFilt = 'all', tPeek = null;
 function buildTitle() {
+  if (!misOpen(cfg.mission)) cfg.mission = nextMis() || 'drill';
+  if (!tChap || !CHAPTERS.some((c) => c.id === tChap)) tChap = chapOf(cfg.mission).id;
+  const wins = campWins(), nx = nextMis();
+  // chapter tabs
+  const ch = $('tChap'); ch.innerHTML = '';
+  for (const c of CHAPTERS) {
+    const ms = groupMs(c), n = ms.filter(wonM).length, open = chapOpen(c);
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'chap' + (c.id === tChap && tFilt === 'all' ? ' on' : '') + (open ? '' : ' locked') + (open && !c.special && n === ms.length ? ' done' : '');
+    const st = !open ? tx(`🔒 再胜 ${c.need - wins} 场`, `🔒 ${c.need - wins} more wins`) : c.special ? tx(`${ms.length} 项行动`, `${ms.length} ops`) : `${n} / ${ms.length}${n === ms.length ? ' ★' : ''}`;
+    b.innerHTML = `<b>${tx(c.name, c.en)}</b><small>${st}</small>`;
+    b.title = tx(c.intro, c.introEn);
+    b.onclick = () => { initAudio(); sfx('ui'); tChap = c.id; tFilt = 'all'; tPeek = null; buildTitle(); $('tMission').scrollTop = 0; };
+    ch.appendChild(b);
+  }
+  // play-style filter
+  const fl = $('tFilt'); fl.innerHTML = `<span class="lbl">${tx('玩法', 'TYPE')}</span>`;
+  for (const t of ['all', ...Object.keys(TAGS)]) {
+    const n = t === 'all' ? 0 : Object.keys(MISSIONS).filter((k) => tagsOf(k).includes(t)).length;
+    if (t !== 'all' && !n) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = tFilt === t ? 'on' : '';
+    b.innerHTML = t === 'all' ? tx('按章节', 'By chapter') : `${tagName(t)}<small>${n}</small>`;
+    b.onclick = () => { initAudio(); sfx('ui'); tFilt = t; tPeek = null; buildTitle(); $('tMission').scrollTop = 0; };
+    fl.appendChild(b);
+  }
+  const C = CHAPTERS.find((c) => c.id === tChap);
+  $('tIntro').textContent = tFilt === 'all' ? tx(C.intro, C.introEn) : tx(`所有章节里的「${TAGS[tFilt][0]}」类任务`, `${TAGS[tFilt][1]} missions from every chapter`);
+  // mission cards
   const el = $('tMission'), sc = el.scrollTop; el.innerHTML = '';
-  for (const [k, M] of Object.entries(MISSIONS)) {
-    const d = document.createElement('button'); d.type = 'button'; d.className = 'mis' + (cfg.mission === k ? ' on' : '');
-    const b = bestLine(k);
-    d.innerHTML = `<b>${M.name.replace(" · ", "·")}${b ? ' <em class="done">✓</em>' : ''}</b><span class="en">${M.en}</span>`; d.title = M.desc + (b ? ' · 最佳 ' + b : '');
-    d.onclick = () => { initAudio(); sfx('ui'); cfg.mission = k; saveCfg(); ensureArena(); buildTitle(); };
+  const list = tFilt === 'all' ? groupMs(C) : CHAPTERS.flatMap(groupMs).filter((k) => tagsOf(k).includes(tFilt));
+  const sel = tPeek || cfg.mission;
+  for (const k of list) {
+    const M = MISSIONS[k], open = misOpen(k), dn = wonM(k);
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'mis' + (sel === k ? ' on' : '') + (open ? '' : ' locked');
+    const pips = M.endless ? '' : Object.keys(DIFFS).map((dk) => (save.best[(M.bestKey || k) + '.' + dk] ? '●' : '○')).join('');
+    d.innerHTML = `${k === nx ? `<span class="rec">${tx('推荐', 'NEXT')}</span>` : ''}<b>${misName(k)}</b>${dn ? '<em class="done">✓</em>' : ''}${EN() ? '' : `<span class="en">${M.en}</span>`}<span class="mt"><span>${tagName(tagsOf(k)[0])}</span><span class="dp" title="${tx('新兵 / 正规 / 王牌', 'Rookie / Regular / Ace')}">${pips}</span></span>`;
+    d.title = misDesc(k);
+    d.onclick = () => {
+      initAudio(); sfx('ui');
+      if (!open) { tPeek = k; buildTitle(); return; }
+      tPeek = null; cfg.mission = k; saveCfg(); ensureArena(); buildTitle();
+    };
     el.appendChild(d);
   }
-  const c0 = el.firstElementChild, rh = c0 ? c0.offsetHeight : 0, nM = Object.keys(MISSIONS).length;
-  if (rh) { el.style.maxHeight = (rh * 3 + 6 + 5) + 'px'; el.scrollTop = sc; if (!titleScrolled) { titleScrolled = true; const on = el.querySelector('.mis.on'); if (on && on.offsetTop + rh > el.clientHeight + el.scrollTop) el.scrollTop = on.offsetTop - 5; } }
-  $('tMisN').textContent = `${nM} 个任务 · 滚动查看更多 ▾`;
-  const bs = bestLine(cfg.mission); $('tMisDesc').innerHTML = MISSIONS[cfg.mission].desc + (bs ? ` <span class="best">· 最佳 ${bs}</span>` : '');
-  const me = $('tMods'); me.innerHTML = '<span class="lbl">挑战</span>';
+  const c0 = el.firstElementChild, rh = c0 ? c0.offsetHeight : 0;
+  if (rh) { el.style.maxHeight = (rh * 3 + 5 * 2 + 7 + 2) + 'px'; el.scrollTop = sc; if (!titleScrolled) { titleScrolled = true; const on = el.querySelector('.mis.on'); if (on && on.offsetTop + rh > el.clientHeight + el.scrollTop) el.scrollTop = on.offsetTop - 7; } }
+  $('tMisN').textContent = tx(`战役 ${wins} / ${campTotal()} 胜 · 共 ${Object.keys(MISSIONS).length} 个任务`, `${wins} / ${campTotal()} campaign wins · ${Object.keys(MISSIONS).length} missions`);
+  // briefing
+  const I = MINFO[sel] || {}, SM = MISSIONS[sel];
+  $('tBrief').innerHTML = `<div class="bn">${misName(sel)}${EN() ? '' : `<span class="en">${SM.en}</span>`}${tagsOf(sel).map((t) => `<span class="tg">${tagName(t)}</span>`).join('')}</div>`
+    + (I.b ? `<div class="bt">${tx(I.b, I.be)}</div>` : '') + (tPeek ? `<div class="lk">${lockLine(sel)}</div>` : '');
+  const bs = bestLine(sel); $('tMisDesc').innerHTML = misDesc(sel) + (bs ? ` <span class="best">· ${tx('最佳', 'Best')} ${bs}</span>` : '');
+  $('btnSortie').disabled = !!tPeek;
+  const me = $('tMods'); me.innerHTML = `<span class="lbl">${tx('挑战', 'Modifiers')}</span>`;
   for (const [k, X] of Object.entries(MODS)) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (modOn(k) ? ' on' : '') + (forcedMod(k) ? ' forced' : '');
-    b.textContent = `${X.name} +${Math.round(X.cr * 100)}%`; b.title = X.desc + ' · 报酬 +' + Math.round(X.cr * 100) + '%' + (forcedMod(k) ? ' · 每日挑战强制' : '');
+    b.textContent = `${tx(X.name, X.en || X.name)} +${Math.round(X.cr * 100)}%`; b.title = tx(X.desc, X.descEn || X.desc) + tx(' · 报酬 +', ' · reward +') + Math.round(X.cr * 100) + '%' + (forcedMod(k) ? tx(' · 每日挑战强制', ' · forced by the daily challenge') : '');
     if (forcedMod(k)) b.disabled = true;
     b.onclick = () => { initAudio(); sfx('ui'); cfg.mods[k] = !modOn(k); saveCfg(); buildTitle(); };
     me.appendChild(b);
   }
-  $('btnMedals').textContent = `勋章 ${Object.keys(save.medals).length}/${MEDALS.length}`;
-  $('bestTxt').textContent = `资金 ${save.cr} C` + (Object.values(save.up).some((v) => v) ? ' · 机库强化 ' + Object.entries(save.up).filter(([, v]) => v).map(([k, v]) => `${UPGRADES[k].name} ${v}`).join(' / ') : '');
+  $('btnMedals').textContent = `${tx('勋章', 'Medals')} ${Object.keys(save.medals).length}/${MEDALS.length}`;
+  $('bestTxt').textContent = tx(`资金 ${save.cr} C`, `Credits ${save.cr} C`) + (Object.values(save.up).some((v) => v) ? tx(' · 机库强化 ', ' · Upgrades ') + Object.entries(save.up).filter(([, v]) => v).map(([k, v]) => `${tx(UPGRADES[k].name, UPGRADES[k].en || UPGRADES[k].name)} ${v}`).join(' / ') : '');
 }
 
 // ------------------------------------------------------------------ medals: one-off achievements, each pays credits once
@@ -3222,84 +3451,84 @@ const STORY = ['drill', 'harbor', 'snow', 'defense', 'storm', 'convoy', 'ash', '
 const won = (k) => Object.keys(DIFFS).some((d) => save.best[k + '.' + d]);
 const isMeleeKey = (k) => k === 'blade' || k === 'pile';
 const MEDALS = [
-  { id: 'first', name: '初次胜利', desc: '赢得任意一场任务', cr: 300, test: (r) => r.win },
-  { id: 'allmis', name: '全域作战', desc: '赢下全部 9 场剧情任务（不含无尽与每日）', cr: 3000, test: () => STORY.every(won), prog: () => [STORY.filter(won).length, STORY.length] },
-  { id: 'ace', name: '王牌驾驶员', desc: '以王牌难度赢得一场任务', cr: 1500, test: (r) => r.win && cfg.diff === 'hard' },
-  { id: 'srank', name: '完美作战', desc: '获得 S 评级', cr: 800, test: (r) => r.win && r.rank === 'S' },
-  { id: 'iron', name: '铁壁', desc: '赢得任务时装甲剩余 90% 以上', cr: 800, test: (r) => r.win && r.hpK >= 0.9 },
-  { id: 'glass', name: '玻璃大炮', desc: '开启「玻璃机体」赢得一场任务', cr: 1000, test: (r) => r.win && modOn('glass') },
-  { id: 'triple', name: '三重挑战', desc: '三个挑战词条全开并获胜', cr: 2500, test: (r) => r.win && Object.keys(MODS).every(modOn) },
-  { id: 'melee', name: '近身猎手', desc: '双臂都装近战武器（光束剑 / 打桩机）并获胜', cr: 1500, test: (r) => r.win && isMeleeKey(cfg.R) && isMeleeKey(cfg.L) },
-  { id: 'solo', name: '孤胆守卫', desc: '不带僚机赢得反应堆防卫或运输车护送', cr: 1000, test: (r) => r.win && !wingOn() && (r.M.defense || r.M.convoy) },
-  { id: 'od', name: '超载大师', desc: '一局中发动 5 次超载', cr: 600, test: () => ((G.od && G.od.uses) || 0) >= 5 },
-  { id: 'daily', name: '每日一战', desc: '完成一次每日挑战', cr: 800, test: (r) => r.win && cfg.mission === 'daily' },
-  { id: 'end10', name: '不灭防线', desc: '无尽防线坚守 10 波', cr: 1500, test: (r) => r.cleared >= 10 },
-  { id: 'end20', name: '钢铁长城', desc: '无尽防线坚守 20 波', cr: 3000, test: (r) => r.cleared >= 20 },
-  { id: 'giant', name: '屠巨者', desc: '击毁巨像', cr: 1000, tally: 'colossus', need: 1 },
-  { id: 'boss10', name: '头目猎人', desc: '累计击破 10 台头目（含巨像）', cr: 1500, tally: 'boss', need: 10 },
-  { id: 'bug', name: '灭虫', desc: '累计击毁 100 只自爆蜘蛛', cr: 800, tally: 'crawler', need: 100 },
-  { id: 'k1000', name: '千机斩', desc: '累计击毁 1000 台敌机', cr: 2000, tally: 'all', need: 1000 },
-  { id: 'gauntlet', name: '连战制霸', desc: '赢下「头目连战」', cr: 2500, test: (r) => r.win && cfg.mission === 'gauntlet' },
-  { id: 'ecm', name: '电子战', desc: '累计击落 10 台干扰机', cr: 800, tally: 'jammer', need: 10 },
-  { id: 'unhook', name: '断索', desc: '累计击落 10 台钩锁机', cr: 1000, tally: 'grappler', need: 10 },
-  { id: 'eelslayer', name: '屠鳗', desc: '累计击落 10 条雷鳗', cr: 1000, tally: 'eel', need: 10 },
-  { id: 'ace', name: '制空', desc: '累计击落 10 架攻击机', cr: 1000, tally: 'jet', need: 10 },
-  { id: 'sandking', name: '驯沙', desc: '击败沙海巨虫', cr: 1500, tally: 'leviathan', need: 1 },
-  { id: 'mirrorbreak', name: '裂镜', desc: '累计击毁 20 台棱镜', cr: 1200, tally: 'prism', need: 20 },
-  { id: 'unfence', name: '断网', desc: '累计击毁 20 台栅栏机', cr: 1200, tally: 'fencer', need: 20 },
-  { id: 'wanted', name: '头号通缉', desc: '赢得「通缉 · 悬赏」且通缉等级达到过五星', cr: 1300, test: (r) => r.win && cfg.mission === 'wanted' && G.wanted && G.wanted.maxStars >= 5 },
-  { id: 'hill', name: '山丘之王', desc: '赢得「高地 · 王者之丘」且敌方得分不超过 40', cr: 1300, test: (r) => r.win && cfg.mission === 'hill' && G.hill && G.hill.es <= 40 },
-  { id: 'liberate', name: '解放者', desc: '赢得「解放 · 战俘营」且被押走的友军不超过 1 名', cr: 1300, test: (r) => r.win && cfg.mission === 'liberate' && G.jail && G.jail.lost <= 1 },
-  { id: 'beh', name: '驯兽师', desc: '赢得「荒原 · 巨龟」且在龟背上待满 60 秒', cr: 1300, test: (r) => r.win && cfg.mission === 'beh' && G.beast && G.beast.rideT >= 60 },
-  { id: 'tloop', name: '时之回响', desc: '赢得「时环 · 循环」且回声造成至少 6000 伤害', cr: 1300, test: (r) => r.win && cfg.mission === 'tloop' && G.tl && G.tl.gdmg >= 6000 },
-  { id: 'heatwave', name: '冷静', desc: '赢得「酷暑 · 过热」且过热不超过 2 次', cr: 1300, test: (r) => r.win && cfg.mission === 'heatwave' && G.heat && G.heat.overs <= 2 },
-  { id: 'hunted', name: '反猎者', desc: '赢得「猎杀 · 追猎者」且被它的利爪抓中不超过 3 次', cr: 1300, test: (r) => r.win && cfg.mission === 'hunted' && G.nem && G.nem.claws <= 3 },
-  { id: 'aerie', name: '不坠之翼', desc: '赢得「浮岛 · 空中要塞」且被拍击机拍下不超过 3 次', cr: 1250, test: (r) => r.win && cfg.mission === 'aerie' && G.aer && G.aer.slams <= 3 },
-  { id: 'horizon', name: '事件视界', desc: '赢得「奇点 · 黑洞」且黑洞吞掉至少 6 台敌机', cr: 1250, test: (r) => r.win && cfg.mission === 'singularity' && G.bh && G.bh.eaten >= 6 },
-  { id: 'ctf', name: '夺旗大师', desc: '赢得「夺旗 · 双基地」且敌方一次都没把你的旗带回去', cr: 1250, test: (r) => r.win && cfg.mission === 'ctf' && G.ctf && G.ctf.lost === 0 },
-  { id: 'polar', name: '阴阳', desc: '赢得「极性 · 双色战场」且吸收至少 250 次敌方攻击', cr: 1300, test: (r) => r.win && cfg.mission === 'polar' && G.polar && G.polar.abs >= 250 },
-  { id: 'hotfuse', name: '传爆手', desc: '赢得「引信 · 定时炸弹」且用炸弹炸毁至少 5 台敌机', cr: 1300, test: (r) => r.win && cfg.mission === 'hotfuse' && G.hf && G.hf.kills >= 5 },
-  { id: 'turf', name: '满城青', desc: '赢得「涂装 · 领地争夺」且结束时青色覆盖 ≥ 50%', cr: 1250, test: (r) => r.win && cfg.mission === 'turf' && G.turf && turfShare()[0] >= 0.5 },
-  { id: 'glad', name: '人气王', desc: '赢得「角斗场 · 人气」且观众一次都没有喝倒彩', cr: 1200, test: (r) => r.win && cfg.mission === 'coliseum' && G.glad && !G.glad.booedEver },
-  { id: 'meltdown', name: '冷停堆', desc: '赢得「核电站 · 熔毁」且堆芯温度从未超过 60%', cr: 1150, test: (r) => r.win && cfg.mission === 'meltdown' && G.atom && G.atom.peak < 60 },
-  { id: 'creep', name: '焦土', desc: '赢得「虫巢 · 菌毯」且菌毯从未碰到净化塔', cr: 1150, test: (r) => r.win && cfg.mission === 'creep' && G.bio && !G.bio.coreSaid },
-  { id: 'tsunami', name: '冲浪者', desc: '赢得「海啸 · 巨浪」且被巨浪卷到不超过 1 次', cr: 1150, test: (r) => r.win && cfg.mission === 'tsunami' && G.tsu && G.tsu.hitsP <= 1 },
-  { id: 'factory', name: '流水线', desc: '赢得「工厂 · 流水线」且让液压机砸中至少 3 台敌机', cr: 1150, test: (r) => r.win && cfg.mission === 'factory' && (G.pressCrush || 0) >= 3 },
-  { id: 'maze', name: '迷城', desc: '赢得「迷城 · 升降壁垒」且让升起的墙掀飞至少 3 台敌机', cr: 1100, test: (r) => r.win && cfg.mission === 'maze' && (G.mazeCrush || 0) >= 3 },
-  { id: 'decap', name: '斩首', desc: '赢得「斩首 · 指挥官」且目标没能登上运输机', cr: 1100, test: (r) => r.win && cfg.mission === 'decap' && !G.vipBoarded },
-  { id: 'sabot', name: '断电', desc: '赢得「破袭 · 敌后爆破」且没有一枚炸药被拆除', cr: 1100, test: (r) => r.win && cfg.mission === 'sabot' && !(G.sabDefused > 0) },
-  { id: 'rescue', name: '方舟', desc: '赢得「撤离 · 平民疏散」且平民伤亡不超过 3 人', cr: 1100, test: (r) => r.win && cfg.mission === 'rescue' && G.evac && G.evac.lost <= 3 },
-  { id: 'sky', name: '金穹', desc: '赢得「防空 · 导弹拦截」且三座避难所全部保住', cr: 1100, test: (r) => r.win && cfg.mission === 'sky' && G.sky && G.sky.shelters.every((q) => q.alive) },
-  { id: 'pursuit', name: '截获', desc: '赢得「追击 · 数据信使」且信使被击毁时上传不到 50%', cr: 1100, test: (r) => r.win && cfg.mission === 'pursuit' && G.courierUp !== null && G.courierUp < 50 },
-  { id: 'lance', name: '夺日', desc: '赢得「轨道炮 · 灼光」且被光柱烧掉的装甲少于 300', cr: 1100, test: (r) => r.win && cfg.mission === 'lance' && G.lance && G.lance.dmgP < 300 },
-  { id: 'beacon', name: '极速', desc: '赢得「信标冲刺」且剩余时间 30 秒以上', cr: 1100, test: (r) => r.win && cfg.mission === 'beacon' && G.beacon && G.beacon.t >= 30 },
-  { id: 'lane', name: '破城锤', desc: '赢得「兵线推进」且基地装甲剩余 50% 以上', cr: 1100, test: (r) => r.win && cfg.mission === 'lane' && G.core && G.core.hp > G.core.maxHp * 0.5 },
-  { id: 'fortify', name: '筑垒大师', desc: '累计建造或升级 12 座炮台', cr: 1000, tally: 'build', need: 12 },
-  { id: 'salvage', name: '拾荒王', desc: '交付 40 个回收核心', cr: 1100, tally: 'salvage', need: 40 },
-  { id: 'defuse', name: '拆弹专家', desc: '拆除 15 枚炸药', cr: 1100, tally: 'defuse', need: 15 },
-  { id: 'lamp', name: '守灯人', desc: '点亮 20 盏雾灯', cr: 1000, tally: 'lamp', need: 20 },
-  { id: 'crate', name: '空投猎手', desc: '抢到 25 个补给箱', cr: 1100, tally: 'crate', need: 25 },
-  { id: 'rift', name: '穿越者', desc: '穿过传送门 30 次', cr: 1000, tally: 'rift', need: 30 },
-  { id: 'roadkill', name: '车祸现场', desc: '让卡车撞毁 20 架敌机', cr: 1300, tally: 'roadkill', need: 20 },
-  { id: 'bolt', name: '引雷', desc: '让闪电劈中 20 架敌机', cr: 1300, tally: 'boltE', need: 20 },
-  { id: 'unleap', name: '截跃', desc: '在空中把跃击者打下来 15 次', cr: 1200, tally: 'leapDown', need: 15 },
-  { id: 'unram', name: '拆城', desc: '累计击毁 12 台破城锤', cr: 1300, tally: 'rammer', need: 12 },
-  { id: 'undefl', name: '消磁', desc: '累计击落 12 架偏导机', cr: 1300, tally: 'deflector', need: 12 },
-  { id: 'unmirage', name: '破妄', desc: '累计击落 12 架幻象机', cr: 1300, tally: 'mirage', need: 12 },
-  { id: 'unblimp', name: '坠艇', desc: '累计击落 10 艘飞艇', cr: 1500, tally: 'blimp', need: 10 },
-  { id: 'unfrost', name: '破冰', desc: '累计击毁 15 台寒霜炮', cr: 1200, tally: 'frost', need: 15 },
-  { id: 'unwatch', name: '熄灯', desc: '累计击毁 15 座瞭望塔', cr: 1200, tally: 'watch', need: 15 },
-  { id: 'unblink', name: '破影', desc: '累计击毁 15 架闪影', cr: 1200, tally: 'blinker', need: 15 },
-  { id: 'unhive', name: '灭巢', desc: '累计击毁 10 座蜂巢', cr: 1200, tally: 'hive', need: 10 },
-  { id: 'skipper', name: '截浪', desc: '累计击沉 15 艘气垫炮艇', cr: 1000, tally: 'skimmer', need: 15 },
-  { id: 'shatter', name: '碎星', desc: '累计击碎 40 个分裂球（大中小都算）', cr: 1000, tally: 'splitter', need: 40 },
-  { id: 'mirror', name: '破镜', desc: '击败复制你武装的「镜像」', cr: 1200, tally: 'echo', need: 1 },
-  { id: 'derail', name: '脱轨', desc: '击毁装甲列车', cr: 1200, tally: 'train', need: 1 },
-  { id: 'digger', name: '地心猎人', desc: '累计击毁 10 只钻地虫', cr: 1000, tally: 'burrower', need: 10 },
-  { id: 'breaker', name: '破穹者', desc: '累计摧毁 8 台穹盾发生器', cr: 1000, tally: 'warden', need: 8 },
-  { id: 'counter', name: '反炮兵', desc: '累计摧毁 12 门自走炮', cr: 1000, tally: 'howitzer', need: 12 },
-  { id: 'intercept', name: '防空专家', desc: '累计在投放前击落 10 架运输机', cr: 1000, tally: 'dropFull', need: 10 },
-  { id: 'maxed', name: '满改机体', desc: '四项机库强化全部升满', cr: 1000, test: () => Object.values(save.up).every((v) => v >= 5), prog: () => [Object.values(save.up).reduce((a, v) => a + v, 0), 20] },
+  { id: 'first', name: T_('初次胜利'), desc: T_('赢得任意一场任务'), cr: 300, test: (r) => r.win },
+  { id: 'allmis', name: T_('全域作战'), desc: T_('赢下第一章「初阵」全部 9 场任务'), cr: 3000, test: () => STORY.every(won), prog: () => [STORY.filter(won).length, STORY.length] },
+  { id: 'ace', name: T_('王牌驾驶员'), desc: T_('以王牌难度赢得一场任务'), cr: 1500, test: (r) => r.win && cfg.diff === 'hard' },
+  { id: 'srank', name: T_('完美作战'), desc: T_('获得 S 评级'), cr: 800, test: (r) => r.win && r.rank === 'S' },
+  { id: 'iron', name: T_('铁壁'), desc: T_('赢得任务时装甲剩余 90% 以上'), cr: 800, test: (r) => r.win && r.hpK >= 0.9 },
+  { id: 'glass', name: T_('玻璃大炮'), desc: T_('开启「玻璃机体」赢得一场任务'), cr: 1000, test: (r) => r.win && modOn('glass') },
+  { id: 'triple', name: T_('三重挑战'), desc: T_('三个挑战词条全开并获胜'), cr: 2500, test: (r) => r.win && Object.keys(MODS).every(modOn) },
+  { id: 'melee', name: T_('近身猎手'), desc: T_('双臂都装近战武器（光束剑 / 打桩机）并获胜'), cr: 1500, test: (r) => r.win && isMeleeKey(cfg.R) && isMeleeKey(cfg.L) },
+  { id: 'solo', name: T_('孤胆守卫'), desc: T_('不带僚机赢得反应堆防卫或运输车护送'), cr: 1000, test: (r) => r.win && !wingOn() && (r.M.defense || r.M.convoy) },
+  { id: 'od', name: T_('超载大师'), desc: T_('一局中发动 5 次超载'), cr: 600, test: () => ((G.od && G.od.uses) || 0) >= 5 },
+  { id: 'daily', name: T_('每日一战'), desc: T_('完成一次每日挑战'), cr: 800, test: (r) => r.win && cfg.mission === 'daily' },
+  { id: 'end10', name: T_('不灭防线'), desc: T_('无尽防线坚守 10 波'), cr: 1500, test: (r) => r.cleared >= 10 },
+  { id: 'end20', name: T_('钢铁长城'), desc: T_('无尽防线坚守 20 波'), cr: 3000, test: (r) => r.cleared >= 20 },
+  { id: 'giant', name: T_('屠巨者'), desc: T_('击毁巨像'), cr: 1000, tally: 'colossus', need: 1 },
+  { id: 'boss10', name: T_('头目猎人'), desc: T_('累计击破 10 台头目（含巨像）'), cr: 1500, tally: 'boss', need: 10 },
+  { id: 'bug', name: T_('灭虫'), desc: T_('累计击毁 100 只自爆蜘蛛'), cr: 800, tally: 'crawler', need: 100 },
+  { id: 'k1000', name: T_('千机斩'), desc: T_('累计击毁 1000 台敌机'), cr: 2000, tally: 'all', need: 1000 },
+  { id: 'gauntlet', name: T_('连战制霸'), desc: T_('赢下「头目连战」'), cr: 2500, test: (r) => r.win && cfg.mission === 'gauntlet' },
+  { id: 'ecm', name: T_('电子战'), desc: T_('累计击落 10 台干扰机'), cr: 800, tally: 'jammer', need: 10 },
+  { id: 'unhook', name: T_('断索'), desc: T_('累计击落 10 台钩锁机'), cr: 1000, tally: 'grappler', need: 10 },
+  { id: 'eelslayer', name: T_('屠鳗'), desc: T_('累计击落 10 条雷鳗'), cr: 1000, tally: 'eel', need: 10 },
+  { id: 'ace', name: T_('制空'), desc: T_('累计击落 10 架攻击机'), cr: 1000, tally: 'jet', need: 10 },
+  { id: 'sandking', name: T_('驯沙'), desc: T_('击败沙海巨虫'), cr: 1500, tally: 'leviathan', need: 1 },
+  { id: 'mirrorbreak', name: T_('裂镜'), desc: T_('累计击毁 20 台棱镜'), cr: 1200, tally: 'prism', need: 20 },
+  { id: 'unfence', name: T_('断网'), desc: T_('累计击毁 20 台栅栏机'), cr: 1200, tally: 'fencer', need: 20 },
+  { id: 'wanted', name: T_('头号通缉'), desc: T_('赢得「通缉 · 悬赏」且通缉等级达到过五星'), cr: 1300, test: (r) => r.win && cfg.mission === 'wanted' && G.wanted && G.wanted.maxStars >= 5 },
+  { id: 'hill', name: T_('山丘之王'), desc: T_('赢得「高地 · 王者之丘」且敌方得分不超过 40'), cr: 1300, test: (r) => r.win && cfg.mission === 'hill' && G.hill && G.hill.es <= 40 },
+  { id: 'liberate', name: T_('解放者'), desc: T_('赢得「解放 · 战俘营」且被押走的友军不超过 1 名'), cr: 1300, test: (r) => r.win && cfg.mission === 'liberate' && G.jail && G.jail.lost <= 1 },
+  { id: 'beh', name: T_('驯兽师'), desc: T_('赢得「荒原 · 巨龟」且在龟背上待满 60 秒'), cr: 1300, test: (r) => r.win && cfg.mission === 'beh' && G.beast && G.beast.rideT >= 60 },
+  { id: 'tloop', name: T_('时之回响'), desc: T_('赢得「时环 · 循环」且回声造成至少 6000 伤害'), cr: 1300, test: (r) => r.win && cfg.mission === 'tloop' && G.tl && G.tl.gdmg >= 6000 },
+  { id: 'heatwave', name: T_('冷静'), desc: T_('赢得「酷暑 · 过热」且过热不超过 2 次'), cr: 1300, test: (r) => r.win && cfg.mission === 'heatwave' && G.heat && G.heat.overs <= 2 },
+  { id: 'hunted', name: T_('反猎者'), desc: T_('赢得「猎杀 · 追猎者」且被它的利爪抓中不超过 3 次'), cr: 1300, test: (r) => r.win && cfg.mission === 'hunted' && G.nem && G.nem.claws <= 3 },
+  { id: 'aerie', name: T_('不坠之翼'), desc: T_('赢得「浮岛 · 空中要塞」且被拍击机拍下不超过 3 次'), cr: 1250, test: (r) => r.win && cfg.mission === 'aerie' && G.aer && G.aer.slams <= 3 },
+  { id: 'horizon', name: T_('事件视界'), desc: T_('赢得「奇点 · 黑洞」且黑洞吞掉至少 6 台敌机'), cr: 1250, test: (r) => r.win && cfg.mission === 'singularity' && G.bh && G.bh.eaten >= 6 },
+  { id: 'ctf', name: T_('夺旗大师'), desc: T_('赢得「夺旗 · 双基地」且敌方一次都没把你的旗带回去'), cr: 1250, test: (r) => r.win && cfg.mission === 'ctf' && G.ctf && G.ctf.lost === 0 },
+  { id: 'polar', name: T_('阴阳'), desc: T_('赢得「极性 · 双色战场」且吸收至少 250 次敌方攻击'), cr: 1300, test: (r) => r.win && cfg.mission === 'polar' && G.polar && G.polar.abs >= 250 },
+  { id: 'hotfuse', name: T_('传爆手'), desc: T_('赢得「引信 · 定时炸弹」且用炸弹炸毁至少 5 台敌机'), cr: 1300, test: (r) => r.win && cfg.mission === 'hotfuse' && G.hf && G.hf.kills >= 5 },
+  { id: 'turf', name: T_('满城青'), desc: T_('赢得「涂装 · 领地争夺」且结束时青色覆盖 ≥ 50%'), cr: 1250, test: (r) => r.win && cfg.mission === 'turf' && G.turf && turfShare()[0] >= 0.5 },
+  { id: 'glad', name: T_('人气王'), desc: T_('赢得「角斗场 · 人气」且观众一次都没有喝倒彩'), cr: 1200, test: (r) => r.win && cfg.mission === 'coliseum' && G.glad && !G.glad.booedEver },
+  { id: 'meltdown', name: T_('冷停堆'), desc: T_('赢得「核电站 · 熔毁」且堆芯温度从未超过 60%'), cr: 1150, test: (r) => r.win && cfg.mission === 'meltdown' && G.atom && G.atom.peak < 60 },
+  { id: 'creep', name: T_('焦土'), desc: T_('赢得「虫巢 · 菌毯」且菌毯从未碰到净化塔'), cr: 1150, test: (r) => r.win && cfg.mission === 'creep' && G.bio && !G.bio.coreSaid },
+  { id: 'tsunami', name: T_('冲浪者'), desc: T_('赢得「海啸 · 巨浪」且被巨浪卷到不超过 1 次'), cr: 1150, test: (r) => r.win && cfg.mission === 'tsunami' && G.tsu && G.tsu.hitsP <= 1 },
+  { id: 'factory', name: T_('流水线'), desc: T_('赢得「工厂 · 流水线」且让液压机砸中至少 3 台敌机'), cr: 1150, test: (r) => r.win && cfg.mission === 'factory' && (G.pressCrush || 0) >= 3 },
+  { id: 'maze', name: T_('迷城'), desc: T_('赢得「迷城 · 升降壁垒」且让升起的墙掀飞至少 3 台敌机'), cr: 1100, test: (r) => r.win && cfg.mission === 'maze' && (G.mazeCrush || 0) >= 3 },
+  { id: 'decap', name: T_('斩首'), desc: T_('赢得「斩首 · 指挥官」且目标没能登上运输机'), cr: 1100, test: (r) => r.win && cfg.mission === 'decap' && !G.vipBoarded },
+  { id: 'sabot', name: T_('断电'), desc: T_('赢得「破袭 · 敌后爆破」且没有一枚炸药被拆除'), cr: 1100, test: (r) => r.win && cfg.mission === 'sabot' && !(G.sabDefused > 0) },
+  { id: 'rescue', name: T_('方舟'), desc: T_('赢得「撤离 · 平民疏散」且平民伤亡不超过 3 人'), cr: 1100, test: (r) => r.win && cfg.mission === 'rescue' && G.evac && G.evac.lost <= 3 },
+  { id: 'sky', name: T_('金穹'), desc: T_('赢得「防空 · 导弹拦截」且三座避难所全部保住'), cr: 1100, test: (r) => r.win && cfg.mission === 'sky' && G.sky && G.sky.shelters.every((q) => q.alive) },
+  { id: 'pursuit', name: T_('截获'), desc: T_('赢得「追击 · 数据信使」且信使被击毁时上传不到 50%'), cr: 1100, test: (r) => r.win && cfg.mission === 'pursuit' && G.courierUp !== null && G.courierUp < 50 },
+  { id: 'lance', name: T_('夺日'), desc: T_('赢得「轨道炮 · 灼光」且被光柱烧掉的装甲少于 300'), cr: 1100, test: (r) => r.win && cfg.mission === 'lance' && G.lance && G.lance.dmgP < 300 },
+  { id: 'beacon', name: T_('极速'), desc: T_('赢得「信标冲刺」且剩余时间 30 秒以上'), cr: 1100, test: (r) => r.win && cfg.mission === 'beacon' && G.beacon && G.beacon.t >= 30 },
+  { id: 'lane', name: T_('破城锤'), desc: T_('赢得「兵线推进」且基地装甲剩余 50% 以上'), cr: 1100, test: (r) => r.win && cfg.mission === 'lane' && G.core && G.core.hp > G.core.maxHp * 0.5 },
+  { id: 'fortify', name: T_('筑垒大师'), desc: T_('累计建造或升级 12 座炮台'), cr: 1000, tally: 'build', need: 12 },
+  { id: 'salvage', name: T_('拾荒王'), desc: T_('交付 40 个回收核心'), cr: 1100, tally: 'salvage', need: 40 },
+  { id: 'defuse', name: T_('拆弹专家'), desc: T_('拆除 15 枚炸药'), cr: 1100, tally: 'defuse', need: 15 },
+  { id: 'lamp', name: T_('守灯人'), desc: T_('点亮 20 盏雾灯'), cr: 1000, tally: 'lamp', need: 20 },
+  { id: 'crate', name: T_('空投猎手'), desc: T_('抢到 25 个补给箱'), cr: 1100, tally: 'crate', need: 25 },
+  { id: 'rift', name: T_('穿越者'), desc: T_('穿过传送门 30 次'), cr: 1000, tally: 'rift', need: 30 },
+  { id: 'roadkill', name: T_('车祸现场'), desc: T_('让卡车撞毁 20 架敌机'), cr: 1300, tally: 'roadkill', need: 20 },
+  { id: 'bolt', name: T_('引雷'), desc: T_('让闪电劈中 20 架敌机'), cr: 1300, tally: 'boltE', need: 20 },
+  { id: 'unleap', name: T_('截跃'), desc: T_('在空中把跃击者打下来 15 次'), cr: 1200, tally: 'leapDown', need: 15 },
+  { id: 'unram', name: T_('拆城'), desc: T_('累计击毁 12 台破城锤'), cr: 1300, tally: 'rammer', need: 12 },
+  { id: 'undefl', name: T_('消磁'), desc: T_('累计击落 12 架偏导机'), cr: 1300, tally: 'deflector', need: 12 },
+  { id: 'unmirage', name: T_('破妄'), desc: T_('累计击落 12 架幻象机'), cr: 1300, tally: 'mirage', need: 12 },
+  { id: 'unblimp', name: T_('坠艇'), desc: T_('累计击落 10 艘飞艇'), cr: 1500, tally: 'blimp', need: 10 },
+  { id: 'unfrost', name: T_('破冰'), desc: T_('累计击毁 15 台寒霜炮'), cr: 1200, tally: 'frost', need: 15 },
+  { id: 'unwatch', name: T_('熄灯'), desc: T_('累计击毁 15 座瞭望塔'), cr: 1200, tally: 'watch', need: 15 },
+  { id: 'unblink', name: T_('破影'), desc: T_('累计击毁 15 架闪影'), cr: 1200, tally: 'blinker', need: 15 },
+  { id: 'unhive', name: T_('灭巢'), desc: T_('累计击毁 10 座蜂巢'), cr: 1200, tally: 'hive', need: 10 },
+  { id: 'skipper', name: T_('截浪'), desc: T_('累计击沉 15 艘气垫炮艇'), cr: 1000, tally: 'skimmer', need: 15 },
+  { id: 'shatter', name: T_('碎星'), desc: T_('累计击碎 40 个分裂球（大中小都算）'), cr: 1000, tally: 'splitter', need: 40 },
+  { id: 'mirror', name: T_('破镜'), desc: T_('击败复制你武装的「镜像」'), cr: 1200, tally: 'echo', need: 1 },
+  { id: 'derail', name: T_('脱轨'), desc: T_('击毁装甲列车'), cr: 1200, tally: 'train', need: 1 },
+  { id: 'digger', name: T_('地心猎人'), desc: T_('累计击毁 10 只钻地虫'), cr: 1000, tally: 'burrower', need: 10 },
+  { id: 'breaker', name: T_('破穹者'), desc: T_('累计摧毁 8 台穹盾发生器'), cr: 1000, tally: 'warden', need: 8 },
+  { id: 'counter', name: T_('反炮兵'), desc: T_('累计摧毁 12 门自走炮'), cr: 1000, tally: 'howitzer', need: 12 },
+  { id: 'intercept', name: T_('防空专家'), desc: T_('累计在投放前击落 10 架运输机'), cr: 1000, tally: 'dropFull', need: 10 },
+  { id: 'maxed', name: T_('满改机体'), desc: T_('四项机库强化全部升满'), cr: 1000, test: () => Object.values(save.up).every((v) => v >= 5), prog: () => [Object.values(save.up).reduce((a, v) => a + v, 0), 20] },
 ];
 function checkMedals(r) {
   const got = [];
@@ -3317,7 +3546,7 @@ function buildMedals() {
     const on = !!save.medals[m.id]; if (on) n++;
     const pr = m.tally ? [Math.min(m.need, save.tally[m.tally] || 0), m.need] : m.prog ? m.prog() : null;
     const d = document.createElement('div'); d.className = 'medal' + (on ? ' on' : '');
-    d.innerHTML = `<i>${on ? '★' : '☆'}</i><div><b>${m.name}</b><small>${m.desc}</small>${pr && !on ? `<span class="mp"><span style="width:${(pr[0] / pr[1] * 100).toFixed(0)}%"></span></span><small>${pr[0]} / ${pr[1]}</small>` : ''}</div><em>${on ? '已获得' : '+' + m.cr + ' C'}</em>`;
+    d.innerHTML = `<i>${on ? '★' : '☆'}</i><div><b>${m.name}</b><small>${m.desc}</small>${pr && !on ? `<span class="mp"><span style="width:${(pr[0] / pr[1] * 100).toFixed(0)}%"></span></span><small>${pr[0]} / ${pr[1]}</small>` : ''}</div><em>${on ? T_('已获得') : '+' + m.cr + ' C'}</em>`;
     el.appendChild(d);
   }
   $('mCount').textContent = `${n} / ${MEDALS.length}`;
@@ -3330,7 +3559,7 @@ function buildUpgrades() {
   for (const [k, U] of Object.entries(UPGRADES)) {
     const lv = save.up[k], cost = UP_COST[lv];
     const row = document.createElement('div'); row.className = 'uprow';
-    row.innerHTML = `<div class="un"><b>${U.name}</b><small>${U.desc} / 级</small></div><div class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`;
+    row.innerHTML = T_`<div class="un"><b>${U.name}</b><small>${U.desc} / 级</small></div><div class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`;
     const btn = document.createElement('button'); btn.type = 'button';
     if (lv >= 5) { btn.textContent = 'MAX'; btn.disabled = true; }
     else { btn.textContent = `${cost} C`; btn.disabled = save.cr < cost; }
@@ -3367,11 +3596,11 @@ function buildGarage() {
     }, own ? '' : (save.cr < f.cost ? 'nocr' : 'buy')); }));
   buildParts(opt, fill);
   const F = G.player.frame, xs = (k, lab) => (F[k] !== 1 ? ` · ${lab} <b>×${F[k].toFixed(2)}</b>` : '');
-  $('gStats').innerHTML = `AP <b>${Math.round(F.hp)}</b> · 速度 <b>×${F.speed.toFixed(2)}</b> · EN <b>${Math.round(F.en)}</b> · 推进 <b>×${F.boost.toFixed(2)}</b> · 受伤 <b>×${+F.armor.toFixed(2)}</b>` + (save.up.fcs ? ` · 伤害 <b>×${dmgMul().toFixed(2)}</b>` : '')
-    + xs('lock', '锁定') + xs('reload', '装填') + (F.jump !== 1 ? ` · 跳跃高度 <b>×${(F.jump * F.jump).toFixed(2)}</b>` : '') + xs('qb', '急闪耗能') + xs('hover', '悬停耗能') + xs('lift', '悬停爬升') + xs('radar', '雷达') + xs('od', '超载充能') + xs('spread', '散布') + xs('pspd', '弹速') + xs('scd', '肩武器冷却') + xs('melee', '近战伤害') + (F.grip ? ' · <b>防滑</b>' : '') + (F.float ? ' · <b>涉水</b>' : '')
-    + (F.dodge ? ' · <b>急闪无敌</b>' : '') + (F.bulk ? ` · <b>重击减半 (>${F.bulk})</b>` : '') + (F.ew ? ' · <b>抗干扰</b>' : '') + (F.nanite ? ` · 纳米修复 <b>${Math.round(F.nanite * 100)}%</b>` : '') + (F.aegis ? ` · 护盾 <b>${F.aegis}</b>` : '')
-    + (F.aerial ? ` · <b>空中伤害 +${Math.round(F.aerial * 100)}%</b>` : '') + (F.stance ? ' · <b>架设姿态</b>' : '') + (F.hunt > 1 ? ` · <b>斩杀 +${Math.round((F.hunt - 1) * 100)}%</b>` : '') + (F.reclaim ? ` · 击毁回收 <b>${(F.reclaim * 100).toFixed(1)}%</b>` : '') + xs('rate', '射击间隔') + (F.djump ? ' · <b>二段跳</b>' : '') + (F.drone ? ' · <b>护卫无人机</b>' : '')
-    + (F.rage ? ` · <b>狂战 +${Math.round(F.rage * 100)}%</b>` : '') + (F.cmd ? ' · <b>指挥:友军 +30% / 受伤 −30% · 护卫无人机</b>' : '') + (F.thermal ? ` · <b>热成像 ${F.thermal} m</b>` : '') + (F.reactive ? ' · <b>反应装甲</b>' : '') + xs('adm', '臂武器伤害') + (F.anchor < 1 ? ` · <b>击退 −${Math.round((1 - F.anchor) * 100)}%</b>` : '') + (F.swarm ? ' · <b>蜂群导弹</b>' : '');
+  $('gStats').innerHTML = T_`AP <b>${Math.round(F.hp)}</b> · 速度 <b>×${F.speed.toFixed(2)}</b> · EN <b>${Math.round(F.en)}</b> · 推进 <b>×${F.boost.toFixed(2)}</b> · 受伤 <b>×${+F.armor.toFixed(2)}</b>` + (save.up.fcs ? T_` · 伤害 <b>×${dmgMul().toFixed(2)}</b>` : '')
+    + xs('lock', T_('锁定')) + xs('reload', T_('装填')) + (F.jump !== 1 ? T_` · 跳跃高度 <b>×${(F.jump * F.jump).toFixed(2)}</b>` : '') + xs('qb', T_('急闪耗能')) + xs('hover', T_('悬停耗能')) + xs('lift', T_('悬停爬升')) + xs('radar', T_('雷达')) + xs('od', T_('超载充能')) + xs('spread', T_('散布')) + xs('pspd', T_('弹速')) + xs('scd', T_('肩武器冷却')) + xs('melee', T_('近战伤害')) + (F.grip ? T_(' · <b>防滑</b>') : '') + (F.float ? T_(' · <b>涉水</b>') : '')
+    + (F.dodge ? T_(' · <b>急闪无敌</b>') : '') + (F.bulk ? T_` · <b>重击减半 (>${F.bulk})</b>` : '') + (F.ew ? T_(' · <b>抗干扰</b>') : '') + (F.nanite ? T_` · 纳米修复 <b>${Math.round(F.nanite * 100)}%</b>` : '') + (F.aegis ? T_` · 护盾 <b>${F.aegis}</b>` : '')
+    + (F.aerial ? T_` · <b>空中伤害 +${Math.round(F.aerial * 100)}%</b>` : '') + (F.stance ? T_(' · <b>架设姿态</b>') : '') + (F.hunt > 1 ? T_` · <b>斩杀 +${Math.round((F.hunt - 1) * 100)}%</b>` : '') + (F.reclaim ? T_` · 击毁回收 <b>${(F.reclaim * 100).toFixed(1)}%</b>` : '') + xs('rate', T_('射击间隔')) + (F.djump ? T_(' · <b>二段跳</b>') : '') + (F.drone ? T_(' · <b>护卫无人机</b>') : '')
+    + (F.rage ? T_` · <b>狂战 +${Math.round(F.rage * 100)}%</b>` : '') + (F.cmd ? T_(' · <b>指挥:友军 +30% / 受伤 −30% · 护卫无人机</b>') : '') + (F.thermal ? T_` · <b>热成像 ${F.thermal} m</b>` : '') + (F.reactive ? T_(' · <b>反应装甲</b>') : '') + xs('adm', T_('臂武器伤害')) + (F.anchor < 1 ? T_` · <b>击退 −${Math.round((1 - F.anchor) * 100)}%</b>` : '') + (F.swarm ? T_(' · <b>蜂群导弹</b>') : '');
   const wopt = (slot, k) => opt(`${WEAPONS[k].name}<small>${WEAPONS[k].desc}</small>`, cfg[slot] === k, () => { cfg[slot] = k; G.player.mount({ R: cfg.R, L: cfg.L, S: cfg.S }); G.pw = freshPW(); buildWeaponPanel(); });
   fill('gR', ARM_KEYS.map((k) => wopt('R', k)));
   fill('gL', ARM_KEYS.map((k) => wopt('L', k)));
@@ -3386,7 +3615,7 @@ function buildGarage() {
   const gc2 = $('gChip2'); gc2.innerHTML = '';
   if (!save.chip2) {
     const row = document.createElement('div'); row.className = 'uprow';
-    row.innerHTML = `<div class="un"><b>第二芯片槽</b><small>同时装两枚芯片</small></div><div></div>`;
+    row.innerHTML = T_`<div class="un"><b>第二芯片槽</b><small>同时装两枚芯片</small></div><div></div>`;
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = `${CHIP2_COST} C`; btn.disabled = save.cr < CHIP2_COST;
     btn.onclick = () => { if (save.cr < CHIP2_COST) return; save.cr -= CHIP2_COST; save.chip2 = true; writeSave(); sfx('coin'); buildGarage(); };
     row.appendChild(btn); gc2.appendChild(row);
@@ -3394,14 +3623,14 @@ function buildGarage() {
   const gw = $('gWing'); gw.innerHTML = '';
   if (!save.wing) {
     const row = document.createElement('div'); row.className = 'uprow';
-    row.innerHTML = `<div class="un"><b>雇佣僚机</b><small>AI 僚机随行：突击步枪 + 闪电线圈 + 飞弹，伤害为你的一半，击毁后 ${WING.respawn} 秒重新空投 · 随行时报酬 ×0.85</small></div><div></div>`;
+    row.innerHTML = T_`<div class="un"><b>雇佣僚机</b><small>AI 僚机随行：突击步枪 + 闪电线圈 + 飞弹，伤害为你的一半，击毁后 ${WING.respawn} 秒重新空投 · 随行时报酬 ×0.85</small></div><div></div>`;
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = `${WING_COST} C`; btn.disabled = save.cr < WING_COST;
     btn.onclick = () => { if (save.cr < WING_COST) return; save.cr -= WING_COST; save.wing = true; cfg.wing = true; writeSave(); saveCfg(); sfx('coin'); buildGarage(); };
     row.appendChild(btn); gw.appendChild(row);
   } else {
     const o = document.createElement('div'); o.className = 'opts';
-    o.appendChild(opt('随行<small>AI 僚机 · 报酬 ×0.85</small>', cfg.wing, () => { cfg.wing = true; }));
-    o.appendChild(opt('单机出击<small>报酬 ×1</small>', !cfg.wing, () => { cfg.wing = false; }));
+    o.appendChild(opt(T_('随行<small>AI 僚机 · 报酬 ×0.85</small>'), cfg.wing, () => { cfg.wing = true; }));
+    o.appendChild(opt(T_('单机出击<small>报酬 ×1</small>'), !cfg.wing, () => { cfg.wing = false; }));
     gw.appendChild(o);
   }
   fill('gDiff', Object.entries(DIFFS).map(([k, d]) => opt(`${d.name}<small>${d.desc}</small>`, cfg.diff === k, () => { cfg.diff = k; })));
@@ -3421,7 +3650,7 @@ function buildParts(opt, fill) {
     const want = PART_SLOTS.map((s) => [s, B.parts[s] || 'std']);
     const miss = want.filter(([s, id]) => !partOwned(s, id)), cost = miss.reduce((a, [s, id]) => a + PARTS[s][id].cost, 0);
     const on = want.every(([s, id]) => (cur[s] || 'std') === id);
-    return opt(`${B.name}<small>${on ? '已装备' : miss.length ? `缺 ${miss.length} 件 · ${cost} C` : B.en}</small>`, on, () => {
+    return opt(`${B.name}<small>${on ? T_('已装备') : miss.length ? T_`缺 ${miss.length} 件 · ${cost} C` : B.en}</small>`, on, () => {
       if (miss.length && !buy(miss)) return;
       cfg.parts = { ...B.parts }; rebuildPreview();
     }, miss.length && save.cr < cost ? 'nocr' : '');
@@ -3434,7 +3663,7 @@ function buildParts(opt, fill) {
     for (const [id, P] of Object.entries(PARTS[s])) {
       if (!partAvail(s, id)) continue;
       const own = partOwned(s, id);
-      o.appendChild(opt(`${P.name}<small>${own ? (P.d || '基准') : `${P.cost} C · ${P.d}`}</small>`, (cur[s] || 'std') === id, () => {
+      o.appendChild(opt(`${P.name}<small>${own ? (P.d || T_('基准')) : `${P.cost} C · ${P.d}`}</small>`, (cur[s] || 'std') === id, () => {
         if (!own && !buy([[s, id]])) return;
         cfg.parts = { ...cur, [s]: id }; rebuildPreview();
       }, own ? '' : (save.cr < P.cost ? 'nocr' : 'buy')));
@@ -3462,6 +3691,13 @@ function banner(t, sub, warn) { const b = $('banner'); b.innerHTML = `${t}<small
 function showHint(t, dur = 3) { const h = $('hint'); h.textContent = t; h.classList.remove('hidden'); hintT = dur; }
 
 const radar = $('radar'), rctx = radar.getContext('2d');
+try {   // colour-blind setting: every colour the radar sets goes through cvdCol
+  const RP = Object.getPrototypeOf(rctx);
+  for (const k of ['fillStyle', 'strokeStyle']) {
+    const d = Object.getOwnPropertyDescriptor(RP, k);
+    if (d && d.set) Object.defineProperty(rctx, k, { get() { return d.get.call(this); }, set(v) { d.set.call(this, cfg.cvd ? cvdCol(v) : v); }, configurable: true });
+  }
+} catch (e) { /* non-standard canvas */ }
 function drawHUD(dt) {
   const p = G.player;
   // bars
@@ -3476,7 +3712,7 @@ function drawHUD(dt) {
     const on = G.od.t > 0, ready = !on && G.od.k >= 1;
     $('odBar').firstElementChild.style.width = ((on ? G.od.t / G.od.dur : G.od.k) * 100).toFixed(1) + '%';
     $('odBar').classList.toggle('ready', ready); $('odBar').classList.toggle('on', on);
-    $('odTxt').textContent = on ? `${G.od.t.toFixed(1)} s` : ready ? (touch.active ? '按「超载」' : pad.active ? 'Y 发动' : 'V 发动') : Math.floor(G.od.k * 100) + '%';
+    $('odTxt').textContent = on ? `${G.od.t.toFixed(1)} s` : ready ? (touch.active ? T_('按「超载」') : pad.active ? T_('Y 发动') : T_('V 发动')) : Math.floor(G.od.k * 100) + '%';
     $('odFx').classList.toggle('on', on);
     const ob = document.querySelector('#tBtns .od'); if (ob) ob.classList.toggle('ready', ready);
   }
@@ -3554,14 +3790,14 @@ function drawHUD(dt) {
   for (; mi < markPool.length; mi++) markPool[mi].style.display = 'none';
   let oi = 0;
   { const g = beaconNext(); if (g) { _sp.set(g.x, g.y + 7.5, g.z).project(camera); if (_sp.z < 1 && Math.abs(_sp.x) < 1 && Math.abs(_sp.y) < 1) { const d = objPool[oi] || poolEl(objPool, M, 'objm'); oi++;
-    d.style.display = ''; d.className = 'objm'; d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px'; d.textContent = `◇ 信标 ${G.beacon.i + 1} ${Math.round(Math.hypot(g.x - p.pos.x, g.z - p.pos.z))}m`; } } }
+    d.style.display = ''; d.className = 'objm'; d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px'; d.textContent = T_`◇ 信标 ${G.beacon.i + 1} ${Math.round(Math.hypot(g.x - p.pos.x, g.z - p.pos.z))}m`; } } }
   for (const e of G.enemies) {
     if ((e.kind !== 'relay' && e.kind !== 'aerogen' && e.kind !== 'injector' && e.kind !== 'dish' && e.kind !== 'fab' && e.kind !== 'pump' && e.kind !== 'bionode' && e.kind !== 'courier' && e.kind !== 'launcher' && e.kind !== 'tower' && e.kind !== 'citadel') || !e.alive) continue;
     _sp.set(e.pos.x, e.pos.y + (e.kind === 'citadel' ? 22 : e.kind === 'tower' ? 13 : e.kind === 'dish' ? 13 : e.kind === 'injector' ? 14 : e.kind === 'aerogen' ? 8 : e.kind === 'fab' ? 11 : e.kind === 'pump' ? 10 : e.kind === 'bionode' ? 10 : e.kind === 'courier' ? 6 : e.kind === 'launcher' ? 8 : 15.5), e.pos.z).project(camera);
     if (_sp.z > 1 || Math.abs(_sp.x) > 1 || Math.abs(_sp.y) > 1) continue;
     const d = objPool[oi] || poolEl(objPool, M, 'objm'); oi++;
     d.style.display = ''; d.className = 'objm'; d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px';
-    d.textContent = `◆ ${e.kind === 'tower' ? '防御塔' : e.kind === 'citadel' ? (e.shielded ? '要塞（护盾）' : '要塞') : e.kind === 'dish' ? '卫星天线' : e.kind === 'injector' ? '注入塔' : e.kind === 'aerogen' ? '升力引擎' : e.kind === 'fab' ? '制造厂' : e.kind === 'pump' ? '潮汐泵' : e.kind === 'bionode' ? '菌巢' : e.kind === 'courier' ? `数据信使 ${Math.floor(G.courier ? G.courier.up : 0)}%` : e.kind === 'launcher' ? (e.st === 'setup' || e.st === 'fire' ? '导弹车（发射中）' : '导弹车') : '中继塔'} ${Math.round(e.pos.distanceTo(p.pos))}m`;
+    d.textContent = `◆ ${e.kind === 'tower' ? T_('防御塔') : e.kind === 'citadel' ? (e.shielded ? T_('要塞（护盾）') : T_('要塞')) : e.kind === 'dish' ? T_('卫星天线') : e.kind === 'injector' ? T_('注入塔') : e.kind === 'aerogen' ? T_('升力引擎') : e.kind === 'fab' ? T_('制造厂') : e.kind === 'pump' ? T_('潮汐泵') : e.kind === 'bionode' ? T_('菌巢') : e.kind === 'courier' ? T_`数据信使 ${Math.floor(G.courier ? G.courier.up : 0)}%` : e.kind === 'launcher' ? (e.st === 'setup' || e.st === 'fire' ? T_('导弹车（发射中）') : T_('导弹车')) : T_('中继塔')} ${Math.round(e.pos.distanceTo(p.pos))}m`;
   }
   for (const e of G.enemies) {
     if (e.kind !== 'dropship' || !e.alive || !e.cargo) continue;
@@ -3569,7 +3805,7 @@ function drawHUD(dt) {
     if (_sp.z > 1 || Math.abs(_sp.x) > 1 || Math.abs(_sp.y) > 1) continue;
     const d = objPool[oi] || poolEl(objPool, M, 'objm'); oi++;
     d.style.display = ''; d.className = 'objm foe'; d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px';
-    d.textContent = `▼ ${e.heavy ? '重型运输机' : '运输机'} ` + (e.st === 'drop' ? `投放 ${e.stT.toFixed(1)}s` : e.st === 'down' ? '降落中' : `${Math.round(e.pos.distanceTo(p.pos))}m`) + ` · ${Math.ceil(e.hp / e.maxHp * 100)}%`;
+    d.textContent = `▼ ${e.heavy ? T_('重型运输机') : T_('运输机')} ` + (e.st === 'drop' ? T_`投放 ${e.stT.toFixed(1)}s` : e.st === 'down' ? T_('降落中') : `${Math.round(e.pos.distanceTo(p.pos))}m`) + ` · ${Math.ceil(e.hp / e.maxHp * 100)}%`;
   }
   if (G.core && G.core.alive) {
     _sp.set(G.core.pos.x, 17.5, G.core.pos.z).project(camera);
@@ -3587,9 +3823,9 @@ function drawHUD(dt) {
     const d = objPool[oi] || poolEl(objPool, M, 'objm'); oi++;
     d.style.display = ''; d.className = 'objm' + (z.own === 'P' || z.kind === 'evac' ? ' core' : z.own === 'E' ? ' foe' : ''); d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px';
     const pct = Math.floor(z.k * 100);
-    d.textContent = z.kind === 'cache' ? `◆ 终端 ${z.name} ` + (z.k >= 1 ? '已取得' : z.pin ? `下载 ${pct}%` : z.k > 0 ? `${pct}%` : '') + (dd > z.R ? ` ${Math.round(dd)}m` : '')
-      : z.kind === 'evac' ? '◆ 撤离点 ' + (z.pin ? `回收 ${pct}%` + (z.ein ? ' · 敌机干扰' : '') : `${pct}%`) + (dd > z.R ? ` ${Math.round(dd)}m` : '')
-      : `◆ ${z.name} ` + (z.pin && z.ein ? '争夺中' : z.pin && z.k < 1 ? `占领中 ${Math.round((z.k + 1) * 50)}%` : z.own === 'P' ? '己方' : z.own === 'E' ? '敌方' : '中立') + (dd > z.R ? ` ${Math.round(dd)}m` : '');
+    d.textContent = z.kind === 'cache' ? T_`◆ 终端 ${z.name} ` + (z.k >= 1 ? T_('已取得') : z.pin ? T_`下载 ${pct}%` : z.k > 0 ? `${pct}%` : '') + (dd > z.R ? ` ${Math.round(dd)}m` : '')
+      : z.kind === 'evac' ? T_('◆ 撤离点 ') + (z.pin ? T_`回收 ${pct}%` + (z.ein ? T_(' · 敌机干扰') : '') : `${pct}%`) + (dd > z.R ? ` ${Math.round(dd)}m` : '')
+      : `◆ ${z.name} ` + (z.pin && z.ein ? T_('争夺中') : z.pin && z.k < 1 ? T_`占领中 ${Math.round((z.k + 1) * 50)}%` : z.own === 'P' ? T_('己方') : z.own === 'E' ? T_('敌方') : T_('中立')) + (dd > z.R ? ` ${Math.round(dd)}m` : '');
   }
   for (; oi < objPool.length; oi++) objPool[oi].style.display = 'none';
   // hurt vignette
@@ -3597,156 +3833,156 @@ function drawHUD(dt) {
   { const F = G.flare, ft = $('flareTag');
     if (F) { const k = F.k; renderer.toneMappingExposure = envBase.exp * (1 + 0.5 * k); sun.intensity = envBase.sun * (1 + 1.1 * k); sky.material.uniforms.top.value.copy(envBase.top).lerp(FLARE_TOP, k * 0.75); }
     const on = F && F.st !== 'calm' && state === 'play' && G.player.alive; ft.style.display = on ? 'block' : 'none';
-    if (on) { ft.classList.toggle('safe', !F.exposed); ft.textContent = F.st === 'warn' ? (F.exposed ? '☀ 耀斑来袭 · 快进阴影 · SOLAR FLARE' : '☀ 耀斑来袭 · 你在阴影里') : (F.exposed ? '☀ 暴露在日光下 · 正在灼烧' : '阴影中 · 安全'); } }
+    if (on) { ft.classList.toggle('safe', !F.exposed); ft.textContent = F.st === 'warn' ? (F.exposed ? T_('☀ 耀斑来袭 · 快进阴影 · SOLAR FLARE') : T_('☀ 耀斑来袭 · 你在阴影里')) : (F.exposed ? T_('☀ 暴露在日光下 · 正在灼烧') : T_('阴影中 · 安全')); } }
   if (G.fog) { scene.fog.near = FOG.near; scene.fog.far += (fogFar() - scene.fog.far) * Math.min(1, dt * 1.5); }
   if (G.lane && state === 'play' && G.player.alive) { const ft = $('flareTag'), L = G.lane;
     const tw = L.towers.filter((t) => t.alive).length;
-    let t = '友军坦克 ' + L.troops.length + ' · 防御塔 ' + tw + '/' + L.towers.length + ' · ' + (tw ? '要塞护盾开启' : '要塞护盾已瓦解');
-    const o = laneObjective(); if (o && o.kind === 'tower' && !laneEscorted(o) && o.pos.distanceTo(G.player.pos) < 120) t += ' · 没有友军坦克在旁，防御塔只受 30% 伤害';
-    if (G.veilN) t += ' · ' + G.veilN + ' 台敌机隐身中';
+    let t = T_('友军坦克 ') + L.troops.length + T_(' · 防御塔 ') + tw + '/' + L.towers.length + ' · ' + (tw ? T_('要塞护盾开启') : T_('要塞护盾已瓦解'));
+    const o = laneObjective(); if (o && o.kind === 'tower' && !laneEscorted(o) && o.pos.distanceTo(G.player.pos) < 120) t += T_(' · 没有友军坦克在旁，防御塔只受 30% 伤害');
+    if (G.veilN) t += ' · ' + G.veilN + T_(' 台敌机隐身中');
     ft.style.display = 'block'; ft.classList.toggle('safe', !tw); ft.textContent = t; }
   if (G.decap && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.decap, R = S.real, P = G.player;
     let t;
-    if (!S.found) { const sc = S.ms.filter((m) => m.alive && !m.known && m.scanK > 0).sort((a, b) => b.scanK - a.scanK)[0]; t = `🎯 指挥官 ? · 已识破诱饵 ${S.ms.filter((m) => !m.real && m.known).length}/${S.ms.length - 1}` + (sc ? ` · 扫描 ${Math.round(Math.min(1, sc.scanK) * 100)}%` : ''); }
-    else if (R && R.alive) t = R.st === 'board' ? `🎯 目标登机中 · ${Math.max(0, R.boardT).toFixed(1)} 秒` : `🎯 目标撤离中 · 距运输机 ${Math.round(Math.hypot(S.pad.x - R.pos.x, S.pad.z - R.pos.z))} m` + (S.shipT > 0 ? ` · 运输机 ${Math.ceil(S.shipT)} 秒后降落` : ' · 运输机已降落') + ` · 装甲 ${Math.round(R.hp / R.maxHp * 100)}%`;
-    else t = '🎯 目标已击毁';
-    if (G.dazzleT > 0) t = '✸ 致盲 · ' + t;
+    if (!S.found) { const sc = S.ms.filter((m) => m.alive && !m.known && m.scanK > 0).sort((a, b) => b.scanK - a.scanK)[0]; t = T_`🎯 指挥官 ? · 已识破诱饵 ${S.ms.filter((m) => !m.real && m.known).length}/${S.ms.length - 1}` + (sc ? T_` · 扫描 ${Math.round(Math.min(1, sc.scanK) * 100)}%` : ''); }
+    else if (R && R.alive) t = R.st === 'board' ? T_`🎯 目标登机中 · ${Math.max(0, R.boardT).toFixed(1)} 秒` : T_`🎯 目标撤离中 · 距运输机 ${Math.round(Math.hypot(S.pad.x - R.pos.x, S.pad.z - R.pos.z))} m` + (S.shipT > 0 ? T_` · 运输机 ${Math.ceil(S.shipT)} 秒后降落` : T_(' · 运输机已降落')) + T_` · 装甲 ${Math.round(R.hp / R.maxHp * 100)}%`;
+    else t = T_('🎯 目标已击毁');
+    if (G.dazzleT > 0) t = T_('✸ 致盲 · ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', !S.found); ft.textContent = t; }
-  else if (G.dazzleT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = `✸ 眩光致盲 · ${G.dazzleT.toFixed(1)} 秒`; }
+  else if (G.dazzleT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = T_`✸ 眩光致盲 · ${G.dazzleT.toFixed(1)} 秒`; }
   if (G.sabot && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.sabot, c = S.charges.slice().sort((a, b) => a.t - b.t)[0];
-    let t = `⚡ 能源塔 ${S.gens.length - S.done}/${S.gens.length} · 轨道炮 ${Math.ceil(S.t)} 秒`;
-    if (c) t += c.k > 0 ? ` · 炸药被拆 ${Math.round(c.k * 100)}%` : ` · 炸药 ${Math.ceil(c.t)} 秒后引爆`;
-    if (G.camo && G.camo.t > 0) t = '👁 隐身中 · ' + t;
+    let t = T_`⚡ 能源塔 ${S.gens.length - S.done}/${S.gens.length} · 轨道炮 ${Math.ceil(S.t)} 秒`;
+    if (c) t += c.k > 0 ? T_` · 炸药被拆 ${Math.round(c.k * 100)}%` : T_` · 炸药 ${Math.ceil(c.t)} 秒后引爆`;
+    if (G.camo && G.camo.t > 0) t = T_('👁 隐身中 · ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', !(c && c.k > 0) && S.t > 60); ft.textContent = t; }
-  else if (G.camo && G.camo.t > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.add('safe'); ft.textContent = `👁 光学迷彩 · 隐身 ${Math.ceil(G.camo.t)} 秒`; }
+  else if (G.camo && G.camo.t > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.add('safe'); ft.textContent = T_`👁 光学迷彩 · 隐身 ${Math.ceil(G.camo.t)} 秒`; }
   if (G.evac && state === 'play' && G.player.alive) { const ft = $('flareTag'), E = G.evac, S = E.sh;
-    let t = `🚁 已撤离 ${E.saved}/${EVAC.goal} · 伤亡 ${E.lost}/${EVAC.maxLost} · ` + (S.st === 'load' ? '穿梭机登机中' : S.st === 'down' ? '穿梭机降落中' : S.st === 'up' ? '穿梭机起飞' : `穿梭机 ${Math.ceil(S.t)} 秒后到达`);
-    if (G.webT > 0) t = '🕸 被蛛网粘住 · 急闪挣脱 · ' + t;
+    let t = T_`🚁 已撤离 ${E.saved}/${EVAC.goal} · 伤亡 ${E.lost}/${EVAC.maxLost} · ` + (S.st === 'load' ? T_('穿梭机登机中') : S.st === 'down' ? T_('穿梭机降落中') : S.st === 'up' ? T_('穿梭机起飞') : T_`穿梭机 ${Math.ceil(S.t)} 秒后到达`);
+    if (G.webT > 0) t = T_('🕸 被蛛网粘住 · 急闪挣脱 · ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', !(G.webT > 0) && E.lost < EVAC.maxLost - 4); ft.textContent = t; }
-  else if (G.webT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = '🕸 被蛛网粘住 · 移动变慢、无法悬停 · 急闪挣脱'; }
+  else if (G.webT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = T_('🕸 被蛛网粘住 · 移动变慢、无法悬停 · 急闪挣脱'); }
   if (G.wanted && state === 'play' && G.player.alive) { const ft = $('flareTag'), W = G.wanted;
-    const t = `🚨 通缉 ${starStr(W.stars)} · ` + (W.ext ? (W.ext.st === 'down' ? '穿梭机在等你' : '穿梭机正在降落') : G.desigT > 0 ? '◎ 被标定 · 受伤 +25%' : W.inHide ? (W.cooling ? '藏身处 · 快速降温' : '藏身处 · 仍被看见') : W.cooling ? '脱离视线 · 降温中' : W.seen ? '已被发现' : `脱离视线 · ${Math.max(0, WANTED.unseen - W.unseenT).toFixed(1)} 秒后降温`);
+    const t = T_`🚨 通缉 ${starStr(W.stars)} · ` + (W.ext ? (W.ext.st === 'down' ? T_('穿梭机在等你') : T_('穿梭机正在降落')) : G.desigT > 0 ? T_('◎ 被标定 · 受伤 +25%') : W.inHide ? (W.cooling ? T_('藏身处 · 快速降温') : T_('藏身处 · 仍被看见')) : W.cooling ? T_('脱离视线 · 降温中') : W.seen ? T_('已被发现') : T_`脱离视线 · ${Math.max(0, WANTED.unseen - W.unseenT).toFixed(1)} 秒后降温`);
     ft.style.display = 'block'; ft.classList.toggle('safe', W.cooling || (!!W.ext && W.ext.st === 'down')); ft.textContent = t; }
-  else if (G.desigT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = '◎ 被标定机锁定 · 受到伤害 +25% · 切断视线或打断它'; }
+  else if (G.desigT > 0 && state === 'play' && G.player.alive) { const ft = $('flareTag'); ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = T_('◎ 被标定机锁定 · 受到伤害 +25% · 切断视线或打断它'); }
   if (G.sky && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.sky, live = S.shelters.filter((q) => q.alive).length, hp = S.shelters.reduce((a, q) => a + Math.max(0, q.hits), 0);
     const inc = G.enemies.filter((e) => e.kind === 'cruise' && e.alive).length, set = G.enemies.some((e) => e.kind === 'launcher' && e.alive && (e.st === 'setup' || e.st === 'fire'));
-    let t = `🛡 避难所 ${live}/3 · 完整度 ${hp}/${SKY.hits * 3}`; if (inc) t = `🚀 巡航导弹来袭 ×${inc} · ` + t; else if (set) t = '⚠ 导弹车正在架设发射架 · ' + t;
-    if (G.ciwsL.some((c) => c.me)) t = '◎ 近防炮开火中 · ' + t;
+    let t = T_`🛡 避难所 ${live}/3 · 完整度 ${hp}/${SKY.hits * 3}`; if (inc) t = T_`🚀 巡航导弹来袭 ×${inc} · ` + t; else if (set) t = T_('⚠ 导弹车正在架设发射架 · ') + t;
+    if (G.ciwsL.some((c) => c.me)) t = T_('◎ 近防炮开火中 · ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', !inc && !set); ft.textContent = t; }
   if (G.courier && state === 'play' && G.player.alive) { const ft = $('flareTag'), CP = G.courier, c = CP.c, up = Math.floor(CP.up);
-    let t = !c.alive ? `◎ 情报截获 · 上传停在 ${up}% · 击破「幻影」` : c.st === 'upload' ? (CP.jam ? `📡 干扰中！上传 ${up}%（变慢）` : `⚠ 信使正在上传 ${up}% · 贴近 24m 干扰`) : `📡 数据信使 · 上传 ${up}% · 距你 ${Math.round(Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z))}m`;
-    if (G.pBurnT > 0) t = '🔥 着火！ ' + t;
+    let t = !c.alive ? T_`◎ 情报截获 · 上传停在 ${up}% · 击破「幻影」` : c.st === 'upload' ? (CP.jam ? T_`📡 干扰中！上传 ${up}%（变慢）` : T_`⚠ 信使正在上传 ${up}% · 贴近 24m 干扰`) : T_`📡 数据信使 · 上传 ${up}% · 距你 ${Math.round(Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z))}m`;
+    if (G.pBurnT > 0) t = T_('🔥 着火！ ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', !c.alive || CP.jam || (c.st !== 'upload' && !(G.pBurnT > 0))); ft.textContent = t;
-    if (CP.jam && !G.jamSaid) { G.jamSaid = true; showHint('干扰生效 · 上传速度降到 35%', 2); } }
+    if (CP.jam && !G.jamSaid) { G.jamSaid = true; showHint(T_('干扰生效 · 上传速度降到 35%'), 2); } }
   if (G.lance && state === 'play' && G.player.alive) { const ft = $('flareTag'), L = G.lance, n = L.dishes.filter((d) => d.alive).length;
-    let t = L.hijack ? '◎ 轨道炮已夺取 · 光柱在追烧敌机' : L.st === 'idle' ? `☀ 轨道激光充能中 · ${Math.ceil(L.t)} 秒` : L.st === 'warn' ? '⚠ 光柱即将冲刺！' : L.st === 'drop' ? '⚠ 光柱正在你前方落下！' : `☀ 轨道激光 · 卫星天线 ${n}/3 · 距你 ${Math.round(Math.hypot(L.x - G.player.pos.x, L.z - G.player.pos.z))}m`;
-    if (G.gravOn > 0) t += ' · 重力锁定：无法悬停'; if (G.lanceOnYou > 0) t = '🔥 被光柱灼烧！ ' + t;
+    let t = L.hijack ? T_('◎ 轨道炮已夺取 · 光柱在追烧敌机') : L.st === 'idle' ? T_`☀ 轨道激光充能中 · ${Math.ceil(L.t)} 秒` : L.st === 'warn' ? T_('⚠ 光柱即将冲刺！') : L.st === 'drop' ? T_('⚠ 光柱正在你前方落下！') : T_`☀ 轨道激光 · 卫星天线 ${n}/3 · 距你 ${Math.round(Math.hypot(L.x - G.player.pos.x, L.z - G.player.pos.z))}m`;
+    if (G.gravOn > 0) t += T_(' · 重力锁定：无法悬停'); if (G.lanceOnYou > 0) t = T_('🔥 被光柱灼烧！ ') + t;
     ft.style.display = 'block'; ft.classList.toggle('safe', L.hijack || (L.st !== 'warn' && !(G.lanceOnYou > 0) && !(G.gravOn > 0))); ft.textContent = t; G.lanceOnYou = Math.max(0, (G.lanceOnYou || 0) - 0.05);
-    if (G.gravOn > 0 && !G.gravSaid) { G.gravSaid = true; showHint('重力锁（紫色力场）里推进器无法悬停、冲刺变慢 · 击毁它或离开力场', 4); } }
+    if (G.gravOn > 0 && !G.gravSaid) { G.gravSaid = true; showHint(T_('重力锁（紫色力场）里推进器无法悬停、冲刺变慢 · 击毁它或离开力场'), 4); } }
   if (G.beacon && state === 'play' && G.player.alive) { const ft = $('flareTag'), B = G.beacon;
-    let t = B.done ? `⏱ ${B.t.toFixed(1)} 秒 · 击破「幻影」` : B.i === 0 ? `⏱ 飞过第一道信标门开始计时 · 起始 ${BEACON.t0} 秒` : `⏱ ${B.t.toFixed(1)} 秒 · 信标 ${B.i}/${BEACON.total}`;
-    const tur = G.enemies.filter((e) => e.built && e.alive).length; if (tur) t += ` · 焊接炮台 ${tur}`;
+    let t = B.done ? T_`⏱ ${B.t.toFixed(1)} 秒 · 击破「幻影」` : B.i === 0 ? T_`⏱ 飞过第一道信标门开始计时 · 起始 ${BEACON.t0} 秒` : T_`⏱ ${B.t.toFixed(1)} 秒 · 信标 ${B.i}/${BEACON.total}`;
+    const tur = G.enemies.filter((e) => e.built && e.alive).length; if (tur) t += T_` · 焊接炮台 ${tur}`;
     ft.style.display = 'block'; ft.classList.toggle('safe', B.flash > 0 || B.t > 20); ft.textContent = t; }
   if (G.fort && state === 'play' && G.player.alive) { const ft = $('flareTag'), F = G.fort, h = F.here, P = G.player;
     const n = F.pads.filter((q) => q.tur).length, hk = F.pads.filter((q) => q.tur && q.tur.hackT > 0).length;
-    let t = '工事点 ' + F.pts + ' · 炮台 ' + n + '/' + F.pads.length;
-    if (h) { const a = padAction(h), nm = a ? (a.kind === 'build' ? '建造' : a.kind === 'up' ? '升级' : '维修') : ''; t += a ? (a.cost <= F.pts ? ' · ' + nm + '中 ' + Math.round(h.k * 100) + '%' : ' · ' + nm + '需要 ' + a.cost + ' 点') : h.tur && h.tur.hackT > 0 ? ' · 炮台被劫持' : ' · 炮台已满级'; }
-    else if (fortGoal(P.pos.x, P.pos.z)) t += ' · 可施工（雷达上的蓝框）';
-    if (hk) t += ' · ' + hk + ' 座被劫持';
+    let t = T_('工事点 ') + F.pts + T_(' · 炮台 ') + n + '/' + F.pads.length;
+    if (h) { const a = padAction(h), nm = a ? (a.kind === 'build' ? T_('建造') : a.kind === 'up' ? T_('升级') : T_('维修')) : ''; t += a ? (a.cost <= F.pts ? ' · ' + nm + T_('中 ') + Math.round(h.k * 100) + '%' : ' · ' + nm + T_('需要 ') + a.cost + T_(' 点')) : h.tur && h.tur.hackT > 0 ? T_(' · 炮台被劫持') : T_(' · 炮台已满级'); }
+    else if (fortGoal(P.pos.x, P.pos.z)) t += T_(' · 可施工（雷达上的蓝框）');
+    if (hk) t += ' · ' + hk + T_(' 座被劫持');
     ft.style.display = 'block'; ft.classList.toggle('safe', !hk); ft.textContent = t; }
   if (G.salv && state === 'play' && G.player.alive) { const ft = $('flareTag'), P = G.player, S = G.salv, pd = S.pad;
     const a = Math.atan2(-(pd.x - P.pos.x), -(pd.z - P.pos.z)) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→';
-    let t = '携带 ' + S.carried + '/' + SALV.carry + ' · 回收台 ' + arr + ' ' + Math.round(Math.hypot(pd.x - P.pos.x, pd.z - P.pos.z)) + ' m · 已交 ' + S.delivered + '/' + run.quota;
-    if (S.cores.length) t += ' · 地上 ' + S.cores.length + ' 个'; if (S.lost) t += ' · 被抢走 ' + S.lost;
+    let t = T_('携带 ') + S.carried + '/' + SALV.carry + T_(' · 回收台 ') + arr + ' ' + Math.round(Math.hypot(pd.x - P.pos.x, pd.z - P.pos.z)) + T_(' m · 已交 ') + S.delivered + '/' + run.quota;
+    if (S.cores.length) t += T_(' · 地上 ') + S.cores.length + T_(' 个'); if (S.lost) t += T_(' · 被抢走 ') + S.lost;
     ft.style.display = 'block'; ft.classList.toggle('safe', S.carried < 3); ft.textContent = t; }
   if (G.depot && state === 'play' && G.player.alive) { const ft = $('flareTag'), P = G.player, D = G.depot, c = nearestCharge(P.pos.x, P.pos.z);
-    let t = '油罐 ' + D.tanks.filter((k) => k.alive).length + '/' + D.tanks.length + ' · ' + D.tanks.map((k) => k.alive ? Math.ceil(k.hp / k.maxHp * 100) + '%' : '×').join(' ');
-    if (c) { const a = Math.atan2(-(c.x - P.pos.x), -(c.z - P.pos.z)) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t += ' · 炸药 ' + arr + ' ' + Math.round(Math.hypot(c.x - P.pos.x, c.z - P.pos.z)) + ' m · ' + Math.ceil(c.t) + ' 秒' + (D.charges.length > 1 ? '（共 ' + D.charges.length + ' 枚）' : '') + (c.k > 0 ? ' · 拆除中 ' + Math.round(c.k * 100) + '%' : ''); }
+    let t = T_('油罐 ') + D.tanks.filter((k) => k.alive).length + '/' + D.tanks.length + ' · ' + D.tanks.map((k) => k.alive ? Math.ceil(k.hp / k.maxHp * 100) + '%' : '×').join(' ');
+    if (c) { const a = Math.atan2(-(c.x - P.pos.x), -(c.z - P.pos.z)) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t += T_(' · 炸药 ') + arr + ' ' + Math.round(Math.hypot(c.x - P.pos.x, c.z - P.pos.z)) + ' m · ' + Math.ceil(c.t) + T_(' 秒') + (D.charges.length > 1 ? T_('（共 ') + D.charges.length + T_(' 枚）') : '') + (c.k > 0 ? T_(' · 拆除中 ') + Math.round(c.k * 100) + '%' : ''); }
     ft.style.display = 'block'; ft.classList.toggle('safe', !c); ft.textContent = t; }
   if (G.fog && state === 'play' && G.player.alive) { const ft = $('flareTag'), P = G.player; let L = null, bd = 1e9; for (const l of G.fog.lamps) if (!l.lit) { const dd = Math.hypot(l.x - P.pos.x, l.z - P.pos.z); if (dd < bd) { bd = dd; L = l; } }
-    let t = '雾灯 ' + G.fog.lit + '/' + G.fog.lamps.length;
-    if (L) { const a = Math.atan2(-(L.x - P.pos.x), -(L.z - P.pos.z)) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t += ' · 最近未点亮 ' + arr + ' ' + Math.round(bd) + ' m' + (L.k > 0 ? ' · 点亮中 ' + Math.round(L.k * 100) + '%' : ''); }
+    let t = T_('雾灯 ') + G.fog.lit + '/' + G.fog.lamps.length;
+    if (L) { const a = Math.atan2(-(L.x - P.pos.x), -(L.z - P.pos.z)) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t += T_(' · 最近未点亮 ') + arr + ' ' + Math.round(bd) + ' m' + (L.k > 0 ? T_(' · 点亮中 ') + Math.round(L.k * 100) + '%' : ''); }
     ft.style.display = 'block'; ft.classList.toggle('safe', !L); ft.textContent = t;
-    if (!G.fogSaid && run.t > 2) { G.fogSaid = true; showHint('浓雾 · 雷达只能看到 40 m 内和刚开过火的敌机 · 去雾灯旁站 3 秒点亮它', 5); } }
+    if (!G.fogSaid && run.t > 2) { G.fogSaid = true; showHint(T_('浓雾 · 雷达只能看到 40 m 内和刚开过火的敌机 · 去雾灯旁站 3 秒点亮它'), 5); } }
   if (G.supply && state === 'play' && G.player.alive) { const ft = $('flareTag'), P = G.player, c = nearestCrate(P.pos.x, P.pos.z, 400); let t = '';
-    if (G.pBoostT > 0) t = '伤害强化 ' + G.pBoostT.toFixed(0) + ' 秒';
-    if (c) { const dx = c.x - P.pos.x, dz = c.z - P.pos.z, a = Math.atan2(-dx, -dz) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t = (t ? t + ' · ' : '') + '补给箱 ' + arr + ' ' + Math.round(Math.hypot(dx, dz)) + ' m' + (c.st === 'fall' ? ' · 降落中' : ''); }
-    else if (G.supply.crates.some((k) => k.st === 'carried')) t = (t ? t + ' · ' : '') + '补给箱被抢夺机抓走了';
+    if (G.pBoostT > 0) t = T_('伤害强化 ') + G.pBoostT.toFixed(0) + T_(' 秒');
+    if (c) { const dx = c.x - P.pos.x, dz = c.z - P.pos.z, a = Math.atan2(-dx, -dz) - cam.yaw, rel = ((a % 6.2832) + 9.4248) % 6.2832 - 3.1416, arr = Math.abs(rel) < 0.4 ? '↑' : Math.abs(rel) > 2.7 ? '↓' : rel > 0 ? '←' : '→'; t = (t ? t + ' · ' : '') + T_('补给箱 ') + arr + ' ' + Math.round(Math.hypot(dx, dz)) + ' m' + (c.st === 'fall' ? T_(' · 降落中') : ''); }
+    else if (G.supply.crates.some((k) => k.st === 'carried')) t = (t ? t + ' · ' : '') + T_('补给箱被抢夺机抓走了');
     ft.style.display = t ? 'block' : 'none'; ft.classList.toggle('safe', G.pBoostT > 0); if (t) ft.textContent = t; }
-  if (G.traffic && state === 'play' && G.player.alive) { const ft = $('flareTag'), n = G.leechOn || 0; ft.style.display = n ? 'block' : 'none'; ft.classList.remove('safe'); if (n) ft.textContent = '寄生体 ×' + n + ' · 正在吸能 · 急闪（Shift）甩掉'; }
+  if (G.traffic && state === 'play' && G.player.alive) { const ft = $('flareTag'), n = G.leechOn || 0; ft.style.display = n ? 'block' : 'none'; ft.classList.remove('safe'); if (n) ft.textContent = T_('寄生体 ×') + n + T_(' · 正在吸能 · 急闪（Shift）甩掉'); }
   { const T = G.thunder, ft = $('flareTag');
     if (T && state === 'play' && G.player.alive) { const P = G.player, L = T.lock, cov = rodCover(P.pos.x, P.pos.z), high = P.pos.y - groundAt(P.pos.x, P.pos.z, P.pos.y + 1) > THUNDER.hov;
       let txt = '', safe = false;
-      if (L && L.isP) txt = '⚡ 雷击锁定 ' + Math.max(0, L.t).toFixed(1) + ' s · 落地或进入避雷塔圈'; else if (high && cov) { txt = '⚡ 避雷塔保护中'; safe = true; } else if (high) txt = '⚡ 高空暴露 · 会被雷击锁定';
+      if (L && L.isP) txt = T_('⚡ 雷击锁定 ') + Math.max(0, L.t).toFixed(1) + T_(' s · 落地或进入避雷塔圈'); else if (high && cov) { txt = T_('⚡ 避雷塔保护中'); safe = true; } else if (high) txt = T_('⚡ 高空暴露 · 会被雷击锁定');
       ft.style.display = txt ? 'block' : 'none'; ft.classList.toggle('safe', safe); ft.textContent = txt; } }
   if (G.maze && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.maze, P = G.player;
-    let t = S.t <= MAZE.warn ? `▦ 墙体换位 ${Math.max(0, S.t).toFixed(1)} 秒 · 避开黄色条纹` : `▦ 升降墙 · ${Math.ceil(S.t)} 秒后换位`, safe = S.t > MAZE.warn;
-    if (G.canopyOn > 0) { t = '⚠ 激光天幕灼烧中 · 降到 11 m 以下'; safe = false; } else if (P.pos.y > MAZE.burnAt - 2.5) { t = '⚠ 接近激光天幕 · ' + t; safe = false; }
+    let t = S.t <= MAZE.warn ? T_`▦ 墙体换位 ${Math.max(0, S.t).toFixed(1)} 秒 · 避开黄色条纹` : T_`▦ 升降墙 · ${Math.ceil(S.t)} 秒后换位`, safe = S.t > MAZE.warn;
+    if (G.canopyOn > 0) { t = T_('⚠ 激光天幕灼烧中 · 降到 11 m 以下'); safe = false; } else if (P.pos.y > MAZE.burnAt - 2.5) { t = T_('⚠ 接近激光天幕 · ') + t; safe = false; }
     ft.style.display = 'block'; ft.classList.toggle('safe', safe); ft.textContent = t; }
   if (G.glad && state === 'play' && G.player.alive) { const ft = $('flareTag'), A = G.glad, h = Math.round(A.h), nb = Math.round(A.h / 10);
     ft.style.display = 'block';
     const bar = '▮'.repeat(nb) + '▯'.repeat(10 - nb), msg = run.hypeMsgT > 0 ? ` · ${run.hypeMsg}` : '';
-    if (A.zeroAcc > 0.4) { ft.classList.remove('safe'); ft.textContent = `👎 冷场 · ${Math.max(0, GLAD.zeroT - A.zeroAcc).toFixed(1)} 秒后被轰下台 · 快去击杀`; }
-    else if (A.h >= GLAD.frenzy) { ft.classList.add('safe'); ft.textContent = `🔥 全场沸腾 ${h}% ${bar} · 伤害 ×${GLAD.fdmg}${msg}`; }
-    else if (A.h <= GLAD.booed) { ft.classList.remove('safe'); ft.textContent = `👎 喝倒彩 ${h}% ${bar}${msg}`; }
-    else { ft.classList.add('safe'); ft.textContent = `👏 人气 ${h}% ${bar}${msg}`; } }
+    if (A.zeroAcc > 0.4) { ft.classList.remove('safe'); ft.textContent = T_`👎 冷场 · ${Math.max(0, GLAD.zeroT - A.zeroAcc).toFixed(1)} 秒后被轰下台 · 快去击杀`; }
+    else if (A.h >= GLAD.frenzy) { ft.classList.add('safe'); ft.textContent = T_`🔥 全场沸腾 ${h}% ${bar} · 伤害 ×${GLAD.fdmg}${msg}`; }
+    else if (A.h <= GLAD.booed) { ft.classList.remove('safe'); ft.textContent = T_`👎 喝倒彩 ${h}% ${bar}${msg}`; }
+    else { ft.classList.add('safe'); ft.textContent = T_`👏 人气 ${h}% ${bar}${msg}`; } }
   if (G.turf && state === 'play' && G.player.alive) { const ft = $('flareTag'), [a, b] = turfShare(), A = Math.round(a * 100), B = Math.round(b * 100), on = G.player.grounded ? turfAt(G.player.pos.x, G.player.pos.z) : 0;
-    const nb = Math.round(a / Math.max(0.001, a + b) * 10), bar = '▮'.repeat(nb) + '▯'.repeat(10 - nb), tl = mmss(Math.max(0, TURF.dur - run.tfC)) + (G.turf.mul > 1 ? ' · 涂装 ×1.5' : '');
+    const nb = Math.round(a / Math.max(0.001, a + b) * 10), bar = '▮'.repeat(nb) + '▯'.repeat(10 - nb), tl = mmss(Math.max(0, TURF.dur - run.tfC)) + (G.turf.mul > 1 ? T_(' · 涂装 ×1.5') : '');
     ft.style.display = 'block';
-    if (on === 2) { ft.classList.remove('safe'); ft.textContent = `⚠ 踩在洋红上 · 减速掉装甲 · 青 ${A}% ${bar} 洋 ${B}% · ${tl}`; }
-    else { ft.classList.add('safe'); ft.textContent = `🎨 青 ${A}% ${bar} 洋 ${B}% · ${tl}${on === 1 ? ' · 青色加速中' : ''}`; } }
+    if (on === 2) { ft.classList.remove('safe'); ft.textContent = T_`⚠ 踩在洋红上 · 减速掉装甲 · 青 ${A}% ${bar} 洋 ${B}% · ${tl}`; }
+    else { ft.classList.add('safe'); ft.textContent = T_`🎨 青 ${A}% ${bar} 洋 ${B}% · ${tl}${on === 1 ? T_(' · 青色加速中') : ''}`; } }
   if (G.atom && state === 'play' && G.player.alive) { const ft = $('flareTag'), A = G.atom, vk = Math.min(A.dose, ATOM.vulnCap) / ATOM.vulnK;
     ft.style.display = 'block';
-    const dz = `辐射 ${Math.round(A.dose)} rad` + (vk > 0.01 ? ` · 受伤 ×${(1 + vk).toFixed(2)}` : '');
-    if (A.dose > ATOM.sick) { ft.classList.remove('safe'); ft.textContent = `☢ 辐射病 ${Math.round(A.dose)} rad · 去洗消台`; }
-    else if (A.at && A.at.cont) { ft.classList.remove('safe'); ft.textContent = `⚠ 冷却泵附近有敌机 · 清掉它们才能继续重启 · ${dz}`; }
-    else if (A.at) { ft.classList.add('safe'); ft.textContent = `🔧 重启冷却泵 ${Math.floor(A.at.k * 100)}% · ${dz}`; }
-    else if (A.pads.some((d) => d.on)) { ft.classList.add('safe'); ft.textContent = `🚿 洗消中 · ${dz}`; }
-    else if (A.rate > 0) { ft.classList.remove('safe'); ft.textContent = `☢ 辐射区 +${A.rate.toFixed(1)}/秒 · ${dz}`; }
-    else { ft.classList.add('safe'); ft.textContent = `☢ 堆芯 ${Math.floor(A.heat)}% · ${dz}`; } }
+    const dz = T_`辐射 ${Math.round(A.dose)} rad` + (vk > 0.01 ? T_` · 受伤 ×${(1 + vk).toFixed(2)}` : '');
+    if (A.dose > ATOM.sick) { ft.classList.remove('safe'); ft.textContent = T_`☢ 辐射病 ${Math.round(A.dose)} rad · 去洗消台`; }
+    else if (A.at && A.at.cont) { ft.classList.remove('safe'); ft.textContent = T_`⚠ 冷却泵附近有敌机 · 清掉它们才能继续重启 · ${dz}`; }
+    else if (A.at) { ft.classList.add('safe'); ft.textContent = T_`🔧 重启冷却泵 ${Math.floor(A.at.k * 100)}% · ${dz}`; }
+    else if (A.pads.some((d) => d.on)) { ft.classList.add('safe'); ft.textContent = T_`🚿 洗消中 · ${dz}`; }
+    else if (A.rate > 0) { ft.classList.remove('safe'); ft.textContent = T_`☢ 辐射区 +${A.rate.toFixed(1)}/秒 · ${dz}`; }
+    else { ft.classList.add('safe'); ft.textContent = T_`☢ 堆芯 ${Math.floor(A.heat)}% · ${dz}`; } }
   if (G.bio && state === 'play' && G.player.alive) { const ft = $('flareTag'), B = G.bio, P = G.player;
     ft.style.display = 'block';
-    if (P.creepMul < 1) { ft.classList.remove('safe'); ft.textContent = '⚠ 站在菌毯上 · 减速并掉装甲 · 跳起来'; }
-    else if (B.touch) { ft.classList.remove('safe'); ft.textContent = `⚠ 菌毯正在侵蚀净化塔 ×${B.touch}`; }
-    else if (B.down >= B.nodes.length) { ft.classList.add('safe'); ft.textContent = '🧬 菌毯正在退去'; }
-    else { const sd = G.enemies.filter((e) => e.kind === 'seeder' && e.alive && !e.dying).length, tm = G.enemies.filter((e) => e.kind === 'tumor' && e.alive && !e.dying).length; ft.classList.add('safe'); ft.textContent = `🧬 播种者 ${sd} · 菌瘤 ${tm}`; } }
+    if (P.creepMul < 1) { ft.classList.remove('safe'); ft.textContent = T_('⚠ 站在菌毯上 · 减速并掉装甲 · 跳起来'); }
+    else if (B.touch) { ft.classList.remove('safe'); ft.textContent = T_`⚠ 菌毯正在侵蚀净化塔 ×${B.touch}`; }
+    else if (B.down >= B.nodes.length) { ft.classList.add('safe'); ft.textContent = T_('🧬 菌毯正在退去'); }
+    else { const sd = G.enemies.filter((e) => e.kind === 'seeder' && e.alive && !e.dying).length, tm = G.enemies.filter((e) => e.kind === 'tumor' && e.alive && !e.dying).length; ft.classList.add('safe'); ft.textContent = T_`🧬 播种者 ${sd} · 菌瘤 ${tm}`; } }
   if (G.tsu && state === 'play' && G.player.alive) { const ft = $('flareTag'), T = G.tsu, P = G.player, eta = tsuEta();
     ft.style.display = 'block';
-    if (inWave(P.pos)) { ft.classList.remove('safe'); ft.textContent = '⚠ 被巨浪卷走 · 往上飞出浪头'; }
-    else if (eta === null) { ft.classList.add('safe'); ft.textContent = T.down >= 3 ? '🌊 海面已平息' : '🌊 巨浪已经过去'; }
-    else if (eta < 12) { ft.classList.remove('safe'); ft.textContent = `⚠ 巨浪 ${eta.toFixed(1)} 秒后到达 · 升到 ${T.h} m 以上或上屋顶`; }
-    else { ft.classList.add('safe'); ft.textContent = `🌊 下一道巨浪 ${Math.ceil(eta)} 秒 · 浪高 ${T.h} m`; } }
+    if (inWave(P.pos)) { ft.classList.remove('safe'); ft.textContent = T_('⚠ 被巨浪卷走 · 往上飞出浪头'); }
+    else if (eta === null) { ft.classList.add('safe'); ft.textContent = T.down >= 3 ? T_('🌊 海面已平息') : T_('🌊 巨浪已经过去'); }
+    else if (eta < 12) { ft.classList.remove('safe'); ft.textContent = T_`⚠ 巨浪 ${eta.toFixed(1)} 秒后到达 · 升到 ${T.h} m 以上或上屋顶`; }
+    else { ft.classList.add('safe'); ft.textContent = T_`🌊 下一道巨浪 ${Math.ceil(eta)} 秒 · 浪高 ${T.h} m`; } }
   if (G.factory && state === 'play' && G.player.alive) { const ft = $('flareTag'), P = G.player;
     const pr = G.presses.find((q) => (q.st === 'warn' || q.st === 'drop') && Math.abs(P.pos.x - q.x) < FACT.plate + 2 && Math.abs(P.pos.z - q.z) < FACT.plate + 2);
     const bt = G.belts.find((b) => Math.abs(P.pos.z - b.z) < FACT.half && Math.abs(P.pos.x) < FACT.len / 2);
-    if (pr) { ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = '⚠ 液压机即将砸下 · 离开红色区域'; }
-    else if (bt && P.grounded) { ft.style.display = 'block'; ft.classList.add('safe'); ft.textContent = bt.dir > 0 ? '▶ 传送带 · 向东推送' : '◀ 传送带 · 向西推送'; }
+    if (pr) { ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = T_('⚠ 液压机即将砸下 · 离开红色区域'); }
+    else if (bt && P.grounded) { ft.style.display = 'block'; ft.classList.add('safe'); ft.textContent = bt.dir > 0 ? T_('▶ 传送带 · 向东推送') : T_('◀ 传送带 · 向西推送'); }
     else ft.style.display = 'none'; }
   $('spotTag').style.display = G.spotT > 0 && G.player.alive && state === 'play' ? 'block' : 'none';
   if (G.hf && state === 'play' && G.player.alive) { const ft = $('flareTag'), F = G.hf; let t;
-    if (!F.h) t = run.breakT > 0 ? `💣 整备中 · 炸弹已炸毁 ${F.kills} 台` : `💣 下一枚炸弹 ${Math.max(0, F.next).toFixed(1)} 秒 · 已炸毁 ${F.kills} 台`;
-    else if (F.h === 'P') t = `💣 炸弹在你身上 · ${F.t.toFixed(1)} 秒 · 贴近敌机 7 m 传出去${F.cool > 0 ? ' · 刚接手' : F.passK > 0 ? ' · 传递中…' : ''}`;
-    else t = `💣 炸弹在${F.h.kind === 'boss' || F.h.kind === 'raider' ? '头目' : '敌机'}身上 · ${F.t.toFixed(1)} 秒 · 离你 ${Math.round(F.h.c.distanceTo(G.player.pos))} m${F.h.bubbled ? ' · 被泡住了' : ' · 别让它靠近'}${F.h.kind === 'boss' || F.h.kind === 'raider' ? '' : ' · 炸弹护体：只吃 25% 伤害'}`;
+    if (!F.h) t = run.breakT > 0 ? T_`💣 整备中 · 炸弹已炸毁 ${F.kills} 台` : T_`💣 下一枚炸弹 ${Math.max(0, F.next).toFixed(1)} 秒 · 已炸毁 ${F.kills} 台`;
+    else if (F.h === 'P') t = T_`💣 炸弹在你身上 · ${F.t.toFixed(1)} 秒 · 贴近敌机 7 m 传出去${F.cool > 0 ? T_(' · 刚接手') : F.passK > 0 ? T_(' · 传递中…') : ''}`;
+    else t = T_`💣 炸弹在${F.h.kind === 'boss' || F.h.kind === 'raider' ? T_('头目') : T_('敌机')}身上 · ${F.t.toFixed(1)} 秒 · 离你 ${Math.round(F.h.c.distanceTo(G.player.pos))} m${F.h.bubbled ? T_(' · 被泡住了') : T_(' · 别让它靠近')}${F.h.kind === 'boss' || F.h.kind === 'raider' ? '' : T_(' · 炸弹护体：只吃 25% 伤害')}`;
     ft.style.display = 'block'; ft.classList.toggle('safe', F.h !== 'P'); ft.textContent = t; }
   if (G.beast && G.beast.alive && state === 'play' && G.player.alive) { const ft = $('flareTag'), B = G.beast, nv = B.vents.filter((v) => v.alive).length, on = behAboard(G.player);
-    ft.style.display = 'block'; ft.classList.toggle('safe', !(B.warnT > 0)); ft.textContent = (B.warnT > 0 ? '⚠ 甩背！跳起来 · ' : '') + (B.phase === 1 ? `🐢 排气口 ${nv}/4` : '🐢 核心暴露') + (on ? ' · 在龟背上' : ' · 飞上龟背') + ` · 被甩 ${B.bucked}` + (B.rideT >= 1 ? ` · 骑乘 ${Math.floor(B.rideT)} 秒` : ''); }
+    ft.style.display = 'block'; ft.classList.toggle('safe', !(B.warnT > 0)); ft.textContent = (B.warnT > 0 ? T_('⚠ 甩背！跳起来 · ') : '') + (B.phase === 1 ? T_`🐢 排气口 ${nv}/4` : T_('🐢 核心暴露')) + (on ? T_(' · 在龟背上') : T_(' · 飞上龟背')) + T_` · 被甩 ${B.bucked}` + (B.rideT >= 1 ? T_` · 骑乘 ${Math.floor(B.rideT)} 秒` : ''); }
   if (G.tl && state === 'play' && G.player.alive) { const ft = $('flareTag'), T = G.tl, left = Math.max(0, TLOOP.len - T.t), live = T.cores.filter((c) => c.alive), low = live.length ? Math.min(...live.map((c) => c.hp / c.maxHp)) : 0;
-    ft.style.display = 'block'; ft.classList.toggle('safe', left > TLOOP.warn); ft.textContent = `⏳ 回卷 ${left.toFixed(1)} 秒 · 回声 ${T.ghosts.length}/${TLOOP.max} · 时序锚 ${live.length}/3` + (live.length ? ` · 最低 ${Math.round(low * 100)}%` : '') + (T.para ? ` · 悖论 ${T.para}` : '') + (G.lagT > 0 ? ' · ⌛ 迟滞' : ''); }
+    ft.style.display = 'block'; ft.classList.toggle('safe', left > TLOOP.warn); ft.textContent = T_`⏳ 回卷 ${left.toFixed(1)} 秒 · 回声 ${T.ghosts.length}/${TLOOP.max} · 时序锚 ${live.length}/3` + (live.length ? T_` · 最低 ${Math.round(low * 100)}%` : '') + (T.para ? T_` · 悖论 ${T.para}` : '') + (G.lagT > 0 ? T_(' · ⌛ 迟滞') : ''); }
   if (G.heat && state === 'play' && G.player.alive) { const ft = $('flareTag'), H = G.heat, h = Math.round(H.h), k = Math.round(H.h / 10), live = H.furn.filter((f) => f.alive).length;
-    ft.style.display = 'block'; ft.classList.toggle('safe', H.h < HEATW.hot && !(H.lockT > 0)); ft.textContent = (H.lockT > 0 ? `🔥 过热！武器锁死 ${H.lockT.toFixed(1)} 秒` : `🌡 热量 ${'▮'.repeat(k)}${'▯'.repeat(10 - k)} ${h}` + (H.h > HEATW.hot ? ' · 受伤 +15%' : '')) + (H.inPool ? ' · ❄ 冷却中' : H.shade && !H.calm ? ' · 阴影' : '') + ` · 熔炉 ${live}/3 · 过热 ${H.overs}`; }
+    ft.style.display = 'block'; ft.classList.toggle('safe', H.h < HEATW.hot && !(H.lockT > 0)); ft.textContent = (H.lockT > 0 ? T_`🔥 过热！武器锁死 ${H.lockT.toFixed(1)} 秒` : T_`🌡 热量 ${'▮'.repeat(k)}${'▯'.repeat(10 - k)} ${h}` + (H.h > HEATW.hot ? T_(' · 受伤 +15%') : '')) + (H.inPool ? T_(' · ❄ 冷却中') : H.shade && !H.calm ? T_(' · 阴影') : '') + T_` · 熔炉 ${live}/3 · 过热 ${H.overs}`; }
   if (G.nem && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.nem, N = S.ent, nd = N && N.alive ? Math.round(N.pos.distanceTo(G.player.pos)) : 0;
-    ft.style.display = 'block'; ft.classList.toggle('safe', !N || !N.alive || nd > 40 || !N.shield); ft.textContent = (S.ext ? `⚡ 抽取电池 ${Math.min(100, Math.floor(S.ext.k / NEM.cellT * 100))}% · ` : '') + `🔋 电池 ${S.got}/5 · 陷阱 ${S.fired ? '已触发' : S.armed ? '已充能 → 引它进圈' : '未充能'} · ` + (N && N.alive ? `追猎者 ${N.shield ? '护盾' : N.st === 'trap' ? '被困 ×1.5' : '易伤'} ${nd} m · 被抓 ${S.claws}` : N ? '追猎者已击毁' : `追猎者 ${Math.ceil(Math.max(0, run.nemT))} 秒后出现`); }
+    ft.style.display = 'block'; ft.classList.toggle('safe', !N || !N.alive || nd > 40 || !N.shield); ft.textContent = (S.ext ? T_`⚡ 抽取电池 ${Math.min(100, Math.floor(S.ext.k / NEM.cellT * 100))}% · ` : '') + T_`🔋 电池 ${S.got}/5 · 陷阱 ${S.fired ? T_('已触发') : S.armed ? T_('已充能 → 引它进圈') : T_('未充能')} · ` + (N && N.alive ? T_`追猎者 ${N.shield ? T_('护盾') : N.st === 'trap' ? T_('被困 ×1.5') : T_('易伤')} ${nd} m · 被抓 ${S.claws}` : N ? T_('追猎者已击毁') : T_`追猎者 ${Math.ceil(Math.max(0, run.nemT))} 秒后出现`); }
   if (G.aer && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.aer, k = S.decks.filter((D) => !D.dead).length, sl = G.player.slamT > 0;
-    ft.style.display = 'block'; ft.classList.toggle('safe', !sl); ft.textContent = (sl ? '⬇ 被拍下！无法推进 · ' : '') + `🛸 升力引擎 ${k}/4 · 平台坠落 ${S.dropped} · 砸毁 ${S.crushed} · 被拍下 ${S.slams}`; }
+    ft.style.display = 'block'; ft.classList.toggle('safe', !sl); ft.textContent = (sl ? T_('⬇ 被拍下！无法推进 · ') : '') + T_`🛸 升力引擎 ${k}/4 · 平台坠落 ${S.dropped} · 砸毁 ${S.crushed} · 被拍下 ${S.slams}`; }
   if (G.bh && state === 'play' && G.player.alive) { const ft = $('flareTag'), B = G.bh, d = Math.hypot(G.player.pos.x - BH.x, G.player.pos.z - BH.z);
-    ft.style.display = 'block'; ft.classList.toggle('safe', B.st !== 'live' || d > 60); ft.textContent = B.st === 'live' ? `⚫ 黑洞 视界 ${B.R.toFixed(1)} m · 引力 ×${B.K.toFixed(2)} · 注入塔 ${B.inj.filter((e) => e.alive).length}/4 · 吞噬 ${B.eaten}` : `⚫ 黑洞已坍缩 · 吞噬 ${B.eaten}`; }
-  if (G.ctf && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.ctf, st = (f) => f.st === 'home' ? '在家' : f.st === 'carried' ? (f.carrier === G.player ? '在你手上' : '被夺走') : `落地 ${Math.ceil(f.dropT)} 秒`;
-    ft.style.display = 'block'; ft.classList.toggle('safe', S.flags.P.st === 'home'); ft.textContent = S.grabK > 0.02 ? `🚩 拔旗中 ${Math.round(S.grabK * 100)}% · 留在旗旁` : `🚩 夺旗 ${S.caps}/${CTF.need} · 失守 ${S.lost}/${CTF.foeNeed} · 我方旗${st(S.flags.P)} · 敌旗${st(S.flags.E)}`; }
+    ft.style.display = 'block'; ft.classList.toggle('safe', B.st !== 'live' || d > 60); ft.textContent = B.st === 'live' ? T_`⚫ 黑洞 视界 ${B.R.toFixed(1)} m · 引力 ×${B.K.toFixed(2)} · 注入塔 ${B.inj.filter((e) => e.alive).length}/4 · 吞噬 ${B.eaten}` : T_`⚫ 黑洞已坍缩 · 吞噬 ${B.eaten}`; }
+  if (G.ctf && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.ctf, st = (f) => f.st === 'home' ? T_('在家') : f.st === 'carried' ? (f.carrier === G.player ? T_('在你手上') : T_('被夺走')) : T_`落地 ${Math.ceil(f.dropT)} 秒`;
+    ft.style.display = 'block'; ft.classList.toggle('safe', S.flags.P.st === 'home'); ft.textContent = S.grabK > 0.02 ? T_`🚩 拔旗中 ${Math.round(S.grabK * 100)}% · 留在旗旁` : T_`🚩 夺旗 ${S.caps}/${CTF.need} · 失守 ${S.lost}/${CTF.foeNeed} · 我方旗${st(S.flags.P)} · 敌旗${st(S.flags.E)}`; }
   if (G.polar && state === 'play' && G.player.alive) { const ft = $('flareTag'), S = G.polar;
-    const w = S.pause ? '' : S.warned ? ` · ⚡ 极性波 ${Math.max(0, S.waveT).toFixed(1)} 秒` : ` · 翻转 ${Math.ceil(S.waveT)} 秒`;
-    ft.style.display = 'block'; ft.classList.toggle('safe', S.p === 'B'); ft.textContent = `${S.p === 'R' ? '🔴 红' : '🔵 蓝'}极性 · X 切换 · 已吸收 ${S.abs}${w}`; }
+    const w = S.pause ? '' : S.warned ? T_` · ⚡ 极性波 ${Math.max(0, S.waveT).toFixed(1)} 秒` : T_` · 翻转 ${Math.ceil(S.waveT)} 秒`;
+    ft.style.display = 'block'; ft.classList.toggle('safe', S.p === 'B'); ft.textContent = T_`${S.p === 'R' ? T_('🔴 红') : T_('🔵 蓝')}极性 · X 切换 · 已吸收 ${S.abs}${w}`; }
   { const ft = $('flareTag'), on = G.scramT > 0 && state === 'play' && G.player.alive, cur = ft.textContent.startsWith('⇄') ? ft.textContent.replace(/^⇄[^·]*·\s?/, '') : ft.textContent;
-    if (on) { ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = `⇄ 方向反转 ${G.scramT.toFixed(1)} 秒 · ${cur}`; }
+    if (on) { ft.style.display = 'block'; ft.classList.remove('safe'); ft.textContent = T_`⇄ 方向反转 ${G.scramT.toFixed(1)} 秒 · ${cur}`; }
     else if (ft.textContent.startsWith('⇄')) { if (cur) ft.textContent = cur; else ft.style.display = 'none'; } }
   { const sc = $('scram'); if (sc) sc.style.opacity = G.scramT > 0 && state === 'play' ? (0.3 + 0.45 * Math.min(1, G.scramT)).toFixed(3) : '0'; }
   { const dz = $('dazzle'); if (dz) { const k = G.dazzleT > 0 && state === 'play' ? Math.min(1, G.dazzleT / DAZZ.blind) : 0; dz.style.opacity = k > 0 ? (0.25 + 0.72 * Math.pow(k, 0.6)).toFixed(3) : '0'; } }
@@ -3759,7 +3995,7 @@ function drawHUD(dt) {
       const sx = wx * rx + wz * rz, sy = -(wx * fx + wz * fz); wt.lastChild.style.transform = 'rotate(' + Math.atan2(sx, -sy).toFixed(2) + 'rad)'; } }
   $('frostVig').style.opacity = G.player.alive && state === 'play' ? (G.frozenT > 0 ? 0.95 : Math.min(0.8, G.pChill * 0.8)).toFixed(2) : '0';
   $('acidVig').style.opacity = G.inAcid && G.player.alive ? (0.55 + Math.sin(performance.now() / 160) * 0.08).toFixed(2) : '0';
-  if (G.inAcid && !G.acidSaid) { G.acidSaid = true; showHint('酸雾 · 雾里每秒腐蚀装甲 · 离开绿色雾区（敌机进去也会被腐蚀）', 4); }
+  if (G.inAcid && !G.acidSaid) { G.acidSaid = true; showHint(T_('酸雾 · 雾里每秒腐蚀装甲 · 离开绿色雾区（敌机进去也会被腐蚀）'), 4); }
   $('stormVig').style.opacity = run.ring && run.ring.out > 0 && G.player.alive ? Math.min(0.9, 0.4 + run.ring.out / 40 + Math.sin(performance.now() / 140) * 0.06).toFixed(2) : '0';
   $('hurt').style.opacity = Math.min(0.9, G.hud.hurt + (hpK < 0.25 ? 0.25 + Math.sin(performance.now() / 180) * 0.1 : 0)).toFixed(2);
   // waves / boss
@@ -3767,28 +4003,28 @@ function drawHUD(dt) {
     $('waveTitle').textContent = curWave().title;
     const left = G.enemies.filter((e) => e.alive).length;
     const rl = G.enemies.filter((e) => e.kind === 'relay' && e.alive).length;
-    $('waveSub').textContent = run.breakT > 0 ? '整备中…' : run.beh && G.beast ? (G.beast.alive ? (G.beast.phase === 1 ? `摧毁排气口 · ${G.beast.vents.filter((v) => v.alive).length}/4 · 敌机 ${left}` : '打爆巨龟核心') : '巨龟倒下了') : run.tloop && G.tl ? (G.tl.cores.some((c) => c.alive) ? `摧毁时序锚 · ${G.tl.cores.filter((c) => c.alive).length}/3 · 敌机 ${left}` : '击破「镜像」') : run.wanted && G.wanted ? (G.wanted.ext ? (G.wanted.ext.st === 'in' ? `穿梭机 ${Math.ceil(G.wanted.ext.t)} 秒后降落` : `站上停机坪登机 ${Math.round(G.wanted.ext.boardT / WANTED.board * 100)}%`) : `赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 通缉 ${starStr(G.wanted.stars)}`) + ` · 敌机 ${left}` : run.hill && G.hill ? `王座 你 ${Math.floor(G.hill.ps)} : 敌 ${Math.floor(G.hill.es)} · ${G.hill.state === 'P' ? '占领中' : G.hill.state === 'E' ? '敌方占领' : G.hill.state === 'C' ? '争夺中' : '无人'} · ${Math.ceil(G.hill.t)} 秒后转移` : run.liberate && G.jail ? (G.jail.opened < JAIL.cages.length ? `解放牢笼 ${G.jail.opened}/${JAIL.cages.length} · 友军 ${G.jail.allies.filter((a) => !a.held && a.mech && a.mech.alive).length} · 敌机 ${left}` : '击破「暴君」') : run.heatwave && G.heat ? (G.heat.furn.some((f) => f.alive) ? `摧毁太阳能熔炉 · ${G.heat.furn.filter((f) => f.alive).length}/3 · 敌机 ${left}` : '击破「暴君」') : run.hunted && G.nem ? (G.nem.got < 5 ? `收集能量电池 · ${G.nem.got}/5` : !G.nem.fired ? '把追猎者引进中央陷阱' : '击毁追猎者') : run.aerie && G.aer ? (G.aer.decks.some((D) => !D.dead) ? `摧毁升力引擎 · ${G.aer.decks.filter((D) => !D.dead).length}/4 · 敌机 ${left}` : '击破「幻影」') : run.singularity && G.bh ? (G.bh.st === 'live' ? `摧毁注入塔 · ${G.bh.inj.filter((e) => e.alive).length}/4 · 敌机 ${left}` : '击破「暴君」') : run.ctf && G.ctf ? (G.ctf.flags.P.st === 'carried' ? '你的旗被夺走 · 击毁携旗的迅猛机' : G.ctf.flags.P.st === 'dropped' ? '把落地的旗送回基地' : G.ctf.flags.E.carrier === G.player ? '把敌旗带回你的基地' : `去敌方基地夺旗 · ${G.ctf.caps} / ${CTF.need}`) : run.hf && G.hf && G.hf.h === 'P' ? '把炸弹传给敌机' : run.hf && G.hf && G.hf.h ? '别让带炸弹的敌机靠近' : run.turf && G.turf ? (run.tfBoss && G.boss && G.boss.alive ? '击败「暴君」· 守住地盘' : '涂得比敌人多 · 先打喷涂车') : run.glad && G.glad ? (run.gRound < 0 || run.gBreak ? `下一轮 ${Math.max(0, Math.ceil(run.gT))} 秒后开始` : run.gRound >= 4 ? '击败冠军「暴君」' : `第 ${run.gRound + 1}/5 轮 · 剩余 ${G.enemies.filter((e) => e.alive && !e.dying).length + run.gq.length}`) : run.meltdown && G.atom ? (G.atom.fixed < G.atom.pumps.length ? `冷却泵 ${G.atom.fixed}/${G.atom.pumps.length} · 堆芯 ${Math.floor(G.atom.heat)}%` : '击破「暴君」') : run.creep && G.bio ? (G.bio.nodes.some((f) => f.alive) ? `菌巢 ${G.bio.nodes.filter((f) => f.alive).length}/3` + (G.bio.touch ? ` · 菌毯侵蚀净化塔 ×${G.bio.touch}` : '') : '击破「暴君」') : run.tsunami && G.tsu ? (G.tsu.pumps.some((f) => f.alive) ? `潮汐泵 ${G.tsu.pumps.filter((f) => f.alive).length}/3 · 浪高 ${G.tsu.h} m` : '击破「暴君」') : run.factory && G.factory ? (G.factory.fabs.some((f) => f.alive) ? `制造厂 ${G.factory.fabs.filter((f) => f.alive).length}/3` : '击破「暴君」') : run.decap && G.decap ? (!G.decap.found ? `扫描指挥官 · 诱饵 ${G.decap.ms.filter((m) => !m.real && m.known).length}/3` : '在登机前击毁指挥官') : run.sabot && G.sabot ? (G.boss && G.boss.alive ? '击破「幻影」' : `能源塔 ${G.sabot.gens.length - G.sabot.done}/${G.sabot.gens.length} · 轨道炮 ${Math.ceil(G.sabot.t)} 秒`) : run.rescue && G.evac ? (G.boss && G.boss.alive ? `撤离 ${G.evac.saved}/${EVAC.goal} · 击破「暴君」` : `撤离 ${G.evac.saved}/${EVAC.goal} · 伤亡 ${G.evac.lost}/${EVAC.maxLost}`) : run.sky && G.sky ? (run.skyBreak > 0 ? '下一波即将到来…' : `第 ${run.skyW}/3 波 · 导弹车 ${G.enemies.filter((e) => e.kind === 'launcher' && e.alive).length}`) : run.pursuit && G.courier ? (G.courier.c.alive ? `情报上传 ${Math.floor(G.courier.up)}%` : '击破「幻影」') : run.lance && G.lance ? (G.lance.hijack ? '击破「暴君」' : `卫星天线 ${G.lance.dishes.filter((d) => d.alive).length}/3`) : run.beacon && G.beacon ? (G.beacon.done ? `剩余 ${G.beacon.t.toFixed(0)} 秒 · 击破「幻影」` : `信标 ${G.beacon.i}/${BEACON.total} · 剩余 ${G.beacon.t.toFixed(0)} 秒`) : run.lane && G.lane ? (G.lane.towers.some((t) => t.alive) ? `防御塔 ${G.lane.towers.filter((t) => t.alive).length}/2 · 敌机 ${left}` : `要塞 ${Math.ceil(G.lane.cit.hp / G.lane.cit.maxHp * 100)}% · 敌机 ${left}`) : run.extract ? (run.evac ? `撤离 ${Math.floor(run.evac.k * 100)}%` : `数据 ${run.got}/3`) + ` · 敌机 ${left}` : run.salvage && G.salv ? `回收 ${G.salv.delivered}/${run.quota} · 敌机 ${left}` : run.capture ? run.zones.map((z) => `${z.name}${z.own === 'P' ? '◆' : z.own === 'E' ? '✕' : '○'}`).join(' ') + ` · 敌机 ${left}` : (G.train && G.train.alive ? `逃脱 ${Math.floor(G.train.timeLeft() / 60)}:${String(Math.floor(G.train.timeLeft() % 60)).padStart(2, '0')} · 车厢 ${G.train.parts.filter((q) => q.alive && q.key !== 'loco').length}/3 · 敌机 ${left - 1}` : rl ? `中继塔 ${rl} · 敌机 ${left - rl}` : `剩余敌机 ${left}`);
+    $('waveSub').textContent = run.breakT > 0 ? T_('整备中…') : run.beh && G.beast ? (G.beast.alive ? (G.beast.phase === 1 ? T_`摧毁排气口 · ${G.beast.vents.filter((v) => v.alive).length}/4 · 敌机 ${left}` : T_('打爆巨龟核心')) : T_('巨龟倒下了')) : run.tloop && G.tl ? (G.tl.cores.some((c) => c.alive) ? T_`摧毁时序锚 · ${G.tl.cores.filter((c) => c.alive).length}/3 · 敌机 ${left}` : T_('击破「镜像」')) : run.wanted && G.wanted ? (G.wanted.ext ? (G.wanted.ext.st === 'in' ? T_`穿梭机 ${Math.ceil(G.wanted.ext.t)} 秒后降落` : T_`站上停机坪登机 ${Math.round(G.wanted.ext.boardT / WANTED.board * 100)}%`) : T_`赏金 ${Math.floor(G.wanted.bounty)}/${WANTED.need} · 通缉 ${starStr(G.wanted.stars)}`) + T_` · 敌机 ${left}` : run.hill && G.hill ? T_`王座 你 ${Math.floor(G.hill.ps)} : 敌 ${Math.floor(G.hill.es)} · ${G.hill.state === 'P' ? T_('占领中') : G.hill.state === 'E' ? T_('敌方占领') : G.hill.state === 'C' ? T_('争夺中') : T_('无人')} · ${Math.ceil(G.hill.t)} 秒后转移` : run.liberate && G.jail ? (G.jail.opened < JAIL.cages.length ? T_`解放牢笼 ${G.jail.opened}/${JAIL.cages.length} · 友军 ${G.jail.allies.filter((a) => !a.held && a.mech && a.mech.alive).length} · 敌机 ${left}` : T_('击破「暴君」')) : run.heatwave && G.heat ? (G.heat.furn.some((f) => f.alive) ? T_`摧毁太阳能熔炉 · ${G.heat.furn.filter((f) => f.alive).length}/3 · 敌机 ${left}` : T_('击破「暴君」')) : run.hunted && G.nem ? (G.nem.got < 5 ? T_`收集能量电池 · ${G.nem.got}/5` : !G.nem.fired ? T_('把追猎者引进中央陷阱') : T_('击毁追猎者')) : run.aerie && G.aer ? (G.aer.decks.some((D) => !D.dead) ? T_`摧毁升力引擎 · ${G.aer.decks.filter((D) => !D.dead).length}/4 · 敌机 ${left}` : T_('击破「幻影」')) : run.singularity && G.bh ? (G.bh.st === 'live' ? T_`摧毁注入塔 · ${G.bh.inj.filter((e) => e.alive).length}/4 · 敌机 ${left}` : T_('击破「暴君」')) : run.ctf && G.ctf ? (G.ctf.flags.P.st === 'carried' ? T_('你的旗被夺走 · 击毁携旗的迅猛机') : G.ctf.flags.P.st === 'dropped' ? T_('把落地的旗送回基地') : G.ctf.flags.E.carrier === G.player ? T_('把敌旗带回你的基地') : T_`去敌方基地夺旗 · ${G.ctf.caps} / ${CTF.need}`) : run.hf && G.hf && G.hf.h === 'P' ? T_('把炸弹传给敌机') : run.hf && G.hf && G.hf.h ? T_('别让带炸弹的敌机靠近') : run.turf && G.turf ? (run.tfBoss && G.boss && G.boss.alive ? T_('击败「暴君」· 守住地盘') : T_('涂得比敌人多 · 先打喷涂车')) : run.glad && G.glad ? (run.gRound < 0 || run.gBreak ? T_`下一轮 ${Math.max(0, Math.ceil(run.gT))} 秒后开始` : run.gRound >= 4 ? T_('击败冠军「暴君」') : T_`第 ${run.gRound + 1}/5 轮 · 剩余 ${G.enemies.filter((e) => e.alive && !e.dying).length + run.gq.length}`) : run.meltdown && G.atom ? (G.atom.fixed < G.atom.pumps.length ? T_`冷却泵 ${G.atom.fixed}/${G.atom.pumps.length} · 堆芯 ${Math.floor(G.atom.heat)}%` : T_('击破「暴君」')) : run.creep && G.bio ? (G.bio.nodes.some((f) => f.alive) ? T_`菌巢 ${G.bio.nodes.filter((f) => f.alive).length}/3` + (G.bio.touch ? T_` · 菌毯侵蚀净化塔 ×${G.bio.touch}` : '') : T_('击破「暴君」')) : run.tsunami && G.tsu ? (G.tsu.pumps.some((f) => f.alive) ? T_`潮汐泵 ${G.tsu.pumps.filter((f) => f.alive).length}/3 · 浪高 ${G.tsu.h} m` : T_('击破「暴君」')) : run.factory && G.factory ? (G.factory.fabs.some((f) => f.alive) ? T_`制造厂 ${G.factory.fabs.filter((f) => f.alive).length}/3` : T_('击破「暴君」')) : run.decap && G.decap ? (!G.decap.found ? T_`扫描指挥官 · 诱饵 ${G.decap.ms.filter((m) => !m.real && m.known).length}/3` : T_('在登机前击毁指挥官')) : run.sabot && G.sabot ? (G.boss && G.boss.alive ? T_('击破「幻影」') : T_`能源塔 ${G.sabot.gens.length - G.sabot.done}/${G.sabot.gens.length} · 轨道炮 ${Math.ceil(G.sabot.t)} 秒`) : run.rescue && G.evac ? (G.boss && G.boss.alive ? T_`撤离 ${G.evac.saved}/${EVAC.goal} · 击破「暴君」` : T_`撤离 ${G.evac.saved}/${EVAC.goal} · 伤亡 ${G.evac.lost}/${EVAC.maxLost}`) : run.sky && G.sky ? (run.skyBreak > 0 ? T_('下一波即将到来…') : T_`第 ${run.skyW}/3 波 · 导弹车 ${G.enemies.filter((e) => e.kind === 'launcher' && e.alive).length}`) : run.pursuit && G.courier ? (G.courier.c.alive ? T_`情报上传 ${Math.floor(G.courier.up)}%` : T_('击破「幻影」')) : run.lance && G.lance ? (G.lance.hijack ? T_('击破「暴君」') : T_`卫星天线 ${G.lance.dishes.filter((d) => d.alive).length}/3`) : run.beacon && G.beacon ? (G.beacon.done ? T_`剩余 ${G.beacon.t.toFixed(0)} 秒 · 击破「幻影」` : T_`信标 ${G.beacon.i}/${BEACON.total} · 剩余 ${G.beacon.t.toFixed(0)} 秒`) : run.lane && G.lane ? (G.lane.towers.some((t) => t.alive) ? T_`防御塔 ${G.lane.towers.filter((t) => t.alive).length}/2 · 敌机 ${left}` : T_`要塞 ${Math.ceil(G.lane.cit.hp / G.lane.cit.maxHp * 100)}% · 敌机 ${left}`) : run.extract ? (run.evac ? T_`撤离 ${Math.floor(run.evac.k * 100)}%` : T_`数据 ${run.got}/3`) + T_` · 敌机 ${left}` : run.salvage && G.salv ? T_`回收 ${G.salv.delivered}/${run.quota} · 敌机 ${left}` : run.capture ? run.zones.map((z) => `${z.name}${z.own === 'P' ? '◆' : z.own === 'E' ? '✕' : '○'}`).join(' ') + T_` · 敌机 ${left}` : (G.train && G.train.alive ? T_`逃脱 ${Math.floor(G.train.timeLeft() / 60)}:${String(Math.floor(G.train.timeLeft() % 60)).padStart(2, '0')} · 车厢 ${G.train.parts.filter((q) => q.alive && q.key !== 'loco').length}/3 · 敌机 ${left - 1}` : rl ? T_`中继塔 ${rl} · 敌机 ${left - rl}` : T_`剩余敌机 ${left}`);
   } else { $('waveTitle').textContent = 'STANDBY'; $('waveSub').textContent = ''; }
   const cb = $('coreBox'); cb.classList.toggle('hidden', !G.core && !run.capture && !run.extract && !run.salvage && !run.hill && !run.wanted);
-  if (run.wanted && G.wanted && !G.core) { const W = G.wanted; $('coreName').textContent = `赏金 BOUNTY ${starStr(W.stars)}`; $('coreBar').firstElementChild.style.width = (W.bounty / WANTED.need * 100).toFixed(1) + '%'; $('coreBar').classList.toggle('low', false); $('corePct').textContent = Math.floor(W.bounty) + ''; cb.classList.toggle('hit', G.desigT > 0); }
-  if (run.hill && G.hill && !G.core) { const H = G.hill; $('coreName').textContent = `王座 KING · 敌 ${Math.floor(H.es)}`; $('coreBar').firstElementChild.style.width = (H.ps / HILL.win * 100).toFixed(1) + '%'; $('coreBar').classList.toggle('low', H.es > H.ps + 15); $('corePct').textContent = Math.floor(H.ps) + ''; cb.classList.toggle('hit', H.state === 'E'); }
+  if (run.wanted && G.wanted && !G.core) { const W = G.wanted; $('coreName').textContent = T_`赏金 BOUNTY ${starStr(W.stars)}`; $('coreBar').firstElementChild.style.width = (W.bounty / WANTED.need * 100).toFixed(1) + '%'; $('coreBar').classList.toggle('low', false); $('corePct').textContent = Math.floor(W.bounty) + ''; cb.classList.toggle('hit', G.desigT > 0); }
+  if (run.hill && G.hill && !G.core) { const H = G.hill; $('coreName').textContent = T_`王座 KING · 敌 ${Math.floor(H.es)}`; $('coreBar').firstElementChild.style.width = (H.ps / HILL.win * 100).toFixed(1) + '%'; $('coreBar').classList.toggle('low', H.es > H.ps + 15); $('corePct').textContent = Math.floor(H.ps) + ''; cb.classList.toggle('hit', H.state === 'E'); }
   if (run.extract && !G.core) {
     const act = run.zones.find((z) => z.kind === 'cache' && z.k > 0 && z.k < 1), v = run.evac ? run.evac.k : (run.got + (act ? act.k : 0)) / 3;
-    $('coreName').textContent = run.evac ? '撤离回收 EVAC' : `数据 DATA ${run.got}/3` + (act ? ` · 下载 ${act.name}` : '');
+    $('coreName').textContent = run.evac ? T_('撤离回收 EVAC') : T_`数据 DATA ${run.got}/3` + (act ? T_` · 下载 ${act.name}` : '');
     $('coreBar').firstElementChild.style.width = (v * 100).toFixed(1) + '%'; $('coreBar').classList.remove('low'); $('corePct').textContent = Math.floor(v * 100) + '%'; cb.classList.remove('hit');
   }
-  if (run.salvage && G.salv && !G.core) { const f = Math.min(1, G.salv.delivered / run.quota); $('coreName').textContent = '回收核心 SALVAGE'; $('coreBar').firstElementChild.style.width = (f * 100).toFixed(1) + '%'; $('coreBar').classList.remove('low'); $('corePct').textContent = G.salv.delivered + '/' + run.quota; cb.classList.remove('hit'); }
-  if (run.capture && !G.core) { $('coreName').textContent = '上行链路 UPLINK'; $('coreBar').firstElementChild.style.width = (run.up * 100).toFixed(1) + '%'; $('coreBar').classList.remove('low'); $('corePct').textContent = Math.floor(run.up * 100) + '%'; cb.classList.remove('hit'); }
+  if (run.salvage && G.salv && !G.core) { const f = Math.min(1, G.salv.delivered / run.quota); $('coreName').textContent = T_('回收核心 SALVAGE'); $('coreBar').firstElementChild.style.width = (f * 100).toFixed(1) + '%'; $('coreBar').classList.remove('low'); $('corePct').textContent = G.salv.delivered + '/' + run.quota; cb.classList.remove('hit'); }
+  if (run.capture && !G.core) { $('coreName').textContent = T_('上行链路 UPLINK'); $('coreBar').firstElementChild.style.width = (run.up * 100).toFixed(1) + '%'; $('coreBar').classList.remove('low'); $('corePct').textContent = Math.floor(run.up * 100) + '%'; cb.classList.remove('hit'); }
   if (G.core) { const ck = G.core.hp / G.core.maxHp; $('coreBar').firstElementChild.style.width = (ck * 100).toFixed(1) + '%'; $('coreBar').classList.toggle('low', ck < 0.3); $('corePct').textContent = Math.ceil(ck * 100) + '%'; cb.classList.toggle('hit', G.core.flash > 0); }
   const wt = $('wingTxt'); wt.classList.toggle('hidden', !G.wing);
-  if (G.wing) wt.innerHTML = G.wing.alive ? `僚机 <b>${Math.ceil(G.wing.hp / G.wing.maxHp * 100)}%</b>` : `僚机 <em>重新空投 ${Math.ceil(G.wing.downT)}s</em>`;
+  if (G.wing) wt.innerHTML = G.wing.alive ? T_`僚机 <b>${Math.ceil(G.wing.hp / G.wing.maxHp * 100)}%</b>` : T_`僚机 <em>重新空投 ${Math.ceil(G.wing.downT)}s</em>`;
   const bl = (G.bosses || []).filter((b) => !b.gone);
   if (bl.length) $('bossBar').firstElementChild.style.width = (bl.reduce((a, b) => a + b.hp, 0) / G.bosses.reduce((a, b) => a + b.maxHp, 0) * 100).toFixed(1) + '%';
   else $('bossBox').classList.add('hidden');
   // incoming enemy missiles + credits ticker
   let inc = 0;
   for (const sh of G.shots) if (sh.team === 'E' && sh.kind === 'missile' && sh.target && sh.target.isPlayer && Math.hypot(sh.x - p.pos.x, sh.z - p.pos.z) < 90) inc++;
-  const ma = $('mAlert'); ma.classList.toggle('hidden', !inc); if (inc) ma.textContent = `MISSILE ×${inc} · SHIFT 急闪`;
+  const ma = $('mAlert'); ma.classList.toggle('hidden', !inc); if (inc) ma.textContent = T_`MISSILE ×${inc} · SHIFT 急闪`;
   G.hud.cr = Math.max(0, (G.hud.cr || 0) - dt);
   $('crTxt').innerHTML = `${run.cr} C` + (G.hud.cr > 0 ? ` <em>+${G.hud.crLast}</em>` : '');
   bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show');
@@ -4278,9 +4514,10 @@ function step(dt) {
   }
   else {
     const B = pad.b, T = touch.b;
-    const shift = keys.has('ShiftLeft') || keys.has('ShiftRight') || !!B[1] || !!B[4] || !!B[10] || !!T.boost, space = keys.has('Space') || !!B[0] || !!T.jump;
+    const kH = (a) => { const c = kb(a); return keys.has(c) || (SHIFTS.includes(c) && SHIFTS.some((x) => keys.has(x))); };
+    const shift = kH('boost') || !!B[1] || !!B[4] || !!B[10] || !!T.boost, space = kH('jump') || !!B[0] || !!T.jump;
     const cl = (v) => Math.max(-1, Math.min(1, v));
-    A = { f: cl((keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) - pad.ly - touch.my), s: cl((keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + pad.lx + touch.mx),
+    A = { f: cl((kH('fwd') ? 1 : 0) - (kH('back') ? 1 : 0) - pad.ly - touch.my), s: cl((kH('right') ? 1 : 0) - (kH('left') ? 1 : 0) + pad.lx + touch.mx),
       boost: shift, qboost: shift && !lastShift, jump: space && !lastSpace, hover: space, b0: mouse.b0 || !!B[7] || !!T.b0, b2: mouse.b2 || !!B[6] || !!T.b2, e: ePressed || !!B[5] || !!T.e, od: odPressed || !!B[3] || !!T.od };
     odPressed = false;
     lastShift = shift; lastSpace = space;
@@ -4367,14 +4604,14 @@ function frame(now) {
 // music theme by state / environment, ambience, wheel-tread-hover loops, boss arrival cue, listener for panning
 let ambK = null, ambL = -1, bossN = 0;
 function audioFrame(dt) {
-  const M = MISSIONS[cfg.mission] || {}, p = G.player, inRun = state === 'play' || state === 'pause';
+  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
   listen(camera.position.x, camera.position.z, cam.yaw);
   if (inRun) music(themeFor(M.env), run.over ? 0 : (run.musI ?? 0.45));
   else if (state === 'result') music('result', 0.2, true);
   else if (state === 'garage') music('garage', 0.6, true);
   else music('title', 0.3, true);
-  musicMuffle(state === 'pause');
-  const k = state === 'garage' ? 'hangar' : M.env, l = state === 'play' ? 1 : state === 'pause' ? 0.45 : 0.3;
+  musicMuffle(paused);
+  const k = state === 'garage' ? 'hangar' : M.env, l = state === 'play' ? 1 : paused ? 0.45 : 0.3;
   if (k !== ambK || l !== ambL) { ambK = k; ambL = l; ambience(k, l); }
   AMBS.crowd = G.glad ? Math.min(1, (G.glad.h || 0) / 100) : 0;
   ambTick(dt);
@@ -4424,7 +4661,7 @@ window.__iv = {
     camera.position.set(10, 6, 140);
     requestAnimationFrame(frame);
   } catch (e) {
-    $('loading').innerHTML = `<div style="color:#ff8a7a; max-width: 600px">载入失败：${e && e.message ? e.message : e}</div>`;
+    $('loading').innerHTML = T_`<div style="color:#ff8a7a; max-width: 600px">载入失败：${e && e.message ? e.message : e}</div>`;
     console.error(e);
   }
 })();

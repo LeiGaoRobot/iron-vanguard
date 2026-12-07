@@ -1,5 +1,6 @@
 // Friendly units: the AI wingman mech and the reactor core (defense mission).
 // Both register in G.friends so enemies can pick them as targets (see pickTarget in combat.js).
+import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { G, weaponState, weaponTick, explodeAt } from './combat.js';
 import { Mech } from './mech.js';
@@ -148,7 +149,7 @@ export class Convoy {
     this.n = nodes(this.obj); this.wheels = []; for (let i = 0; i < 8; i++) if (this.n['F_TW' + i]) this.wheels.push(this.n['F_TW' + i]);
     this.pos = this.obj.position; this.vel = new V3(); this.tan = new V3(1, 0, 0);
     this.d = 0; this.target = 0; this.speed = 0; this.maxSpeed = 7; this.wait = false;
-    this.maxHp = hp; this.hp = hp; this.alive = true; this.flash = 0; this.smokeT = 0; this.label = '运输车';
+    this.maxHp = hp; this.hp = hp; this.alive = true; this.flash = 0; this.smokeT = 0; this.label = T_('运输车');
     this.foeW = 0.5; this.foeWAir = 0.85;
     this.c = new V3();
     this._ent = { isCore: true, c: this.c, r: 2.9, get alive() { return this.w.alive; }, w: this, hit: (d) => this.damage(d) };
@@ -214,7 +215,7 @@ export class Reactor {
     const dim = new Map();
     this.obj.traverse((m) => { if (!m.isMesh || !m.material || !(m.material.emissiveIntensity > 0)) return; if (!dim.has(m.material)) { const c = m.material.clone(); c.emissiveIntensity *= 0.32; dim.set(m.material, c); } m.material = dim.get(m.material); });
     this.n = nodes(this.obj); this.pos = this.obj.position; this.vel = new V3();
-    this.maxHp = hp; this.hp = hp; this.alive = true; this.flash = 0; this.smokeT = 0; this.label = '反应堆';
+    this.maxHp = hp; this.hp = hp; this.alive = true; this.flash = 0; this.smokeT = 0; this.label = T_('反应堆');
     this.foeW = 0.5; this.foeWAir = 0.85;   // ground units go for the core, flyers split between core and mechs
     this.c = new V3(pos.x, pos.y + 6 * S, pos.z);
     this._ent = { isCore: true, c: this.c, r: 3.6, get alive() { return this.w.alive; }, w: this, hit: (d) => this.damage(d) };

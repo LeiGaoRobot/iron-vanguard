@@ -42,6 +42,8 @@ def tool(name):
 # to fit the screen, and the keyboard/mouse help block is hidden (touch controls are shown in-game).
 MOBILE_CSS = """
 html.apk #title .keys, html.apk #title .keys + div { display: none; }
+html.apk #sDownload, html.apk #sImport { display: none; }   /* WebView: no download manager or file chooser; the copy / paste save code still works */
+html.apk #settings .card { max-height: none; overflow: visible; }   /* zoomed like the garage; the overlay scrolls instead */
 """
 MOBILE_JS = """<script>
 document.documentElement.classList.add('apk');
@@ -51,7 +53,7 @@ document.documentElement.classList.add('apk');
     for (var i = 0; i < ov.length; i++) {
       var o = ov[i], c = o.firstElementChild;
       if (!c || o.classList.contains('hidden')) continue;
-      if (o.id === 'garage' || o.id === 'medals') {   // long pages that scroll anyway: just scale them down
+      if (o.id === 'garage' || o.id === 'medals' || o.id === 'settings' || o.id === 'help') {   // long pages that scroll anyway: just scale them down
         c.style.zoom = Math.max(0.6, Math.min(1, innerHeight / 640, innerWidth / 1280 * 1.4)).toFixed(3);
         continue;
       }

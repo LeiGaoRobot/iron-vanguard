@@ -1,4 +1,5 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
+import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT } from './world.js';
 import { cloneKit, nodes, find, recolor } from './kit.js';
@@ -21,77 +22,77 @@ export const G = {
 };
 
 export const WEAPONS = {
-  seismic: { slot: 'shoulder', name: 'SQ-2 震地波', en: 'SQ-2 Quake Driver', desc: '向前方地面砸出三道沿地面推进的震波（30 m/s、48 m）· 碰到地面上的敌机 110 伤害并瘫痪 1 秒（重型 / 头目 55%、不瘫痪）· 沿着脚下的地面走：在龟背上打就沿甲板扫过去 · 打不到空中目标，拦截者也拦不住 · 冷却 8 秒', type: 'seismic', cd: 8, n: 3, fan: 0.2, speed: 30, len: 48, w: 2.8, dmg: 110, big: 0.55, stun: 1.0, hgt: 4.5 },
-  halt: { slot: 'arm', name: 'CR-9 停滞步枪', en: 'CR-9 Halt Rifle', desc: '按住开火：子弹停在机体前方排成一排（最多 9 发）· 松开或停满时一齐射向准星 · 一次齐射的弹数越多每发越痛（9 发 +36%）· 打不中移动目标就松早一点', type: 'park', rate: 0.11, dmg: 18, max: 9, bonus: 0.04, speed: 200, spread: 0.004, mag: 36, reload: 2.2, color: 0x7af0ff, sfx: 'coil', recoil: 0.3 },
-  siphon: { slot: 'arm', name: 'VB-1 汲能枪', en: 'VB-1 Siphon Gun', desc: '高速红色能量弹 · 每发命中敌机为你回复 12% 伤害量的装甲 · 持续输出也是持续回血', type: 'bullet', siphon: 0.12, rate: 0.12, dmg: 13, speed: 210, spread: 0.014, mag: 36, reload: 2.2, color: 0xff3050, w: 0.28, len: 4, life: 0.6, sfx: 'rifle', recoil: 0.1 },
-  acid: { slot: 'arm', name: 'AC-2 酸液喷枪', en: 'AC-2 Acid Sprayer', desc: '抛射酸液团（有下坠）· 溅射 3 m · 命中叠加腐蚀：每层受伤 +7%，最多 5 层，4 秒不补就消退', type: 'bullet', acid: true, rate: 0.15, dmg: 15, speed: 90, spread: 0.02, mag: 30, reload: 2.0, color: 0x90ff30, w: 0.45, len: 1.6, life: 1.1, sfx: 'rifle', recoil: 0.12 },
-  needler: { slot: 'arm', name: 'NX-8 针刺枪', en: 'NX-8 Needler', desc: '追踪锁定目标的钢针 · 扎在敌机上 · 同一目标扎满 8 根一起引爆（100 / 4.5 m）· 3 秒没补针就脱落', type: 'bullet', needle: true, rate: 0.085, dmg: 5, speed: 150, spread: 0.02, mag: 48, reload: 2.2, color: 0xff70e0, w: 0.16, len: 3, life: 1.6, sfx: 'rifle', recoil: 0.08 },
-  ricochet: { slot: 'arm', name: 'RB-4 跳弹枪', en: 'RB-4 Ricochet', desc: '撞墙反弹 3 次 · 反弹后转向附近敌机 · 每弹一次 +25%', type: 'bullet', rate: 0.11, dmg: 14, speed: 240, spread: 0.008, mag: 36, reload: 2.0, color: 0x80ffd0, w: 0.22, len: 6, life: 1.8, bounce: 3, sfx: 'rifle', recoil: 0.15 },
-  drill: { slot: 'arm', name: 'DR-2 钻地弹', en: 'DR-2 Drill Gun', desc: '慢速钻头弹 · 可钻透 18 m 内的墙体与掩体 · 命中后爆炸 3.5 m · 隔着墙打躲在后面的敌机（看雷达）', type: 'bullet', drill: 18, rate: 0.36, dmg: 58, splash: 3.5, speed: 110, spread: 0.004, mag: 10, reload: 2.2, life: 1.8, color: 0xffa040, w: 0.45, len: 3, sfx: 'cannon', recoil: 0.4 },
-  bubble: { slot: 'arm', name: 'BU-6 泡泡枪', en: 'BU-6 Bubble Gun', desc: '慢速大泡泡（轻微下坠）· 罩住 2000 血以下的普通敌机：被泡泡托起 8 m、瘫痪 2.8 秒（期间受伤 +30%），泡泡破了地面单位摔下来再吃 90 · 重型和头目只会被黏住减速 · 在「定时炸弹」里，被泡住的敌人没法把炸弹传回给你', type: 'bullet', grenade: true, bub: true, rate: 0.55, dmg: 24, splash: 2.2, speed: 58, grav: 5, spread: 0.004, mag: 8, reload: 2.2, color: 0xa8e8ff, sfx: 'spit', recoil: 0.3 },
-  ecan: { slot: 'arm', name: 'EC-2 能量炮', en: 'EC-2 Energy Cannon', desc: '不用弹匣，每发消耗 4 点推进能量 · 0.18 秒一发 38 伤害的贯穿光束，一条线上的敌机全吃 · 能量不够就打不响，开火不影响回能，但别想边打边一直推进 · 超载期间能量无限', type: 'ecan', rate: 0.18, dmg: 38, cost: 4, reserve: 0, range: 90, sfx: 'laser', recoil: 0.5 },
-  arc: { slot: 'arm', name: 'AR-7 电弧枪', en: 'AR-7 Arc Caster', desc: '42 m 内瞬发电弧 · 自动打准星附近、有视线的敌机 · 再跳到 10 m 内最多 3 台敌机（每跳 ×0.7）· 不用瞄准，适合打迅猛机这种会闪避的快速目标', type: 'arc', rate: 0.15, dmg: 25, range: 42, chain: 3, chainR: 10, chainK: 0.7, mag: 28, reload: 1.8, sfx: 'coil', recoil: 0.15 },
-  javelin: { slot: 'arm', name: 'JV-3 穿甲标枪', en: 'JV-3 Javelin', desc: '高速重标枪（轻微下坠）130 伤害 · 贯穿最多 4 台敌机，每穿一台伤害 ×0.8 · 命中的第一台轻型敌机被钉住瘫痪 1.2 秒并击退 4 m · 扎进墙里会留一会儿', type: 'javelin', rate: 0.75, dmg: 130, speed: 95, grav: 4, pierce: 4, pierceK: 0.8, pin: 1.2, knock: 4, life: 2.2, range: 120, mag: 4, reload: 2.4, color: 0xffb060, sfx: 'rail', recoil: 0.7 },
-  splat: { slot: 'arm', name: 'SP-4 泼溅炮', en: 'SP-4 Splat Cannon', desc: '抛射大团青色涂料（有下坠）· 溅射 3.5 m · 被溅中的敌机 3 秒糊住镜头：射击大幅偏离（头目减半）、近身攻击伤害 −30% · 在「领地争夺」里一发涂出 4.5 m 青色', type: 'bullet', grenade: true, goo: true, rate: 0.45, dmg: 46, splash: 3.5, speed: 62, grav: 16, spread: 0.004, mag: 12, reload: 2.4, color: 0x40d8ff, sfx: 'grenade', recoil: 0.45 },
-  plorb: { slot: 'arm', name: 'PL-3 等离子球', en: 'PL-3 Plasma Orb', desc: '发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开', type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
-  isotope: { slot: 'arm', name: 'IS-3 衰变枪', en: 'IS-3 Isotope Rifle', desc: '绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机', type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
-  rifle: { slot: 'arm', name: 'AR-77 突击步枪', en: 'AR-77 Rifle', desc: '全自动 · 精准 · 均衡', type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
-  gatling: { slot: 'arm', name: 'GX-6 加特林', en: 'GX-6 Gatling', desc: '需预转 · 高射速 · 散布大', type: 'bullet', rate: 0.042, spinUp: 0.45, dmg: 8.5, speed: 290, spread: 0.022, mag: 200, reload: 3.0, color: 0xffb860, w: 0.18, len: 6, sfx: 'gatling', recoil: 0.08 },
-  coil: { slot: 'arm', name: 'LC-3 闪电线圈', en: 'LC-3 Arc Coil', desc: '自动索敌 · 连锁 3 个目标', type: 'chain', rate: 0.5, dmg: 44, range: 60, chains: 3, chainR: 18, mag: 14, reload: 2.2, sfx: 'coil', recoil: 0.3 },
-  rail: { slot: 'arm', name: 'RG-9 磁轨炮', en: 'RG-9 Railgun', desc: '按住蓄力 · 松开贯穿', type: 'charge', charge: 1.1, dmg: [45, 280], rate: 0.6, mag: 6, reload: 2.6, sfx: 'rail', recoil: 0.9 },
-  blade: { slot: 'arm', name: 'LB-0 光束剑', en: 'LB-0 Pulse Blade', desc: '近战 · 锁定时冲刺斩击 · 耗 EN', type: 'blade', dmg: 310, range: 7.5, lunge: 38, cd: 0.95, cost: 16, sfx: 'blade' },
-  flak: { slot: 'arm', name: 'FL-8 高射炮', en: 'FL-8 Flak Cannon', desc: '近炸引信炮弹 · 飞近敌机 4 m 内自动空爆 · 6 m 破片 · 射程尽头也会空爆 · 专克蜂群和无人机', type: 'bullet', flak: 4, rate: 0.3, dmg: 44, splash: 6, speed: 150, spread: 0.01, life: 0.7, mag: 12, reload: 2.6, color: 0xffc070, w: 0.32, len: 3, sfx: 'cannon', recoil: 0.45 },
-  shotgun: { slot: 'arm', name: 'SG-12 霰弹炮', en: 'SG-12 Scattergun', desc: '近距离 · 一发 9 颗弹丸 · 射程短', type: 'bullet', pellets: 9, rate: 0.72, dmg: 13, speed: 250, spread: 0.075, life: 0.42, mag: 6, reload: 2.3, color: 0xffc890, w: 0.2, len: 4, sfx: 'cannon', recoil: 0.7 },
-  grenade: { slot: 'arm', name: 'GL-4 榴弹发射器', en: 'GL-4 Grenade Launcher', desc: '抛物线弹道 · 范围爆炸 · 可越过掩体', type: 'bullet', grenade: true, rate: 0.55, dmg: 78, splash: 6.5, speed: 88, grav: 30, spread: 0.004, mag: 8, reload: 2.5, color: 0xffa050, sfx: 'grenade', recoil: 0.55 },
-  burner: { slot: 'shoulder', name: 'AB-1 加力推进', en: 'AB-1 Afterburner', desc: '5 秒加力 · 移速 ×1.6、能量无限 · 以 14 m/s 以上撞上敌机造成 90 伤害并撞开（每台每秒一次，头目 50%）· 期间受伤 −20% · 冷却 14 秒', type: 'burner', dur: 5, speed: 1.6, ram: 90, ramR: 3.0, ramV: 14, push: 5, stun: 0.6, cut: 0.2, cd: 14, sfx: 'qboost' },
-  repair: { slot: 'shoulder', name: 'RB-3 维修光束', en: 'RB-3 Repair Beam', desc: '4 秒维修光束 · 自动接上 45 m 内受损最重的友军，每秒修复 110（反应堆 / 基地 20%，炮台 60%）· 没有受损友军时改为汲取准星前方的敌机：每秒 50 伤害并回复你 30% · 冷却 12 秒', type: 'repair', dur: 4, R: 45, heal: 110, drain: 50, back: 0.3, coreK: 0.2, turK: 0.6, cd: 12, sfx: 'repair' },
-  reflect: { slot: 'shoulder', name: 'RF-2 偏转力场', en: 'RF-2 Reflector', desc: '展开 2.5 秒的球形力场 · 6 m 内飞来的敌方子弹、导弹、炮弹全部反弹回最近的敌机（伤害 ×1.2）· 期间其余伤害 −40% · 冷却 13 秒', type: 'reflect', dur: 2.5, R: 6, mul: 1.2, cut: 0.4, cd: 13, sfx: 'shield' },
-  frag: { slot: 'arm', name: 'SC-6 散裂炮', en: 'SC-6 Frag Cannon', desc: '炮弹飞近敌机 9 m 内（或飞出 50 m）自动炸成 6 枚破片 · 破片朝最近的敌机散射 · 中远距离威力最大', type: 'bullet', split: 0.45, fragN: 6, fragDmg: 10, rate: 0.4, dmg: 24, speed: 110, spread: 0.006, life: 1.2, mag: 10, reload: 2.6, color: 0x60ffc0, w: 0.34, len: 3, sfx: 'cannon', recoil: 0.35 },
-  shrink: { slot: 'arm', name: 'SR-1 缩放射线', en: 'SR-1 Shrink Ray', desc: '按住持续照射 55 m 内的目标 · 每秒 95 伤害并让它缩小（最小 45%，重型 70%）· 缩小的敌机造成的伤害按体型降低，受到的伤害最多 +70% · 缩到一半以下的地面敌机可以直接踩扁 · 停止照射 2.5 秒后慢慢长回去 · 满槽可照 6 秒', type: 'shrink', rate: 0.05, dps: 95, range: 55, mag: 120, reload: 2.4, ps: 0.34, heavyPs: 0.1, min: 0.45, heavyMin: 0.7, hold: 2.5, regrow: 0.16, vuln: 1.3, crushK: 0.55, crushR: 2.8, sfx: 'laser' },
-  melter: { slot: 'arm', name: 'HL-5 热熔光束', en: 'HL-5 Melter', desc: '按住持续照射 42 m 内的目标 · 盯住同一个目标越久伤害越高：每秒 40，2.5 秒后升到 220 · 换目标重新计算 · 满槽可照 5 秒', type: 'melter', rate: 0.05, dps0: 40, dps1: 220, ramp: 2.5, range: 42, mag: 100, reload: 2.4, sfx: 'laser' },
-  flamer: { slot: 'arm', name: 'FT-2 火焰喷射器', en: 'FT-2 Flamethrower', desc: '近距离持续喷射 · 点燃敌人持续灼烧 · 燃烧中的敌人伤害 −25%', type: 'flame', rate: 0.04, dmg: 8, speed: 60, spread: 0.08, life: 0.42, mag: 120, reload: 2, burn: 22, burnT: 2.5, sfx: 'flame' },
-  cryo: { slot: 'arm', name: 'CR-3 冷冻枪', en: 'CR-3 Cryo Lance', desc: '冰晶连射 · 射程 70 m · 命中累积寒冷让敌人变慢 · 冻满后冰封 1.5 秒（瘫痪、受伤 +30%）', type: 'bullet', rate: 0.085, dmg: 8.5, speed: 230, spread: 0.007, life: 0.3, mag: 60, reload: 2.2, color: 0x9fe8ff, w: 0.26, len: 5, sfx: 'cryo', recoil: 0.1, chill: 5.5 },
-  disc: { slot: 'arm', name: 'DS-7 回旋刃', en: 'DS-7 Ripper Disc', desc: '掷出贯穿锯刃 · 飞到 48 m 或撞墙后飞回手中 · 去程回程各命中一次 · 同时最多 2 片', type: 'disc', rate: 0.32, dmg: 56, speed: 72, range: 48, mag: 2, reload: 0, sfx: 'disc', recoil: 0.25 },
-  pile: { slot: 'arm', name: 'PB-9 打桩机', en: 'PB-9 Pile Bunker', desc: '近战 · 锁定时冲刺 · 单体重击 · 贯穿护盾', type: 'pile', dmg: 430, range: 5.5, lunge: 26, cd: 1.3, cost: 20, sfx: 'pile' },
-  sticky: { slot: 'arm', name: 'SB-5 粘性炸弹', en: 'SB-5 Sticky Launcher', desc: '低弧线粘弹 · 粘在敌机或地面上 1.2 秒后引爆 · 同一目标上每多一颗伤害 +25%', type: 'bullet', grenade: true, sticky: true, rate: 0.4, dmg: 60, splash: 5, speed: 95, grav: 14, spread: 0.006, mag: 6, reload: 2.4, color: 0xff5040, sfx: 'grenade', recoil: 0.45 },
-  tractor: { slot: 'arm', name: 'TB-3 牵引臂', en: 'TB-3 Tractor Beam', desc: '按住抓取 45 m 内准星附近的轻型敌机或油桶，悬在身前并使其瘫痪 · 松开（或 4 秒后）以 55 m/s 掷出：砸中敌机 / 墙 / 地面时爆炸 140，被掷出的敌机再受 240 · 油桶炸成 170 的大爆炸 · 掷出时自动偏向准星附近的敌机', type: 'tractor', range: 45, cone: 0.24, hold: 4, speed: 55, dmg: 140, r: 6, selfDmg: 240, rate: 0.6, mag: 1, reload: 0, sfx: 'hook' },
-  hook: { slot: 'arm', name: 'GH-2 钩爪发射器', en: 'GH-2 Grapple Hook', desc: '射出钩爪 70 m · 钩中小型敌机拖到面前并瘫痪 1.2 秒 · 钩中大型目标或墙体则把自己拉过去', type: 'hook', dmg: 110, range: 70, speed: 150, rate: 0.85, mag: 1, reload: 0, sfx: 'hook', recoil: 0.4 },
-  whip: { slot: 'arm', name: 'LW-2 能量鞭', en: 'LW-2 Energy Whip', desc: '甩出 26 m 能量鞭 · 扫过前方弧线上最多 4 台敌机各 50 伤害，鞭梢 6 m 内 ×1.5 · 把轻型敌机拽近 7 m 并震慑 0.4 秒 · 抽碎能量牢笼 ×3', type: 'whip', rate: 0.5, dmg: 50, range: 26, cone: 0.36, pull: 7, stun: 0.4, tip: 1.5, tipL: 6, max: 4, mag: 8, reload: 2.2, sfx: 'whip', recoil: 0.6 },
-  sonic: { slot: 'arm', name: 'SW-6 音波炮', en: 'SW-6 Sonic Cannon', desc: '前方 32 m 扇形冲击波 · 击退并震慑敌机 0.35 秒 · 震散来袭子弹 · 镜面反射不了声波', type: 'sonic', rate: 0.75, dmg: 62, range: 32, cone: 0.5, push: 12, stun: 0.35, mag: 6, reload: 2.4, sfx: 'sonic', recoil: 0.7 },
-  missile: { slot: 'shoulder', name: 'MS-6 飞弹巢', en: 'MS-6 Missile Pods', desc: '多重锁定 · 6 发追踪', type: 'missile', count: 6, dmg: 40, splash: 5, cd: 6.5, sfx: 'missile' },
-  cannon: { slot: 'shoulder', name: 'PC-2 等离子炮', en: 'PC-2 Plasma Cannon', desc: '大范围爆炸 · 弹速慢', type: 'plasma', dmg: 165, splash: 9, speed: 105, cd: 3.4, sfx: 'cannon' },
-  laser: { slot: 'shoulder', name: 'LZ-1 光束炮', en: 'LZ-1 Beam Laser', desc: '持续照射 2.2 秒', type: 'beam', dps: 135, dur: 2.2, range: 150, cd: 7.5, sfx: 'laser' },
-  drones: { slot: 'shoulder', name: 'DP-4 攻击无人机', en: 'DP-4 Drone Pod', desc: '放出 2 架无人机 · 自动攻击 14 秒', type: 'drones', count: 2, dur: 14, dmg: 6, rate: 0.17, range: 80, cd: 18, sfx: 'drone' },
-  emp: { slot: 'shoulder', name: 'EP-5 电磁脉冲', en: 'EP-5 EMP Burst', desc: '周围 26 m 敌机瘫痪 2.5 秒（头目 0.8 秒）· 瘫痪中受伤 +30% · 清除来袭弹药与地雷', type: 'emp', radius: 26, dmg: 85, stun: 2.5, bossStun: 0.8, cd: 11, sfx: 'emp' },
-  rockets: { slot: 'shoulder', name: 'RP-12 火箭巢', en: 'RP-12 Rocket Pod', desc: '一次齐射 12 枚无制导火箭 · 扇形覆盖 · 会被风吹偏 · 每枚 30 / 4.5 m 溅射', type: 'rockets', n: 12, gap: 0.045, speed: 110, dmg: 30, splash: 4.5, spread: 0.14, cd: 8, sfx: 'missile' },
-  strike: { slot: 'shoulder', name: 'AS-1 空袭信标', en: 'AS-1 Airstrike', desc: '沿视线标出一条 40 m 轰炸线 · 1.6 秒后攻击机低空掠过投下 8 枚炸弹 · 每枚 75 伤害、半径 6 m · 只伤敌人 · 也能炸塌能量墙', type: 'airstrike', dmg: 75, R: 6, n: 8, len: 40, delay: 1.6, range: 130, cd: 15, sfx: 'lock' },
-  icewall: { slot: 'shoulder', name: 'IW-1 冰墙', en: 'IW-1 Ice Wall', desc: '在身前 9 m 立起一排冰柱 · 挡住敌方子弹与视线，你的射击可以穿过 · 700 耐久 · 10 秒', type: 'icewall', hp: 700, dur: 10, cd: 15, sfx: 'freeze' },
-  chaff: { slot: 'shoulder', name: 'CF-3 干扰弹', en: 'CF-3 Chaff', desc: '抛出一圈热焰弹 · 80 m 内来袭导弹全部转向 · 4 秒内探照灯看不见你', type: 'chaff', R: 80, dur: 4, cd: 11, sfx: 'decoy' },
-  cluster: { slot: 'shoulder', name: 'CM-6 集束迫击炮', en: 'CM-6 Cluster Mortar', desc: '高抛弹道 · 下落时分裂成 10 枚子弹药 · 覆盖 11 m · 可越过掩体', type: 'cluster', range: 130, speed: 62, grav: 30, n: 10, R: 11, dmg: 42, splash: 4, cd: 9, sfx: 'grenade' },
-  trip: { slot: 'shoulder', name: 'LT-2 激光绊网', en: 'LT-2 Trip Laser', desc: '在脚边和准星落点（8–30 m）各钉一根桩，两道红色激光连成绊网 10 秒 · 穿过的地面敌机每秒 55 伤害（头目一半）并减速一半 · 挡在追兵的路上、守在门口或目标点旁 · 12 秒冷却', type: 'trip', min: 8, range: 30, dur: 10, dps: 55, bossK: 0.5, slow: 0.5, cd: 12, sfx: 'laser' },
-  xswap: { slot: 'shoulder', name: 'XS-1 置换器', en: 'XS-1 Transposer', desc: '与准星附近 75 m 内一台敌机瞬间互换位置 · 被换的敌机眩晕 1.5 秒（重型不眩晕）· 换位后 0.35 秒无敌 · 能把追兵甩给它的同伴，也能一步跨进敌阵 · 9 秒冷却', type: 'xswap', range: 75, cone: 0.21, stun: 1.5, inv: 0.35, cd: 9, sfx: 'blink' },
-  antigrav: { slot: 'shoulder', name: 'AG-2 反重力弹', en: 'AG-2 Anti-Grav', desc: '射出反重力弹 · 落点 12 m 内的敌机被托到 10 m 高空悬浮 3 秒（不能移动和开火，受伤 ×1.3），然后摔下 70 伤害 · 飞行敌机也会被摔到地上 · 头目和重型只受 120 伤害', type: 'antigrav', speed: 70, range: 90, R: 12, up: 10, dur: 3, fall: 70, heavy: 120, cd: 12, sfx: 'grav' },
-  grav: { slot: 'shoulder', name: 'GW-1 重力井', en: 'GW-1 Gravity Well', desc: '发射奇点 · 3 秒内把周围敌机拖向中心并吞掉敌弹 · 结束时坍缩爆炸', type: 'grav', speed: 75, range: 95, R: 20, pull: 15, dur: 3, dps: 26, burst: 150, burstR: 11, cd: 14, sfx: 'grav' },
-  blink: { slot: 'shoulder', name: 'BL-2 跃迁推进器', en: 'BL-2 Blink Drive', desc: '向移动方向瞬移 22 m · 0.35 秒无敌 · 挣断钩锁 · 原地残影 0.3 秒后爆裂 · 2 次充能（各 5.5 秒）', type: 'blink', dist: 22, inv: 0.35, burst: 110, burstR: 9, mag: 2, rech: 5.5, sfx: 'blink' },
-  decoy: { slot: 'shoulder', name: 'HD-1 全息诱饵', en: 'HD-1 Holo Decoy', desc: '投射机体全息影像 6 秒 · 吸引敌方火力（头目不易上当）· 被打碎时放出电磁冲击', type: 'decoy', hp: 380, dur: 6, cd: 20, burst: 70, burstR: 11, sfx: 'decoy' },
-  orbital: { slot: 'shoulder', name: 'OS-1 轨道打击', en: 'OS-1 Orbital Strike', desc: '标记落点 · 1.4 秒后卫星光柱从天而降 · 半径 9 m 重击 · 落点灼烧 2 秒 · 锁定时卫星跟踪目标直到落下前 0.4 秒', type: 'orbital', dmg: 360, R: 9, delay: 1.4, dps: 40, burnT: 2, range: 170, cd: 13, sfx: 'orbital' },
-  pmines: { slot: 'shoulder', name: 'LM-3 跳雷', en: 'LM-3 Bounding Mines', desc: '在身边撒下 4 枚跳雷 · 0.6 秒后布防 · 敌机进入 9 m 水平范围（20 m 高度内）即弹起追击引爆 · 90 伤害 / 6 m · 存在 25 秒', type: 'pmines', n: 4, arm: 0.6, trig: 9, hmax: 20, dmg: 90, R: 6, life: 25, cd: 9, max: 12, sfx: 'minedrop' },
-  rewind: { slot: 'shoulder', name: 'RW-3 时间回溯', en: 'RW-3 Rewind', desc: '按下：机体回到 3 秒前的位置，并找回这 3 秒内损失的装甲（最多 30%）· 0.4 秒无敌 · 原地留下的残影 0.5 秒后炸开 60 伤害 / 6 m · 冷却 15 秒', type: 'rewind', cd: 15, back: 3, cap: 0.3, inv: 0.4, burst: 60, burstR: 6 },
-  pound: { slot: 'shoulder', name: 'GP-2 俯冲重击', en: 'GP-2 Ground Pound', desc: '空中按下：以 70 m/s 垂直砸向地面 · 落地冲击波的伤害和半径随下落高度增长（20 m 高约 190 伤害 / 11 m），震慑 0.6 秒并击退 · 下砸中受伤减半 · 在地面按下先跃起再砸', type: 'pound', cd: 6, base: 70, per: 6, r0: 6, rPer: 0.25, hMax: 40, hop: 30, hopT: 0.5, dive: 70, stun: 0.6, knock: 18 },
-  rod: { slot: 'shoulder', name: 'LR-1 避雷针', en: 'LR-1 Lightning Rod', desc: '在前方 6 m 插下避雷针 14 秒 · 每 0.9 秒放电打 22 m 内最近的敌机（36，再连锁 1 个）· 雷暴里 14 m 内不会被雷劈 · 同时只能有 1 根', type: 'rod', dur: 14, zap: 0.9, dmg: 36, R: 22, chains: 2, cover: 14, cd: 18, sfx: 'sentry' },
-  sentry: { slot: 'shoulder', name: 'TR-3 哨戒炮塔', en: 'TR-3 Sentry Turret', desc: '在前方架设自动炮塔 15 秒 · 双管速射 75 m 内敌机 · 吸引部分火力 · 耐久 400 · 同时只能有 1 座', type: 'sentry', hp: 400, dur: 15, dmg: 10, rate: 0.11, range: 75, cd: 22, sfx: 'sentry' },
-  saws: { slot: 'shoulder', name: 'SB-4 环绕锯刃', en: 'SB-4 Orbit Saws', desc: '放出 4 片锯刃绕着机体高速旋转 8 秒，半径在 4–13 m 之间来回伸缩 · 每片切中 30 伤害（头目一半），同一目标 0.3 秒一次 · 碰到的敌方子弹 / 导弹 / 炮弹直接切碎', type: 'saws', n: 4, dur: 8, rMin: 3.5, rMax: 11, period: 2.2, spin: 4.4, dmg: 45, bossK: 0.5, hitCd: 0.3, cutR: 1.8, cd: 13, sfx: 'blade' },
-  nanocloud: { slot: 'shoulder', name: 'NC-2 纳米云', en: 'NC-2 Nanite Cloud', desc: '在机体周围放出 10 m 纳米虫群 8 秒，跟着你走 · 云里的敌机每秒受 45 伤害（头目一半）· 飞进云里的敌方子弹 / 导弹 / 炮弹有一半被吃掉', type: 'nanocloud', R: 10, dur: 8, dps: 45, bossK: 0.5, eat: 0.5, cd: 15, sfx: 'stasis' },
-  stasis: { slot: 'shoulder', name: 'TS-1 时滞场', en: 'TS-1 Stasis Field', desc: '在准星处展开 14 m 时滞球 5 秒 · 球内敌机动作放慢到三成、敌弹几乎停在空中 · 头目只放慢一半', type: 'stasis', range: 60, R: 14, dur: 5, k: 0.3, bossK: 0.6, shotK: 0.12, cd: 17, sfx: 'stasis' },
-  bwall: { slot: 'shoulder', name: 'BP-4 推进屏障', en: 'BP-4 Barrier Ram', desc: '在身前立起 11 m 宽的能量墙并以 16 m/s 向前推进 35 m · 挡下迎面的敌方子弹、炮弹与导弹 · 撞上的敌机（头目除外）被推着走，撞上墙壁再受重击并瘫痪 0.8 秒 · 冷却 11 秒', type: 'bwall', W: 11, H: 7, speed: 16, dur: 2.2, dmg: 70, slam: 90, bossDmg: 40, stun: 0.8, cd: 11, sfx: 'shield' },
-  chainb: { slot: 'shoulder', name: 'LK-3 连锁信标', en: 'LK-3 Link Beacon', desc: '射出信标 · 命中处 18 m 内最多 5 台敌机被连接 9 秒 · 你对其中任何一台造成的伤害，其余每台再受 40%（头目只受一半）· 冷却 14 秒', type: 'chainb', speed: 85, R: 18, max: 5, dur: 9, share: 0.4, cd: 14, sfx: 'grenade' },
-  camo: { slot: 'shoulder', name: 'OC-1 光学迷彩', en: 'OC-1 Optical Camo', desc: '隐身 7 秒 · 敌人看不见 10 m 外的你（头目 16 m），只会朝你隐身时的位置开火，来袭导弹失去锁定 · 隐身中造成的伤害 ×1.5，命中后 0.8 秒现形 · 冷却 20 秒', type: 'camo', dur: 7, cd: 20, sfx: 'decoy' },
-  hack: { slot: 'shoulder', name: 'HK-1 入侵模块', en: 'HK-1 Hack Module', desc: '发射追踪入侵飞镖 · 命中普通敌机后上传 0.8 秒，使其倒戈 10 秒：替你攻击附近的敌人、吸引敌方火力 · 头目 / 大型目标 / 部分特殊兵种无法入侵：改为 150 伤害并瘫痪 1.5 秒 · 冷却 16 秒', type: 'hack', speed: 110, cd: 16, dur: 10, up: 0.8, fail: 150, stun: 1.5, sfx: 'cannon' },
-  ciws: { slot: 'shoulder', name: 'PD-3 近防炮', en: 'PD-3 CIWS', desc: '按下后肩部近防炮自动开火 8 秒 · 优先击落 45 m 内来袭的导弹 / 炮弹 / 巡航导弹（每发约一半几率打爆），其次扫射 35 m 内的无人机等小型飞行敌机 · 冷却 15 秒', type: 'ciws', dur: 8, cd: 15, R: 45, airR: 35, rate: 0.085, dmg: 16, kill: 0.55, sfx: 'gatling' },
-  net: { slot: 'shoulder', name: 'NT-4 捕获网', en: 'NT-4 Net Launcher', desc: '发射追踪捕获网 · 地面敌机被缠住 2.5 秒无法移动（仍能开火）· 小型飞行敌机直接被网落（140 伤害）· 头目与大型目标减速 40% · 信使被缠住 3 秒：车速 −65%、受到伤害 +30% · 冷却 7 秒', type: 'net', dmg: 30, air: 140, root: 2.5, speed: 70, cd: 7, sfx: 'cannon' },
-  smoke: { slot: 'shoulder', name: 'SM-2 烟幕弹', en: 'SM-2 Smoke Screen', desc: '在身前炸开 12 m 烟幕 8 秒 · 烟幕外的敌人看不穿它，无法瞄准烟里的你 · 已发射的导弹照样追踪', type: 'smoke', R: 12, dur: 8, cd: 16, sfx: 'smoke' },
-  sonar: { slot: 'shoulder', name: 'SN-1 声呐脉冲', en: 'SN-1 Sonar Pulse', desc: '向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击', type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
-  shield: { slot: 'shoulder', name: 'AS-3 能量护盾', en: 'AS-3 Aegis Shield', desc: '展开 3 秒 · 正面伤害 −85%', type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
+  seismic: { slot: 'shoulder', name: T_('SQ-2 震地波'), en: 'SQ-2 Quake Driver', desc: T_('向前方地面砸出三道沿地面推进的震波（30 m/s、48 m）· 碰到地面上的敌机 110 伤害并瘫痪 1 秒（重型 / 头目 55%、不瘫痪）· 沿着脚下的地面走：在龟背上打就沿甲板扫过去 · 打不到空中目标，拦截者也拦不住 · 冷却 8 秒'), type: 'seismic', cd: 8, n: 3, fan: 0.2, speed: 30, len: 48, w: 2.8, dmg: 110, big: 0.55, stun: 1.0, hgt: 4.5 },
+  halt: { slot: 'arm', name: T_('CR-9 停滞步枪'), en: 'CR-9 Halt Rifle', desc: T_('按住开火：子弹停在机体前方排成一排（最多 9 发）· 松开或停满时一齐射向准星 · 一次齐射的弹数越多每发越痛（9 发 +36%）· 打不中移动目标就松早一点'), type: 'park', rate: 0.11, dmg: 18, max: 9, bonus: 0.04, speed: 200, spread: 0.004, mag: 36, reload: 2.2, color: 0x7af0ff, sfx: 'coil', recoil: 0.3 },
+  siphon: { slot: 'arm', name: T_('VB-1 汲能枪'), en: 'VB-1 Siphon Gun', desc: T_('高速红色能量弹 · 每发命中敌机为你回复 12% 伤害量的装甲 · 持续输出也是持续回血'), type: 'bullet', siphon: 0.12, rate: 0.12, dmg: 13, speed: 210, spread: 0.014, mag: 36, reload: 2.2, color: 0xff3050, w: 0.28, len: 4, life: 0.6, sfx: 'rifle', recoil: 0.1 },
+  acid: { slot: 'arm', name: T_('AC-2 酸液喷枪'), en: 'AC-2 Acid Sprayer', desc: T_('抛射酸液团（有下坠）· 溅射 3 m · 命中叠加腐蚀：每层受伤 +7%，最多 5 层，4 秒不补就消退'), type: 'bullet', acid: true, rate: 0.15, dmg: 15, speed: 90, spread: 0.02, mag: 30, reload: 2.0, color: 0x90ff30, w: 0.45, len: 1.6, life: 1.1, sfx: 'rifle', recoil: 0.12 },
+  needler: { slot: 'arm', name: T_('NX-8 针刺枪'), en: 'NX-8 Needler', desc: T_('追踪锁定目标的钢针 · 扎在敌机上 · 同一目标扎满 8 根一起引爆（100 / 4.5 m）· 3 秒没补针就脱落'), type: 'bullet', needle: true, rate: 0.085, dmg: 5, speed: 150, spread: 0.02, mag: 48, reload: 2.2, color: 0xff70e0, w: 0.16, len: 3, life: 1.6, sfx: 'rifle', recoil: 0.08 },
+  ricochet: { slot: 'arm', name: T_('RB-4 跳弹枪'), en: 'RB-4 Ricochet', desc: T_('撞墙反弹 3 次 · 反弹后转向附近敌机 · 每弹一次 +25%'), type: 'bullet', rate: 0.11, dmg: 14, speed: 240, spread: 0.008, mag: 36, reload: 2.0, color: 0x80ffd0, w: 0.22, len: 6, life: 1.8, bounce: 3, sfx: 'rifle', recoil: 0.15 },
+  drill: { slot: 'arm', name: T_('DR-2 钻地弹'), en: 'DR-2 Drill Gun', desc: T_('慢速钻头弹 · 可钻透 18 m 内的墙体与掩体 · 命中后爆炸 3.5 m · 隔着墙打躲在后面的敌机（看雷达）'), type: 'bullet', drill: 18, rate: 0.36, dmg: 58, splash: 3.5, speed: 110, spread: 0.004, mag: 10, reload: 2.2, life: 1.8, color: 0xffa040, w: 0.45, len: 3, sfx: 'cannon', recoil: 0.4 },
+  bubble: { slot: 'arm', name: T_('BU-6 泡泡枪'), en: 'BU-6 Bubble Gun', desc: T_('慢速大泡泡（轻微下坠）· 罩住 2000 血以下的普通敌机：被泡泡托起 8 m、瘫痪 2.8 秒（期间受伤 +30%），泡泡破了地面单位摔下来再吃 90 · 重型和头目只会被黏住减速 · 在「定时炸弹」里，被泡住的敌人没法把炸弹传回给你'), type: 'bullet', grenade: true, bub: true, rate: 0.55, dmg: 24, splash: 2.2, speed: 58, grav: 5, spread: 0.004, mag: 8, reload: 2.2, color: 0xa8e8ff, sfx: 'spit', recoil: 0.3 },
+  ecan: { slot: 'arm', name: T_('EC-2 能量炮'), en: 'EC-2 Energy Cannon', desc: T_('不用弹匣，每发消耗 4 点推进能量 · 0.18 秒一发 38 伤害的贯穿光束，一条线上的敌机全吃 · 能量不够就打不响，开火不影响回能，但别想边打边一直推进 · 超载期间能量无限'), type: 'ecan', rate: 0.18, dmg: 38, cost: 4, reserve: 0, range: 90, sfx: 'laser', recoil: 0.5 },
+  arc: { slot: 'arm', name: T_('AR-7 电弧枪'), en: 'AR-7 Arc Caster', desc: T_('42 m 内瞬发电弧 · 自动打准星附近、有视线的敌机 · 再跳到 10 m 内最多 3 台敌机（每跳 ×0.7）· 不用瞄准，适合打迅猛机这种会闪避的快速目标'), type: 'arc', rate: 0.15, dmg: 25, range: 42, chain: 3, chainR: 10, chainK: 0.7, mag: 28, reload: 1.8, sfx: 'coil', recoil: 0.15 },
+  javelin: { slot: 'arm', name: T_('JV-3 穿甲标枪'), en: 'JV-3 Javelin', desc: T_('高速重标枪（轻微下坠）130 伤害 · 贯穿最多 4 台敌机，每穿一台伤害 ×0.8 · 命中的第一台轻型敌机被钉住瘫痪 1.2 秒并击退 4 m · 扎进墙里会留一会儿'), type: 'javelin', rate: 0.75, dmg: 130, speed: 95, grav: 4, pierce: 4, pierceK: 0.8, pin: 1.2, knock: 4, life: 2.2, range: 120, mag: 4, reload: 2.4, color: 0xffb060, sfx: 'rail', recoil: 0.7 },
+  splat: { slot: 'arm', name: T_('SP-4 泼溅炮'), en: 'SP-4 Splat Cannon', desc: T_('抛射大团青色涂料（有下坠）· 溅射 3.5 m · 被溅中的敌机 3 秒糊住镜头：射击大幅偏离（头目减半）、近身攻击伤害 −30% · 在「领地争夺」里一发涂出 4.5 m 青色'), type: 'bullet', grenade: true, goo: true, rate: 0.45, dmg: 46, splash: 3.5, speed: 62, grav: 16, spread: 0.004, mag: 12, reload: 2.4, color: 0x40d8ff, sfx: 'grenade', recoil: 0.45 },
+  plorb: { slot: 'arm', name: T_('PL-3 等离子球'), en: 'PL-3 Plasma Orb', desc: T_('发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开'), type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
+  isotope: { slot: 'arm', name: T_('IS-3 衰变枪'), en: 'IS-3 Isotope Rifle', desc: T_('绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机'), type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
+  rifle: { slot: 'arm', name: T_('AR-77 突击步枪'), en: 'AR-77 Rifle', desc: T_('全自动 · 精准 · 均衡'), type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
+  gatling: { slot: 'arm', name: T_('GX-6 加特林'), en: 'GX-6 Gatling', desc: T_('需预转 · 高射速 · 散布大'), type: 'bullet', rate: 0.042, spinUp: 0.45, dmg: 8.5, speed: 290, spread: 0.022, mag: 200, reload: 3.0, color: 0xffb860, w: 0.18, len: 6, sfx: 'gatling', recoil: 0.08 },
+  coil: { slot: 'arm', name: T_('LC-3 闪电线圈'), en: 'LC-3 Arc Coil', desc: T_('自动索敌 · 连锁 3 个目标'), type: 'chain', rate: 0.5, dmg: 44, range: 60, chains: 3, chainR: 18, mag: 14, reload: 2.2, sfx: 'coil', recoil: 0.3 },
+  rail: { slot: 'arm', name: T_('RG-9 磁轨炮'), en: 'RG-9 Railgun', desc: T_('按住蓄力 · 松开贯穿'), type: 'charge', charge: 1.1, dmg: [45, 280], rate: 0.6, mag: 6, reload: 2.6, sfx: 'rail', recoil: 0.9 },
+  blade: { slot: 'arm', name: T_('LB-0 光束剑'), en: 'LB-0 Pulse Blade', desc: T_('近战 · 锁定时冲刺斩击 · 耗 EN'), type: 'blade', dmg: 310, range: 7.5, lunge: 38, cd: 0.95, cost: 16, sfx: 'blade' },
+  flak: { slot: 'arm', name: T_('FL-8 高射炮'), en: 'FL-8 Flak Cannon', desc: T_('近炸引信炮弹 · 飞近敌机 4 m 内自动空爆 · 6 m 破片 · 射程尽头也会空爆 · 专克蜂群和无人机'), type: 'bullet', flak: 4, rate: 0.3, dmg: 44, splash: 6, speed: 150, spread: 0.01, life: 0.7, mag: 12, reload: 2.6, color: 0xffc070, w: 0.32, len: 3, sfx: 'cannon', recoil: 0.45 },
+  shotgun: { slot: 'arm', name: T_('SG-12 霰弹炮'), en: 'SG-12 Scattergun', desc: T_('近距离 · 一发 9 颗弹丸 · 射程短'), type: 'bullet', pellets: 9, rate: 0.72, dmg: 13, speed: 250, spread: 0.075, life: 0.42, mag: 6, reload: 2.3, color: 0xffc890, w: 0.2, len: 4, sfx: 'cannon', recoil: 0.7 },
+  grenade: { slot: 'arm', name: T_('GL-4 榴弹发射器'), en: 'GL-4 Grenade Launcher', desc: T_('抛物线弹道 · 范围爆炸 · 可越过掩体'), type: 'bullet', grenade: true, rate: 0.55, dmg: 78, splash: 6.5, speed: 88, grav: 30, spread: 0.004, mag: 8, reload: 2.5, color: 0xffa050, sfx: 'grenade', recoil: 0.55 },
+  burner: { slot: 'shoulder', name: T_('AB-1 加力推进'), en: 'AB-1 Afterburner', desc: T_('5 秒加力 · 移速 ×1.6、能量无限 · 以 14 m/s 以上撞上敌机造成 90 伤害并撞开（每台每秒一次，头目 50%）· 期间受伤 −20% · 冷却 14 秒'), type: 'burner', dur: 5, speed: 1.6, ram: 90, ramR: 3.0, ramV: 14, push: 5, stun: 0.6, cut: 0.2, cd: 14, sfx: 'qboost' },
+  repair: { slot: 'shoulder', name: T_('RB-3 维修光束'), en: 'RB-3 Repair Beam', desc: T_('4 秒维修光束 · 自动接上 45 m 内受损最重的友军，每秒修复 110（反应堆 / 基地 20%，炮台 60%）· 没有受损友军时改为汲取准星前方的敌机：每秒 50 伤害并回复你 30% · 冷却 12 秒'), type: 'repair', dur: 4, R: 45, heal: 110, drain: 50, back: 0.3, coreK: 0.2, turK: 0.6, cd: 12, sfx: 'repair' },
+  reflect: { slot: 'shoulder', name: T_('RF-2 偏转力场'), en: 'RF-2 Reflector', desc: T_('展开 2.5 秒的球形力场 · 6 m 内飞来的敌方子弹、导弹、炮弹全部反弹回最近的敌机（伤害 ×1.2）· 期间其余伤害 −40% · 冷却 13 秒'), type: 'reflect', dur: 2.5, R: 6, mul: 1.2, cut: 0.4, cd: 13, sfx: 'shield' },
+  frag: { slot: 'arm', name: T_('SC-6 散裂炮'), en: 'SC-6 Frag Cannon', desc: T_('炮弹飞近敌机 9 m 内（或飞出 50 m）自动炸成 6 枚破片 · 破片朝最近的敌机散射 · 中远距离威力最大'), type: 'bullet', split: 0.45, fragN: 6, fragDmg: 10, rate: 0.4, dmg: 24, speed: 110, spread: 0.006, life: 1.2, mag: 10, reload: 2.6, color: 0x60ffc0, w: 0.34, len: 3, sfx: 'cannon', recoil: 0.35 },
+  shrink: { slot: 'arm', name: T_('SR-1 缩放射线'), en: 'SR-1 Shrink Ray', desc: T_('按住持续照射 55 m 内的目标 · 每秒 95 伤害并让它缩小（最小 45%，重型 70%）· 缩小的敌机造成的伤害按体型降低，受到的伤害最多 +70% · 缩到一半以下的地面敌机可以直接踩扁 · 停止照射 2.5 秒后慢慢长回去 · 满槽可照 6 秒'), type: 'shrink', rate: 0.05, dps: 95, range: 55, mag: 120, reload: 2.4, ps: 0.34, heavyPs: 0.1, min: 0.45, heavyMin: 0.7, hold: 2.5, regrow: 0.16, vuln: 1.3, crushK: 0.55, crushR: 2.8, sfx: 'laser' },
+  melter: { slot: 'arm', name: T_('HL-5 热熔光束'), en: 'HL-5 Melter', desc: T_('按住持续照射 42 m 内的目标 · 盯住同一个目标越久伤害越高：每秒 40，2.5 秒后升到 220 · 换目标重新计算 · 满槽可照 5 秒'), type: 'melter', rate: 0.05, dps0: 40, dps1: 220, ramp: 2.5, range: 42, mag: 100, reload: 2.4, sfx: 'laser' },
+  flamer: { slot: 'arm', name: T_('FT-2 火焰喷射器'), en: 'FT-2 Flamethrower', desc: T_('近距离持续喷射 · 点燃敌人持续灼烧 · 燃烧中的敌人伤害 −25%'), type: 'flame', rate: 0.04, dmg: 8, speed: 60, spread: 0.08, life: 0.42, mag: 120, reload: 2, burn: 22, burnT: 2.5, sfx: 'flame' },
+  cryo: { slot: 'arm', name: T_('CR-3 冷冻枪'), en: 'CR-3 Cryo Lance', desc: T_('冰晶连射 · 射程 70 m · 命中累积寒冷让敌人变慢 · 冻满后冰封 1.5 秒（瘫痪、受伤 +30%）'), type: 'bullet', rate: 0.085, dmg: 8.5, speed: 230, spread: 0.007, life: 0.3, mag: 60, reload: 2.2, color: 0x9fe8ff, w: 0.26, len: 5, sfx: 'cryo', recoil: 0.1, chill: 5.5 },
+  disc: { slot: 'arm', name: T_('DS-7 回旋刃'), en: 'DS-7 Ripper Disc', desc: T_('掷出贯穿锯刃 · 飞到 48 m 或撞墙后飞回手中 · 去程回程各命中一次 · 同时最多 2 片'), type: 'disc', rate: 0.32, dmg: 56, speed: 72, range: 48, mag: 2, reload: 0, sfx: 'disc', recoil: 0.25 },
+  pile: { slot: 'arm', name: T_('PB-9 打桩机'), en: 'PB-9 Pile Bunker', desc: T_('近战 · 锁定时冲刺 · 单体重击 · 贯穿护盾'), type: 'pile', dmg: 430, range: 5.5, lunge: 26, cd: 1.3, cost: 20, sfx: 'pile' },
+  sticky: { slot: 'arm', name: T_('SB-5 粘性炸弹'), en: 'SB-5 Sticky Launcher', desc: T_('低弧线粘弹 · 粘在敌机或地面上 1.2 秒后引爆 · 同一目标上每多一颗伤害 +25%'), type: 'bullet', grenade: true, sticky: true, rate: 0.4, dmg: 60, splash: 5, speed: 95, grav: 14, spread: 0.006, mag: 6, reload: 2.4, color: 0xff5040, sfx: 'grenade', recoil: 0.45 },
+  tractor: { slot: 'arm', name: T_('TB-3 牵引臂'), en: 'TB-3 Tractor Beam', desc: T_('按住抓取 45 m 内准星附近的轻型敌机或油桶，悬在身前并使其瘫痪 · 松开（或 4 秒后）以 55 m/s 掷出：砸中敌机 / 墙 / 地面时爆炸 140，被掷出的敌机再受 240 · 油桶炸成 170 的大爆炸 · 掷出时自动偏向准星附近的敌机'), type: 'tractor', range: 45, cone: 0.24, hold: 4, speed: 55, dmg: 140, r: 6, selfDmg: 240, rate: 0.6, mag: 1, reload: 0, sfx: 'hook' },
+  hook: { slot: 'arm', name: T_('GH-2 钩爪发射器'), en: 'GH-2 Grapple Hook', desc: T_('射出钩爪 70 m · 钩中小型敌机拖到面前并瘫痪 1.2 秒 · 钩中大型目标或墙体则把自己拉过去'), type: 'hook', dmg: 110, range: 70, speed: 150, rate: 0.85, mag: 1, reload: 0, sfx: 'hook', recoil: 0.4 },
+  whip: { slot: 'arm', name: T_('LW-2 能量鞭'), en: 'LW-2 Energy Whip', desc: T_('甩出 26 m 能量鞭 · 扫过前方弧线上最多 4 台敌机各 50 伤害，鞭梢 6 m 内 ×1.5 · 把轻型敌机拽近 7 m 并震慑 0.4 秒 · 抽碎能量牢笼 ×3'), type: 'whip', rate: 0.5, dmg: 50, range: 26, cone: 0.36, pull: 7, stun: 0.4, tip: 1.5, tipL: 6, max: 4, mag: 8, reload: 2.2, sfx: 'whip', recoil: 0.6 },
+  sonic: { slot: 'arm', name: T_('SW-6 音波炮'), en: 'SW-6 Sonic Cannon', desc: T_('前方 32 m 扇形冲击波 · 击退并震慑敌机 0.35 秒 · 震散来袭子弹 · 镜面反射不了声波'), type: 'sonic', rate: 0.75, dmg: 62, range: 32, cone: 0.5, push: 12, stun: 0.35, mag: 6, reload: 2.4, sfx: 'sonic', recoil: 0.7 },
+  missile: { slot: 'shoulder', name: T_('MS-6 飞弹巢'), en: 'MS-6 Missile Pods', desc: T_('多重锁定 · 6 发追踪'), type: 'missile', count: 6, dmg: 40, splash: 5, cd: 6.5, sfx: 'missile' },
+  cannon: { slot: 'shoulder', name: T_('PC-2 等离子炮'), en: 'PC-2 Plasma Cannon', desc: T_('大范围爆炸 · 弹速慢'), type: 'plasma', dmg: 165, splash: 9, speed: 105, cd: 3.4, sfx: 'cannon' },
+  laser: { slot: 'shoulder', name: T_('LZ-1 光束炮'), en: 'LZ-1 Beam Laser', desc: T_('持续照射 2.2 秒'), type: 'beam', dps: 135, dur: 2.2, range: 150, cd: 7.5, sfx: 'laser' },
+  drones: { slot: 'shoulder', name: T_('DP-4 攻击无人机'), en: 'DP-4 Drone Pod', desc: T_('放出 2 架无人机 · 自动攻击 14 秒'), type: 'drones', count: 2, dur: 14, dmg: 6, rate: 0.17, range: 80, cd: 18, sfx: 'drone' },
+  emp: { slot: 'shoulder', name: T_('EP-5 电磁脉冲'), en: 'EP-5 EMP Burst', desc: T_('周围 26 m 敌机瘫痪 2.5 秒（头目 0.8 秒）· 瘫痪中受伤 +30% · 清除来袭弹药与地雷'), type: 'emp', radius: 26, dmg: 85, stun: 2.5, bossStun: 0.8, cd: 11, sfx: 'emp' },
+  rockets: { slot: 'shoulder', name: T_('RP-12 火箭巢'), en: 'RP-12 Rocket Pod', desc: T_('一次齐射 12 枚无制导火箭 · 扇形覆盖 · 会被风吹偏 · 每枚 30 / 4.5 m 溅射'), type: 'rockets', n: 12, gap: 0.045, speed: 110, dmg: 30, splash: 4.5, spread: 0.14, cd: 8, sfx: 'missile' },
+  strike: { slot: 'shoulder', name: T_('AS-1 空袭信标'), en: 'AS-1 Airstrike', desc: T_('沿视线标出一条 40 m 轰炸线 · 1.6 秒后攻击机低空掠过投下 8 枚炸弹 · 每枚 75 伤害、半径 6 m · 只伤敌人 · 也能炸塌能量墙'), type: 'airstrike', dmg: 75, R: 6, n: 8, len: 40, delay: 1.6, range: 130, cd: 15, sfx: 'lock' },
+  icewall: { slot: 'shoulder', name: T_('IW-1 冰墙'), en: 'IW-1 Ice Wall', desc: T_('在身前 9 m 立起一排冰柱 · 挡住敌方子弹与视线，你的射击可以穿过 · 700 耐久 · 10 秒'), type: 'icewall', hp: 700, dur: 10, cd: 15, sfx: 'freeze' },
+  chaff: { slot: 'shoulder', name: T_('CF-3 干扰弹'), en: 'CF-3 Chaff', desc: T_('抛出一圈热焰弹 · 80 m 内来袭导弹全部转向 · 4 秒内探照灯看不见你'), type: 'chaff', R: 80, dur: 4, cd: 11, sfx: 'decoy' },
+  cluster: { slot: 'shoulder', name: T_('CM-6 集束迫击炮'), en: 'CM-6 Cluster Mortar', desc: T_('高抛弹道 · 下落时分裂成 10 枚子弹药 · 覆盖 11 m · 可越过掩体'), type: 'cluster', range: 130, speed: 62, grav: 30, n: 10, R: 11, dmg: 42, splash: 4, cd: 9, sfx: 'grenade' },
+  trip: { slot: 'shoulder', name: T_('LT-2 激光绊网'), en: 'LT-2 Trip Laser', desc: T_('在脚边和准星落点（8–30 m）各钉一根桩，两道红色激光连成绊网 10 秒 · 穿过的地面敌机每秒 55 伤害（头目一半）并减速一半 · 挡在追兵的路上、守在门口或目标点旁 · 12 秒冷却'), type: 'trip', min: 8, range: 30, dur: 10, dps: 55, bossK: 0.5, slow: 0.5, cd: 12, sfx: 'laser' },
+  xswap: { slot: 'shoulder', name: T_('XS-1 置换器'), en: 'XS-1 Transposer', desc: T_('与准星附近 75 m 内一台敌机瞬间互换位置 · 被换的敌机眩晕 1.5 秒（重型不眩晕）· 换位后 0.35 秒无敌 · 能把追兵甩给它的同伴，也能一步跨进敌阵 · 9 秒冷却'), type: 'xswap', range: 75, cone: 0.21, stun: 1.5, inv: 0.35, cd: 9, sfx: 'blink' },
+  antigrav: { slot: 'shoulder', name: T_('AG-2 反重力弹'), en: 'AG-2 Anti-Grav', desc: T_('射出反重力弹 · 落点 12 m 内的敌机被托到 10 m 高空悬浮 3 秒（不能移动和开火，受伤 ×1.3），然后摔下 70 伤害 · 飞行敌机也会被摔到地上 · 头目和重型只受 120 伤害'), type: 'antigrav', speed: 70, range: 90, R: 12, up: 10, dur: 3, fall: 70, heavy: 120, cd: 12, sfx: 'grav' },
+  grav: { slot: 'shoulder', name: T_('GW-1 重力井'), en: 'GW-1 Gravity Well', desc: T_('发射奇点 · 3 秒内把周围敌机拖向中心并吞掉敌弹 · 结束时坍缩爆炸'), type: 'grav', speed: 75, range: 95, R: 20, pull: 15, dur: 3, dps: 26, burst: 150, burstR: 11, cd: 14, sfx: 'grav' },
+  blink: { slot: 'shoulder', name: T_('BL-2 跃迁推进器'), en: 'BL-2 Blink Drive', desc: T_('向移动方向瞬移 22 m · 0.35 秒无敌 · 挣断钩锁 · 原地残影 0.3 秒后爆裂 · 2 次充能（各 5.5 秒）'), type: 'blink', dist: 22, inv: 0.35, burst: 110, burstR: 9, mag: 2, rech: 5.5, sfx: 'blink' },
+  decoy: { slot: 'shoulder', name: T_('HD-1 全息诱饵'), en: 'HD-1 Holo Decoy', desc: T_('投射机体全息影像 6 秒 · 吸引敌方火力（头目不易上当）· 被打碎时放出电磁冲击'), type: 'decoy', hp: 380, dur: 6, cd: 20, burst: 70, burstR: 11, sfx: 'decoy' },
+  orbital: { slot: 'shoulder', name: T_('OS-1 轨道打击'), en: 'OS-1 Orbital Strike', desc: T_('标记落点 · 1.4 秒后卫星光柱从天而降 · 半径 9 m 重击 · 落点灼烧 2 秒 · 锁定时卫星跟踪目标直到落下前 0.4 秒'), type: 'orbital', dmg: 360, R: 9, delay: 1.4, dps: 40, burnT: 2, range: 170, cd: 13, sfx: 'orbital' },
+  pmines: { slot: 'shoulder', name: T_('LM-3 跳雷'), en: 'LM-3 Bounding Mines', desc: T_('在身边撒下 4 枚跳雷 · 0.6 秒后布防 · 敌机进入 9 m 水平范围（20 m 高度内）即弹起追击引爆 · 90 伤害 / 6 m · 存在 25 秒'), type: 'pmines', n: 4, arm: 0.6, trig: 9, hmax: 20, dmg: 90, R: 6, life: 25, cd: 9, max: 12, sfx: 'minedrop' },
+  rewind: { slot: 'shoulder', name: T_('RW-3 时间回溯'), en: 'RW-3 Rewind', desc: T_('按下：机体回到 3 秒前的位置，并找回这 3 秒内损失的装甲（最多 30%）· 0.4 秒无敌 · 原地留下的残影 0.5 秒后炸开 60 伤害 / 6 m · 冷却 15 秒'), type: 'rewind', cd: 15, back: 3, cap: 0.3, inv: 0.4, burst: 60, burstR: 6 },
+  pound: { slot: 'shoulder', name: T_('GP-2 俯冲重击'), en: 'GP-2 Ground Pound', desc: T_('空中按下：以 70 m/s 垂直砸向地面 · 落地冲击波的伤害和半径随下落高度增长（20 m 高约 190 伤害 / 11 m），震慑 0.6 秒并击退 · 下砸中受伤减半 · 在地面按下先跃起再砸'), type: 'pound', cd: 6, base: 70, per: 6, r0: 6, rPer: 0.25, hMax: 40, hop: 30, hopT: 0.5, dive: 70, stun: 0.6, knock: 18 },
+  rod: { slot: 'shoulder', name: T_('LR-1 避雷针'), en: 'LR-1 Lightning Rod', desc: T_('在前方 6 m 插下避雷针 14 秒 · 每 0.9 秒放电打 22 m 内最近的敌机（36，再连锁 1 个）· 雷暴里 14 m 内不会被雷劈 · 同时只能有 1 根'), type: 'rod', dur: 14, zap: 0.9, dmg: 36, R: 22, chains: 2, cover: 14, cd: 18, sfx: 'sentry' },
+  sentry: { slot: 'shoulder', name: T_('TR-3 哨戒炮塔'), en: 'TR-3 Sentry Turret', desc: T_('在前方架设自动炮塔 15 秒 · 双管速射 75 m 内敌机 · 吸引部分火力 · 耐久 400 · 同时只能有 1 座'), type: 'sentry', hp: 400, dur: 15, dmg: 10, rate: 0.11, range: 75, cd: 22, sfx: 'sentry' },
+  saws: { slot: 'shoulder', name: T_('SB-4 环绕锯刃'), en: 'SB-4 Orbit Saws', desc: T_('放出 4 片锯刃绕着机体高速旋转 8 秒，半径在 4–13 m 之间来回伸缩 · 每片切中 30 伤害（头目一半），同一目标 0.3 秒一次 · 碰到的敌方子弹 / 导弹 / 炮弹直接切碎'), type: 'saws', n: 4, dur: 8, rMin: 3.5, rMax: 11, period: 2.2, spin: 4.4, dmg: 45, bossK: 0.5, hitCd: 0.3, cutR: 1.8, cd: 13, sfx: 'blade' },
+  nanocloud: { slot: 'shoulder', name: T_('NC-2 纳米云'), en: 'NC-2 Nanite Cloud', desc: T_('在机体周围放出 10 m 纳米虫群 8 秒，跟着你走 · 云里的敌机每秒受 45 伤害（头目一半）· 飞进云里的敌方子弹 / 导弹 / 炮弹有一半被吃掉'), type: 'nanocloud', R: 10, dur: 8, dps: 45, bossK: 0.5, eat: 0.5, cd: 15, sfx: 'stasis' },
+  stasis: { slot: 'shoulder', name: T_('TS-1 时滞场'), en: 'TS-1 Stasis Field', desc: T_('在准星处展开 14 m 时滞球 5 秒 · 球内敌机动作放慢到三成、敌弹几乎停在空中 · 头目只放慢一半'), type: 'stasis', range: 60, R: 14, dur: 5, k: 0.3, bossK: 0.6, shotK: 0.12, cd: 17, sfx: 'stasis' },
+  bwall: { slot: 'shoulder', name: T_('BP-4 推进屏障'), en: 'BP-4 Barrier Ram', desc: T_('在身前立起 11 m 宽的能量墙并以 16 m/s 向前推进 35 m · 挡下迎面的敌方子弹、炮弹与导弹 · 撞上的敌机（头目除外）被推着走，撞上墙壁再受重击并瘫痪 0.8 秒 · 冷却 11 秒'), type: 'bwall', W: 11, H: 7, speed: 16, dur: 2.2, dmg: 70, slam: 90, bossDmg: 40, stun: 0.8, cd: 11, sfx: 'shield' },
+  chainb: { slot: 'shoulder', name: T_('LK-3 连锁信标'), en: 'LK-3 Link Beacon', desc: T_('射出信标 · 命中处 18 m 内最多 5 台敌机被连接 9 秒 · 你对其中任何一台造成的伤害，其余每台再受 40%（头目只受一半）· 冷却 14 秒'), type: 'chainb', speed: 85, R: 18, max: 5, dur: 9, share: 0.4, cd: 14, sfx: 'grenade' },
+  camo: { slot: 'shoulder', name: T_('OC-1 光学迷彩'), en: 'OC-1 Optical Camo', desc: T_('隐身 7 秒 · 敌人看不见 10 m 外的你（头目 16 m），只会朝你隐身时的位置开火，来袭导弹失去锁定 · 隐身中造成的伤害 ×1.5，命中后 0.8 秒现形 · 冷却 20 秒'), type: 'camo', dur: 7, cd: 20, sfx: 'decoy' },
+  hack: { slot: 'shoulder', name: T_('HK-1 入侵模块'), en: 'HK-1 Hack Module', desc: T_('发射追踪入侵飞镖 · 命中普通敌机后上传 0.8 秒，使其倒戈 10 秒：替你攻击附近的敌人、吸引敌方火力 · 头目 / 大型目标 / 部分特殊兵种无法入侵：改为 150 伤害并瘫痪 1.5 秒 · 冷却 16 秒'), type: 'hack', speed: 110, cd: 16, dur: 10, up: 0.8, fail: 150, stun: 1.5, sfx: 'cannon' },
+  ciws: { slot: 'shoulder', name: T_('PD-3 近防炮'), en: 'PD-3 CIWS', desc: T_('按下后肩部近防炮自动开火 8 秒 · 优先击落 45 m 内来袭的导弹 / 炮弹 / 巡航导弹（每发约一半几率打爆），其次扫射 35 m 内的无人机等小型飞行敌机 · 冷却 15 秒'), type: 'ciws', dur: 8, cd: 15, R: 45, airR: 35, rate: 0.085, dmg: 16, kill: 0.55, sfx: 'gatling' },
+  net: { slot: 'shoulder', name: T_('NT-4 捕获网'), en: 'NT-4 Net Launcher', desc: T_('发射追踪捕获网 · 地面敌机被缠住 2.5 秒无法移动（仍能开火）· 小型飞行敌机直接被网落（140 伤害）· 头目与大型目标减速 40% · 信使被缠住 3 秒：车速 −65%、受到伤害 +30% · 冷却 7 秒'), type: 'net', dmg: 30, air: 140, root: 2.5, speed: 70, cd: 7, sfx: 'cannon' },
+  smoke: { slot: 'shoulder', name: T_('SM-2 烟幕弹'), en: 'SM-2 Smoke Screen', desc: T_('在身前炸开 12 m 烟幕 8 秒 · 烟幕外的敌人看不穿它，无法瞄准烟里的你 · 已发射的导弹照样追踪'), type: 'smoke', R: 12, dur: 8, cd: 16, sfx: 'smoke' },
+  sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
+  shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
 export const ARM_KEYS = ['shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
@@ -226,7 +227,7 @@ function damagePlayer(dmg, src, label) {
   const bk = p.frame.bulk; if (bk && d > bk) { G.stats.bulked = (G.stats.bulked || 0) + (d - bk) * 0.5; d = bk + (d - bk) * 0.5; }   // titan frame: big hits are softened
   if (p.aegis > 0) {   // aegis pack: the shield soaks first
     const a = Math.min(p.aegis, d); p.aegis -= a; d -= a; G.stats.aegis = (G.stats.aegis || 0) + a; G.hurtAt = G.time; G.aegisHitT = G.time;
-    if (p.aegis <= 0) { sfx('shield', 0); G.onHint && !G.aegisSaid && (G.aegisSaid = true, G.onHint('神盾护盾已击穿 · 6 秒不受伤后开始恢复', 3)); }
+    if (p.aegis <= 0) { sfx('shield', 0); G.onHint && !G.aegisSaid && (G.aegisSaid = true, G.onHint(T_('神盾护盾已击穿 · 6 秒不受伤后开始恢复'), 3)); }
     if (d <= 0.01) return;
   }
   G.dmgLog = G.dmgLog || {}; G.dmgLog[label || '?'] = (G.dmgLog[label || '?'] || 0) + d;
@@ -2306,27 +2307,27 @@ export class Relay extends Enemy {
 
 // Boss mechs: enemy Mech run by the same physics + weapons as the player.
 export const BOSSES = {
-  tyrant: { name: '暴君 TYRANT · 重装指挥机', palette: 'tyrant', pattern: 'tiger', frame: 'heavy', parts: { head: 'radar', core: 'reactor', legs: 'quad', pack: 'tank' }, scale: 1.35, hp: 5200, want: [45, 32],
+  tyrant: { name: T_('暴君 TYRANT · 重装指挥机'), palette: 'tyrant', pattern: 'tiger', frame: 'heavy', parts: { head: 'radar', core: 'reactor', legs: 'quad', pack: 'tank' }, scale: 1.35, hp: 5200, want: [45, 32],
     phases: [{ R: 'gatling', L: 'rifle', S: 'cannon' }, { R: 'gatling', L: 'coil', S: 'laser' }], mul: { gatling: 0.32, rifle: 0.35, coil: 0.3, cannon: 0.6, laser: 0.45 },
-    phase2: ['暴君 · 第二形态', '武装切换：光束炮 / 闪电线圈'] },
-  phantom: { name: '幻影 PHANTOM · 强袭机', palette: 'phantom', pattern: 'hex', frame: 'light', parts: { head: 'crest', core: 'sleek', legs: 'rev', pack: 'sprint' }, scale: 1.22, hp: 4300, want: [34, 20], agile: true,
+    phase2: [T_('暴君 · 第二形态'), T_('武装切换：光束炮 / 闪电线圈')] },
+  phantom: { name: T_('幻影 PHANTOM · 强袭机'), palette: 'phantom', pattern: 'hex', frame: 'light', parts: { head: 'crest', core: 'sleek', legs: 'rev', pack: 'sprint' }, scale: 1.22, hp: 4300, want: [34, 20], agile: true,
     phases: [{ R: 'rail', L: 'blade', S: 'missile' }, { R: 'gatling', L: 'blade', S: 'laser' }], mul: { rail: 0.25, blade: 0.34, missile: 0.5, gatling: 0.3, laser: 0.42 },
-    phase2: ['幻影 · 解除限制', '机动全开：光束炮 / 加特林'] },
+    phase2: [T_('幻影 · 解除限制'), T_('机动全开：光束炮 / 加特林')] },
 };
 // Raiders: squad mechs, same AI and weapons as the bosses, no phases, no boss bar
 export const RAIDERS = {
-  raider: { name: '掠夺者 RAIDER', palette: 'raider', pattern: 'splinter', frame: 'std', parts: { head: 'mono', arms: 'brace', legs: 'tread' }, scale: 1.0, hp: 900, want: [36, 36], phases: [{ R: 'rifle', L: 'shotgun', S: 'missile' }], mul: { rifle: 0.1, shotgun: 0.15, missile: 0.14 } },
-  lancer: { name: '枪骑兵 LANCER', palette: 'lancer', pattern: 'digital', frame: 'light', parts: { head: 'hawk', legs: 'hover', pack: 'jumpjet' }, scale: 0.96, hp: 700, want: [24, 24], agile: true, phases: [{ R: 'blade', L: 'gatling', S: 'cannon' }], mul: { blade: 0.13, gatling: 0.1, cannon: 0.2 } },
+  raider: { name: T_('掠夺者 RAIDER'), palette: 'raider', pattern: 'splinter', frame: 'std', parts: { head: 'mono', arms: 'brace', legs: 'tread' }, scale: 1.0, hp: 900, want: [36, 36], phases: [{ R: 'rifle', L: 'shotgun', S: 'missile' }], mul: { rifle: 0.1, shotgun: 0.15, missile: 0.14 } },
+  lancer: { name: T_('枪骑兵 LANCER'), palette: 'lancer', pattern: 'digital', frame: 'light', parts: { head: 'hawk', legs: 'hover', pack: 'jumpjet' }, scale: 0.96, hp: 700, want: [24, 24], agile: true, phases: [{ R: 'blade', L: 'gatling', S: 'cannon' }], mul: { blade: 0.13, gatling: 0.1, cannon: 0.2 } },
 };
 // Ace pilots (王牌机师): named enemy mechs that may drop into a mission once per run (main.js aceLogic). Raider brain,
 // their own parts / camo / paint; the first kill of each unlocks its paint for the player.
 export const ACES = {
-  ace_fox: { ace: true, name: '王牌 · 赤狐 RED FOX', short: '赤狐', en: 'Red Fox', trait: '轻型高机动 · 光束剑冲刺 · 霰弹贴身', palette: 'ace_fox', pattern: 'tiger', frame: 'light', parts: { head: 'crest', core: 'sleek', arms: 'fist', legs: 'rev', pack: 'sprint' }, scale: 1.0, hp: 4200, want: [18, 18], agile: true, phases: [{ R: 'blade', L: 'shotgun', S: 'missile' }], mul: { blade: 0.13, shotgun: 0.15, missile: 0.16 } },
-  ace_bastion: { ace: true, name: '王牌 · 铁壁 BASTION', short: '铁壁', en: 'Bastion', trait: '重装履带 · 能量护盾挡正面 · 加特林压制', palette: 'ace_bastion', pattern: 'digital', frame: 'heavy', parts: { head: 'mono', core: 'bulwark', arms: 'guard', legs: 'tread', pack: 'tank' }, scale: 1.12, hp: 6000, want: [32, 28], phases: [{ R: 'gatling', L: 'grenade', S: 'shield' }], mul: { gatling: 0.24, grenade: 0.34, shield: 0 } },
-  ace_white: { ace: true, name: '王牌 · 白夜 WHITE NIGHT', short: '白夜', en: 'White Night', trait: '远程狙击 · 磁轨炮 + 激光 · 拉开距离', palette: 'ace_white', pattern: 'hex', frame: 'std', parts: { head: 'hawk', arms: 'stab', legs: 'quad', pack: 'glide' }, scale: 1.0, hp: 4500, want: [58, 46], phases: [{ R: 'rail', L: 'rifle', S: 'laser' }], mul: { rail: 0.16, rifle: 0.13, laser: 0.2 } },
-  ace_viper: { ace: true, name: '王牌 · 毒蛇 VIPER', short: '毒蛇', en: 'Viper', trait: '悬浮游走 · 冷冻枪减速 · 放出无人机', palette: 'ace_viper', pattern: 'digital', frame: 'light', parts: { head: 'crest', core: 'sleek', legs: 'hover', pack: 'jumpjet' }, scale: 0.98, hp: 4200, want: [26, 24], agile: true, phases: [{ R: 'cryo', L: 'grenade', S: 'drones' }], mul: { cryo: 0.26, grenade: 0.3, drones: 0.2 } },
-  ace_meteor: { ace: true, name: '王牌 · 流星 METEOR', short: '流星', en: 'Meteor', trait: '空中强袭 · 线圈炮 + 加特林 · 飞弹齐射', palette: 'ace_meteor', pattern: 'none', frame: 'std', parts: { head: 'crest', core: 'reactor', arms: 'pod', legs: 'rev', pack: 'jumpjet' }, scale: 1.02, hp: 4800, want: [30, 26], agile: true, phases: [{ R: 'coil', L: 'gatling', S: 'missile' }], mul: { coil: 0.22, gatling: 0.2, missile: 0.22 } },
-  ace_thunder: { ace: true, name: '王牌 · 雷鸣 THUNDER', short: '雷鸣', en: 'Thunder', trait: '四足重炮 · 榴弹 + 加农炮 · 正面硬', palette: 'ace_thunder', pattern: 'splinter', frame: 'heavy', parts: { head: 'radar', core: 'reactor', arms: 'pod', legs: 'quad', pack: 'tank' }, scale: 1.15, hp: 5800, want: [40, 34], phases: [{ R: 'grenade', L: 'coil', S: 'cannon' }], mul: { grenade: 0.25, coil: 0.19, cannon: 0.3 } },
+  ace_fox: { ace: true, name: T_('王牌 · 赤狐 RED FOX'), short: T_('赤狐'), en: 'Red Fox', trait: T_('轻型高机动 · 光束剑冲刺 · 霰弹贴身'), palette: 'ace_fox', pattern: 'tiger', frame: 'light', parts: { head: 'crest', core: 'sleek', arms: 'fist', legs: 'rev', pack: 'sprint' }, scale: 1.0, hp: 4200, want: [18, 18], agile: true, phases: [{ R: 'blade', L: 'shotgun', S: 'missile' }], mul: { blade: 0.13, shotgun: 0.15, missile: 0.16 } },
+  ace_bastion: { ace: true, name: T_('王牌 · 铁壁 BASTION'), short: T_('铁壁'), en: 'Bastion', trait: T_('重装履带 · 能量护盾挡正面 · 加特林压制'), palette: 'ace_bastion', pattern: 'digital', frame: 'heavy', parts: { head: 'mono', core: 'bulwark', arms: 'guard', legs: 'tread', pack: 'tank' }, scale: 1.12, hp: 6000, want: [32, 28], phases: [{ R: 'gatling', L: 'grenade', S: 'shield' }], mul: { gatling: 0.24, grenade: 0.34, shield: 0 } },
+  ace_white: { ace: true, name: T_('王牌 · 白夜 WHITE NIGHT'), short: T_('白夜'), en: 'White Night', trait: T_('远程狙击 · 磁轨炮 + 激光 · 拉开距离'), palette: 'ace_white', pattern: 'hex', frame: 'std', parts: { head: 'hawk', arms: 'stab', legs: 'quad', pack: 'glide' }, scale: 1.0, hp: 4500, want: [58, 46], phases: [{ R: 'rail', L: 'rifle', S: 'laser' }], mul: { rail: 0.16, rifle: 0.13, laser: 0.2 } },
+  ace_viper: { ace: true, name: T_('王牌 · 毒蛇 VIPER'), short: T_('毒蛇'), en: 'Viper', trait: T_('悬浮游走 · 冷冻枪减速 · 放出无人机'), palette: 'ace_viper', pattern: 'digital', frame: 'light', parts: { head: 'crest', core: 'sleek', legs: 'hover', pack: 'jumpjet' }, scale: 0.98, hp: 4200, want: [26, 24], agile: true, phases: [{ R: 'cryo', L: 'grenade', S: 'drones' }], mul: { cryo: 0.26, grenade: 0.3, drones: 0.2 } },
+  ace_meteor: { ace: true, name: T_('王牌 · 流星 METEOR'), short: T_('流星'), en: 'Meteor', trait: T_('空中强袭 · 线圈炮 + 加特林 · 飞弹齐射'), palette: 'ace_meteor', pattern: 'none', frame: 'std', parts: { head: 'crest', core: 'reactor', arms: 'pod', legs: 'rev', pack: 'jumpjet' }, scale: 1.02, hp: 4800, want: [30, 26], agile: true, phases: [{ R: 'coil', L: 'gatling', S: 'missile' }], mul: { coil: 0.22, gatling: 0.2, missile: 0.22 } },
+  ace_thunder: { ace: true, name: T_('王牌 · 雷鸣 THUNDER'), short: T_('雷鸣'), en: 'Thunder', trait: T_('四足重炮 · 榴弹 + 加农炮 · 正面硬'), palette: 'ace_thunder', pattern: 'splinter', frame: 'heavy', parts: { head: 'radar', core: 'reactor', arms: 'pod', legs: 'quad', pack: 'tank' }, scale: 1.15, hp: 5800, want: [40, 34], phases: [{ R: 'grenade', L: 'coil', S: 'cannon' }], mul: { grenade: 0.25, coil: 0.19, cannon: 0.3 } },
 };
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
@@ -2335,8 +2336,8 @@ const ECHO_SUB = { shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic:
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
-  BOSSES.echo = { name: '镜像 ECHO · 复制体', palette: 'echo', frame: L.frame || 'std', parts: L.parts, pattern: L.pattern, scale: 1.15, hp: 6000, want: [32, 26], agile: true, phases: [lo, lo], mul: ECHO_MUL, phase2: ['镜像 · 分裂', '两台镜像碎片加入战斗'] };
-  RAIDERS.shard = { name: '镜像碎片 SHARD', palette: 'echo', frame: 'light', scale: 0.85, hp: 500, want: [28, 28], agile: true, phases: [lo], mul: Object.fromEntries(Object.entries(ECHO_MUL).map(([k, v]) => [k, v * 0.35])) };
+  BOSSES.echo = { name: T_('镜像 ECHO · 复制体'), palette: 'echo', frame: L.frame || 'std', parts: L.parts, pattern: L.pattern, scale: 1.15, hp: 6000, want: [32, 26], agile: true, phases: [lo, lo], mul: ECHO_MUL, phase2: [T_('镜像 · 分裂'), T_('两台镜像碎片加入战斗')] };
+  RAIDERS.shard = { name: T_('镜像碎片 SHARD'), palette: 'echo', frame: 'light', scale: 0.85, hp: 500, want: [28, 28], agile: true, phases: [lo], mul: Object.fromEntries(Object.entries(ECHO_MUL).map(([k, v]) => [k, v * 0.35])) };
   return lo;
 }
 export class Boss {
@@ -2419,7 +2420,7 @@ export class Colossus {
   constructor(pos, hpMul = 1) {
     const S = this.scale = 1.4;
     this.kind = 'boss'; this.isColossus = true;
-    this.B = { name: '巨像 COLOSSUS', palette: 'tyrant', phase2: ['巨像核心暴露', '两座武器舱已毁 · 攻击腹部发光核心'] };
+    this.B = { name: T_('巨像 COLOSSUS'), palette: 'tyrant', phase2: [T_('巨像核心暴露'), T_('两座武器舱已毁 · 攻击腹部发光核心')] };
     this.obj = cloneKit('E_Colossus'); this.obj.scale.setScalar(S); this.obj.position.copy(pos); G.scene.add(this.obj);
     this.n = nodes(this.obj); this.pos = this.obj.position; this.vel = new V3();
     this.yaw = Math.atan2(pos.x - G.player.pos.x, pos.z - G.player.pos.z); this.obj.rotation.y = this.yaw;
@@ -2450,7 +2451,7 @@ export class Colossus {
     if (pt.key === 'core' && this.phase === 1) {
       dmg *= 0.12;
       if (Math.random() < 0.3) G.fx.sparks(pt.c, null, 4, 0xffd080, 14, 1, 0.25, 0.25);
-      if (G.time - this.armorSaid > 12) { this.armorSaid = G.time; G.onHint && G.onHint('核心有装甲 · 先摧毁两座武器舱', 2.4); }
+      if (G.time - this.armorSaid > 12) { this.armorSaid = G.time; G.onHint && G.onHint(T_('核心有装甲 · 先摧毁两座武器舱'), 2.4); }
     }
     pt.hp -= dmg;
     this.hp = this.parts.reduce((a, p) => a + Math.max(0, p.hp), 0);
@@ -2460,7 +2461,7 @@ export class Colossus {
     G.fx.explosion(pt.c, 2.6); G.fx.flash(pt.c, 0xff8040, 60, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c));
     G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.5);
     if (pt.node) pt.node.visible = false;
-    G.onHint && G.onHint(pt.key === 'podL' ? '导弹舱已摧毁' : '炮舱已摧毁', 2);
+    G.onHint && G.onHint(pt.key === 'podL' ? T_('导弹舱已摧毁') : T_('炮舱已摧毁'), 2);
     if (this.parts.every((p) => p.key === 'core' || !p.alive)) { this.phase = 2; G.onBossPhase && G.onBossPhase(this); }
   }
   die() {
@@ -2588,7 +2589,7 @@ export const TRAIN = { speed: 11, fast: 14, gap: 12.4, laps: 3, ram: 55 };
 export class Train {
   constructor(track, hpMul = 1, d0 = null) {
     this.kind = 'boss'; this.isTrain = true;
-    this.B = { name: '装甲列车 IRONCLAD', phase2: ['列车核心暴露', '武装车厢全毁 · 攻击车头顶部的反应堆'] };
+    this.B = { name: T_('装甲列车 IRONCLAD'), phase2: [T_('列车核心暴露'), T_('武装车厢全毁 · 攻击车头顶部的反应堆')] };
     this.pts = track.map(([x, z]) => new V3(x, 0, z)); this.cum = [0];
     for (let i = 1; i < this.pts.length; i++) this.cum.push(this.cum[i - 1] + this.pts[i].distanceTo(this.pts[i - 1]));
     this.total = this.cum[this.cum.length - 1];
@@ -2644,7 +2645,7 @@ export class Train {
     if (pt.key === 'loco' && this.phase === 1) {
       dmg *= 0.15;
       if (Math.random() < 0.3) G.fx.sparks(pt.c, null, 4, 0xffd080, 14, 1, 0.25, 0.25);
-      if (G.time - this.armorSaid > 12) { this.armorSaid = G.time; G.onHint && G.onHint('车头反应堆有装甲 · 先摧毁三节武装车厢', 2.4); }
+      if (G.time - this.armorSaid > 12) { this.armorSaid = G.time; G.onHint && G.onHint(T_('车头反应堆有装甲 · 先摧毁三节武装车厢'), 2.4); }
     }
     pt.hp -= dmg;
     this.hp = this.parts.reduce((a, p) => a + Math.max(0, p.hp), 0);
@@ -2656,7 +2657,7 @@ export class Train {
     G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.4);
     C.tilt = (Math.random() < 0.5 ? -1 : 1) * 0.06; C.wreck = true;
     for (const nn of ['E_TGTurret', 'E_TMPod', 'E_TCHatchL', 'E_TCHatchR']) if (C.n[nn]) C.n[nn].visible = false;
-    G.onHint && G.onHint({ gun: '炮塔车已摧毁', carrier: '无人机母车已摧毁', missile: '导弹车已摧毁' }[pt.key], 2);
+    G.onHint && G.onHint({ gun: T_('炮塔车已摧毁'), carrier: T_('无人机母车已摧毁'), missile: T_('导弹车已摧毁') }[pt.key], 2);
     if (this.parts.every((p) => p.key === 'loco' || !p.alive)) { this.phase = 2; G.onBossPhase && G.onBossPhase(this); }
   }
   die() {
@@ -2681,7 +2682,7 @@ export class Train {
     this.d += this.v * dt;
     this.place(dt);
     this.chug = (this.chug || 0) + this.v * dt; if (this.chug > 3.6 && G.player) { this.chug = 0; sfx('chug', G.player.pos.distanceTo(this.pos || this.c)); }
-    if (!this.warnSaid && this.timeLeft() < 30) { this.warnSaid = true; G.onHint && G.onHint('列车 30 秒后逃脱 · 集中火力打车头！', 3); sfx('warn', 0); }
+    if (!this.warnSaid && this.timeLeft() < 30) { this.warnSaid = true; G.onHint && G.onHint(T_('列车 30 秒后逃脱 · 集中火力打车头！'), 3); sfx('warn', 0); }
     if (this.lapsLeft() <= 0) { this.escaped = true; this.alive = false; for (const q of this.parts) q.alive = false; return; }
     // smoke from wrecked cars, steam from the loco
     for (const C of this.cars) {
@@ -2710,7 +2711,7 @@ export class Train {
     this.hornT -= dt;
     const L = this.cars[0];
     { const dx = p.pos.x - L.pos.x, dz = p.pos.z - L.pos.z, al = dx * L.tan.x + dz * L.tan.z, sd = Math.abs(dx * -L.tan.z + dz * L.tan.x);
-      if (al > 4 && al < 70 && sd < 4 && p.pos.y < 6 && this.hornT <= 0) { this.hornT = 5; sfx('horn', p.pos.distanceTo(L.pos) * 0.4); if (!G.hornSaid) { G.hornSaid = true; G.onHint && G.onHint('列车驶来 · 离开铁轨！', 2.2); } } }
+      if (al > 4 && al < 70 && sd < 4 && p.pos.y < 6 && this.hornT <= 0) { this.hornT = 5; sfx('horn', p.pos.distanceTo(L.pos) * 0.4); if (!G.hornSaid) { G.hornSaid = true; G.onHint && G.onHint(T_('列车驶来 · 离开铁轨！'), 2.2); } } }
     const t = this.tg(), tc = t.center(playerC);
     const car = (k) => this.cars.find((c) => c.key === k && c.pt.alive);
     // gun car: the turret tracks the target and fires bursts of twin cannon rounds
@@ -2944,7 +2945,7 @@ export class Mender extends Enemy {
       G.fx.streak(mp, e.c, 0.22 + Math.sin(this.ph * 18) * 0.05, 0x6dff9a);
       if (Math.random() < 0.3) G.fx.sparks(e.c, null, 2, 0x7dffa8, 5, 1, 0.4, 0.2);
       this.sndT -= dt; if (this.sndT <= 0) { this.sndT = 1.4; sfx('mend', pd); }
-      if (!G.mendSaid) { G.mendSaid = true; G.onHint && G.onHint('维修无人机正在修复敌机 · 绿色光束 · 优先击落它', 3.5); }
+      if (!G.mendSaid) { G.mendSaid = true; G.onHint && G.onHint(T_('维修无人机正在修复敌机 · 绿色光束 · 优先击落它'), 3.5); }
     }
   }
 }
@@ -3053,7 +3054,7 @@ function chillAdd(e, v) {
     const r = (e.r || 2) * (big ? 1.25 : 1.15); e.ice.scale.set(r, r * 1.15, r); e.ice.rotation.set(Math.random(), Math.random() * 6, 0); e.ice.visible = true;
     G.fx.ring(e.c, null, 1, (e.r || 2) * 3, 0.45, 0x9fe8ff); G.fx.sparks(e.c, null, 14, 0xd8f6ff, 12, 1, 0.5, 0.3);
     sfx('freeze', G.player ? G.player.pos.distanceTo(e.c) : 30);
-    if (!G.freezeSaid) { G.freezeSaid = true; G.onHint && G.onHint('冰封 · 被冻住的敌人无法行动，受到的伤害 +30%', 3); }
+    if (!G.freezeSaid) { G.freezeSaid = true; G.onHint && G.onHint(T_('冰封 · 被冻住的敌人无法行动，受到的伤害 +30%'), 3); }
   }
 }
 function unfreeze(e) {
@@ -3079,7 +3080,7 @@ function updateForge(dt) {
   if (p.grounded && lavaAt(p.pos.x, p.pos.z)) {
     G.curSrc = null; damagePlayer(LAVA_DPS * dt, null, 'lava'); G.lavaT = (G.lavaT || 0) + dt;
     if (Math.random() < 0.5) G.fx.emit('add', { x: p.pos.x + (Math.random() - 0.5) * 3, y: p.pos.y + 0.4, z: p.pos.z + (Math.random() - 0.5) * 3, vy: 3, life: 0.4, s0: 0.8, s1: 1.6, c0: 0xffb060, c1: 0xff3010 });
-    if (!G.lavaSaid) { G.lavaSaid = true; G.onHint && G.onHint('熔岩 · 站在岩浆上持续受伤 · 跳起或悬停越过熔岩河', 3.5); }
+    if (!G.lavaSaid) { G.lavaSaid = true; G.onHint && G.onHint(T_('熔岩 · 站在岩浆上持续受伤 · 跳起或悬停越过熔岩河'), 3.5); }
   }
   G.eruptT = (G.eruptT ?? 8) - dt;
   if (G.eruptT > 0) return;
@@ -3100,7 +3101,7 @@ function updateForge(dt) {
     spawnShot({ p: src, v, dmg: 34, team: 'E', kind: 'shell', splash: 6, life: Tf + 1, grav: g, label: 'eruption' });
     G.fx.warn(aim, 6, Tf);
   } });
-  if (!G.eruptSaid) { G.eruptSaid = true; G.onHint && G.onHint('熔岩喷发 · 火山弹落向红圈 · 移动躲开', 3); }
+  if (!G.eruptSaid) { G.eruptSaid = true; G.onHint && G.onHint(T_('熔岩喷发 · 火山弹落向红圈 · 移动躲开'), 3); }
 }
 
 // Burrower: drill-worm that tunnels underground (untargetable, leaves a dust trail), surfaces under its target after a
@@ -3139,7 +3140,7 @@ export class Burrower extends Enemy {
       if (!this.away && this.stT <= 0 && (dist < 3.5 || this.underT > 12)) {
         this.st = 'warn'; this.stT = 0.9; this.spot.set(this.pos.x, groundAt(this.pos.x, this.pos.z, 2), this.pos.z);
         G.fx.warn(this.spot, 5.5, 0.9);
-        if (!G.burrowSaid) { G.burrowSaid = true; G.onHint && G.onHint('钻地虫 · 地面尘土在追你 · 红圈出现立刻离开 · 它钻出地面后才能被击中', 4); }
+        if (!G.burrowSaid) { G.burrowSaid = true; G.onHint && G.onHint(T_('钻地虫 · 地面尘土在追你 · 红圈出现立刻离开 · 它钻出地面后才能被击中'), 4); }
       }
       return;
     }
@@ -3258,7 +3259,7 @@ class Mine {
       if (!f || !f.alive || !f.pos) continue;
       if (Math.hypot(f.pos.x - this.pos.x, f.pos.z - this.pos.z) < 4.5 && f.pos.y - this.pos.y < 3) {
         this.trigT = 0.5; sfx('minebeep', Math.hypot(this.pos.x - G.player.pos.x, this.pos.z - G.player.pos.z));
-        if (f === G.player && !G.mineSaid) { G.mineSaid = true; G.onHint && G.onHint('踩到地雷 · 立刻急闪或跳起 · 也可以远远射爆地雷', 3); }
+        if (f === G.player && !G.mineSaid) { G.mineSaid = true; G.onHint && G.onHint(T_('踩到地雷 · 立刻急闪或跳起 · 也可以远远射爆地雷'), 3); }
         break;
       }
     }
@@ -3434,7 +3435,7 @@ export class Eel extends Enemy {
       _b.set(tx - this.pos.x, ty - this.pos.y, tz - this.pos.z); if (_b.lengthSq() > 0) _b.normalize(); _b.multiplyScalar(EEL.swim);
       _c.set(-_b.z, 0, _b.x); if (_c.lengthSq() > 0) _c.normalize(); _b.addScaledVector(_c, Math.sin(this.ph * 3.2) * 5);
       this.vel.lerp(_b, 1 - Math.exp(-1.6 * dt));
-      if (this.stT <= 0 && tg.alive !== false && dist < 50 && los) { this.st = 'coil'; this.stT = EEL.coil; sfx('eelcoil', dist); if (!G.eelSaid && tg === P) { G.eelSaid = true; G.onHint && G.onHint('雷鳗蓄力 · 蓝线是它的冲刺路线 · 横向闪开', 3.5); } }
+      if (this.stT <= 0 && tg.alive !== false && dist < 50 && los) { this.st = 'coil'; this.stT = EEL.coil; sfx('eelcoil', dist); if (!G.eelSaid && tg === P) { G.eelSaid = true; G.onHint && G.onHint(T_('雷鳗蓄力 · 蓝线是它的冲刺路线 · 横向闪开'), 3.5); } }
       else if (this.stT <= 0) this.stT = 0.5;
     } else if (this.st === 'coil') {
       this.vel.multiplyScalar(Math.exp(-4 * dt));
@@ -3534,7 +3535,7 @@ export class Jet extends Enemy {
           this.A.set(tx - this.dir.x * JET.len / 2, 0.3, tz - this.dir.z * JET.len / 2); this.B.set(tx + this.dir.x * JET.len / 2, 0.3, tz + this.dir.z * JET.len / 2);
           this.st = 'tele'; this.stT = JET.tele; this.av = Math.random() < 0.65; sfx('jetdive', this.pos.distanceTo(P.pos) * 0.5);
           G.jetRuns = (G.jetRuns || 0) + 1;
-          if (!G.jetSaid && tg === P) { G.jetSaid = true; G.onHint && G.onHint('攻击机俯冲扫射 · 地面红线就是弹道 · 横向离开那条线', 3.5); }
+          if (!G.jetSaid && tg === P) { G.jetSaid = true; G.onHint && G.onHint(T_('攻击机俯冲扫射 · 地面红线就是弹道 · 横向离开那条线'), 3.5); }
         }
       }
     } else if (this.st === 'tele') {   // race to the start of the line; the line tracks the target until 0.5 s before the dive
@@ -3720,7 +3721,7 @@ function updateMeteors(dt) {
       }
       if (at) dropMeteor(at, big < 4 && Math.random() < METEOR.split);
     }
-    if (!G.meteorSaid) { G.meteorSaid = true; G.onHint && G.onHint('流星雨 · 红圈是陨石落点 · 敌人也会被砸中 · 有的陨石里滚出分裂球', 4); }
+    if (!G.meteorSaid) { G.meteorSaid = true; G.onHint && G.onHint(T_('流星雨 · 红圈是陨石落点 · 敌人也会被砸中 · 有的陨石里滚出分裂球'), 4); }
   }
   for (let i = G.meteors.length - 1; i >= 0; i--) {
     const m = G.meteors[i]; m.t += dt;
@@ -3804,7 +3805,7 @@ export const LEV = { hp: 9000, n: 14, gap: 5.0, depth: -12, hunt: 24, swim: 14, 
 export class Leviathan extends Enemy {
   constructor(pos, hpMul = 1) {
     super('boss', 'E_LevHead', new V3(pos.x, LEV.depth, pos.z), LEV.hp * hpMul, 4.2);
-    this.isLev = true; this.boom = 3; this.B = { name: '沙海巨虫 LEVIATHAN', phase2: ['巨虫狂暴', '它开始在沙面上游动、喷吐酸液 · 身体露出时集中火力'] };
+    this.isLev = true; this.boom = 3; this.B = { name: T_('沙海巨虫 LEVIATHAN'), phase2: [T_('巨虫狂暴'), T_('它开始在沙面上游动、喷吐酸液 · 身体露出时集中火力')] };
     this.obj.scale.setScalar(2.4);
     this.phase = 1; this.st = 'hunt'; this.stT = 4; this.vel = new V3(0, 0, -LEV.hunt); this.spot = new V3(); this.ph = 0; this.touchT = 0; this.spitT = 2; this.rumT = 0; this.weave = Math.random() * 6;
     this.trail = []; for (let i = 0; i < Math.ceil(LEV.n * LEV.gap / 0.5) + 12; i++) this.trail.push(new V3(pos.x, LEV.depth, pos.z + i * 0.5));
@@ -3857,7 +3858,7 @@ export class Leviathan extends Enemy {
           if (pointInSolid(_a.set(this.spot.x, 1, this.spot.z), 4)) this.spot.set(tc.x, 0, tc.z);
           this.spot.y = groundAt(this.spot.x, this.spot.z, 2);
           G.fx.warn(this.spot, LEV.breachR, LEV.warn); this.st = 'warn'; this.stT = LEV.warn; sfx('erupt', G.player.pos.distanceTo(this.spot));
-          if (!G.levSaid) { G.levSaid = true; G.onHint && G.onHint('巨虫靠震动追踪 · 红圈就是它破土的位置 · 冲出红圈，等它露出身体再打', 4); }
+          if (!G.levSaid) { G.levSaid = true; G.onHint && G.onHint(T_('巨虫靠震动追踪 · 红圈就是它破土的位置 · 冲出红圈，等它露出身体再打'), 4); }
         }
       }
     } else if (this.st === 'warn') {
@@ -3883,7 +3884,7 @@ export class Leviathan extends Enemy {
         this.st = 'hunt'; this.stT = (this.phase === 2 ? 1.4 : 2.2) + Math.random() * 1.5;
       }
     } else if (this.st === 'rise' || this.st === 'swim') {
-      if (this.st === 'rise' && this.stT <= 0) { this.st = 'swim'; this.stT = 7; G.onHint && !G.levSwimSaid && (G.levSwimSaid = true, G.onHint('巨虫浮上沙面游动 · 全身都能打', 2.5)); }
+      if (this.st === 'rise' && this.stT <= 0) { this.st = 'swim'; this.stT = 7; G.onHint && !G.levSwimSaid && (G.levSwimSaid = true, G.onHint(T_('巨虫浮上沙面游动 · 全身都能打'), 2.5)); }
       const w = Math.sin(this.ph * 1.3 + this.weave) * 0.7;
       const ox = dx / hd, oz = dz / hd, orb = hd < 26 ? -0.6 : hd > 45 ? 0.6 : 0;
       const tx = ox * orb - oz * (1 - Math.abs(orb)) + -oz * w, tz = oz * orb + ox * (1 - Math.abs(orb)) + ox * w, tl = Math.hypot(tx, tz) || 1;
@@ -4026,7 +4027,7 @@ export class Howitzer extends Enemy {
           G.fx.warn(aim, 8, Tf);
           G.fx.muzzle(mp, _d.copy(v).normalize(), 0xffa060, 3); G.fx.smoke(mp, 3, 2, 2, 0x8a8478, 1, 0.8);
           this.recoil = 1; G.artFired = (G.artFired || 0) + 1; sfx('artillery', G.player.pos.distanceTo(this.pos));
-          if (!G.artSaid) { G.artSaid = true; G.onHint && G.onHint('远程炮击 · 地面红圈是落点 · 自走炮不需要视线，找到并摧毁它', 4); }
+          if (!G.artSaid) { G.artSaid = true; G.onHint && G.onHint(T_('远程炮击 · 地面红圈是落点 · 自走炮不需要视线，找到并摧毁它'), 4); }
         } });
       }
     }
@@ -4071,7 +4072,7 @@ export class Warden extends Enemy {
     G.stats.blocked = (G.stats.blocked || 0) + dmg; G.domeAbs = (G.domeAbs || 0) + dmg;
     if (at && Math.random() < 0.6) G.fx.sparks(at, _w1.subVectors(at, this.pos).normalize(), 4, 0xffc070, 12, 1, 0.25, 0.25);
     if (Math.random() < 0.2) sfx('shield', G.player.pos.distanceTo(this.pos));
-    if (!G.domeSaid) { G.domeSaid = true; G.onHint && G.onHint('穹盾 · 从外面打不进去 · 冲进护罩内部，或击破护罩 / 用电磁脉冲瘫痪发生器', 4.5); }
+    if (!G.domeSaid) { G.domeSaid = true; G.onHint && G.onHint(T_('穹盾 · 从外面打不进去 · 冲进护罩内部，或击破护罩 / 用电磁脉冲瘫痪发生器'), 4.5); }
     if (this.dp <= 0) {
       this.down = 8; this.dome.visible = false; sfx('shieldbreak', G.player.pos.distanceTo(this.pos));
       G.fx.flash(this.c, 0xffa040, 50, 40, 0.35); G.fx.ring(new V3(this.pos.x, this.pos.y + 0.4, this.pos.z), null, this.R, this.R + 6, 0.5, 0xffb050);
@@ -4567,7 +4568,7 @@ function updateGrid(dt) {
   if (shocked) {
     G.curSrc = null; damagePlayer(GRIDZ.dps * dt, null, 'grid'); G.gridT_ = (G.gridT_ || 0) + dt;
     if (Math.random() < 0.3) G.fx.lightning(new V3(p.pos.x, 0.3, p.pos.z), p.center(new V3()), 0x9fd8ff, 0.3, 0.08, 1);
-    if (!G.gridSaid) { G.gridSaid = true; G.onHint && G.onHint('通电 · 蓝色的地块正在放电 · 起跳悬停躲过去，或在黄色预警时离开那一格', 4); }
+    if (!G.gridSaid) { G.gridSaid = true; G.onHint && G.onHint(T_('通电 · 蓝色的地块正在放电 · 起跳悬停躲过去，或在黄色预警时离开那一格'), 4); }
   }
   for (let k = 0; k < 4; k++) { const z = G.zones[k], v = GRID.uZ.value[k]; if (z) v.set(z.x, z.z, z.st === 'live' ? 2 : 1, z.t); else v.set(0, 0, 0, 0); }
 }
@@ -4644,7 +4645,7 @@ function updateTwisters(dt) {
             p.vel.x = nx * T.fling - nz * 10; p.vel.z = nz * T.fling + nx * 10; p.vel.y = 9;
             G.fx.trauma = Math.min(1, G.fx.trauma + 0.5); sfx('boom', 0);
           }
-          if (!G.twistSaid) { G.twistSaid = true; G.onHint && G.onHint('被龙卷卷住了 · 每秒掉装甲 · 推进或急闪逃出漏斗，或者等它把你甩出去', 4); }
+          if (!G.twistSaid) { G.twistSaid = true; G.onHint && G.onHint(T_('被龙卷卷住了 · 每秒掉装甲 · 推进或急闪逃出漏斗，或者等它把你甩出去'), 4); }
         }
       }
     }
@@ -5452,7 +5453,7 @@ export class Rammer extends Enemy {
       if (this.stT <= 0 && dist < 90 && this.checkLos(dt)) {
         this.st = 'aim'; this.stT = RAM.aim; this.autoD = Math.random() < 0.62; G.ramCharges = (G.ramCharges || 0) + 1;
         sfx('jetdive', dist * 0.6);
-        if (!G.ramSaid && tg === P) { G.ramSaid = true; G.onHint && G.onHint('破城锤要冲锋 · 地面红线就是冲锋路线 · 横向闪开；它撞墙后会瘫痪几秒，正面装甲只吃两成伤害，绕到背后打', 4.5); }
+        if (!G.ramSaid && tg === P) { G.ramSaid = true; G.onHint && G.onHint(T_('破城锤要冲锋 · 地面红线就是冲锋路线 · 横向闪开；它撞墙后会瘫痪几秒，正面装甲只吃两成伤害，绕到背后打'), 4.5); }
       }
     } else if (this.st === 'aim') {
       if (this.stT > RAM.lock) {   // the lane tracks the target (with lead) until just before the charge
@@ -5488,7 +5489,7 @@ export class Rammer extends Enemy {
         const at = this.c.clone().addScaledVector(this.fwd, 3.5);
         G.fx.sparks(at, this.fwd.clone().multiplyScalar(-1), 30, 0xffd090, 22, 1.4, 0.45, 0.3); G.fx.emit('smoke', { x: at.x, y: at.y, z: at.z, vy: 1, life: 2, s0: 4, s1: 9, c0: 0x6a5a48, c1: 0x4a4038, a0: 0.5, drag: 1.2 });
         G.fx.trauma = Math.min(1, G.fx.trauma + 0.4 * Math.max(0, 1 - this.pos.distanceTo(P.pos) / 70)); sfx('bigboom', this.pos.distanceTo(P.pos));
-        if (!G.ramStunSaid) { G.ramStunSaid = true; G.onHint && G.onHint('破城锤撞墙瘫痪 · 2.8 秒内全方位 ×1.6 伤害', 3); }
+        if (!G.ramStunSaid) { G.ramStunSaid = true; G.onHint && G.onHint(T_('破城锤撞墙瘫痪 · 2.8 秒内全方位 ×1.6 伤害'), 3); }
       } else if (this.prog > RAM.len) { this.st = 'rec'; this.stT = RAM.rec; }
     } else if (this.st === 'stun') {
       spin = 0; if (Math.random() < 0.35) G.fx.sparks(_d.copy(this.c).setY(this.c.y + 1.5), null, 1, 0xffb060, 8, 0.8, 0.3, 0.18);
@@ -5621,7 +5622,7 @@ export class Leaper extends Enemy {
         this.downed = true; this.st = 'fall'; G.leapDowned = (G.leapDowned || 0) + 1; G.onTally && G.onTally('leapDown');
         this.vel.set((this.B.x - this.A.x) / LEAP.T * 0.35, 2, (this.B.z - this.A.z) / LEAP.T * 0.35);
         G.fx.sparks(this.c, null, 20, 0xffc080, 16, 1.2, 0.35, 0.25); sfx('shieldbreak', G.player.pos.distanceTo(this.pos));
-        if (!G.leapDownSaid) { G.leapDownSaid = true; G.onHint && G.onHint('跃击者被打下来了 · 它在空中受伤 ×1.5，摔落后瘫痪 2.4 秒', 3); }
+        if (!G.leapDownSaid) { G.leapDownSaid = true; G.onHint && G.onHint(T_('跃击者被打下来了 · 它在空中受伤 ×1.5，摔落后瘫痪 2.4 秒'), 3); }
       }
     } else if (this.st === 'lag' || this.st === 'down') dmg *= 1.25;
     super.hit(dmg);
@@ -5666,7 +5667,7 @@ export class Leaper extends Enemy {
         this.A.copy(this.pos); this.st = 'air'; this.ft = 0; this.airDmg = 0; this.downed = false; this.autoD = Math.random() < 0.6;
         G.fx.warn(this.B.clone(), LEAP.R, T); G.leaps = (G.leaps || 0) + 1; sfx('jetdive', dist * 0.5);
         for (let k = 0; k < 8; k++) G.fx.dust(_d.set(this.pos.x, this.pos.y + 0.3, this.pos.z), 1, 2.4, 6);
-        if (!G.leapSaid && tg === P) { G.leapSaid = true; G.onHint && G.onHint('跃击者起跳 · 红圈是它的落点，落地冲击波 7 m · 它在空中受伤 ×1.5，打掉四分之一血就会摔下来', 4.5); }
+        if (!G.leapSaid && tg === P) { G.leapSaid = true; G.onHint && G.onHint(T_('跃击者起跳 · 红圈是它的落点，落地冲击波 7 m · 它在空中受伤 ×1.5，打掉四分之一血就会摔下来'), 4.5); }
       }
     } else if (this.st === 'air') {
       this.ft += dt; const k = Math.min(1, this.ft / LEAP.T); tuck = 1;
@@ -5785,7 +5786,7 @@ export class Raptor extends Enemy {
                   const bx = this.pos.x + px / pl * RAPT.hop * sg, bz = this.pos.z + pz / pl * RAPT.hop * sg;
                   if (Math.abs(bx) > ARENA - 6 || Math.abs(bz) > ARENA - 6 || pointInSolid(_c.set(bx, 1, bz), 2)) continue;
                   this.A.copy(this.pos); this.B.set(bx, 0, bz); this.st = 'hop'; this.ft = 0; G.raptorHops = (G.raptorHops || 0) + 1; sfx('jetdive', this.c.distanceTo(P.pos) * 0.6);
-                  if (!G.raptorHopSaid && tg === P) { G.raptorHopSaid = true; G.onHint && G.onHint('迅猛机会躲开你的准星 · 换个方向扫，或者用不用瞄准的武器（电弧枪 / 导弹）', 3.5); }
+                  if (!G.raptorHopSaid && tg === P) { G.raptorHopSaid = true; G.onHint && G.onHint(T_('迅猛机会躲开你的准星 · 换个方向扫，或者用不用瞄准的武器（电弧枪 / 导弹）'), 3.5); }
                   break;
                 }
               }
@@ -5904,7 +5905,7 @@ const trapMat = new THREE.MeshBasicMaterial({ color: 0xff40c8, transparent: true
 const trapBeamMat = new THREE.MeshBasicMaterial({ color: 0xff70d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 export class Nemesis extends Enemy {
   constructor(pos, hpMul = 1) {
-    super('nemesis', 'E_Nemesis', pos, NEM.hp * hpMul, NEM.r); this.boom = 2.6; this.B = { name: '追猎者 NEMESIS' };
+    super('nemesis', 'E_Nemesis', pos, NEM.hp * hpMul, NEM.r); this.boom = 2.6; this.B = { name: T_('追猎者 NEMESIS') };
     this.vel = new V3(); this.yaw = 0; this.st = 'run'; this.stT = 0; this.shield = true; this.stagAcc = 0; this.stagCd = 0;
     this.leapT = 4; this.clawT = 0; this.gunT = 2; this.A = new V3(); this.Bp = new V3(); this.ft = 0; this.ph = 0; this.shellK = 0;
     this.shell = new THREE.Mesh(nemShellGeo, nemShellMat.clone()); G.scene.add(this.shell);
@@ -6397,7 +6398,7 @@ export function behAboard(p) { const B = G.beast; return !!B && B.alive && B.onD
 export class Behemoth {
   constructor(path, hpMul = 1) {
     this.kind = 'boss'; this.isBeast = true;
-    this.B = { name: '移动堡垒 · 巨龟 BEHEMOTH', phase2: ['核心暴露', '四个排气口全毁 · 巨龟发狂了 · 打爆甲板中央的核心'] };
+    this.B = { name: T_('移动堡垒 · 巨龟 BEHEMOTH'), phase2: [T_('核心暴露'), T_('四个排气口全毁 · 巨龟发狂了 · 打爆甲板中央的核心')] };
     this.pts = path.map(([x, z]) => new V3(x, 0, z)); this.cum = [0];
     for (let i = 1; i < this.pts.length; i++) this.cum.push(this.cum[i - 1] + this.pts[i].distanceTo(this.pts[i - 1]));
     this.total = this.cum[this.cum.length - 1];
@@ -6456,7 +6457,7 @@ export class Behemoth {
     if (pt.key === 'vent' && !on) {
       dmg *= BEAST.armour;
       if (Math.random() < 0.3) G.fx.sparks(pt.c, null, 4, 0xffd080, 12, 1, 0.25, 0.2);
-      if (G.time - this.armSaid > 14) { this.armSaid = G.time; G.onHint && G.onHint('外壳装甲挡住了 85% · 跳上龟背近距离打排气口', 2.6); }
+      if (G.time - this.armSaid > 14) { this.armSaid = G.time; G.onHint && G.onHint(T_('外壳装甲挡住了 85% · 跳上龟背近距离打排气口'), 2.6); }
     }
     if (pt.key === 'core') dmg *= this.phase === 1 ? BEAST.coreArm : on ? 1 : BEAST.coreOff;
     pt.hp -= dmg;
@@ -6467,7 +6468,7 @@ export class Behemoth {
     G.fx.explosion(pt.c, 2.2); G.fx.flash(pt.c, 0xff8040, 50, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c)); G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.35);
     if (pt.node) pt.node.visible = false;
     if (pt.key === 'vent') { pt.burn = true; const nl = this.vents.filter((v) => v.alive).length; G.onBeast && G.onBeast('vent', nl); }
-    else G.onHint && G.onHint('甲板炮塔已摧毁', 1.8);
+    else G.onHint && G.onHint(T_('甲板炮塔已摧毁'), 1.8);
     if (this.phase === 1 && this.vents.every((v) => !v.alive)) { this.phase = 2; this.buckT = Math.min(this.buckT, 4); G.onBossPhase && G.onBossPhase(this); }
   }
   die() {
@@ -6962,7 +6963,7 @@ export class Swatter extends Enemy {
         for (const f of [P, ...G.friends]) {
           if (!f || !f.alive || !f.pos) continue;
           if (Math.hypot(f.pos.x - this.pos.x, f.pos.z - this.pos.z) > SWAT.coneR || f.pos.y > this.pos.y - 1) continue;
-          if (f === P) { damagePlayer(SWAT.dmg, this, 'swatter'); P.vel.y = -SWAT.down; P.slamT = SWAT.lockT; P.grounded = false; G.swatHits = (G.swatHits || 0) + 1; if (G.aer) G.aer.slams++; fx.trauma = Math.min(1, fx.trauma + 0.4); G.onHint && !G.swatSaid && (G.swatSaid = true, G.onHint('被拍击机拍下来了 · 1.6 秒内不能推进和悬停 · 它充能时（红色光锥）横向闪出光锥', 3.2)); }
+          if (f === P) { damagePlayer(SWAT.dmg, this, 'swatter'); P.vel.y = -SWAT.down; P.slamT = SWAT.lockT; P.grounded = false; G.swatHits = (G.swatHits || 0) + 1; if (G.aer) G.aer.slams++; fx.trauma = Math.min(1, fx.trauma + 0.4); G.onHint && !G.swatSaid && (G.swatSaid = true, G.onHint(T_('被拍击机拍下来了 · 1.6 秒内不能推进和悬停 · 它充能时（红色光锥）横向闪出光锥'), 3.2)); }
           else if (f._ent) f._ent.hit(SWAT.dmg, this, 'swatter');
         }
       }
@@ -7165,7 +7166,7 @@ export class Gyro extends Enemy {
           fx.sparks(_c.set(f.pos.x, f.pos.y + 2, f.pos.z), null, 16, 0xffe0a0, 16, 1, 0.3, 0.2); sfx('ric', 0); break;
         }
       }
-      if (this.b >= GYRO.bounces || this.stT <= 0) { this.st = 'wobble'; this.stT = GYRO.wobT; this.vel.set(0, 0, 0); G.gyroWobbles = (G.gyroWobbles || 0) + 1; if (!G.gyroSaid && tg === P) { G.gyroSaid = true; G.onHint && G.onHint('陀螺机在晃 · 停转的 2.4 秒里受伤 ×1.6，转起来时只吃一半', 3); } }
+      if (this.b >= GYRO.bounces || this.stT <= 0) { this.st = 'wobble'; this.stT = GYRO.wobT; this.vel.set(0, 0, 0); G.gyroWobbles = (G.gyroWobbles || 0) + 1; if (!G.gyroSaid && tg === P) { G.gyroSaid = true; G.onHint && G.onHint(T_('陀螺机在晃 · 停转的 2.4 秒里受伤 ×1.6，转起来时只吃一半'), 3); } }
     } else {   // wobble: spinning down, tipping round its tip
       this.spinV *= Math.exp(-1.2 * dt); this.wob += (1 - this.wob) * Math.min(1, dt * 3);
       if (this.stT <= 0) { this.st = 'wind'; this.stT = GYRO.wind; }
@@ -7425,7 +7426,7 @@ export class Herald extends Enemy {
       if (k) {
         this.hornCd = HERALD.horn[0] + Math.random() * (HERALD.horn[1] - HERALD.horn[0]); G.horns = (G.horns || 0) + 1;
         G.fx.ring(new V3(this.pos.x, this.pos.y + 0.4, this.pos.z), null, 2, HERALD.R, 0.6, 0xff6040); sfx('horn', dist * 0.7);
-        if (!G.hornHintSaid) { G.hornHintSaid = true; G.onHint && G.onHint('号令机吹响战号 · 红圈里的敌机 2.5 秒内只受一半伤害 · 先打掉号令机', 4); }
+        if (!G.hornHintSaid) { G.hornHintSaid = true; G.onHint && G.onHint(T_('号令机吹响战号 · 红圈里的敌机 2.5 秒内只受一半伤害 · 先打掉号令机'), 4); }
       } else this.hornCd = 2;
     }
     if (this.n.HR_Banner) this.n.HR_Banner.rotation.y = Math.sin(G.time * 2.1 + this.pos.x) * 0.35;
@@ -12143,7 +12144,7 @@ export function updateCombat(dt) {
   }
   const pp = G.player; G.jammed = null;
   if (pp && pp.alive && !pp.frame.ew) for (const e of G.enemies) if (e.kind === 'jammer' && e.alive && !e.dying && !(e.stunT > 0) && !(e.markT > 0) && e.c.distanceTo(pp.pos) < JAM_R) { G.jammed = e; break; }
-  if (G.jammed && !G.jamSaid) { G.jamSaid = true; G.onHint && G.onHint('电子干扰 · 锁定与雷达失效 · 击落紫色的干扰机，或用电磁脉冲瘫痪它', 4); }
+  if (G.jammed && !G.jamSaid) { G.jamSaid = true; G.onHint && G.onHint(T_('电子干扰 · 锁定与雷达失效 · 击落紫色的干扰机，或用电磁脉冲瘫痪它'), 4); }
   if (PLAT.R) for (const e of G.enemies) {   // sky elevator: nothing that walks or hovers leaves the deck
     if (!e.pos || !e.alive || e.kind === 'jet' || e.kind === 'dropship') continue;
     const d = Math.hypot(e.pos.x, e.pos.z), lim = PLAT.R - 3; if (d > lim) { e.pos.x *= lim / d; e.pos.z *= lim / d; }
@@ -12329,7 +12330,7 @@ for (const k of ['missile', 'grenade', 'cannon', 'rockets', 'cluster', 'sticky',
 for (const k of ['shrink', 'laser', 'melter', 'flamer', 'blade', 'pile', 'sonic', 'cryo', 'acid', 'emp', 'rod', 'nanocloud', 'burner', 'chainb', 'isotope', 'link', 'siphon', 'repair', 'stasis']) ADAPT_CAT[k] = 'eng';
 export function adaptCat(label) { const k = (label || '').replace(/^p-/, ''); return ADAPT_CAT[k] || 'kin'; }
 export const ADAPT = { hp: 1500, scale: 1.3, res: 0.4, weak: 1.2, win: 2.2, need: 70, tune: 0.9, minT: 2.5, gunK: 0.7, pulseR: 12, pulseDmg: 24,
-  col: { kin: 0x5ab0ff, exp: 0xff8a2a, eng: 0xc060ff }, cn: { kin: '动能', exp: '爆炸', eng: '能量' } };
+  col: { kin: 0x5ab0ff, exp: 0xff8a2a, eng: 0xc060ff }, cn: { kin: T_('动能'), exp: T_('爆炸'), eng: T_('能量') } };
 export class Adaptor extends Enemy {
   constructor(pos) {
     super('adaptor', 'E_Adaptor', pos, ADAPT.hp, 3.4); this.boom = 2; this.obj.scale.setScalar(ADAPT.scale); this.adapt = true;

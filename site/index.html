@@ -146,20 +146,64 @@ button.primary:hover { background: #9af0ff; }
 .rank { font-family: var(--num); font-size: 80px; font-weight: 700; color: var(--amber); line-height: 1; float: right; margin-top: -8px; }
 .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--dim); }
 .row input[type=range] { flex: 1; }
-#tMisDesc { color: var(--dim); font-size: 12px; line-height: 15px; min-height: 15px; }
+#tMisDesc { color: var(--dim); font-size: 12px; line-height: 16px; min-height: 16px; }
 .mrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
 #tMods { display: flex; gap: 6px; flex-shrink: 0; align-items: center; } #tMods .lbl { color: var(--dim); font-size: 12px; }
 #tMods .chip { font: 12px/1 var(--cn); padding: 4px 8px; border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer; }
 #tMods .chip:hover { border-color: #ffb040; }
 #tMods .chip.on { border-color: #ffb040; color: #ffd08a; background: rgba(255, 150, 40, 0.15); }
 #tMods .chip.forced { cursor: default; border-style: dashed; }
-.mlist { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; overflow-y: auto; scrollbar-width: none; padding-top: 5px; overscroll-behavior: contain; }
+.mlist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; overflow-y: auto; scrollbar-width: none; padding-top: 7px; overscroll-behavior: contain; margin-top: 4px; }
 .mlist::-webkit-scrollbar { display: none; }
 #tMisN { font-weight: 400; font-size: 11px; color: var(--dim); letter-spacing: 0; margin-left: 6px; }
 #title .card { max-width: 1276px; padding-left: 20px; padding-right: 20px; }
-.mis { text-align: left; padding: 3px 1px; letter-spacing: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.25; }
-.mis b { font-size: 9px; white-space: nowrap; letter-spacing: -1px; }
-.mis .en { font-family: var(--num); font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cyan); }
+.thead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.thead .sub { margin-bottom: 4px; }
+.tside { display: flex; gap: 8px; } .tside button { padding: 7px 14px; font-size: 13px; }
+#tChap { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.chap { text-align: left; padding: 5px 8px; letter-spacing: 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.chap b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chap small { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chap.on { background: rgba(95, 227, 255, 0.18); border-color: var(--cyan); }
+.chap.locked { opacity: 0.5; } .chap.locked small { color: #ffb050; }
+.chap.done small { color: var(--amber); }
+#tFilt { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+#tFilt .lbl { color: var(--dim); font-size: 12px; margin-right: 2px; }
+#tFilt button { font: 12px/1 var(--cn); padding: 4px 9px; letter-spacing: 0; color: var(--dim); background: transparent; }
+#tFilt button.on { color: #fff; border-color: var(--cyan); background: rgba(95, 227, 255, 0.18); }
+#tFilt button small { font-size: 10px; opacity: 0.75; margin-left: 3px; }
+#tIntro { color: #b9d3e0; font-size: 12.5px; line-height: 17px; margin-top: 7px; min-height: 17px; font-style: italic; }
+#tBrief { margin-top: 6px; min-height: 36px; }
+#tBrief .bn { font-size: 16px; font-weight: 700; } #tBrief .bn .en { font-family: var(--num); color: var(--cyan); font-size: 14px; letter-spacing: 1px; margin-left: 8px; font-weight: 600; }
+#tBrief .bn .tg { font-size: 11px; font-weight: 400; color: var(--dim); border: 1px solid var(--line); padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+#tBrief .bt { color: #d6e6ee; font-size: 13px; line-height: 18px; margin-top: 2px; }
+#tBrief .lk { color: #ffb050; font-size: 13px; margin-top: 2px; }
+button.primary:disabled { opacity: 0.4; cursor: default; }
+.ttl { margin: 0; font-family: var(--num); letter-spacing: 4px; }
+.sub2 { color: var(--dim); font-size: 13px; margin: 4px 0 8px; }
+.hnote { color: var(--dim); font-size: 12px; margin-top: 10px; }
+#settings .card { max-width: 1060px; max-height: calc(100vh - 32px); overflow-y: auto; padding-top: 18px; padding-bottom: 16px; }
+.sgrid { column-count: 2; column-gap: 32px; } .sgrid .ssec { break-inside: avoid; display: inline-block; width: 100%; }
+@media (max-width: 760px) { .sgrid { column-count: 1; } }
+.ssec { margin-top: 12px; border-top: 1px solid rgba(120, 220, 255, 0.15); padding-top: 8px; }
+.ssec h3 { font-size: 13px; color: var(--dim); letter-spacing: 3px; margin: 0 0 2px; font-weight: 400; }
+.ssec .row { margin-top: 7px; } .ssec .row > span:first-child { flex: 0 0 96px; }
+.sel { background: #0c1620; color: #d8ecf4; border: 1px solid #35566a; border-radius: 4px; padding: 2px 6px; font: inherit; }
+.kbhint { color: var(--dim); font-size: 12px; margin-top: 6px; line-height: 1.5; }
+#sKeys { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 4px 10px; margin-top: 6px; align-items: center; font-size: 13px; }
+#sKeys span { color: var(--dim); } #sKeys button { padding: 4px 8px; font: 600 13px/1 var(--num); letter-spacing: 1px; min-width: 74px; }
+#sKeys button.wait { border-color: var(--amber); color: var(--amber); animation: blink 0.6s steps(2) infinite; }
+.btns.sm { margin-top: 8px; gap: 6px; } .btns.sm button { padding: 6px 12px; font-size: 13px; letter-spacing: 1px; }
+#sCode { width: 100%; box-sizing: border-box; height: 54px; margin-top: 8px; background: #0a131b; color: #cfe6f0; border: 1px solid #35566a; font: 11px/1.3 monospace; resize: vertical; }
+#sMsg { font-size: 12.5px; margin-top: 6px; min-height: 16px; } #sMsg.ok { color: var(--green); } #sMsg.err { color: #ff7a6a; }
+html.cvd { --green: #56b4e9; --red: #ff7a1a; }
+.mis { text-align: left; padding: 6px 9px; letter-spacing: 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.mis b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mis .mt { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--dim); margin-top: 1px; }
+.mis .dp { letter-spacing: 2px; color: var(--amber); font-size: 10px; }
+.mis.locked { opacity: 0.42; } .mis.locked b::before { content: "🔒 "; font-size: 11px; }
+.mis .rec { position: absolute; top: -7px; left: 8px; font-size: 10px; line-height: 13px; padding: 0 5px; background: var(--cyan); color: #04141a; font-weight: 700; letter-spacing: 1px; }
+.mis .en { font-family: var(--num); font-size: 12px; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cyan); }
 .mis small { color: var(--dim); font-size: 12px; line-height: 1.5; }
 .mis small.best { color: var(--amber); }
 #medals .card { padding-top: 14px; padding-bottom: 12px; }
@@ -177,7 +221,7 @@ button.primary:hover { background: #9af0ff; }
 .res .medal { color: var(--amber); }
 @media (max-width: 980px) { #mList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { #mList { grid-template-columns: 1fr; } }
-.mis { position: relative; overflow: visible; } .mis em.done { font-style: normal; color: #10161e; background: var(--amber); font-size: 9px; line-height: 12px; width: 12px; text-align: center; border-radius: 6px; position: absolute; top: -5px; right: -4px; }
+.mis { position: relative; overflow: visible; } .mis em.done { font-style: normal; color: #10161e; background: var(--amber); font-size: 10px; line-height: 14px; width: 14px; text-align: center; border-radius: 7px; position: absolute; top: -6px; right: -5px; }
 #tMisDesc .best { color: var(--amber); }
 .mis.on { background: rgba(95, 227, 255, 0.18); border-color: var(--cyan); }
 .uprow { display: grid; grid-template-columns: 1fr auto 84px; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(120, 220, 255, 0.12); }
@@ -194,7 +238,7 @@ button.primary:hover { background: #9af0ff; }
 #mAlert { position: absolute; left: 50%; top: calc(50% - 74px); transform: translateX(-50%); font-family: var(--num); font-weight: 700; letter-spacing: 3px; font-size: 16px; color: #ff5a3a; border: 1px solid #ff5a3a; padding: 2px 12px; background: rgba(40, 0, 0, 0.45); animation: blink 0.3s steps(2) infinite; }
 #crTxt { position: absolute; right: 22px; top: 18px; font-family: var(--num); font-size: 18px; color: var(--amber); letter-spacing: 1px; }
 @media (max-width: 760px) {
-  .mlist { grid-template-columns: 1fr; } .mrow { flex-direction: column; align-items: flex-start; } #tMods { flex-wrap: wrap; }
+  .mlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } #tChap { grid-template-columns: repeat(4, minmax(0, 1fr)); } .mrow { flex-direction: column; align-items: flex-start; } #tMods { flex-wrap: wrap; }
   #weapons { width: 190px; right: 10px; bottom: 10px; } .wrow .nm { font-size: 11px; }
   #radar { width: 110px; height: 110px; left: 10px; bottom: 10px; } #info { left: 128px; bottom: 12px; }
   #bars { bottom: 140px; } .card { padding: 18px; }
@@ -241,9 +285,9 @@ body.touchmode #mAlert { top: 30%; }
   <div id="glare"></div>
   <div id="scram"></div>
   <div id="dazzle"></div>
-  <div id="windTag">风向 WIND <b>&uarr;</b></div>
+  <div id="windTag"><span data-en="WIND">风向 WIND</span> <b>&uarr;</b></div>
   <div id="flareTag"></div>
-  <div id="spotTag">已被发现 · 炮击来袭 · SPOTTED</div>
+  <div id="spotTag" data-en="SPOTTED · SHELLS INCOMING">已被发现 · 炮击来袭 · SPOTTED</div>
   <div id="stormVig"></div>
   <div id="locks"></div>
   <div id="marks"></div>
@@ -259,25 +303,25 @@ body.touchmode #mAlert { top: 30%; }
   <div id="topc">
     <div id="waveTitle">WAVE 1</div>
     <div id="waveSub"></div>
-    <div id="coreBox" class="hidden"><div class="nm"><span id="coreName">反应堆 REACTOR</span> <b id="corePct">100%</b></div><div class="bar" id="coreBar"><i style="width:100%"></i></div></div>
-    <div id="bossBox" class="hidden"><div class="nm" id="bossName">暴君 TYRANT · 重装指挥机</div><div class="bar" id="bossBar"><i style="width:100%"></i></div></div>
+    <div id="coreBox" class="hidden"><div class="nm"><span id="coreName" data-en="REACTOR">反应堆 REACTOR</span> <b id="corePct">100%</b></div><div class="bar" id="coreBar"><i style="width:100%"></i></div></div>
+    <div id="bossBox" class="hidden"><div class="nm" id="bossName" data-en="TYRANT · heavy command mech">暴君 TYRANT · 重装指挥机</div><div class="bar" id="bossBar"><i style="width:100%"></i></div></div>
   </div>
   <div id="banner"></div>
   <div id="mAlert" class="hidden"></div>
   <div id="crTxt"></div>
   <canvas id="radar" width="340" height="340"></canvas>
-  <div id="info">速度 <b id="spd">0</b> km/h<br>高度 <b id="alt">0</b> m</div>
+  <div id="info"><span data-en="SPD">速度</span> <b id="spd">0</b> km/h<br><span data-en="ALT">高度</span> <b id="alt">0</b> m</div>
   <div id="bars">
-    <div class="barlbl"><span>机体 AP</span><b id="hpTxt">1200</b></div>
+    <div class="barlbl"><span data-en="ARMOR AP">机体 AP</span><b id="hpTxt">1200</b></div>
     <div class="bar" id="hpBar"><i style="width:100%"></i><s id="agFill"></s></div>
     <div class="bar" id="enBar"><i style="width:100%"></i></div>
-    <div class="barlbl"><span>能量 EN</span><span id="enTxt"></span></div>
+    <div class="barlbl"><span data-en="ENERGY EN">能量 EN</span><span id="enTxt"></span></div>
     <div class="bar" id="odBar"><i style="width:0%"></i></div>
-    <div class="barlbl"><span>超载 OD</span><span id="odTxt"></span></div>
+    <div class="barlbl"><span data-en="OVERDRIVE OD">超载 OD</span><span id="odTxt"></span></div>
   </div>
   <div id="weapons"></div>
   <div id="wingTxt" class="hidden"></div>
-  <div id="ecm" class="hidden">ECM 干扰 · 锁定失效</div>
+  <div id="ecm" class="hidden" data-en="ECM JAMMING · LOCK LOST">ECM 干扰 · 锁定失效</div>
   <div id="hint" class="hidden"></div>
   <div id="odFx"></div>
 </div>
@@ -285,76 +329,111 @@ body.touchmode #mAlert { top: 30%; }
 <div id="touch" class="hidden">
   <div id="tStick"><div id="tBase"><div id="tKnob"></div></div></div>
   <div id="tBtns">
-    <button type="button" class="b0" data-k="b0">右臂<small>FIRE</small></button>
-    <button type="button" class="b2" data-k="b2">左臂</button>
-    <button type="button" class="e" data-k="e">肩部</button>
-    <button type="button" class="jump" data-k="jump">跳跃<small>悬浮</small></button>
-    <button type="button" class="boost" data-k="boost">推进<small>急闪</small></button>
-    <button type="button" class="rl" data-k="reload">装填</button>
-    <button type="button" class="od" data-k="od">超载</button>
-    <button type="button" class="pol" data-k="pol">极性</button>
+    <button type="button" class="b0" data-k="b0" data-en="R ARM">右臂<small>FIRE</small></button>
+    <button type="button" class="b2" data-k="b2" data-en="L ARM">左臂</button>
+    <button type="button" class="e" data-k="e" data-en="SHLDR">肩部</button>
+    <button type="button" class="jump" data-k="jump" data-en="JUMP">跳跃<small>悬浮</small></button>
+    <button type="button" class="boost" data-k="boost" data-en="BOOST">推进<small>急闪</small></button>
+    <button type="button" class="rl" data-k="reload" data-en="RELOAD">装填</button>
+    <button type="button" class="od" data-k="od" data-en="OD">超载</button>
+    <button type="button" class="pol" data-k="pol" data-en="POL">极性</button>
   </div>
   <button type="button" id="tPause">II</button>
 </div>
 <div id="title" class="overlay hidden">
   <div class="card">
-    <h1>IRON <span>VANGUARD</span></h1>
-    <div class="sub">钢翼先锋 · 机甲作战</div>
-    <div style="color: var(--dim); font-size: 14px; line-height: 1.7">驾驶可定制的人形机甲出击。击毁敌机赚取资金，在机库强化机体。</div>
-    <div class="gsec"><h3>选择任务 <small id="tMisN"></small></h3><div class="mlist" id="tMission"></div><div class="mrow"><div id="tMisDesc"></div><div id="tMods"><span>挑战</span></div></div></div>
-    <div class="keys">
-      <b>WASD</b><span>移动 · 鼠标转向瞄准</span>
-      <b>SHIFT</b><span>按下 = 瞬间推进（急闪），按住 = 地面高速滑行</span>
-      <b>SPACE</b><span>跳跃，空中按住 = 喷射悬浮上升</span>
-      <b>左键 / 右键</b><span>右臂 / 左臂武器</span>
-      <b>E</b><span>肩部武器（飞弹会锁定准星附近多个目标）</span>
-      <b>光束剑</b><span>锁定敌人时按下 = 冲刺斩击，能斩开护盾坦克的护盾</span>
-      <b>V</b><span>超载：伤害积攒，满后发动 10 秒（伤害 ×1.4 · 受伤 −35% · 能量无限）</span>
-      <b>R · ESC</b><span>手动换弹 · 暂停</span>
-      <b>手柄</b><span>左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库）</span>
-      <b>触屏</b><span>左侧拖动移动 · 右侧拖动转视角 · 右下按钮射击 / 跳跃 / 推进 · 准星靠近敌人会自动吸附</span>
+    <div class="thead">
+      <div><h1>IRON <span>VANGUARD</span></h1><div class="sub" data-en="STEELWING VANGUARD · MECH COMBAT">钢翼先锋 · 机甲作战</div></div>
+      <div class="tside"><button type="button" id="btnHelp" data-en="CONTROLS">操作说明</button><button type="button" id="btnSettings" data-en="SETTINGS">设置</button></div>
     </div>
-    <div style="color: var(--dim); font-size: 12px; margin-top: 10px">推进、悬浮和急闪都消耗能量 EN；耗尽会过热 2 秒。支持键盘鼠标、手柄和触屏。</div>
-    <div class="btns"><button class="primary" id="btnSortie">出击</button><button id="btnGarage">机库 · 改装</button><button id="btnMedals">勋章</button></div>
+    <div class="gsec"><h3><span data-en="CAMPAIGN">战役</span> <small id="tMisN"></small></h3>
+      <div id="tChap"></div>
+      <div id="tFilt"></div>
+      <div id="tIntro"></div>
+      <div class="mlist" id="tMission"></div>
+      <div id="tBrief"></div>
+      <div class="mrow"><div id="tMisDesc"></div><div id="tMods"><span data-en="Challenges">挑战</span></div></div>
+    </div>
+    <div class="btns"><button class="primary" id="btnSortie" data-en="SORTIE">出击</button><button id="btnGarage" data-en="HANGAR">机库 · 改装</button><button id="btnMedals" data-en="Medals">勋章</button></div>
     <div class="stats" id="bestTxt"></div>
+  </div>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="card" style="max-width: 760px">
+    <h2 class="ttl">CONTROLS</h2>
+    <div class="sub2" data-en="Keyboard keys can be changed in Settings">操作说明 · 键盘按键可以在「设置」里修改</div>
+    <div class="keys" id="hKeys"></div>
+    <div class="hnote" data-en="Boosting, hovering and dashing all use energy (EN); running dry overheats you for 2 s. Keyboard and mouse, gamepad and touch are all supported.">推进、悬浮和急闪都消耗能量 EN；耗尽会过热 2 秒。支持键盘鼠标、手柄和触屏。</div>
+    <div class="btns"><button class="primary" id="hBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div class="card">
+    <h2 class="ttl">SETTINGS</h2>
+    <div class="sgrid">
+    <div class="ssec"><h3 data-en="SOUND AND DISPLAY">声音与画面</h3>
+      <div class="row"><span data-en="Volume">音量</span> <input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+      <div class="row"><span data-en="Music">音乐</span> <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></div>
+      <div class="row"><span data-en="Screen shake">镜头震动</span> <input type="range" id="shake" min="0" max="1" step="0.05" value="1"></div>
+      <div class="row"><span data-en="Impact frames">冲击帧</span> <select id="impactSel" class="sel"><option value="2" data-en="Strong">强</option><option value="1" data-en="Soft (no invert)">弱（不反色）</option><option value="0" data-en="Off">关</option></select></div>
+      <div class="row"><span data-en="Language">语言</span> <select id="langSel" class="sel"><option value="zh">中文</option><option value="en">English</option></select></div>
+    </div>
+    <div class="ssec"><h3 data-en="CONTROLS">操作</h3>
+      <div class="row"><span data-en="Mouse sensitivity">鼠标灵敏度</span> <input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></div>
+      <div class="row"><label><input type="checkbox" id="invY"> <span data-en="Invert Y axis">反转 Y 轴</span></label></div>
+      <div class="kbhint" data-en="Click a key, then press the new key (Esc cancels). Mouse buttons fire the arms.">点击按键后按下新键即可修改（Esc 取消）。鼠标左右键固定为双臂开火。</div>
+      <div id="sKeys"></div>
+      <div class="btns sm"><button type="button" id="sKeyReset" data-en="Default keys">恢复默认按键</button></div>
+    </div>
+    <div class="ssec"><h3 data-en="ACCESSIBILITY">辅助</h3>
+      <div class="row"><label><input type="checkbox" id="cvd"> <span data-en="Colour-blind friendly radar and HUD (enemies vermillion, friends sky blue)">色觉辅助：雷达与 HUD 改用色盲友好配色（敌方朱橙、友方天蓝）</span></label></div>
+      <div class="row"><label><input type="checkbox" id="unlockAll"> <span data-en="Unlock every mission (free play)">解锁全部任务（自由模式）</span></label></div>
+    </div>
+    <div class="ssec"><h3 data-en="SAVE DATA">存档</h3>
+      <div class="kbhint" data-en="Progress (credits, parts, medals, records) lives only in this browser. Export a save code or file to back it up or move it to another device.">进度（资金、部件、勋章、战绩）只保存在当前浏览器里。导出存档码或存档文件可以备份，或搬到另一台设备。</div>
+      <div class="btns sm"><button type="button" id="sExport" data-en="Copy save code">复制存档码</button><button type="button" id="sDownload" data-en="Download save file">下载存档文件</button><button type="button" id="sImport" data-en="Import">导入存档</button><input type="file" id="sFile" accept=".txt,.json,text/plain" hidden></div>
+      <textarea id="sCode" spellcheck="false" placeholder="粘贴存档码，或点「导入存档」选择存档文件" data-en-ph="Paste a save code, or press Import to pick a save file"></textarea>
+      <div class="btns sm"><button type="button" id="sApply" data-en="Load this code">读取这段存档码</button></div>
+      <div id="sMsg"></div>
+    </div>
+    </div>
+    <div class="btns"><button class="primary" id="sBack" data-en="BACK">返回</button></div>
   </div>
 </div>
 
 <div id="garage" class="overlay hidden">
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">HANGAR</h2><span style="color:var(--dim); font-size:13px">机库 · 拖动画面旋转</span></div>
-    <div class="gsec"><h3>强化 · 持有资金 <b id="gCr" class="crv">0 C</b></h3><div id="gUp"></div></div>
-    <div class="gsec"><h3>涂装</h3><div class="opts" id="gPaint"></div><div class="opts" id="gCamo" style="margin-top:6px"></div></div>
-    <div class="gsec"><h3>王牌名录 ACES <small id="gAceN"></small></h3><div class="opts" id="gAces"></div></div>
-    <div class="gsec"><h3>机体框架</h3><div class="opts" id="gFrame"></div></div>
-    <div class="gsec" id="gPartsSec"><h3>机体部件 PARTS</h3><div class="opts" id="gBuild"></div><div id="gParts"></div><div class="stats" id="gStats"></div></div>
-    <div class="gsec"><h3>右臂 · 左键</h3><div class="opts" id="gR"></div></div>
-    <div class="gsec"><h3>左臂 · 右键</h3><div class="opts" id="gL"></div></div>
-    <div class="gsec"><h3>肩部 · E</h3><div class="opts" id="gS"></div></div>
-    <div class="gsec"><h3>芯片 CHIPS <small id="gChipN"></small></h3><div class="opts" id="gChip"></div><div id="gChip2"></div></div>
-    <div class="gsec"><h3>僚机 WINGMAN</h3><div id="gWing"></div></div>
-    <div class="gsec"><h3>难度</h3><div class="opts" id="gDiff"></div></div>
-    <div class="btns"><button class="primary" id="gGo">出击</button><button id="gBack">返回</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">HANGAR</h2><span style="color:var(--dim); font-size:13px" data-en="Drag to rotate the mech">机库 · 拖动画面旋转</span></div>
+    <div class="gsec"><h3><span data-en="Upgrades · funds">强化 · 持有资金</span> <b id="gCr" class="crv">0 C</b></h3><div id="gUp"></div></div>
+    <div class="gsec"><h3 data-en="Paint">涂装</h3><div class="opts" id="gPaint"></div><div class="opts" id="gCamo" style="margin-top:6px"></div></div>
+    <div class="gsec"><h3><span data-en="ACES">王牌名录 ACES</span> <small id="gAceN"></small></h3><div class="opts" id="gAces"></div></div>
+    <div class="gsec"><h3 data-en="Frame">机体框架</h3><div class="opts" id="gFrame"></div></div>
+    <div class="gsec" id="gPartsSec"><h3 data-en="PARTS">机体部件 PARTS</h3><div class="opts" id="gBuild"></div><div id="gParts"></div><div class="stats" id="gStats"></div></div>
+    <div class="gsec"><h3 data-en="Right arm · LMB">右臂 · 左键</h3><div class="opts" id="gR"></div></div>
+    <div class="gsec"><h3 data-en="Left arm · RMB">左臂 · 右键</h3><div class="opts" id="gL"></div></div>
+    <div class="gsec"><h3 data-en="Shoulder · E">肩部 · E</h3><div class="opts" id="gS"></div></div>
+    <div class="gsec"><h3><span data-en="CHIPS">芯片 CHIPS</span> <small id="gChipN"></small></h3><div class="opts" id="gChip"></div><div id="gChip2"></div></div>
+    <div class="gsec"><h3 data-en="WINGMAN">僚机 WINGMAN</h3><div id="gWing"></div></div>
+    <div class="gsec"><h3 data-en="Difficulty">难度</h3><div class="opts" id="gDiff"></div></div>
+    <div class="btns"><button class="primary" id="gGo" data-en="Sortie">出击</button><button id="gBack" data-en="Back">返回</button></div>
   </div>
 </div>
 
 <div id="medals" class="overlay hidden">
   <div class="card" style="max-width: 1240px">
-    <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px">勋章 · 已获得 <b id="mCount" class="crv">0 / 0</b> · 每枚勋章奖励一次资金</span></div>
+    <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px"><span data-en="Earned">勋章 · 已获得</span> <b id="mCount" class="crv">0 / 0</b> <span data-en="· each medal pays out once">· 每枚勋章奖励一次资金</span></span></div>
     <div id="mList"></div>
-    <div class="btns"><button class="primary" id="mBack">返回</button></div>
+    <div class="btns"><button class="primary" id="mBack" data-en="Back">返回</button></div>
   </div>
 </div>
 
 <div id="pause" class="overlay hidden">
   <div class="card" style="max-width: 420px">
     <h2 style="margin: 0 0 6px; font-family: var(--num); letter-spacing: 4px">PAUSED</h2>
-    <div class="row">鼠标灵敏度 <input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></div>
-    <div class="row">音量 <input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
-    <div class="row">音乐 <input type="range" id="mus" min="0" max="1" step="0.05" value="0.6"></div>
-    <div class="row">冲击帧 <select id="impactSel" style="background: #0c1620; color: #d8ecf4; border: 1px solid #35566a; border-radius: 4px; padding: 2px 6px; font: inherit"><option value="2">强</option><option value="1">弱（不反色）</option><option value="0">关</option></select></div>
-    <div class="row"><label><input type="checkbox" id="invY"> 反转 Y 轴</label></div>
-    <div class="btns"><button class="primary" id="pResume">继续</button><button id="pRestart">重新开始</button><button id="pGarage">机库</button></div>
+    <div class="sub2" id="pMis"></div>
+    <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pGarage" data-en="HANGAR">机库</button></div>
   </div>
 </div>
 
@@ -362,9 +441,9 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card" style="max-width: 480px">
     <div class="rank" id="rRank">S</div>
     <h2 style="margin: 0; font-family: var(--num); letter-spacing: 4px" id="rTitle">MISSION COMPLETE</h2>
-    <div class="sub" id="rSub">演习完成</div>
+    <div class="sub" id="rSub" data-en="Drill complete">演习完成</div>
     <div class="res" id="rStats"></div>
-    <div class="btns"><button class="primary" id="rAgain">再来一局</button><button id="rGarage">机库</button></div>
+    <div class="btns"><button class="primary" id="rAgain" data-en="Play again">再来一局</button><button id="rGarage" data-en="Hangar">机库</button></div>
   </div>
 </div>
 
