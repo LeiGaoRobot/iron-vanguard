@@ -308,7 +308,7 @@ for (const [th, keys] of Object.entries({
   dark: 'storm night eclipse lockdown void hunted sabot fog thunder decap liberate',
   heat: 'desert dune forge ash heatwave noon haze quake twister salt beh flare refinery scrap',
   cold: 'snow icelake abyss lunar sky1 sky2 sky3 sky4 overcast meteor aerie surge tsunami gale',
-  neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom',
+  neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom stadium',
 })) for (const k of keys.split(' ')) THEME_OF[k] = th;
 export const themeFor = (env) => THEME_OF[env] || 'drive';
 
@@ -422,7 +422,7 @@ export function stinger(kind) {
 const AMB = {
   rain: 'storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
   rumble: 'ash forge quake void', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery',
-  space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad', city: 'day dusk dawn ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
+  space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad stadium', city: 'day dusk dawn ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
   cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog liberate', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
   clank: 'factory scrap wreck refinery atom liberate', drip: 'creep abyss', foghorn: 'fog',
 };

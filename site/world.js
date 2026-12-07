@@ -50,6 +50,106 @@ const SAND_H = `float surfH(vec2 p, float fd){
   return rip * 0.5 * (0.4 + 0.6 * fd) + rip2 * 0.09 * fd + big; }`;
 // coliseum (v57): inner wall, a lathe of stepped stone tiers, a colonnade on the rim, banners, and ~4000 instanced spectators
 // who jump in their seats as the crowd's excitement (GLADU.uH) rises
+// v71 mech ball: a floodlit pitch centred on the origin. Goal lines at x = +-100 (mouth 28 m wide, 9 m high, nets 7 m deep),
+// side boards at z = +-58; west goal (x = -100, red) is the one you attack, east (x = +100, cyan) the one you defend.
+// Four stepped stands with a seated crowd (gaps at the halfway line so you can walk on), four floodlight towers.
+function buildPitch(group) {
+  const FX = 100, FZ = 58, W = 2 * FX + 26, D = 2 * FZ + 12, half = 14, GH = 9, NET = 7;
+  const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 1024; const g = cv.getContext('2d');
+  const sx = 2048 / W, sz = 1024 / D, X = (x) => (x + W / 2) * sx, Z = (z) => (z + D / 2) * sz;
+  for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#2b6a2c' : '#327a33'; g.fillRect(i * 128, 0, 128, 1024); }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '20,40,18' : '90,140,70'},${0.05 + Math.random() * 0.08})`; g.fillRect(Math.random() * 2048, Math.random() * 1024, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+  g.strokeStyle = 'rgba(236,244,236,0.92)'; g.fillStyle = 'rgba(236,244,236,0.92)'; g.lineWidth = 0.4 * sx;
+  g.strokeRect(X(-FX), Z(-FZ), 2 * FX * sx, 2 * FZ * sz);
+  g.beginPath(); g.moveTo(X(0), Z(-FZ)); g.lineTo(X(0), Z(FZ)); g.stroke();
+  g.beginPath(); g.ellipse(X(0), Z(0), 15 * sx, 15 * sz, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(X(0), Z(0), 0.9 * sx, 0.9 * sz, 0, 0, Math.PI * 2); g.fill();
+  for (const sg of [-1, 1]) {
+    const gx = sg * FX;
+    g.strokeRect(Math.min(X(gx), X(gx - sg * 26)), Z(-34), 26 * sx, 68 * sz);   // penalty box
+    g.strokeRect(Math.min(X(gx), X(gx - sg * 10)), Z(-18), 10 * sx, 36 * sz);   // goal box
+    g.beginPath(); g.ellipse(X(gx - sg * 18), Z(0), 0.8 * sx, 0.8 * sz, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(X(gx - sg * 18), Z(0), 15 * sx, 15 * sz, 0, sg < 0 ? -0.93 : Math.PI - 0.93, sg < 0 ? 0.93 : Math.PI + 0.93); g.stroke();
+  }
+  for (const csx of [-1, 1]) for (const csz of [-1, 1]) { g.beginPath(); g.moveTo(X(csx * FX), Z(csz * (FZ - 16))); g.lineTo(X(csx * (FX - 16)), Z(csz * FZ)); g.stroke(); }   // corner diagonals
+  g.save(); g.lineWidth = 0.55 * sx;   // funnel zones (BALL.funnel = 24 m): chevrons that point a rolling ball at the goal mouth
+  for (const sg of [-1]) {   // only the red goal has a tractor field
+    g.strokeStyle = 'rgba(255,90,70,0.34)';
+    for (const zs of [-1, 1]) for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) {
+      const cx = sg * (100 - 5 - k * 7), cz = zs * (18 + j * 10), ax = sg * 2.2, az = -zs * 2.2;   // arrow toward the goal centre
+      g.beginPath(); g.moveTo(X(cx - ax + az * 0.9), Z(cz - az - ax * 0.9)); g.lineTo(X(cx + ax), Z(cz + az)); g.lineTo(X(cx - ax - az * 0.9), Z(cz - az + ax * 0.9)); g.stroke();
+    }
+  }
+  g.restore();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const turf = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2).translate(0, 0.015, 0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.93, metalness: 0 }));
+  turf.receiveShadow = true; group.add(turf);
+  // goals: glowing posts and crossbar, a lattice net
+  for (const sg of [-1, 1]) {
+    const gx = sg * FX, col = sg < 0 ? 0xff4a3a : 0x3ae0ff;
+    const pm = new THREE.MeshStandardMaterial({ color: 0xf2f4f8, roughness: 0.3, metalness: 0.4, emissive: col, emissiveIntensity: 1.4 });
+    const geos = [];
+    for (const z of [-half, half]) geos.push(new THREE.CylinderGeometry(0.35, 0.35, GH, 12).translate(gx, GH / 2, z));
+    geos.push(new THREE.CylinderGeometry(0.35, 0.35, 2 * half + 0.7, 12).rotateX(Math.PI / 2).translate(gx, GH, 0));
+    for (const z of [-half, half]) geos.push(new THREE.CylinderGeometry(0.12, 0.12, NET, 6).rotateZ(Math.PI / 2).translate(gx + sg * NET / 2, GH, z), new THREE.CylinderGeometry(0.12, 0.12, GH, 6).translate(gx + sg * NET, GH / 2, z));
+    const posts = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(geos), pm); posts.castShadow = true; group.add(posts);
+    const pts = [], bx = gx + sg * NET;
+    for (let y = 0; y <= GH + 0.01; y += 1) pts.push(bx, y, -half, bx, y, half);
+    for (let z = -half; z <= half + 0.01; z += 1) pts.push(bx, 0, z, bx, GH, z, gx, GH, z, bx, GH, z);
+    for (const z of [-half, half]) { for (let y = 0; y <= GH + 0.01; y += 1) pts.push(gx, y, z, bx, y, z); for (let k = 0; k <= NET; k++) pts.push(gx + sg * k, 0, z, gx + sg * k, GH, z); }
+    for (let k = 0; k <= NET; k++) pts.push(gx + sg * k, GH, -half, gx + sg * k, GH, half);
+    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    group.add(new THREE.LineSegments(ng, new THREE.LineBasicMaterial({ color: new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.55), transparent: true, opacity: 0.55 })));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2 * half, 0.5).rotateY(Math.PI / 2).translate(gx + sg * 0.05, 0.3, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    group.add(glow);
+  }
+  // LED boards round the pitch (visual only)
+  const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 64; const bg = bc.getContext('2d');
+  for (let i = 0; i < 8; i++) { const gr = bg.createLinearGradient(i * 128, 0, i * 128 + 128, 0); gr.addColorStop(0, i % 2 ? '#0a3a5a' : '#4a0a3a'); gr.addColorStop(1, i % 2 ? '#1a8ac0' : '#c02a8a'); bg.fillStyle = gr; bg.fillRect(i * 128, 0, 128, 64); }
+  bg.fillStyle = '#ffffff'; bg.font = 'bold 26px sans-serif'; bg.textBaseline = 'middle';
+  for (let i = 0; i < 4; i++) bg.fillText(i % 2 ? 'IRON VANGUARD' : 'MECH BALL', 20 + i * 256, 33);
+  const btex = new THREE.CanvasTexture(bc); btex.colorSpace = THREE.SRGBColorSpace; btex.wrapS = THREE.RepeatWrapping;
+  const bm = new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xffffff, emissiveMap: btex, emissiveIntensity: 1.1, roughness: 0.5 });
+  const bgeo = [];
+  for (const z of [-FZ - 1.4, FZ + 1.4]) for (let x = -FX; x < FX; x += 20) bgeo.push(new THREE.BoxGeometry(19.6, 1.1, 0.3).translate(x + 10, 0.55, z));
+  for (const x of [-FX - 1.4, FX + 1.4]) for (const sg of [-1, 1]) for (let z = half + 2; z < FZ; z += 23) bgeo.push(new THREE.BoxGeometry(0.3, 1.1, Math.min(22.6, FZ - z)).translate(x, 0.55, sg * (z + Math.min(22.6, FZ - z) / 2)));
+  for (const csx of [-1, 1]) for (const csz of [-1, 1]) {   // diagonal corner boards (BALL.corner = 16 m)
+    const CC = 16, L = CC * Math.SQRT2 + 0.6, cx = csx * (FX - CC / 2 + 1.0), cz = csz * (FZ - CC / 2 + 1.0);
+    bgeo.length = 0; bgeo.push(new THREE.BoxGeometry(L, 1.1, 0.3).rotateY(Math.atan2(-csz, -csx)).translate(cx, 0.55, cz));
+    group.add(new THREE.Mesh(bgeo[0], bm));
+  }
+  bgeo.length = 0;
+  // stands: four steps a side, split at the halfway line, with a seated crowd
+  const stM = panelMaterial(0x6c727c, { rough: 0.85, metal: 0.05, frag: '' }), sg2 = [], crowd = [];
+  for (const sz2 of [-1, 1]) for (const [x0, x1] of [[-92, -12], [12, 92]]) {
+    for (let i = 0; i < 4; i++) {
+      const z0 = sz2 * (FZ + 6 + i * 3), zc = z0 + sz2 * 1.5, h = 1.6 * (i + 1);
+      sg2.push(new THREE.BoxGeometry(x1 - x0, h, 3).translate((x0 + x1) / 2, h / 2, zc)); addSolid((x0 + x1) / 2, zc, x1 - x0, 3, h, 0, 'building');
+      for (let x = x0 + 0.8; x < x1 - 0.5; x += 1.05) if (Math.random() < 0.82) crowd.push([x + (Math.random() - 0.5) * 0.2, h, zc - sz2 * 0.4]);
+    }
+    const zb = sz2 * (FZ + 6 + 12 + 0.5); sg2.push(new THREE.BoxGeometry(x1 - x0, 9, 1).translate((x0 + x1) / 2, 4.5, zb)); addSolid((x0 + x1) / 2, zb, x1 - x0, 1, 9, 0, 'building');
+  }
+  const st = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(sg2), stM); st.castShadow = st.receiveShadow = true; group.add(st);
+  const cg = new THREE.BoxGeometry(0.62, 1.15, 0.5).translate(0, 0.58, 0), cmat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const im = new THREE.InstancedMesh(cg, cmat, crowd.length), mm = new THREE.Matrix4(), cc = new THREE.Color();
+  const pal = [0x2a6ad8, 0xd83a3a, 0xe8e8e8, 0x2ad8c8, 0xe8b830, 0x3a3a46, 0xd85ab0];
+  crowd.forEach(([x, y, z], i) => { mm.makeTranslation(x, y, z); im.setMatrixAt(i, mm); im.setColorAt(i, cc.setHex(pal[(Math.random() * pal.length) | 0]).multiplyScalar(0.7 + Math.random() * 0.3)); });
+  group.add(im);
+  // floodlight towers at the four corners
+  const tm = new THREE.MeshStandardMaterial({ color: 0x8a8e96, roughness: 0.6, metalness: 0.6 }), lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff6e0).multiplyScalar(4), toneMapped: false });
+  const tg = [], lg = [];
+  for (const sxx of [-1, 1]) for (const szz of [-1, 1]) {
+    const x = sxx * 112, z = szz * 78, H = 36;
+    tg.push(new THREE.CylinderGeometry(0.7, 1.2, H, 8).translate(x, H / 2, z)); addSolid(x, z, 2.4, 2.4, H, 0, 'pillar');
+    const yaw = Math.atan2(-x, -z), head = new THREE.Group(); head.position.set(x, H + 2, z); head.rotation.set(0, yaw, 0);
+    const fr = new THREE.BoxGeometry(9, 4.2, 0.8), lamp = new THREE.BoxGeometry(1.6, 1.1, 0.2);
+    head.updateMatrixWorld(true); const hm = head.matrixWorld.clone().multiply(new THREE.Matrix4().makeRotationX(0.45));
+    tg.push(fr.clone().applyMatrix4(hm));
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) lg.push(lamp.clone().translate(-3.6 + c * 1.8, -1.35 + r * 1.35, 0.45).applyMatrix4(hm));
+  }
+  const tw = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(tg), tm); tw.castShadow = true; group.add(tw);
+  group.add(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(lg), lm));
+}
 function buildStands(group, R) {
   const stoneM = panelMaterial(0xb6a07e, { rough: 0.9, metal: 0.02, frag: `
       float sa = atan(vWP.z, vWP.x) * length(vWP.xz);
@@ -138,7 +238,7 @@ function panelMaterial(color, opts) {
 }
 
 export function buildArena(scene, seed = 3, env = 'day', road = null, sites = null) {
-  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint';
+  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted' || env === 'stadium', stadium = env === 'stadium', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint';
   LAVA.on = forge; GRID.on = grid; CREEP.on = creep; for (const v of CREEP.uC.value) v.set(0, 0, 0, 0); RADZ.on = atom; for (const v of RADZ.uR.value) v.set(0, 0, 0, 0); PAINT.on = paint; PAINT.data.fill(0); PAINT.tex.needsUpdate = true; const PR = PLAT.R;
   const roadD = (x, z) => {   // distance to the escort road polyline
     let best = 1e9;
@@ -423,6 +523,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
   const free = (x, z, r) => {
     if (PR && Math.hypot(x, z) > PR - 16 - r) return false;
     if (Math.hypot(x, z - 120) < 28 || Math.hypot(x, z) < 26) return false;   // spawn + centre plaza
+    if (stadium && Math.abs(x) < 128 + r && Math.abs(z) < 92 + r) return false;   // the pitch, its stands and floodlights
     if (road && roadD(x, z) < (road.wide ? 17 : road.trail ? 25 : 11) + r) return false;
     if (forge && lavaD(x, z) < 9 + r) return false;
     for (const q of relaySites) if (Math.hypot(x - q.x, z - q.z) < 18 + r) return false;
@@ -437,6 +538,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, x = Math.round(Math.cos(a) * 28), z = Math.round(Math.sin(a) * 28); boxes.push([x, z, 9, 9, 3.2]); addSolid(x, z, 9, 9, 3.2, 0, 'building'); }
     buildStands(group, PR);
   }
+  if (stadium) buildPitch(group);
   let tries = 0;
   while (boxes.length < (glad ? 0 : 30) && tries++ < 2000) {
     const w = 10 + Math.floor(rnd() * 4) * 4, d = 10 + Math.floor(rnd() * 4) * 4;
@@ -527,7 +629,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
       if (vWN.y > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.32, 0.12), 0.6);` : ''}${cyber ? `
       diffuseColor.rgb *= 0.3;` : ''}` });
     const roof = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(rg), roofMat); roof.castShadow = true; roof.receiveShadow = true; group.add(roof);
-    const dark = /night|lockdown|wanted|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse/.test(env);
+    const dark = /night|lockdown|wanted|stadium|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse/.test(env);
     const lMat = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uK: { value: dark ? 1 : 0.4 } }]), fog: true, toneMapped: false,
       vertexShader: `attribute float aPh; varying float vPh;
@@ -622,7 +724,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
     scatter(70, 1.5, (x, z) => { place.push({ kit: 'P_Fern', matrix: M4(x, 0, z, rnd() * 6.28, 0.8 + rnd() * 0.8) }); });
   }
   // a few set pieces round the centre plaza (the original's yellow-striped blocks)
-  for (let i = 0; i < (glad ? 0 : 6); i++) {   // not in the coliseum: it has its own stone cover
+  for (let i = 0; i < (glad || stadium ? 0 : 6); i++) {   // not in the coliseum: it has its own stone cover
     const a = i / 6 * Math.PI * 2 + 0.3;
     const x = Math.cos(a) * 34, z = Math.sin(a) * 34;
     place.push({ kit: 'P_Pillar', matrix: M4(x, 0, z, a) }); addSolid(x, z, 2.4, 2.4, 8, 0, 'pillar');

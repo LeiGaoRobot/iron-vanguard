@@ -218,6 +218,9 @@ M = dict(
     SirenBlue=mat("SirenBlue", "#90b0ff", 0.2, emit="#2050ff", strength=3.2),
     ShrinkGlow=mat("ShrinkGlow", "#f0c8ff", 0.2, emit="#c040ff", strength=2.4),
     HideNeon=mat("HideNeon", "#bfe8ff", 0.2, emit="#30a8ff", strength=2.2),
+    DribPaint=mat("DribPaint", "#c8442e", 0.45, metal=0.35),
+    DribGlow=mat("DribGlow", "#ffc8a0", 0.2, emit="#ff6a2a", strength=2.6),
+    ConcussGlow=mat("ConcussGlow", "#d8f0ff", 0.2, emit="#5ac8ff", strength=2.2),
 )
 
 # ---------------------------------------------------------------- helpers
@@ -4625,6 +4628,55 @@ def build_hideout():
     box((0.15, -7.42, 8.55), (0.8, 0.06, 0.22), M["HideNeon"], K)
     box((0.5, -7.42, 8.85), (0.22, 0.06, 0.6), M["HideNeon"], K)
 
+def build_dribbler():
+    # dribbler: a low hover sled (about 4.6 m long, 3.2 m wide) in red team paint. A wedge hull on a dark skirt with an
+    # orange glow strip, two rear lift fans in ducts (DB_Fan1-2, spin about Z), a raised cockpit hump with a small gun
+    # (Muzzle_DB), and a front scoop (DB_Scoop, tilts about X) whose two curved prongs cradle a 2.6 m ball held 3.7 m
+    # ahead of the centre. origin = hull bottom centre (it hovers 1.2 m up), front = +Y
+    K = kit("E_Dribbler")
+    box((0, 0, 0.3), (3.0, 4.4, 0.6), M["Black"], K, bevel=0.1)
+    box((0, -0.2, 0.75), (2.8, 3.6, 0.5), M["DribPaint"], K, bevel=0.12)
+    box((0, 1.5, 0.7), (2.4, 1.2, 0.36), M["DribPaint"], K, rot=(math.radians(-14), 0, 0), bevel=0.08)
+    for sx in (-1, 1):
+        box((sx * 1.52, 0, 0.42), (0.06, 4.0, 0.12), M["DribGlow"], K)
+        box((sx * 1.45, -0.4, 0.95), (0.3, 2.6, 0.3), M["EArmor2"], K, bevel=0.05)
+    box((0, -0.5, 1.25), (1.3, 1.7, 0.6), M["EArmor2"], K, bevel=0.15)
+    box((0, 0.25, 1.32), (1.0, 0.4, 0.34), M["Glass"], K, bevel=0.06)
+    cyl((0, 0.7, 1.35), 0.09, 0.7, M["Black"], K, rot=ALONG_Y, verts=8)
+    muzzle("Muzzle_DB", (0, 1.1, 1.35), K)
+    for i, sx in enumerate((-1, 1)):
+        torus((sx * 1.0, -1.75, 0.85), 0.62, 0.12, M["Frame"], K)
+        cyl((sx * 1.0, -1.75, 0.7), 0.6, 0.06, M["DribGlow"], K, verts=20)
+        f = empty("DB_Fan%d" % (i + 1), (sx * 1.0, -1.75, 0.88), K)
+        for k in range(4):
+            a = k * math.pi / 2
+            box((math.cos(a) * 0.28, math.sin(a) * 0.28, 0), (0.52, 0.12, 0.03), M["Black"], f, rot=(0, 0, a))
+        cyl((0, 0, 0), 0.1, 0.12, M["Joint"], f, verts=10)
+    sc = empty("DB_Scoop", (0, 2.1, 0.5), K)
+    box((0, 0.1, 0), (2.2, 0.3, 0.4), M["Frame"], sc, bevel=0.05)
+    for sx in (-1, 1):
+        for k in range(5):   # a curved prong round the side of the ball
+            a = k / 4 * math.radians(80)
+            y = 0.2 + math.sin(a) * 1.6; x = sx * (1.1 + (1 - math.cos(a)) * 1.8)
+            box((x, y, 0.15 + k * 0.08), (0.22, 0.5, 0.26), M["DribPaint"] if k % 2 else M["EArmor2"], sc, rot=(0, 0, -sx * a * 0.6), bevel=0.04)
+        ball((sx * 1.4, 1.75, 0.5), 0.13, M["DribGlow"], sc, sub=1)
+
+def build_concuss():
+    # KN-3 concussion cannon: a short, fat barrel ending in a flared bell, a pneumatic ram cylinder along the top, two
+    # blue coil rings and a recoil spring housing at the back. front = +Y, Muzzle_Concuss at the bell mouth
+    K = kit("W_Concuss")
+    box((0, -0.15, 0.0), (0.46, 0.8, 0.46), M["Frame"], K, bevel=0.08)
+    cyl((0, 0.45, 0.0), 0.2, 0.75, M["Armor2"], K, rot=ALONG_Y, verts=18)
+    cyl((0, 0.95, 0.0), 0.2, 0.3, M["Armor2"], K, rot=ALONG_Y, verts=18, r2=0.34)
+    torus((0, 1.1, 0.0), 0.33, 0.05, M["Frame"], K, rot=ALONG_Y)
+    cyl((0, 1.08, 0.0), 0.26, 0.04, M["Black"], K, rot=ALONG_Y, verts=18)
+    for y in (0.25, 0.55):
+        torus((0, y, 0.0), 0.23, 0.045, M["ConcussGlow"], K, rot=ALONG_Y)
+    cyl((0, 0.25, 0.3), 0.08, 0.85, M["Joint"], K, rot=ALONG_Y, verts=10)
+    box((0, -0.55, 0.0), (0.38, 0.3, 0.38), M["Armor"], K, bevel=0.06)
+    box((0, -0.3, -0.26), (0.16, 0.26, 0.3), M["Black"], K, rot=(math.radians(-14), 0, 0))
+    muzzle("Muzzle_Concuss", (0, 1.14, 0.0), K)
+
 def build_strike():
     K = kit("S_Strike")
     # shoulder airstrike beacon: armoured base, an angled launch rail with a marker dart, a whip antenna and a red
@@ -4641,7 +4693,7 @@ def build_strike():
     box((0, -0.55, 0.2), (0.46, 0.03, 0.18), M["Hazard"], K)
     muzzle("Muzzle_Strike", (0, 0.55, 0.78), K)
 
-build_rifle(); build_gatling(); build_coil(); build_rail(); build_blade(); build_shotgun(); build_grenade(); build_pile(); build_flamer(); build_cryo(); build_disc(); build_grappler(); build_blink(); build_eel(); build_sonar(); build_jet(); build_split(); build_sentry(); build_sentry_pod(); build_skimmer(); build_hook(); build_lev(); build_smoke(); build_jungle(); build_prism(); build_sonic(); build_fencer(); build_stasis(); build_toxic(); build_hive(); build_flak(); build_grid(); build_blinker(); build_cluster(); build_twister(); build_watch(); build_chaff(); build_frost(); build_icewall(); build_blimp(); build_rockets(); build_mirage(); build_sticky(); build_crane(); build_deflector(); build_minepod(); build_rammer(); build_ricochet(); build_leaper(); build_needler(); build_herald(); build_rod(); build_rod_pack(); build_hwy_truck(); build_leech(); build_acid(); build_rift(); build_disarmer(); build_siphon(); build_crate(); build_snatcher(); build_pound_pack(); build_fog_lamp(); build_lurker(); build_rewind_pack(); build_fuel_tank(); build_planter(); build_melter(); build_salvage(); build_salv_pad(); build_scav(); build_frag(); build_hulk(); build_build_pad(); build_bastion(); build_hijack(); build_reflect(); build_trooper(); build_tower(); build_citadel(); build_shade(); build_repair(); build_gate(); build_engineer(); build_burner(); build_dish(); build_anchor(); build_drill(); build_courier(); build_torcher(); build_upstation(); build_net(); build_launcher(); build_cruise(); build_shelter(); build_ciws(); build_weaver(); build_civ(); build_shuttle(); build_evacpad(); build_hack(); build_reviver(); build_pylon(); build_camo(); build_marshal(); build_dazzler(); build_link_pod(); build_liftwall(); build_pulsar(); build_barrier_pod(); build_press(); build_fab(); build_fork(); build_tractor(); build_pump(); build_swapper(); build_nanocloud(); build_bionode(); build_seeder(); build_tumor(); build_plorb(); build_bloater(); build_coolant(); build_cooltower(); build_atomdome(); build_decon(); build_isotope(); build_adaptor(); build_saws(); build_sawdisc(); build_arenagate(); build_firevent(); build_sprayer(); build_splat(); build_paintcan(); build_scrambler(); build_bubble(); build_dyad(); build_javelin(); build_raptor(); build_flag(); build_flag_base(); build_arc(); build_gyro(); build_injector(); build_charge(); build_aerogen(); build_swatter(); build_antigrav(); build_nemesis(); build_powercell(); build_snare(); build_xswap(); build_scorcher(); build_furnace(); build_trip(); build_chrono(); build_reverter(); build_halt(); build_behemoth(); build_interceptor(); build_quake(); build_jailcage(); build_jailer(); build_whip(); build_mason(); build_strike(); build_designator(); build_shrink(); build_hideout()
+build_rifle(); build_gatling(); build_coil(); build_rail(); build_blade(); build_shotgun(); build_grenade(); build_pile(); build_flamer(); build_cryo(); build_disc(); build_grappler(); build_blink(); build_eel(); build_sonar(); build_jet(); build_split(); build_sentry(); build_sentry_pod(); build_skimmer(); build_hook(); build_lev(); build_smoke(); build_jungle(); build_prism(); build_sonic(); build_fencer(); build_stasis(); build_toxic(); build_hive(); build_flak(); build_grid(); build_blinker(); build_cluster(); build_twister(); build_watch(); build_chaff(); build_frost(); build_icewall(); build_blimp(); build_rockets(); build_mirage(); build_sticky(); build_crane(); build_deflector(); build_minepod(); build_rammer(); build_ricochet(); build_leaper(); build_needler(); build_herald(); build_rod(); build_rod_pack(); build_hwy_truck(); build_leech(); build_acid(); build_rift(); build_disarmer(); build_siphon(); build_crate(); build_snatcher(); build_pound_pack(); build_fog_lamp(); build_lurker(); build_rewind_pack(); build_fuel_tank(); build_planter(); build_melter(); build_salvage(); build_salv_pad(); build_scav(); build_frag(); build_hulk(); build_build_pad(); build_bastion(); build_hijack(); build_reflect(); build_trooper(); build_tower(); build_citadel(); build_shade(); build_repair(); build_gate(); build_engineer(); build_burner(); build_dish(); build_anchor(); build_drill(); build_courier(); build_torcher(); build_upstation(); build_net(); build_launcher(); build_cruise(); build_shelter(); build_ciws(); build_weaver(); build_civ(); build_shuttle(); build_evacpad(); build_hack(); build_reviver(); build_pylon(); build_camo(); build_marshal(); build_dazzler(); build_link_pod(); build_liftwall(); build_pulsar(); build_barrier_pod(); build_press(); build_fab(); build_fork(); build_tractor(); build_pump(); build_swapper(); build_nanocloud(); build_bionode(); build_seeder(); build_tumor(); build_plorb(); build_bloater(); build_coolant(); build_cooltower(); build_atomdome(); build_decon(); build_isotope(); build_adaptor(); build_saws(); build_sawdisc(); build_arenagate(); build_firevent(); build_sprayer(); build_splat(); build_paintcan(); build_scrambler(); build_bubble(); build_dyad(); build_javelin(); build_raptor(); build_flag(); build_flag_base(); build_arc(); build_gyro(); build_injector(); build_charge(); build_aerogen(); build_swatter(); build_antigrav(); build_nemesis(); build_powercell(); build_snare(); build_xswap(); build_scorcher(); build_furnace(); build_trip(); build_chrono(); build_reverter(); build_halt(); build_behemoth(); build_interceptor(); build_quake(); build_jailcage(); build_jailer(); build_whip(); build_mason(); build_strike(); build_designator(); build_shrink(); build_hideout(); build_dribbler(); build_concuss()
 build_missile(); build_cannon(); build_laser(); build_shield(); build_drones(); build_emp(); build_mini()
 build_turret(); build_drone(); build_walker(); build_gunship(); build_bulwark(); build_relay(); build_reactor(); build_truck(); build_colossus(); build_stalker(); build_mender(); build_crawler(); build_cache(); build_sapper(); build_mine(); build_jammer(); build_dropship(); build_howitzer(); build_decoy(); build_warden(); build_grav(); build_burrower(); build_train(); build_orbital()
 build_props()

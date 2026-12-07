@@ -48,6 +48,7 @@ export const WEAPONS = {
   repair: { slot: 'shoulder', name: T_('RB-3 维修光束'), en: 'RB-3 Repair Beam', desc: T_('4 秒维修光束 · 自动接上 45 m 内受损最重的友军，每秒修复 110（反应堆 / 基地 20%，炮台 60%）· 没有受损友军时改为汲取准星前方的敌机：每秒 50 伤害并回复你 30% · 冷却 12 秒'), type: 'repair', dur: 4, R: 45, heal: 110, drain: 50, back: 0.3, coreK: 0.2, turK: 0.6, cd: 12, sfx: 'repair' },
   reflect: { slot: 'shoulder', name: T_('RF-2 偏转力场'), en: 'RF-2 Reflector', desc: T_('展开 2.5 秒的球形力场 · 6 m 内飞来的敌方子弹、导弹、炮弹全部反弹回最近的敌机（伤害 ×1.2）· 期间其余伤害 −40% · 冷却 13 秒'), type: 'reflect', dur: 2.5, R: 6, mul: 1.2, cut: 0.4, cd: 13, sfx: 'shield' },
   frag: { slot: 'arm', name: T_('SC-6 散裂炮'), en: 'SC-6 Frag Cannon', desc: T_('炮弹飞近敌机 9 m 内（或飞出 50 m）自动炸成 6 枚破片 · 破片朝最近的敌机散射 · 中远距离威力最大'), type: 'bullet', split: 0.45, fragN: 6, fragDmg: 10, rate: 0.4, dmg: 24, speed: 110, spread: 0.006, life: 1.2, mag: 10, reload: 2.6, color: 0x60ffc0, w: 0.34, len: 3, sfx: 'cannon', recoil: 0.35 },
+  concuss: { slot: 'arm', name: T_('KN-3 冲击炮'), en: 'KN-3 Concussion Cannon', desc: T_('重型冲击弹 · 62 伤害 / 7 m 爆炸，把非重型敌机击飞约 8 m · 被击飞的敌机撞上墙或建筑再吃 120 并眩晕 1 秒，撞到别的敌机会连带击飞 · 能把球轰出很远'), type: 'bullet', concuss: true, rate: 0.95, dmg: 62, splash: 7, speed: 85, grav: 5, mag: 5, reload: 2.4, color: 0xa8e0ff, sfx: 'cannon', recoil: 0.8 },
   shrink: { slot: 'arm', name: T_('SR-1 缩放射线'), en: 'SR-1 Shrink Ray', desc: T_('按住持续照射 55 m 内的目标 · 每秒 95 伤害并让它缩小（最小 45%，重型 70%）· 缩小的敌机造成的伤害按体型降低，受到的伤害最多 +70% · 缩到一半以下的地面敌机可以直接踩扁 · 停止照射 2.5 秒后慢慢长回去 · 满槽可照 6 秒'), type: 'shrink', rate: 0.05, dps: 95, range: 55, mag: 120, reload: 2.4, ps: 0.34, heavyPs: 0.1, min: 0.45, heavyMin: 0.7, hold: 2.5, regrow: 0.16, vuln: 1.3, crushK: 0.55, crushR: 2.8, sfx: 'laser' },
   melter: { slot: 'arm', name: T_('HL-5 热熔光束'), en: 'HL-5 Melter', desc: T_('按住持续照射 42 m 内的目标 · 盯住同一个目标越久伤害越高：每秒 40，2.5 秒后升到 220 · 换目标重新计算 · 满槽可照 5 秒'), type: 'melter', rate: 0.05, dps0: 40, dps1: 220, ramp: 2.5, range: 42, mag: 100, reload: 2.4, sfx: 'laser' },
   flamer: { slot: 'arm', name: T_('FT-2 火焰喷射器'), en: 'FT-2 Flamethrower', desc: T_('近距离持续喷射 · 点燃敌人持续灼烧 · 燃烧中的敌人伤害 −25%'), type: 'flame', rate: 0.04, dmg: 8, speed: 60, spread: 0.08, life: 0.42, mag: 120, reload: 2, burn: 22, burnT: 2.5, sfx: 'flame' },
@@ -94,7 +95,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -112,6 +113,7 @@ function entsFor(team) {
     for (const b of barrels) if (!b.dead) out.push(b.ent || (b.ent = { isBarrel: true, b, c: b.pos, r: 1.5, get alive() { return !b.dead; }, hit: (dmg) => hitBarrel(b, dmg) }));
     for (const m of G.mines) if (m.alive) out.push(m);
     for (const w of G.wrecks) if (w.alive) out.push(w.ent);
+    if (G.ball && G.ball.ent && !G.ball.carrier && !(G.ball.freeze > 0)) out.push(G.ball.ent);
   } else {
     const p = G.player;
     if (p && p.alive) { p._ent = p._ent || { isPlayer: true, c: new V3(), r: 2.1 * p.scale, get alive() { return p.alive; }, hit: (dmg, src, label) => damagePlayer(dmg, src, label) }; p.center(p._ent.c); out.push(p._ent); }
@@ -275,7 +277,7 @@ export function spawnShot(o) {
     burn: o.burn || 0, burnT: o.burnT || 0, chill: o.chill || 0, label: o.label || G.curLabel || o.kind, color: o.color ?? 0xffd27a, w: o.w ?? 0.2, len: o.len ?? 6, target: o.target || null, aim: o.aim ? o.aim.clone() : null, age: 0, speed: o.v.length(), maxSpeed: o.maxSpeed || 0, size: o.size || 1, turn: o.turn || 5.5, grav: o.grav ?? 6 };
   if (o.flak) s.flak = o.flak; if (o.sticky) s.sticky = true;
   if (o.web) s.web = true;
-  if (o.goo) s.goo = true; if (o.pglob) s.pglob = true; if (o.bub) s.bub = true;
+  if (o.goo) s.goo = true; if (o.pglob) s.pglob = true; if (o.bub) s.bub = true; if (o.concuss) s.concuss = true;
   if (s.team === 'E' && G.curShooter && G.curShooter.hacked) { s.team = 'P'; s.dmg *= HACK.dmg; s.label = 'hack-' + G.curShooter.kind; s.target = null; G.hackShots = (G.hackShots || 0) + 1; G.shots.push(s); return s; }
   if (s.team === 'E' && G.polar && G.curShooter && G.curShooter.pol) { const sh = G.curShooter, x = sh.kind === 'boss' || sh.kind === 'raider'; if (x) sh._pa = !sh._pa; s.pol = x && sh._pa ? (sh.pol === 'R' ? 'B' : 'R') : sh.pol; s.color = POL.col[s.pol]; }   // heavies fire both colours, shot by shot
   if (s.team === 'E' && G.curShooter) G.curShooter.pingT = FOG.ping;   // fog harbour: firing shows you on the radar
@@ -339,6 +341,7 @@ function impact0(s, at, ent) {
   if (G.turf) turfShot(s, at);
   if (s.goo) { gooSplash(s, at); return; }
   if (s.bub) { bubbleHit(s, at, ent); return; }
+  if (s.concuss) { concussBlast(s, at); return; }
   if (s.pglob) { explodeAt(at, s.splash, s.dmg, s.team, 0.6, 0xff2a9a); paintSplash(at, 0xff2a9a); return; }
   if (s.web) { webSplat(s, at, ent); return; }
   if (s.sticky) { stickAt(s, at, ent); return; }
@@ -557,6 +560,16 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
           spawnShot({ p: mp, v: _d.clone().normalize().multiplyScalar(v), dmg: d.dmg * dmgMul, team, kind: 'grenade', splash: d.splash, grav: g, life: 5, color: d.color, sticky: d.sticky && team === 'P', goo: d.goo && team === 'P', bub: d.bub && team === 'P' });
           fx.muzzle(mp, _d, 0xffb060, 1.5); mslot.recoil = Math.min(0.6, (mslot.recoil || 0) + d.recoil);
           if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.08); }
+          sfx(d.sfx, dist); continue;
+        }
+        if (d.concuss) {   // KN-3: a heavy, slightly dropping shell aimed a touch high to land on the aim point
+          const L = mp.distanceTo(aim), tf = L / d.speed;
+          _d.set(aim.x - mp.x, aim.y + 0.5 * d.grav * tf * tf - mp.y, aim.z - mp.z).normalize();
+          _d.x += (Math.random() - 0.5) * 0.006; _d.z += (Math.random() - 0.5) * 0.006; _d.normalize();
+          spawnShot({ p: mp, v: _d.clone().multiplyScalar(d.speed), dmg: d.dmg * dmgMul, team, kind: 'shell', splash: d.splash, grav: d.grav, life: 3, color: d.color, w: 0.55, len: 3.5, concuss: true });
+          fx.muzzle(mp, _d, 0xbfe8ff, 2.2); fx.ring(_b.copy(mp).addScaledVector(_d, 1.5), _d, 0.3, 2.4, 0.18, 0x9fd8ff);
+          mslot.recoil = Math.min(0.9, (mslot.recoil || 0) + d.recoil);
+          if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.12); }
           sfx(d.sfx, dist); continue;
         }
         for (let k = 0; k < n; k++) {
@@ -2340,7 +2353,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12183,7 +12196,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const k = G.pickups[i]; k.t += dt;
@@ -12334,7 +12347,7 @@ export function gladVentAt(x, z, pad = 0) {   // a warning / erupting vent cover
 // once one type dominates the last few seconds it re-tunes its armour to it (0.9 s, plates flicker): that type then does
 // 25 % and the other two 120 %, until another type takes over (at most every 2.5 s). Each re-tune throws a shock ring
 const ADAPT_CAT = {};
-for (const k of ['missile', 'grenade', 'cannon', 'rockets', 'cluster', 'sticky', 'pmines', 'orbital', 'pound', 'blink', 'decoy', 'grav', 'rewind', 'plorb', 'frag', 'bwall', 'drones', 'sentry-boom']) ADAPT_CAT[k] = 'exp';
+for (const k of ['concuss', 'slam', 'missile', 'grenade', 'cannon', 'rockets', 'cluster', 'sticky', 'pmines', 'orbital', 'pound', 'blink', 'decoy', 'grav', 'rewind', 'plorb', 'frag', 'bwall', 'drones', 'sentry-boom']) ADAPT_CAT[k] = 'exp';
 for (const k of ['shrink', 'laser', 'melter', 'flamer', 'blade', 'pile', 'sonic', 'cryo', 'acid', 'emp', 'rod', 'nanocloud', 'burner', 'chainb', 'isotope', 'link', 'siphon', 'repair', 'stasis']) ADAPT_CAT[k] = 'eng';
 export function adaptCat(label) { const k = (label || '').replace(/^p-/, ''); return ADAPT_CAT[k] || 'kin'; }
 export const ADAPT = { hp: 1500, scale: 1.3, res: 0.4, weak: 1.2, win: 2.2, need: 70, tune: 0.9, minT: 2.5, gunK: 0.7, pulseR: 12, pulseDmg: 24,
@@ -13883,4 +13896,365 @@ function updateShrink(dt) {
 export function clearShrink() {
   for (const h of G.shrunk) { const root = h.obj || (h.mech && h.mech.root); if (root && h._sb) root.scale.copy(h._sb); if (h._sr0) h.r = h._sr0; delete h.shrinkK; }
   G.shrunk.clear();
+}
+
+// ------------------------------------------------------------------ v71 KN-3 concussion cannon: knockback and wall slams
+// The blast throws every light enemy (not bosses, mechs, objectives, multi-part or 3000+ HP things) away from it at up to
+// 22 m/s, sliding to a stop over about 8 m. One that hits a wall or building on the way takes 120 (x speed) and is
+// stunned for a second; one that runs into another light enemy throws it on (70 %) and both take 45.
+export const KNOCK = { v: 22, drag: 2.6, slam: 120, slamMin: 7, slamT: 1.0, bowl: 45, bowlK: 0.7, ball: 17, ballUp: 5 };
+G.knocks = [];
+export const knockable = (e) => !!e && e.alive && !e.dying && !!e.pos && !e.parts && !e.isObjective && !e.isBeast && !e.isCourier && !e.isTrain && !e.isColossus && !e.isLev && !e.tbHeld && !e.hacked
+  && e.kind !== 'boss' && e.kind !== 'raider' && e.kind !== 'cpart' && e.kind !== 'jet' && e.kind !== 'dropship' && e.kind !== 'cruise' && e.kind !== 'turret' && !(e.maxHp > 3000);
+export function knockE(e, vx, vz) {
+  if (!knockable(e)) return;
+  let k = G.knocks.find((q) => q.e === e);
+  if (!k) { k = { e, vx: 0, vz: 0, hit: new Set([e]) }; G.knocks.push(k); }
+  k.vx += vx; k.vz += vz;
+  const sp = Math.hypot(k.vx, k.vz); if (sp > KNOCK.v * 1.5) { k.vx *= KNOCK.v * 1.5 / sp; k.vz *= KNOCK.v * 1.5 / sp; }
+  if (G.ball && G.ball.carrier === e && e.fumble) e.fumble(true);
+  G.knockN = (G.knockN || 0) + 1;
+}
+export function clearKnocks() { G.knocks.length = 0; }
+function concussBlast(s, at) {
+  const fx = G.fx;
+  explodeAt(at, s.splash, s.dmg, s.team, 0.7, 0x9fd8ff);
+  fx.ring(at.clone(), null, 0.6, s.splash * 1.7, 0.32, 0xcfeeff); fx.ring(at.clone().setY(at.y + 0.3), null, 0.3, s.splash * 1.1, 0.22, 0x7fc8ff);
+  fx.flash(at, 0xbfe4ff, 30, 26, 0.12);
+  if (s.team !== 'P') return;
+  for (const e of G.enemies) {
+    if (!knockable(e)) continue;
+    const ey = e.c ? e.c.y : e.pos.y, dx = e.pos.x - at.x, dz = e.pos.z - at.z, dd = Math.hypot(dx, dz);
+    if (dd > s.splash + (e.r || 1.5) || Math.abs(ey - at.y) > s.splash + 3) continue;
+    const k = 1 - 0.45 * Math.min(1, dd / s.splash), L = dd || 1;
+    knockE(e, (dd > 0.05 ? dx / L : Math.random() - 0.5) * KNOCK.v * k, (dd > 0.05 ? dz / L : Math.random() - 0.5) * KNOCK.v * k);
+  }
+  const B = G.ball;
+  if (B && !(B.freeze > 0) && !B.inNet) {
+    const dx = B.p.x - at.x, dz = B.p.z - at.z, dd = Math.hypot(dx, dz);
+    if (dd < s.splash + BALL.r + 1 && Math.abs(B.p.y - at.y) < s.splash + BALL.r) {
+      if (B.carrier) { if (B.carrier.fumble) B.carrier.fumble(true); }
+      else { const k = 1 - 0.45 * Math.min(1, dd / (s.splash + BALL.r)), L = dd || 1; B.v.x += dx / L * KNOCK.ball * k; B.v.z += dz / L * KNOCK.ball * k; B.v.y += KNOCK.ballUp * k; B.touch = 'P'; G.ballBlast = (G.ballBlast || 0) + 1; }
+    }
+  }
+}
+function updateKnocks(dt) {
+  const fx = G.fx;
+  for (let i = G.knocks.length - 1; i >= 0; i--) {
+    const k = G.knocks[i], e = k.e;
+    if (!e.alive || e.dying || !e.pos) { G.knocks.splice(i, 1); continue; }
+    const sp = Math.hypot(k.vx, k.vz);
+    if (sp < 1.2) { G.knocks.splice(i, 1); continue; }
+    const r = Math.min(3, e.r || 2), nx = e.pos.x + k.vx * dt, nz = e.pos.z + k.vz * dt;
+    _a.set(nx, e.pos.y + 1, nz);
+    if (pointInSolid(_a, r * 0.8) || Math.abs(nx) > ARENA - 3 || Math.abs(nz) > ARENA - 3) {   // slammed into a wall
+      if (sp > KNOCK.slamMin) {
+        const dmg = KNOCK.slam * Math.min(1.5, sp / KNOCK.v), q = e.c ? e.c.clone() : e.pos.clone();
+        G.curLabel = 'p-slam'; dealDamage(e, dmg, 'P', q, 'p-slam');
+        if (e.alive && !e.dying) { e.stunT = Math.max(e.stunT || 0, KNOCK.slamT); e.stunMax = e.stunT; }
+        G.knockSlam = (G.knockSlam || 0) + 1; G.knockSlamDmg = (G.knockSlamDmg || 0) + dmg;
+        _b.set(k.vx, 0, k.vz).normalize().negate();
+        fx.sparks(q, _b, 16, 0xcfe8ff, 16, 1, 0.35, 0.25); fx.ring(q, _b, 0.5, 4.5, 0.25, 0xbfe0ff);
+        fx.emit('smoke', { x: q.x, y: q.y, z: q.z, vy: 1, life: 1.2, s0: 2, s1: 5, c0: 0x6a645c, c1: 0x3a3632, a0: 0.5, drag: 1.5 });
+        SRC.p = q; sfx('pilehit', G.player ? G.player.pos.distanceTo(q) : 30);
+        if (G.player && G.player.pos.distanceTo(q) < 50) fx.trauma = Math.min(1, fx.trauma + 0.12);
+        G.onKnock && G.onKnock('slam', e);
+      }
+      G.knocks.splice(i, 1); continue;
+    }
+    e.pos.x = nx; e.pos.z = nz; if (e.c) { e.c.x += k.vx * dt; e.c.z += k.vz * dt; }
+    for (const o of G.enemies) {   // bowling: run into another light enemy and throw it on
+      if (k.hit.has(o) || !knockable(o)) continue;
+      if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) > (o.r || 2) + r || Math.abs(o.pos.y - e.pos.y) > 4) continue;
+      k.hit.add(o); G.curLabel = 'p-slam';
+      dealDamage(o, KNOCK.bowl, 'P', o.c || o.pos, 'p-slam'); dealDamage(e, KNOCK.bowl, 'P', e.c || e.pos, 'p-slam');
+      knockE(o, k.vx * KNOCK.bowlK, k.vz * KNOCK.bowlK); k.vx *= 0.5; k.vz *= 0.5;
+      G.knockBowl = (G.knockBowl || 0) + 1; fx.sparks(o.c || o.pos, null, 10, 0xcfe8ff, 12, 1, 0.3, 0.2);
+    }
+    if (Math.random() < 0.5 && e.pos.y - groundAt(e.pos.x, e.pos.z, e.pos.y + 1) < 2) fx.emit('smoke', { x: e.pos.x, y: e.pos.y + 0.3, z: e.pos.z, vy: 0.5, life: 0.7, s0: 1, s1: 2.6, c0: 0x8a8070, c1: 0x5a5248, a0: 0.4, drag: 2 });
+    const dk = Math.exp(-KNOCK.drag * dt); k.vx *= dk; k.vz *= dk;
+  }
+  G.curLabel = null;
+}
+
+// ------------------------------------------------------------------ v71 mech ball
+// A floodlit pitch in the middle of the city (goal lines at x = +-100, side boards at z = +-58; world.js lays the turf,
+// lines, goals and floodlights for the 'stadium' env). A 2.6 m energy ball rolls on it. Anything you hit it with pushes it
+// away from the hit (BALL.k per point of damage, a little lift); mechs that run into it kick it with their speed; it
+// bounces off the boards and the posts. Over the west line between the posts is your goal; over the east line the
+// enemy's. Dribblers carry it toward your goal and shoot. First to three.
+export const BALL = { r: 2.6, k: 0.09, lift: 0.012, kick: 1.3, kickE: 0.6, g: 22, roll: 0.42, air: 0.05, max: 40, bounce: 0.5, wall: 0.7,
+  FX: 100, FZ: 58, mouth: 28, goalH: 9, net: 7, corner: 16, funnel: 24, pull: 10, need: 3, kickoff: 3, celebrate: 2.6 };
+const _blq = new THREE.Quaternion(), _bax = new V3();
+function ballTextures() {
+  const mk = (bg, line, glow) => {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = line; g.lineCap = 'round';
+    g.lineWidth = glow ? 7 : 9;
+    for (let k = 0; k < 6; k++) { const x = k * 512 / 6 + 42; g.beginPath(); g.moveTo(x, 44); g.lineTo(x, 212); g.stroke(); }   // meridian seams
+    for (const y of [64, 128, 192]) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+    for (let k = 0; k < 12; k++) {   // hex badges between the seams
+      const cx = (k % 6) * 512 / 6 + 85, cy = k < 6 ? 96 : 160, R = 15;
+      g.beginPath(); for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3; g[j ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * R, cy + Math.sin(a) * R); } g.closePath();
+      if (glow) { g.fillStyle = line; g.fill(); } else g.stroke();
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+  return { map: mk('#dfe9f2', '#22303e', false), emi: mk('#000000', '#ffffff', true) };
+}
+export function startBall() {
+  clearBall();
+  const y0 = groundAt(0, 0, 5), tx = ballTextures();
+  const mat = new THREE.MeshStandardMaterial({ map: tx.map, emissiveMap: tx.emi, emissive: new THREE.Color(0x3ae0ff), emissiveIntensity: 1.6, roughness: 0.32, metalness: 0.15 });
+  const obj = new THREE.Mesh(new THREE.SphereGeometry(BALL.r, 40, 24), mat); obj.castShadow = true; G.scene.add(obj);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(BALL.r * 1.1, BALL.r * 1.45, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3ae0ff).multiplyScalar(1.6), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  G.scene.add(ring);
+  const B = G.ball = { p: new V3(0, y0 + BALL.r + 5, 0), v: new V3(), y0, obj, mat, ring, score: [0, 0], freeze: BALL.kickoff + 1.5, scoredT: 0, inNet: false, carrier: null, grabCd: 0, touch: null, t: 0, kicks: 0, own: 0, steals: 0, poss: [0, 0] };
+  B.ent = { isBarrel: true, isBall: true, c: B.p, r: BALL.r, get alive() { return G.ball === B && !B.carrier && !(B.freeze > 0); }, hit: (dmg, at) => ballHit(dmg, at) };
+  obj.position.copy(B.p);
+  return B;
+}
+export function clearBall() {
+  const B = G.ball; if (!B) return;
+  for (const o of [B.obj, B.ring]) { o.parent && o.parent.remove(o); o.geometry.dispose(); }
+  B.mat.map.dispose(); B.mat.emissiveMap.dispose(); B.mat.dispose(); B.ring.material.dispose();
+  G.ball = null;
+}
+function ballHit(dmg, at) {
+  const B = G.ball; if (!B || B.freeze > 0 || B.inNet) return;
+  if (B.carrier) return;
+  const src = at && at.distanceToSquared(B.p) > 0.04 ? at : (G.player ? G.player.center(_c) : B.p);
+  _bax.set(B.p.x - src.x, 0, B.p.z - src.z); const L = _bax.length();
+  if (L < 1e-3) _bax.set(-1, 0, 0); else _bax.multiplyScalar(1 / L);
+  if (G.player && (!at || L < BALL.r + 0.8)) {   // a hit on the surface: push mostly along the shot line, not the surface normal
+    const pc = G.player.center(_c), sx = B.p.x - pc.x, sz = B.p.z - pc.z, sl = Math.hypot(sx, sz);
+    if (sl > 1e-3) { _bax.x = _bax.x * 0.2 + sx / sl * 0.8; _bax.z = _bax.z * 0.2 + sz / sl * 0.8; const q = Math.hypot(_bax.x, _bax.z) || 1; _bax.x /= q; _bax.z /= q; }
+  }
+  const imp = Math.min(dmg, 160) * BALL.k;
+  B.v.addScaledVector(_bax, imp); B.v.y += Math.min(5, dmg * BALL.lift);
+  B.touch = 'P'; B.hitDmg = (B.hitDmg || 0) + dmg;
+  if (Math.random() < 0.25) G.fx.sparks(at || B.p, _bax, 3, 0x9ff0ff, 10, 0.8, 0.25, 0.15);
+}
+function scoreBall(side) {
+  const B = G.ball, fx = G.fx, gx = side === 'P' ? -BALL.FX : BALL.FX, col = side === 'P' ? 0x3ae0ff : 0xff4a3a;
+  B.score[side === 'P' ? 0 : 1]++; B.scoredT = BALL.celebrate; B.lastSide = side;
+  if (side === 'E' && B.touch === 'P' && B.t - (B.eT ?? -99) > 2) B.own++;
+  for (let k = 0; k < 7; k++) {
+    const q = new V3(gx + (Math.random() - 0.5) * 8, 4 + Math.random() * 10, (Math.random() - 0.5) * BALL.mouth * 1.4);
+    G.queue.push({ t: k * 0.18, label: 'fx', fn: () => { fx.ring(q, null, 0.6, 7 + Math.random() * 4, 0.5, col); fx.flash(q, col, 60, 40, 0.25); fx.sparks(q, null, 24, col, 22, 1.2, 0.5, 0.3); } });
+  }
+  SRC.p = new V3(gx, 4, 0); sfx('wave', 0); sfx('horn', 0);
+  G.onBall && G.onBall('goal', side);
+}
+function resetBall() {
+  const B = G.ball; if (!B) return;
+  B.inNet = false; B.carrier = null; B.touch = null; B.grabCd = 0;
+  B.p.set(0, B.y0 + BALL.r + 5, 0); B.v.set(0, 0, 0); B.freeze = BALL.kickoff;
+  G.onBall && G.onBall('kickoff');
+}
+export function ballTouchSide() { return G.ball ? G.ball.touch : null; }
+const _kv = new V3();
+function ballContact(B, pos, vx, vz, kr, h, who) {   // a mech or sled body pushes / kicks the ball
+  const dx = B.p.x - pos.x, dz = B.p.z - pos.z, d = Math.hypot(dx, dz), R = BALL.r + kr;
+  if (d >= R || B.p.y - BALL.r > pos.y + h || B.p.y + BALL.r < pos.y) return false;
+  const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
+  B.p.x = pos.x + nx * R; B.p.z = pos.z + nz * R;
+  const vn = (vx - B.v.x) * nx + (vz - B.v.z) * nz;
+  if (vn > 0) { const kk = who === 'E' ? BALL.kickE : BALL.kick; B.v.x += nx * vn * kk; B.v.z += nz * vn * kk; if (vn > 12) B.v.y += Math.min(8, vn * 0.2); }
+  if (who) { B.touch = who; if (who === 'P' && vn > 14 && !(G.time - (B.kickT || -9) < 0.5)) { B.kickT = G.time; B.kicks++; G.fx.ring(_kv.set(B.p.x, B.p.y, B.p.z), null, 0.4, 4, 0.22, 0x9ff0ff); sfx('pilehit', 0); } }
+  return true;
+}
+export function updateBall(dt) {
+  const B = G.ball; if (!B) return;
+  B.t += dt; if (B.grabCd > 0) B.grabCd -= dt;
+  if (B.touch === 'E' || B.carrier) B.eT = B.t;   // last enemy touch, so a deflected enemy shot is not an own goal
+  const fx = G.fx, P = G.player, r = BALL.r;
+  B.mat.emissiveIntensity = 1.4 + 0.6 * Math.sin(B.t * 4) * (B.freeze > 0 ? 1 : 0.3);
+  if (B.scoredT > 0) { B.scoredT -= dt; if (B.scoredT <= 0) resetBall(); }
+  if (B.freeze > 0) {
+    B.freeze -= dt; B.v.set(0, 0, 0);
+    B.p.y = B.y0 + r + 0.6 + Math.abs(Math.sin(B.t * 2.2)) * 1.2;
+    B.obj.position.copy(B.p); B.obj.rotation.y += dt * 1.5;
+  } else if (B.carrier) {
+    const c = B.carrier;
+    if (!c.alive || c.dying) B.carrier = null;
+    else {
+      B.poss[1] += dt;
+      if (P && P.alive) {   // dash or run into the ball and it pops loose
+        const dx = B.p.x - P.pos.x, dz = B.p.z - P.pos.z, d = Math.hypot(dx, dz), sp = Math.hypot(P.vel.x, P.vel.z);
+        if (d < r + 2.3 * P.scale && P.pos.y < B.p.y + r && sp > 6) { c.fumble && c.fumble(true); B.steals++; B.v.x += dx / (d || 1) * 10 + P.vel.x * 0.6; B.v.z += dz / (d || 1) * 10 + P.vel.z * 0.6; B.touch = 'P'; }
+      }
+    }
+    B.obj.position.copy(B.p);
+  }
+  if (!(B.freeze > 0) && !B.carrier) {
+    if (B.touch === 'P') B.poss[0] += dt;
+    B.v.y -= BALL.g * dt;
+    B.p.addScaledVector(B.v, dt);
+    const gy = B.y0 + r;
+    if (B.p.y < gy) {
+      B.p.y = gy;
+      if (B.v.y < -3) { B.v.y = -B.v.y * BALL.bounce; if (B.v.y > 4) SRC.p = B.p, sfx('land', P ? P.pos.distanceTo(B.p) : 30); } else B.v.y = 0;
+    }
+    const onG = B.p.y < gy + 0.05, dk = Math.exp(-(onG ? BALL.roll : BALL.air) * dt);
+    B.v.x *= dk; B.v.z *= dk;
+    if (onG && B.p.x < -(BALL.FX - BALL.funnel) && !B.inNet) {   // tractor field in front of the red (enemy) goal: draws a rolling ball toward its mouth
+      const k = (Math.abs(B.p.x) - (BALL.FX - BALL.funnel)) / BALL.funnel;
+      if (Math.abs(B.p.z) > 2) B.v.z -= Math.sign(B.p.z) * BALL.pull * k * dt;
+      B.v.x += Math.sign(B.p.x) * BALL.pull * 0.3 * k * dt;
+    }
+    // bodies
+    if (P && P.alive) ballContact(B, P.pos, P.vel.x, P.vel.z, 2.1 * P.scale, 5.5 * P.scale, 'P');
+    for (const f of G.friends) if (f.alive && f.pos && f.vel) ballContact(B, f.pos, f.vel.x, f.vel.z, 2.1, 5, 'P');
+    for (const e of G.enemies) {
+      if (!e.alive || e.dying || !e.pos || e.isObjective || e.parts) { continue; }
+      const ex = e._bx ?? e.pos.x, ez = e._bz ?? e.pos.z; e._bx = e.pos.x; e._bz = e.pos.z;
+      if (e.pos.y - groundAt(e.pos.x, e.pos.z, e.pos.y + 1) > 3) continue;   // flyers pass over it
+      ballContact(B, e.pos, (e.pos.x - ex) / Math.max(dt, 1e-3), (e.pos.z - ez) / Math.max(dt, 1e-3), Math.min(3.2, (e.r || 2) * (e.kind === 'boss' || e.kind === 'raider' ? 1.1 : 0.9)), 5, 'E');
+    }
+    const sp = B.v.length(); if (sp > BALL.max) B.v.multiplyScalar(BALL.max / sp);
+    // boards, posts, goals
+    const ax = Math.abs(B.p.x), sx = Math.sign(B.p.x) || 1, half = BALL.mouth / 2;
+    if (B.inNet) {
+      const back = BALL.FX + BALL.net - r;
+      if (ax > back) { B.p.x = sx * back; B.v.x *= -0.2; }
+      if (ax < BALL.FX + r * 0.3) { B.p.x = sx * (BALL.FX + r * 0.3); B.v.x = Math.abs(B.v.x) * sx * 0.2; }
+      if (Math.abs(B.p.z) > half - r) { B.p.z = Math.sign(B.p.z) * (half - r); B.v.z *= -0.3; }
+      if (B.p.y > BALL.goalH - r) { B.p.y = BALL.goalH - r; B.v.y = -Math.abs(B.v.y) * 0.3; }
+    } else if (ax > BALL.FX - r) {
+      const inMouth = Math.abs(B.p.z) < half - r * 0.6 && B.p.y < BALL.goalH - r * 0.4;
+      if (inMouth) { if (ax > BALL.FX + r * 0.8) { B.inNet = true; scoreBall(sx < 0 ? 'P' : 'E'); } }
+      else { B.p.x = sx * (BALL.FX - r); if (B.v.x * sx > 0) B.v.x = -B.v.x * BALL.wall; if (Math.abs(Math.abs(B.p.z) - half) < r * 1.2) fx.sparks(B.p, null, 6, 0xffffff, 10, 0.8, 0.3, 0.2); }
+    }
+    if (Math.abs(B.p.z) > BALL.FZ - r) { B.p.z = Math.sign(B.p.z) * (BALL.FZ - r); if (B.v.z * B.p.z > 0) B.v.z = -B.v.z * BALL.wall; }
+    if (!B.inNet) {   // corners are cut off by diagonal boards (BALL.corner m), so the ball can't get stuck in them
+      const C = BALL.corner, cxp = Math.abs(B.p.x) - (BALL.FX - C), czp = Math.abs(B.p.z) - (BALL.FZ - C), lim = C - r * 1.4142;
+      if (cxp > 0 && czp > 0 && cxp + czp > lim) {
+        const sxx = Math.sign(B.p.x) || 1, szz = Math.sign(B.p.z) || 1, over = (cxp + czp - lim) / 2, nx = sxx * 0.7071, nz = szz * 0.7071;
+        B.p.x -= sxx * over; B.p.z -= szz * over;
+        const vn = B.v.x * nx + B.v.z * nz; if (vn > 0) { B.v.x -= (1 + BALL.wall) * vn * nx; B.v.z -= (1 + BALL.wall) * vn * nz; }
+      }
+    }
+    if (B.p.y > 45) { B.p.y = 45; B.v.y = -Math.abs(B.v.y) * 0.5; }
+    // roll
+    const hs = Math.hypot(B.v.x, B.v.z);
+    if (hs > 0.05) { _bax.set(B.v.z, 0, -B.v.x).normalize(); _blq.setFromAxisAngle(_bax, hs * dt / r); B.obj.quaternion.premultiply(_blq); }
+    if (hs > 16 && Math.random() < 0.6) fx.emit('add', { x: B.p.x, y: B.p.y, z: B.p.z, life: 0.25, s0: 2.2, s1: 0.6, c0: 0x3ae0ff });
+    B.obj.position.copy(B.p);
+  }
+  B.ring.position.set(B.p.x, B.y0 + 0.08, B.p.z); B.ring.visible = !B.inNet;
+  B.ring.material.opacity = 0.25 + 0.3 * Math.max(0, 1 - (B.p.y - B.y0 - r) / 12);
+}
+
+// ------------------------------------------------------------------ v71 dribbler
+// dribbler: a low hover sled with a front scoop and two lift fans. The one nearest a loose ball runs round behind it and
+// scoops it up, carries it toward your goal at 14 m/s (weaving), and from 52 m out (or after 10 s) winds up for 0.5 s and
+// shoots, 34 m/s, aimed inside the posts. 240 damage while it carries knocks the ball loose and stuns it for a second;
+// so does running or dashing into the ball, or a concussion blast. The others shadow you at 22-40 m and fire bursts.
+export const DRIB = { hp: 560, r: 2.0, hover: 1.2, speed: 15, carry: 14, grab: 3.2, hold: 3.7, fumble: 240, kickR: 52, kickV: 34, wind: 0.5, rest: 1.6, maxCarry: 10, gunCd: [1.8, 2.6], gunN: 3, dmg: 5, keep: [22, 40] };
+export class Dribbler extends Enemy {
+  constructor(pos) {
+    super('dribbler', 'E_Dribbler', pos, DRIB.hp, DRIB.r); this.boom = 0.9;
+    this.vel = new V3(); this.yaw = Math.PI / 2; this.st = 'chase'; this.stT = 0; this.fum = 0; this.gunT = 1.5 + Math.random(); this.side = Math.random() < 0.5 ? 1 : -1;
+    this.carryT = 0; this.weave = Math.random() * 6; this.ang = Math.random() * 6.28; this.bank = 0; this.kz = 0; this.ph = Math.random() * 6;
+    this.pos.y = groundAt(pos.x, pos.z, pos.y + 5) + DRIB.hover; this.c.copy(this.pos); this.c.y += 0.6;
+  }
+  hit(dmg, at, label) {
+    super.hit(dmg, at, label);
+    if (this.alive && (this.st === 'carry' || this.st === 'wind')) { this.fum += dmg; if (this.fum >= DRIB.fumble * G.diff.hp) this.fumble(true); }
+  }
+  die() { this.fumble(false); super.die(); }
+  fumble(stun) {
+    const B = G.ball;
+    if (B && B.carrier === this) {
+      B.carrier = null; B.grabCd = 1.0; B.touch = 'E';
+      B.v.set(this.vel.x * 0.4 + (Math.random() - 0.5) * 8, 7, this.vel.z * 0.4 + (Math.random() - 0.5) * 8);
+      if (stun) { G.dribFumble = (G.dribFumble || 0) + 1; G.onBall && G.onBall('fumble', this); }
+    }
+    if (this.st === 'carry' || this.st === 'wind') { this.st = 'rest'; this.stT = DRIB.rest; }
+    this.fum = 0;
+    if (stun && this.alive && !this.dying) { this.stunT = Math.max(this.stunT || 0, 1.0); this.stunMax = this.stunT; }
+  }
+  chaser(B) {
+    const d0 = Math.hypot(this.pos.x - B.p.x, this.pos.z - B.p.z);
+    for (const e of G.enemies) if (e !== this && e.kind === 'dribbler' && e.alive && !e.dying && e.st === 'chase' && !(e.stunT > 0) && Math.hypot(e.pos.x - B.p.x, e.pos.z - B.p.z) < d0) return false;
+    return true;
+  }
+  update(dt) {
+    const B = G.ball, n = this.n, tg = this.tg(), pc = tg.center(playerC); this.ph += dt;
+    if (n.DB_Fan1) n.DB_Fan1.rotation.y += dt * 32; if (n.DB_Fan2) n.DB_Fan2.rotation.y -= dt * 32;
+    this.stT -= dt; this.weave += dt;
+    let gx = this.pos.x, gz = this.pos.z, sp = DRIB.speed, fy = null;
+    const free = !!B && !B.carrier && !(B.freeze > 0) && !B.inNet;
+    if (this.st === 'rest' && this.stT <= 0) this.st = 'chase';
+    if ((this.st === 'carry' || this.st === 'wind') && (!B || B.carrier !== this)) { this.st = 'rest'; this.stT = 0.5; }
+    const ddx = pc.x - this.pos.x, ddz = pc.z - this.pos.z, dist = Math.hypot(ddx, ddz) || 1;
+    if (this.st === 'chase' && free && this.chaser(B)) {
+      const tx = BALL.FX + 4 - B.p.x, tz = -B.p.z, tl = Math.hypot(tx, tz) || 1, ux = tx / tl, uz = tz / tl;
+      const rx = this.pos.x - B.p.x, rz = this.pos.z - B.p.z, along = rx * ux + rz * uz;
+      if (along > -2) { const sg = rx * -uz + rz * ux >= 0 ? 1 : -1; gx = B.p.x - uz * sg * 8 - ux * 5; gz = B.p.z + ux * sg * 8 - uz * 5; }   // wrong side of it: swing round
+      else { gx = B.p.x - ux * 1.5; gz = B.p.z - uz * 1.5; }
+      const bd = Math.hypot(B.p.x - this.pos.x, B.p.z - this.pos.z);
+      if (bd < DRIB.grab + BALL.r && !(B.grabCd > 0) && B.v.length() < 28 && B.p.y < B.y0 + BALL.r + 2.5 && along < 1) {
+        B.carrier = this; this.st = 'carry'; this.fum = 0; this.carryT = 0; B.touch = 'E'; this.kz = (Math.random() - 0.5) * (BALL.mouth - 8);
+        G.dribGrab = (G.dribGrab || 0) + 1; SRC.p = this.pos; sfx('catch', G.player ? G.player.pos.distanceTo(this.pos) : 30); G.onBall && G.onBall('grab', this);
+      }
+    } else if (this.st === 'carry') {
+      this.carryT += dt; sp = DRIB.carry;
+      gx = BALL.FX - 2; gz = this.kz + Math.sin(this.weave * 1.3) * 7;
+      const dg = Math.hypot(BALL.FX - this.pos.x, this.kz - this.pos.z);
+      if (dg < DRIB.kickR || this.carryT > DRIB.maxCarry) { this.st = 'wind'; this.stT = DRIB.wind; G.fx.ring(this.c.clone(), null, 0.3, 4, DRIB.wind, 0xff6a3a); }
+    } else if (this.st === 'wind') {
+      sp = 3; gx = this.pos.x + 1; gz = this.pos.z;
+      fy = Math.atan2(-(BALL.FX + 3 - this.pos.x), -(this.kz - this.pos.z));
+      if (this.stT <= 0) {   // shoot
+        const kx = BALL.FX + 3 - B.p.x, kz = this.kz + (Math.random() - 0.5) * 4 - B.p.z, kl = Math.hypot(kx, kz) || 1;
+        B.carrier = null; B.grabCd = 1.2; B.touch = 'E';
+        B.v.set(kx / kl * DRIB.kickV, 3 + Math.random() * 3.5, kz / kl * DRIB.kickV);
+        this.st = 'rest'; this.stT = DRIB.rest; G.dribShots = (G.dribShots || 0) + 1;
+        G.fx.ring(B.p.clone(), _b.set(kx / kl, 0, kz / kl), 0.5, 5, 0.25, 0xff6a3a); G.fx.flash(B.p, 0xff7a4a, 30, 26, 0.12);
+        SRC.p = this.pos; sfx('pilehit', G.player ? G.player.pos.distanceTo(this.pos) : 30); G.onBall && G.onBall('shot', this);
+      }
+    } else {   // shadow the target at 22-40 m; between kick-offs, wait in midfield
+      if (B && (B.freeze > 0 || B.scoredT > 0) && !(dist < 30)) { gx = -24 + this.side * 6; gz = this.side * 18; }
+      else {
+        this.ang += dt * 0.25 * this.side;
+        const want = Math.max(DRIB.keep[0], Math.min(DRIB.keep[1], dist));
+        gx = pc.x + Math.cos(this.ang) * want; gz = pc.z + Math.sin(this.ang) * want;
+      }
+    }
+    // move
+    const dx = gx - this.pos.x, dz = gz - this.pos.z, dl = Math.hypot(dx, dz) || 1, s = sp * Math.min(1, dl / 4 + 0.15), kk = 1 - Math.exp(-3 * dt);
+    this.vel.x += (dx / dl * s - this.vel.x) * kk; this.vel.z += (dz / dl * s - this.vel.z) * kk;
+    this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
+    if (collideCyl(this.pos, DRIB.r, 2)) { this.vel.multiplyScalar(-0.3); this.side *= -1; this.ang += this.side * 0.8; }
+    this.pos.x = Math.max(-ARENA + 4, Math.min(ARENA - 4, this.pos.x)); this.pos.z = Math.max(-ARENA + 4, Math.min(ARENA - 4, this.pos.z));
+    if (this.st === 'carry' || this.st === 'wind') { this.pos.z = Math.max(-BALL.FZ + 3, Math.min(BALL.FZ - 3, this.pos.z)); this.pos.x = Math.min(BALL.FX - 4, this.pos.x); }
+    const gy = groundAt(this.pos.x, this.pos.z, this.pos.y + 1.5) + DRIB.hover + Math.sin(this.ph * 2.3) * 0.12;
+    this.pos.y += (gy - this.pos.y) * (1 - Math.exp(-6 * dt));
+    const hs = Math.hypot(this.vel.x, this.vel.z), wy = fy !== null ? fy : (this.st === 'chase' || this.st === 'carry') && hs > 2 ? Math.atan2(-this.vel.x, -this.vel.z) : Math.atan2(-ddx, -ddz);
+    const turn = angDiff(wy, this.yaw); this.yaw += turn * Math.min(1, dt * 5);
+    this.bank += (Math.max(-0.35, Math.min(0.35, -turn * 0.9)) - this.bank) * Math.min(1, dt * 4);
+    this.obj.rotation.set(0, this.yaw, this.bank, 'YXZ');
+    if (n.DB_Scoop) n.DB_Scoop.rotation.x = (this.st === 'carry' || this.st === 'wind') ? -0.25 : 0;
+    this.c.copy(this.pos); this.c.y += 0.6;
+    if ((this.st === 'carry' || this.st === 'wind') && B && B.carrier === this) {   // the ball sits in the scoop
+      const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+      B.p.set(this.pos.x + fx * DRIB.hold, B.y0 + BALL.r + 0.1, this.pos.z + fz * DRIB.hold); B.v.set(this.vel.x, 0, this.vel.z);
+      if (this.st === 'wind' && Math.random() < 0.5) G.fx.emit('add', { x: B.p.x, y: B.p.y, z: B.p.z, life: 0.1, s0: 3.5, c0: 0xff6a3a });
+    }
+    // three-round burst at whoever it is shadowing
+    this.gunT -= dt;
+    if (this.st !== 'carry' && this.st !== 'wind' && this.gunT <= 0 && dist < 75 && this.checkLos(dt)) {
+      this.gunT = DRIB.gunCd[0] + Math.random() * (DRIB.gunCd[1] - DRIB.gunCd[0]);
+      for (let i = 0; i < DRIB.gunN; i++) G.queue.push({ t: i * 0.13, label: 'dribbler', sh: this, fn: () => {
+        if (!this.alive) return;
+        const mp = this.n.Muzzle_DB ? this.n.Muzzle_DB.getWorldPosition(new V3()) : this.c.clone();
+        const aim = lead(mp, 120, _b, this.tg()); _d.subVectors(aim, mp).normalize(); _d.x += (Math.random() - 0.5) * 0.05; _d.y += (Math.random() - 0.5) * 0.04; _d.z += (Math.random() - 0.5) * 0.05; _d.normalize();
+        spawnShot({ p: mp, v: _d.clone().multiplyScalar(120), dmg: DRIB.dmg, team: 'E', kind: 'ebullet', color: 0xff7a40, w: 0.24, len: 4, label: 'dribbler' });
+        G.fx.muzzle(mp, _d, 0xff8a50, 0.9); sfx('eshot', G.player ? G.player.pos.distanceTo(mp) : 40);
+      } });
+    }
+  }
 }
