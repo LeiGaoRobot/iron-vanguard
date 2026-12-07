@@ -158,6 +158,13 @@ export const OD = { fill: 2600, dur: 10, dmg: 1.4, armor: 0.65 };
 // ------------------------------------------------------------------ damage
 function dealDamage(ent, dmg, team, at, label) {
   if (!ent.alive) return;
+  // a multi-part boss body (Colossus) has no hit(): loops over G.enemies (zaps, chains, auras) land on its nearest live part,
+  // which keeps the part's own armour rules (the core takes 12% while a weapon pod stands)
+  if (typeof ent.hit !== 'function') {
+    const ps = ent.parts ? ent.parts.filter((q) => q.alive && typeof q.hit === 'function' && q.c) : [];
+    if (!ps.length) return;
+    ent = at ? ps.reduce((a, b) => (a.c.distanceToSquared(at) <= b.c.distanceToSquared(at) ? a : b)) : ps[0];
+  }
   if (team === 'P' && G.pBoostT > 0) dmg *= SUPPLY.dmg;
   if (team === 'P' && G.camo && G.camo.t > 0 && !ent.isBarrel) { const lb = label || G.curLabel || ''; if (!isAlly(lb) && !lb.startsWith('hack')) { G.camoBonus = (G.camoBonus || 0) + dmg * (CAMO.dmg - 1); dmg *= CAMO.dmg; if (G.camo.revT < 0) G.camo.revT = CAMO.grace; } }
   if (team === 'P') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.stunT > 0) dmg *= STUN_VULN; if (h.markT > 0) dmg *= h.maxHp > 3000 ? WEAPONS.sonar.bossVuln : WEAPONS.sonar.vuln; if (h.corr > 0) { G.corrBonus = (G.corrBonus || 0) + dmg * CORR.per * h.corr; dmg *= 1 + CORR.per * h.corr; } if (h.shroud) { G.shroudBlocked = (G.shroudBlocked || 0) + dmg * (1 - DECAP.shroud); dmg *= DECAP.shroud; } if (h.hornT > 0) { G.hornBlocked = (G.hornBlocked || 0) + dmg * (1 - HERALD.hornK); dmg *= HERALD.hornK; } if (h.shrinkK < 1) { const v = 1 + WEAPONS.shrink.vuln * (1 - h.shrinkK); G.shrinkBonus = (G.shrinkBonus || 0) + dmg * (v - 1); dmg *= v; } }   // EMP-stunned targets take extra damage; shrunk ones too
