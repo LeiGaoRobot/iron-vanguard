@@ -81,6 +81,13 @@ function volRects() {
   const W = innerWidth, H = innerHeight, u = unit(), w = Math.min(W * 0.42, 6.4 * u), x = W / 2 - w / 2 + 0.7 * u;
   return VOLS.map((v, i) => ({ ...v, x, y: H * 0.41 + i * 1.15 * u, w, h: 0.5 * u, pad: 0.42 * u, lx: x - 0.35 * u }));
 }
+// impact-frame setting (强 / 弱 不反色 / 关): main.js keeps it in its (fake) #impactSel and applies it in onchange
+const IMPACT_OPTS = [{ v: '2', t: '强' }, { v: '1', t: '弱' }, { v: '0', t: '关' }];
+function impRects() {
+  const z = volRects()[VOLS.length - 1], u = unit(), h = 0.74 * u, gap = 0.18 * u, w = (z.w - 2 * gap) / 3, y = z.y + 1.15 * u - (h - z.h) / 2;
+  return IMPACT_OPTS.map((o, i) => ({ ...o, x: z.x + i * (w + gap), y, w, h, lx: z.lx }));
+}
+function setImpact(r) { const e = el('impactSel'); if (!e) return; e.value = r.v; if (e.onchange) e.onchange({ target: e }); }
 const volHit = (r, x, y) => x >= r.lx - 1.4 * unit() && x <= r.x + r.w + r.pad && y >= r.y - r.pad && y <= r.y + r.h + r.pad;
 function setVol(r, x) {
   const k = Math.round(Math.max(0, Math.min(1, (x - r.x) / r.w)) * 20) / 20, e = el(r.id);
@@ -202,6 +209,8 @@ function onStart(res) {
     }
     if (st === 'garage') { if (!adBusy()) garageStart(t); continue; }
     if (st === 'pause') {
+      const ir = impRects().find((r) => x >= r.x && x <= r.x + r.w && y >= r.y - 0.2 * unit() && y <= r.y + r.h + 0.2 * unit());
+      if (ir) { setImpact(ir); redraw = true; continue; }
       const vr = volRects().find((r) => volHit(r, x, y));
       if (vr) { volTouch = { id: t.identifier, v: vr }; setVol(vr, x); continue; }
       if (inRect(menuRects().quit, x, y - unit() * 1.6)) { logEnd(I, 'quit'); I.setState('title'); } else I.setState('play');
@@ -454,8 +463,11 @@ function splashLoop() {
 }
 function drawPause() {
   panel('已暂停', '点击空白处继续');
-  const VR = volRects(), u = unit(), a = VR[0], z = VR[VR.length - 1];
+  const VR = volRects(), IR = impRects(), u = unit(), a = VR[0], z = IR[0];
   box({ x: a.lx - 1.3 * u, y: a.y - 0.42 * u, w: a.x + a.w - a.lx + 3.0 * u, h: z.y + z.h - a.y + 0.84 * u }, 'rgba(8,14,20,0.82)', PAL.line);
+  const ie = el('impactSel'), iv0 = String((ie && ie.value) || '2');
+  text('冲击帧', z.lx, z.y + z.h / 2, VR[0].h * 0.8, PAL.ink, 'right', 700);
+  for (const r of IR) { const on = r.v === iv0; box(r, on ? 'rgba(95,227,255,0.22)' : 'rgba(10,20,28,0.8)', on ? PAL.cyan : PAL.line); text(r.t, r.x + r.w / 2, r.y + r.h / 2, r.h * 0.5, on ? PAL.ink : PAL.dim, 'center', 700); }
   for (const r of VR) {
     const e = el(r.id), k = Math.max(0, Math.min(1, +(e && e.value) || 0));
     text(r.t, r.lx, r.y + r.h / 2, r.h * 0.8, PAL.ink, 'right', 700);

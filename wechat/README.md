@@ -74,6 +74,7 @@ HUD fixes the reshoot turned up:
 - **English names**: boss bar and objective names carried English tags (`巨像 COLOSSUS`, `暴君 TYRANT · 重装指挥机`). `cnOnly()` in ui.js strips all-caps words.
 - **Banner translations**: `ZH` had no `CAPTURE`, `OBJECTIVE`, `INFILTRATE`, `FINAL ROUND` or `EXTRACT`, and `zh()` drops untranslated English, so the 占领据点 banner vanished. Every wave title in main.js is now covered. Both banner lines shrink to fit 90% of the width.
 - **Pause and revive**: banners and hints no longer show through the 已暂停 / 机体损毁 panels. The battle controls are hidden under the revive buttons.
+- **Impact-frame setting** (2026-12-08): under the 音效 / 音乐 sliders the pause panel has a 冲击帧 row with three buttons, 强 / 弱 / 关. A tap writes main.js's fake `#impactSel` and calls its `onchange`, so the value is applied (`impactPass.mode`) and saved (`cfg.impact`) exactly as on the web. Rects are in `impRects()` in `hud.js`, laid out from the last slider. Verified in the sim (844 x 390): each tap switches mode 2 / 1 / 0 and the game stays paused. The impact frame itself (`site/post.js` `ImpactPass`, grab pass + unit mask) also renders in the OffscreenCanvas worker.
 - **Weapon line**: it now fits between the stick and 推进 (shrinking if needed); it used to run under the button.
 - **Tutorial bar**: the text shrinks instead of being cut off.
 
