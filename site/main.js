@@ -3540,7 +3540,7 @@ function extractLogic(dt) {
 function finish(win) {
   run.over = true; stinger(win ? 'win' : 'lose');
   const p = G.player, s = G.stats;
-  const acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
+  const acc = s.shots ? Math.min(100, Math.round((s.hits / s.shots) * 100)) : 0;   // flame / disc / beam ticks count per hit
   const tm = run.t;
   const M = MISSIONS[cfg.mission], D = DIFFS[cfg.diff], bk = (M.bestKey || cfg.mission) + '.' + cfg.diff;
   let rank = 'C', bonus = 0, newBest = false;

@@ -188,8 +188,13 @@ GG.__MA_KIT_LOAD = () => new Promise((resolve, reject) => {
   } else read();
 });
 
+// parts.glb rides in the same subpackage; loadParts() runs after loadKit(), so the subpackage is already there
+GG.__MA_PARTS_LOAD = () => new Promise((resolve, reject) => {
+  try { resolve(wx.getFileSystemManager().readFileSync('assets/parts.glb')); } catch (e) { reject(e); }
+});
+
 // ---- host events
-if (wx.onWindowResize) wx.onWindowResize((r) => { W = r.windowWidth; H = r.windowHeight; GG.dispatchEvent({ type: 'resize' }); });
+if (wx.onWindowResize) wx.onWindowResize((r) => { W = r.windowWidth; H = r.windowHeight; try { GG.dispatchEvent({ type: 'resize' }); } catch (e) { if (typeof Event === 'function') GG.dispatchEvent(new Event('resize')); } });
 if (wx.onHide) wx.onHide(() => { document.hidden = true; document.dispatchEvent({ type: 'visibilitychange' }); });
 if (wx.onShow) wx.onShow(() => { document.hidden = false; });
 

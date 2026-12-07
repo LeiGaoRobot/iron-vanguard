@@ -7,7 +7,7 @@ import { explodeAt, WIND } from '../../site/combat.js';
 import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
 import { initAds, adMode, adBusy, showRewarded, initShare, shareMission, takeJump } from './ads.js';
 import { S, PAL, FONT, unit, inRect, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
-import { initGarage, drawGarage, garageStart, garageMove, garageEnd, garageEnter } from './garage.js';
+import { initGarage, drawGarage, garageStart, garageMove, garageEnd, garageEnter, garageState } from './garage.js';
 import { initExped, drawExped, expedTouch } from './exped.js';
 import { initQuality, monitor, resetMonitor, thinParticles } from './quality.js';
 import { WX, saveWX } from './store.js';
@@ -334,6 +334,8 @@ function drawPlay() {
   const M = I.MISSIONS[I.cfg.mission];
   const nW = M && M.waves ? M.waves.length : 0;
   text(`${run.wave >= 0 ? (nW ? `第 ${run.wave + 1}/${nW} 波` : `第 ${run.wave + 1} 波`) : ''}   击毁 ${G.stats.kills}   ${clock(run.t)}`, W - 1.5 * u, u * 0.75, u * 0.36, PAL.ink, 'right');
+  const wsub = el('waveSub') ? zh(el('waveSub').textContent) : '';
+  if (wsub && run.wave >= 0) flat(wsub, W - 1.5 * u, u * 1.2, u * 0.27, PAL.amber, 'right', 600, W * 0.42);
   // wind (gale mission): arrow = where the wind blows, in screen space
   if (WIND && WIND.on) {
     const sh = G.windShiftT > 0, a = sh ? WIND.next : WIND.a, yaw = I.cam.yaw;
@@ -667,7 +669,7 @@ export function initHud() {
   initAds(); initShare(curMission); initClub();
   initGarage({ iv, g: () => g, startMission, goCurrent, regarage, missionName: () => (curMission() || {}).name || '', toast, showRewarded, adMode, onAd });
   initExped({ iv, g: () => g, toast, wrapLines });
-  window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club };   // test / DevTools hooks
+  window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club, GS: garageState };   // test / DevTools hooks
   wx.onTouchStart(onStart); wx.onTouchMove(onMove); wx.onTouchEnd(onEnd); wx.onTouchCancel(onEnd);
   addEventListener('resize', resize);
 }

@@ -28,7 +28,8 @@ await esbuild.build({
 });
 
 fs.copyFileSync(path.join(SITE, 'assets', 'kit.glb'), path.join(OUT, 'assets', 'kit.glb'));
-fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries kit.glb\n');
+fs.copyFileSync(path.join(SITE, 'assets', 'parts.glb'), path.join(OUT, 'assets', 'parts.glb'));
+fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries kit.glb and parts.glb\n');
 fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({
   deviceOrientation: 'landscape',
   showStatusBar: false,
@@ -48,6 +49,6 @@ if (!fs.existsSync(pc)) fs.writeFileSync(pc, JSON.stringify({
 
 const size = (p) => fs.statSync(p).size / 1048576;
 const main = size(path.join(OUT, 'game.js'));
-const sub = size(path.join(OUT, 'assets', 'kit.glb'));
+const sub = size(path.join(OUT, 'assets', 'kit.glb')) + size(path.join(OUT, 'assets', 'parts.glb'));
 console.log(`main package game.js ${main.toFixed(2)} MB (limit 4 MB)`);
 console.log(`subpackage assets/   ${sub.toFixed(2)} MB`);

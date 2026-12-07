@@ -118,6 +118,7 @@ export async function loadParts(url) {
   try {
     let buf;
     if (window.__MA_PARTS) buf = await uriBytes(window.__MA_PARTS);
+    else if (window.__MA_PARTS_LOAD) buf = await window.__MA_PARTS_LOAD();   // WeChat: parts.glb sits next to kit.glb in the subpackage
     else if (window.__MA_KIT_LOAD) return KIT;
     else buf = await (await fetch(url)).arrayBuffer();
     return await parseKit(buf);

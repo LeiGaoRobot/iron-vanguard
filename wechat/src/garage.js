@@ -4,9 +4,9 @@
 import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button } from './ui.js';
 import { TIERS, Q, setMode } from './quality.js';
 import { WX, saveWX, today } from './store.js';
-import { FRAMES } from '../../site/mech.js';
+import { FRAMES, PART_SLOTS, SLOT_NAMES, partsReady } from '../../site/mech.js';
 
-const TABS = [['up', '强化'], ['arm', '武器'], ['frame', '机体'], ['chip', '芯片'], ['diff', '难度'], ['medal', '勋章'], ['set', '设置']];
+const TABS = [['up', '强化'], ['arm', '武器'], ['frame', '机体'], ['part', '部件'], ['chip', '芯片'], ['diff', '难度'], ['medal', '勋章'], ['set', '设置']];
 const SLOTS = [['gR', '右臂'], ['gL', '左臂'], ['gS', '肩部']];
 export const SUPPLY = { cr: 800, perDay: 3 };
 const GS = { tab: 'up', slot: 0, scroll: {}, hits: [], list: null, maxScroll: 0, drag: null };
@@ -50,6 +50,23 @@ function items() {
     const out = kids('gFrame').map(optItem).map((it) => { const f = fr.find((x) => x.name === it.name); return f ? { ...it, desc: `装甲 ${f.hp} · 速度 ×${f.speed} · 能量 ${f.en} · 推进 ×${f.boost} · 受伤 ×${f.armor}` } : it; });
     out.push({ kind: 'paint', name: '涂装', sw: kids('gPaint').map(optItem) });
     out.push({ kind: 'note', name: zh(stripTags(el('gStats').innerHTML).replace(/ · /g, ' · ')) });
+    return out;
+  }
+  if (GS.tab === 'part') {
+    // main.js writes prices as '1800 C · 锁定范围 +30%'; zh() drops segments without Chinese, so turn 'C' into 资金 first
+    const pItem = (c) => {
+      const it = optItem(c), d = (stripTags(c.innerHTML).split('\n')[1] || '').replace(/(\d+) C\b/g, '$1 资金');
+      it.desc = zh(d) || (it.on ? '' : '点击装备');
+      return it;
+    };
+    if (!partsReady()) return [{ kind: 'note', name: '部件模型未载入' }];
+    const out = [{ kind: 'note', name: '整套方案一键补齐缺的部件并装上 · 部件影响机体数值，见「机体」页底部' }, { kind: 'head', name: '整套方案' }];
+    out.push(...kids('gBuild').map(pItem));
+    kids('gParts').forEach((row, i) => {
+      const s = PART_SLOTS[i]; if (!s) return;
+      const o = (row.children || []).find((c) => c.classList && c.classList.contains('opts')) || (row.children || [])[(row.children || []).length - 1];
+      out.push({ kind: 'head', name: SLOT_NAMES[s][0] }, ...((o && o.children) || []).map(pItem));
+    });
     return out;
   }
   if (GS.tab === 'chip') return [{ kind: 'note', name: `已装 ${el('gChipN').textContent || ''} · 点击装上 / 卸下` }].concat(kids('gChip').map(optItem));

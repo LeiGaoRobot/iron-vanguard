@@ -20,7 +20,7 @@ function makeWx(m) {
     setStorageSync: (k, v) => { store.set(k, v); },
     removeStorageSync: (k) => { store.delete(k); },
     clearStorageSync: () => store.clear(),
-    getFileSystemManager: () => ({ readFileSync: (p) => { if (p === 'assets/kit.glb') return m.glb; throw new Error('no such file ' + p); } }),
+    getFileSystemManager: () => ({ readFileSync: (p) => { if (p === 'assets/kit.glb') return m.glb; if (p === 'assets/parts.glb' && m.parts) return m.parts; throw new Error('no such file ' + p); } }),
     // progress ticks like the real download (25 / 60 / 100 %) so the boot screen's bar can be checked
     loadSubpackage: ({ name, success, fail }) => {
       const cbs = [], tick = (p) => cbs.forEach((f) => f({ progress: p, totalBytesWritten: p, totalBytesExpectedToWrite: 100 }));
