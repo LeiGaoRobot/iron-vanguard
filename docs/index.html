@@ -139,9 +139,10 @@ body.polarmode #tBtns .pol { display: block; }
 #xInfo .xd { color: #c3d3da; font-size: 13px; line-height: 1.5; } #xInfo .xd.dim { color: var(--dim); }
 .xopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
 .xopts button { text-align: left; background: rgba(20, 30, 38, 0.95); border: 1px solid var(--nc); border-left-width: 4px; color: var(--ink); padding: 8px 10px; cursor: pointer; font-family: var(--cn); }
-.xopts button:hover, .xopts button:focus-visible { box-shadow: 0 0 0 1px var(--nc), 0 6px 20px -8px var(--nc); }
+.xopts button:hover, .xopts button:focus-visible, .xopts button.on { box-shadow: 0 0 0 1px var(--nc), 0 6px 20px -8px var(--nc); }
 .xopts b { display: block; font-size: 15px; } .xopts span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #b6c6cf; margin-top: 2px; }
 #xBuild { font-size: 13px; color: var(--dim); margin-top: 8px; line-height: 1.8; }
+#xBuild .xkeys { font-size: 11px; opacity: 0.75; letter-spacing: 1px; }
 @media (max-width: 760px) { #xMap { height: 150px; } .xn { width: 28px; height: 28px; font-size: 13px; } .xn.boss { width: 36px; height: 36px; font-size: 15px; } #xSecs { font-size: 11px; letter-spacing: 0; } }
 @media (max-height: 460px) { #exped .card { padding: 10px 16px; } #xHead h2 { font-size: 18px; } #xSub { font-size: 12px; } #xSecs { margin-top: 4px; } #xMap { height: 94px; margin-bottom: 4px; } .xn { width: 24px; height: 24px; font-size: 12px; } .xn.boss { width: 32px; height: 32px; } #xInfo { min-height: 0; padding-top: 4px; } #xInfo .xd.dim { display: none; } #xInfo .xm { font-size: 15px; margin: 0; } #xInfo .xd { font-size: 12px; line-height: 1.35; } #xBuild { margin-top: 3px; font-size: 12px; line-height: 1.6; } #exped .btns { margin-top: 6px; } .xopts { margin-top: 4px; gap: 5px; } .xopts button { padding: 4px 8px; } .xopts b { font-size: 13px; } .xopts span { font-size: 11px; -webkit-line-clamp: 2; } }
 #draft .card { max-width: 860px; background: rgba(8, 12, 17, 0.9); }
@@ -21451,6 +21452,7 @@ addEventListener('keydown', (e) => {
   if (keyIs('od', e.code) && state === 'play') odPressed = true;
   if (keyIs('pol', e.code) && state === 'play') togglePol();
   if (state === 'draft') draftKey(e.code);
+  if (state === 'exped') xpKey(e.code);
   if (e.code === 'Escape' && state === 'play' && !pointerLocked) setState('pause');
   else if (e.code === 'Escape' && state === 'pause') resume();
   else if (e.code === 'Escape' && (state === 'settings' || state === 'help')) closePanel();
@@ -21506,7 +21508,11 @@ function pollPad() {
   pad.lx = padDz(ax[0] || 0, 0.2); pad.ly = padDz(ax[1] || 0, 0.2); pad.rx = padDz(ax[2] || 0, 0.12); pad.ry = padDz(ax[3] || 0, 0.12);
   if (!pad.active && (pad.b.some(Boolean) || Math.abs(pad.lx) + Math.abs(pad.ly) + Math.abs(pad.rx) + Math.abs(pad.ry) > 0.2)) setPadActive(true);
   // menu buttons
-  if (state === 'title' && padHit(0)) uiSortie();
+  if (state === 'exped') xpPadNav();
+  else if (state === 'result' && G.xp && !$('rExp').classList.contains('hidden')) { if (padHit(0) || padHit(1)) { sfx('ui'); xpToMap(); } }
+  else if (state === 'pause' && G.xp && G.xp.node && padHit(1)) { /* B does nothing mid-node: retreat is on the pause panel */ }
+  else if (state === 'title' && padHit(5)) { initAudio(); sfx('ui'); setState('exped'); }
+  else if (state === 'title' && padHit(0)) uiSortie();
   else if (state === 'title' && padHit(3)) { initAudio(); setState('garage'); }
   else if (state === 'title' && padHit(2)) { initAudio(); setState('medals'); }
   else if (state === 'medals' && (padHit(1) || padHit(0))) setState('title');
@@ -22569,6 +22575,30 @@ function xpQuit() {
   if (Date.now() - xpQuitArm > 3000) { xpQuitArm = Date.now(); $('xQuit').textContent = tx('再按一次确认放弃', 'Press again to abandon'); sfx('ui'); return; }
   xpQuitArm = 0; x.over = true; x.abandoned = true; x.pend = null; x.visit = null; xpBest(); saveXp(x); buildExp();
 }
+// keyboard / gamepad on the map: move the selection through the stops in reach, or through the repair / armoury cards
+let xpOpt = 0;
+function xpMove(k) {
+  const x = G.xp; if (!x || x.over) return;
+  if (x.visit) { const n = xpOptions().length; xpOpt = (xpOpt + k + n) % n; sfx('ui'); buildExp(); return; }
+  const r = x.pend ? [] : xReach(x).sort((a, b) => a.l - b.l); if (!r.length) return;
+  const i = Math.max(0, r.findIndex((n) => xpSel && n.c === xpSel.c && n.l === xpSel.l));
+  const n = r[Math.max(0, Math.min(r.length - 1, i + k))]; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp();
+}
+function xpConfirm() { const x = G.xp; if (x && x.visit && !x.over) { xpTake(Math.min(xpOpt, xpOptions().length - 1)); xpOpt = 0; } else xpGo(); }
+function xpKey(c) {
+  if (c === 'ArrowLeft' || c === 'ArrowUp' || c === 'KeyW' || c === 'KeyA') xpMove(-1);
+  else if (c === 'ArrowRight' || c === 'ArrowDown' || c === 'KeyS' || c === 'KeyD') xpMove(1);
+  else if (c === 'Enter' || c === 'Space') { const f = document.activeElement; if (!(f && f.tagName === 'BUTTON' && f.closest && f.closest('#exped'))) xpConfirm(); }   // a focused button clicks itself
+  else if (/^Digit[1-4]$/.test(c) && G.xp && G.xp.visit) { const i = +c.slice(5) - 1; if (i < xpOptions().length) { xpOpt = 0; xpTake(i); } }
+  else if (c === 'Escape') { sfx('ui'); setState('title'); }
+}
+function xpPadNav() {
+  if (padHit(14) || padHit(12)) xpMove(-1);
+  else if (padHit(15) || padHit(13)) xpMove(1);
+  else if (padHit(0)) xpConfirm();
+  else if (padHit(3)) xpQuit();   // Y twice: abandon
+  else if (padHit(1)) { sfx('ui'); setState('title'); }
+}
 function xpEnd() { saveXp(null); G.xp = null; xpSel = null; sfx('ui'); setState('title'); }
 function xpTitleBtn() { const x = G.xp || loadXp(); $('btnExp').textContent = x && !x.over ? tx('继续远征', 'CONTINUE EXPEDITION') : tx('远征', 'EXPEDITION'); }
 
@@ -22628,7 +22658,7 @@ function buildExp() {
     const N = XNODE[x.visit.type];
     info.innerHTML = `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
     const box = info.querySelector('.xopts');
-    xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); box.appendChild(b); });
+    xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); if (!touch.active && i === xpOpt) b.classList.add('on'); box.appendChild(b); });
     go.classList.add('hidden');
   } else {
     const n = xpSel && reach.find((q) => q.c === xpSel.c && q.l === xpSel.l);
@@ -22647,6 +22677,7 @@ function buildExp() {
   }
   const cards = x ? x.picks.filter((k) => typeof k !== 'object') : [];   // weapon swaps already show in the loadout line
   $('xBuild').innerHTML = x ? `${tx('配装：', 'Loadout: ')}${xpWName(x.lo.R)} · ${xpWName(x.lo.L)} · ${xpWName(x.lo.S)}` + (cards.length ? `<br>${tx('构筑：', 'Build: ')}${buildChips({ picks: cards })}` : '') : '';
+  if (!touch.active) $('xBuild').innerHTML += `<div class="xkeys">${pad.active ? tx('手柄：方向键选择 · A 确认 · B 返回 · Y 两次放弃', 'Pad: d-pad to choose · A to confirm · B back · Y twice to abandon') : tx('键盘：方向键选择 · 回车确认 · 数字键选维修 / 武器 · Esc 返回', 'Keys: arrows to choose · Enter to confirm · 1–4 for repairs / weapons · Esc back')}</div>`;
 }
 
 // ------------------------------------------------------------------ ion storm (shrinking safe zone)
