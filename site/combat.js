@@ -47,6 +47,7 @@ export const WEAPONS = {
   repair: { slot: 'shoulder', name: 'RB-3 维修光束', en: 'RB-3 Repair Beam', desc: '4 秒维修光束 · 自动接上 45 m 内受损最重的友军，每秒修复 110（反应堆 / 基地 20%，炮台 60%）· 没有受损友军时改为汲取准星前方的敌机：每秒 50 伤害并回复你 30% · 冷却 12 秒', type: 'repair', dur: 4, R: 45, heal: 110, drain: 50, back: 0.3, coreK: 0.2, turK: 0.6, cd: 12, sfx: 'repair' },
   reflect: { slot: 'shoulder', name: 'RF-2 偏转力场', en: 'RF-2 Reflector', desc: '展开 2.5 秒的球形力场 · 6 m 内飞来的敌方子弹、导弹、炮弹全部反弹回最近的敌机（伤害 ×1.2）· 期间其余伤害 −40% · 冷却 13 秒', type: 'reflect', dur: 2.5, R: 6, mul: 1.2, cut: 0.4, cd: 13, sfx: 'shield' },
   frag: { slot: 'arm', name: 'SC-6 散裂炮', en: 'SC-6 Frag Cannon', desc: '炮弹飞近敌机 9 m 内（或飞出 50 m）自动炸成 6 枚破片 · 破片朝最近的敌机散射 · 中远距离威力最大', type: 'bullet', split: 0.45, fragN: 6, fragDmg: 10, rate: 0.4, dmg: 24, speed: 110, spread: 0.006, life: 1.2, mag: 10, reload: 2.6, color: 0x60ffc0, w: 0.34, len: 3, sfx: 'cannon', recoil: 0.35 },
+  shrink: { slot: 'arm', name: 'SR-1 缩放射线', en: 'SR-1 Shrink Ray', desc: '按住持续照射 55 m 内的目标 · 每秒 95 伤害并让它缩小（最小 45%，重型 70%）· 缩小的敌机造成的伤害按体型降低，受到的伤害最多 +70% · 缩到一半以下的地面敌机可以直接踩扁 · 停止照射 2.5 秒后慢慢长回去 · 满槽可照 6 秒', type: 'shrink', rate: 0.05, dps: 95, range: 55, mag: 120, reload: 2.4, ps: 0.34, heavyPs: 0.1, min: 0.45, heavyMin: 0.7, hold: 2.5, regrow: 0.16, vuln: 1.3, crushK: 0.55, crushR: 2.8, sfx: 'laser' },
   melter: { slot: 'arm', name: 'HL-5 热熔光束', en: 'HL-5 Melter', desc: '按住持续照射 42 m 内的目标 · 盯住同一个目标越久伤害越高：每秒 40，2.5 秒后升到 220 · 换目标重新计算 · 满槽可照 5 秒', type: 'melter', rate: 0.05, dps0: 40, dps1: 220, ramp: 2.5, range: 42, mag: 100, reload: 2.4, sfx: 'laser' },
   flamer: { slot: 'arm', name: 'FT-2 火焰喷射器', en: 'FT-2 Flamethrower', desc: '近距离持续喷射 · 点燃敌人持续灼烧 · 燃烧中的敌人伤害 −25%', type: 'flame', rate: 0.04, dmg: 8, speed: 60, spread: 0.08, life: 0.42, mag: 120, reload: 2, burn: 22, burnT: 2.5, sfx: 'flame' },
   cryo: { slot: 'arm', name: 'CR-3 冷冻枪', en: 'CR-3 Cryo Lance', desc: '冰晶连射 · 射程 70 m · 命中累积寒冷让敌人变慢 · 冻满后冰封 1.5 秒（瘫痪、受伤 +30%）', type: 'bullet', rate: 0.085, dmg: 8.5, speed: 230, spread: 0.007, life: 0.3, mag: 60, reload: 2.2, color: 0x9fe8ff, w: 0.26, len: 5, sfx: 'cryo', recoil: 0.1, chill: 5.5 },
@@ -92,7 +93,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: 'SN-1 声呐脉冲', en: 'SN-1 Sonar Pulse', desc: '向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击', type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: 'AS-3 能量护盾', en: 'AS-3 Aegis Shield', desc: '展开 3 秒 · 正面伤害 −85%', type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -156,7 +157,7 @@ function dealDamage(ent, dmg, team, at, label) {
   if (!ent.alive) return;
   if (team === 'P' && G.pBoostT > 0) dmg *= SUPPLY.dmg;
   if (team === 'P' && G.camo && G.camo.t > 0 && !ent.isBarrel) { const lb = label || G.curLabel || ''; if (!isAlly(lb) && !lb.startsWith('hack')) { G.camoBonus = (G.camoBonus || 0) + dmg * (CAMO.dmg - 1); dmg *= CAMO.dmg; if (G.camo.revT < 0) G.camo.revT = CAMO.grace; } }
-  if (team === 'P') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.stunT > 0) dmg *= STUN_VULN; if (h.markT > 0) dmg *= h.maxHp > 3000 ? WEAPONS.sonar.bossVuln : WEAPONS.sonar.vuln; if (h.corr > 0) { G.corrBonus = (G.corrBonus || 0) + dmg * CORR.per * h.corr; dmg *= 1 + CORR.per * h.corr; } if (h.shroud) { G.shroudBlocked = (G.shroudBlocked || 0) + dmg * (1 - DECAP.shroud); dmg *= DECAP.shroud; } if (h.hornT > 0) { G.hornBlocked = (G.hornBlocked || 0) + dmg * (1 - HERALD.hornK); dmg *= HERALD.hornK; } }   // EMP-stunned targets take extra damage
+  if (team === 'P') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.stunT > 0) dmg *= STUN_VULN; if (h.markT > 0) dmg *= h.maxHp > 3000 ? WEAPONS.sonar.bossVuln : WEAPONS.sonar.vuln; if (h.corr > 0) { G.corrBonus = (G.corrBonus || 0) + dmg * CORR.per * h.corr; dmg *= 1 + CORR.per * h.corr; } if (h.shroud) { G.shroudBlocked = (G.shroudBlocked || 0) + dmg * (1 - DECAP.shroud); dmg *= DECAP.shroud; } if (h.hornT > 0) { G.hornBlocked = (G.hornBlocked || 0) + dmg * (1 - HERALD.hornK); dmg *= HERALD.hornK; } if (h.shrinkK < 1) { const v = 1 + WEAPONS.shrink.vuln * (1 - h.shrinkK); G.shrinkBonus = (G.shrinkBonus || 0) + dmg * (v - 1); dmg *= v; } }   // EMP-stunned targets take extra damage; shrunk ones too
   if ((team === 'P' || team === 'X') && !G.pierce && !ent.isBarrel && !ent.isMine && !ent.isPlayer && !ent.isAlly && G.player) {   // warden dome: hits from outside are absorbed
     const w = domeAt(ent.c);
     if (w && G.player.pos.distanceTo(w.pos) > w.R) { w.absorb(dmg, domeEntry(w, G.player.center(_c), ent.c, new V3())); if (team === 'P' && !isAlly(label || G.curLabel)) G.stats.hits++; return; }
@@ -207,6 +208,8 @@ function damagePlayer(dmg, src, label) {
   if (blk) { G.stats.blocked = (G.stats.blocked || 0) + dmg * blk; if (Math.random() < 0.3) sfx('shield', 0); }
   if (G.curShooter && G.curShooter.rally) { dmg *= HERALD.dmg; G.rallyHits = (G.rallyHits || 0) + 1; }   // rallied by a herald
   if (G.curShooter && G.curShooter.emp) dmg *= SUPPLY.empDmg;   // empowered by a supply crate
+  if (G.curShooter && G.curShooter.shrinkK < 1) { G.shrinkSaved = (G.shrinkSaved || 0) + dmg * (1 - G.curShooter.shrinkK); dmg *= G.curShooter.shrinkK; }   // a shrunk enemy hits like a small one
+  if (G.desigT > 0) { G.desigBonus = (G.desigBonus || 0) + dmg * (DESIG.vuln - 1); dmg *= DESIG.vuln; }   // lit up by a designator
   if (G.glad) dmg *= G.glad.h <= GLAD.booed ? GLAD.booDmg : GLAD.arenaDmg;   // the crowd is cheering the other side
   if (G.pound && G.pound.st === 'dive') dmg *= 0.5;
   if (G.curShooter && G.curShooter.gooT > 0) dmg *= TURF.gooHit;   // goo-blinded: its direct hits land poorly
@@ -271,6 +274,7 @@ export function spawnShot(o) {
   if (s.team === 'E' && s.label === 'marshal') s.dmg *= DECAP.gunK;
   if (s.team === 'E' && s.label === 'adaptor') s.dmg *= ADAPT.gunK;
   if (s.team === 'E' && G.curShooter && G.curShooter.emp) s.dmg *= SUPPLY.empDmg;
+  if (s.team === 'E' && G.curShooter && G.curShooter.shrinkK < 1) { G.shrinkSaved = (G.shrinkSaved || 0) + s.dmg * (1 - G.curShooter.shrinkK); s.dmg *= G.curShooter.shrinkK; s.w *= G.curShooter.shrinkK; }
   if (s.team === 'E' && G.curShooter && G.curShooter.burnT > 0) s.dmg *= BURN_WEAK;   // burning enemies fire weakened shots
   if (s.team === 'E' && G.curShooter && G.curShooter.gooT > 0) {   // splat goo on its optics: the shot flies wide
     const k = TURF.gooDev * (G.curShooter.maxHp > 3000 ? 0.5 : 1) * s.speed;
@@ -781,6 +785,29 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       mslot.recoil = Math.min(0.06, (mslot.recoil || 0) + dt * 0.3);
       if (ws.ammo <= 0) { startReload(); ws.mT = 0; ws.mTgt = null; }
     } else { if (pressed && ws.ammo <= 0) startReload(); ws.mT = 0; ws.mTgt = null; }
+    if (!held && ws.cd < 0) ws.cd = 0;
+  } else if (d.type === 'shrink') {
+    if (ws.ammo <= 0) startReload();
+    if (held && ws.reloadT <= 0 && ws.ammo > 0) {
+      const mp = owner.muzzlePos(slot, _a).clone(); _d.subVectors(aim, mp);
+      if (_d.lengthSq() > 1e-6 && isFinite(_d.x)) {
+        _d.normalize();
+        const w = raySolids(mp, _d, d.range), h = rayEnts(mp, _d, w.t, entsFor(enemyTeam)), L = h ? h.t : w.t, end = mp.clone().addScaledVector(_d, L);
+        const fl = 0.85 + Math.random() * 0.3;
+        fx.streak(mp, end, 0.5 * fl, 0x8a28ff); fx.streak(mp, end, 0.15 * fl, 0xf4dcff);
+        ws.ringT = (ws.ringT || 0) - dt;
+        if (ws.ringT <= 0) { ws.ringT = 0.06; fx.ring(mp.clone().addScaledVector(_d, Math.random() * L), _d, 0.2, 0.9, 0.16, 0xd070ff); }
+        fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: 1.3 * fl, c0: 0xc060ff });
+        if (h) { dealDamage(h.ent, d.dps * dmgMul * dt, team, end); if (isP) shrinkHit(h.ent.kind === 'cpart' ? h.ent.owner : h.ent, dt, d); }
+        else if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, d.dps * dt);
+        else if (w.solid && w.solid.kind === 'mwall' && isP) hitMasonWall(w.solid.ref, d.dps * dt, null);
+      }
+      while (ws.cd <= 0 && ws.ammo > 0) { ws.cd += d.rate; ws.ammo--; }
+      if (me) G.stats.shots++;
+      ws.sndT -= dt; if (ws.sndT <= 0) { ws.sndT = 0.12; sfx('shrink', dist); }
+      mslot.recoil = Math.min(0.06, (mslot.recoil || 0) + dt * 0.3);
+      if (ws.ammo <= 0) startReload();
+    }
     if (!held && ws.cd < 0) ws.cd = 0;
   } else if (d.type === 'flame') {
     if (held && ws.reloadT <= 0 && ws.ammo > 0) {
@@ -2304,7 +2331,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12088,8 +12115,9 @@ export function clearTBeams() {
 export function updateCombat(dt) {
   RAYF.skipIce = false;
   updateHitFlash(dt);
-  for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }
+  for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || q.sh.shrinkK < 1 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }
   const hers = G.enemies.filter((e) => e.kind === 'herald' && e.alive && !e.dying && !(e.stunT > 0));
+  if (G.desigT > 0) G.desigT = Math.max(0, G.desigT - dt);
   for (const e of G.enemies) {
     G.curLabel = e.kind; if (e.pingT > 0) e.pingT -= dt;
     e.rally = false; if (hers.length && e.kind !== 'herald' && e.pos && e.alive && !e.dying) for (const h of hers) if (Math.hypot(h.pos.x - e.pos.x, h.pos.z - e.pos.z) < HERALD.R) { e.rally = true; break; }
@@ -12146,7 +12174,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const k = G.pickups[i]; k.t += dt;
@@ -12298,7 +12326,7 @@ export function gladVentAt(x, z, pad = 0) {   // a warning / erupting vent cover
 // 25 % and the other two 120 %, until another type takes over (at most every 2.5 s). Each re-tune throws a shock ring
 const ADAPT_CAT = {};
 for (const k of ['missile', 'grenade', 'cannon', 'rockets', 'cluster', 'sticky', 'pmines', 'orbital', 'pound', 'blink', 'decoy', 'grav', 'rewind', 'plorb', 'frag', 'bwall', 'drones', 'sentry-boom']) ADAPT_CAT[k] = 'exp';
-for (const k of ['laser', 'melter', 'flamer', 'blade', 'pile', 'sonic', 'cryo', 'acid', 'emp', 'rod', 'nanocloud', 'burner', 'chainb', 'isotope', 'link', 'siphon', 'repair', 'stasis']) ADAPT_CAT[k] = 'eng';
+for (const k of ['shrink', 'laser', 'melter', 'flamer', 'blade', 'pile', 'sonic', 'cryo', 'acid', 'emp', 'rod', 'nanocloud', 'burner', 'chainb', 'isotope', 'link', 'siphon', 'repair', 'stasis']) ADAPT_CAT[k] = 'eng';
 export function adaptCat(label) { const k = (label || '').replace(/^p-/, ''); return ADAPT_CAT[k] || 'kin'; }
 export const ADAPT = { hp: 1500, scale: 1.3, res: 0.4, weak: 1.2, win: 2.2, need: 70, tune: 0.9, minT: 2.5, gunK: 0.7, pulseR: 12, pulseDmg: 24,
   col: { kin: 0x5ab0ff, exp: 0xff8a2a, eng: 0xc060ff }, cn: { kin: '动能', exp: '爆炸', eng: '能量' } };
@@ -13604,3 +13632,246 @@ function updateAirstrikes(dt) {
   }
 }
 export function clearAirstrikes() { for (const S of G.airstrikes) { S.o.parent && S.o.parent.remove(S.o); S.jet.parent && S.jet.parent.remove(S.jet); } G.airstrikes.length = 0; }
+
+// ------------------------------------------------------------------ v70 most wanted
+// Heat (0-5 stars) rises with your kills and while a designator lases you, and cools once nothing has seen you for a
+// while (fast inside a hideout: an open carport whose roof hides you from the air). Kills pay bounty, more the hotter
+// you are; at 100 a shuttle comes down on a pad and you board it to win. main.js spawns pursuit squads by star level.
+export const WANTED = { hides: [[-104, -40], [100, -64], [26, 112]], pads: [[-130, 96], [132, 104], [-24, -136], [126, -130], [-136, -96]],
+  hideW: 20, hideD: 14, roofY: 7, start: 1.0, kill: 0.25, killBig: 0.6, desig: 0.12, unseen: 6, unseenHide: 1.5, cool: 0.06, coolHide: 0.45, seenR: 85,
+  need: 140, starK: 0.25, ship: 12, board: 3, padR: 9, bossBonus: 25,
+  bounty: { crawler: 1.5, drone: 2, swarm: 0.5, walker: 4, bulwark: 5, gunship: 6, designator: 5, turret: 3, raider: 10, boss: 0 } };
+export const inHideout = (p, h) => Math.abs(p.x - h.x) < WANTED.hideW / 2 && Math.abs(p.z - h.z) < WANTED.hideD / 2 && p.y - h.y < WANTED.roofY - 0.5;
+export function startWanted() {
+  clearWanted();
+  const W = G.wanted = { heat: WANTED.start, stars: Math.floor(WANTED.start), maxStars: Math.floor(WANTED.start), bounty: 0, kills: 0, seen: true, unseenT: 0, inHide: false, hideT: 0, coolT: 0, cooling: false, sirens: [], objs: [], sols: [], hides: [], ext: null, done: false, escapes: 0 };
+  for (const [x, z] of WANTED.hides) {
+    const y = groundAt(x, z, 20), o = cloneKit('P_Hideout'); o.position.set(x, y, z); G.scene.add(o); W.objs.push(o);
+    for (const px of [-9, 0, 9]) for (const pz of [-6, 6]) W.sols.push(addSolid(x + px, z + pz, 0.8, 0.8, WANTED.roofY, y, 'block'));
+    W.sols.push(addSolid(x, z, 20.4, 14.4, 0.8, y + WANTED.roofY, 'block'));
+    W.hides.push({ x, y, z });
+  }
+  return W;
+}
+export function clearWanted() {
+  const W = G.wanted; if (!W) return;
+  for (const o of W.objs) o.parent && o.parent.remove(o);
+  for (const so of W.sols) removeSolid(so);
+  for (const r of W.sirens) if (r.g) r.g.parent && r.g.parent.remove(r.g);
+  G.wanted = null;
+}
+// a kill by you: heat and bounty (bounty is worth more the more stars you carry)
+export function wantedKill(e) {
+  const W = G.wanted; if (!W || W.done || !e || e._lastTeam !== 'P' || (e._lastLbl || '').startsWith('ally') || e.isObjective || e.isBarrel) return 0;
+  const big = e.kind === 'boss' || e.kind === 'raider' || (e.maxHp || 0) >= 1500;
+  W.heat = Math.min(5, W.heat + (big ? WANTED.killBig : WANTED.kill));
+  const b = (WANTED.bounty[e.kind] ?? 3) * (1 + WANTED.starK * W.stars);
+  if (!W.ext) W.bounty = Math.min(WANTED.need, W.bounty + b);
+  W.kills++;
+  return b;
+}
+export function wantedBonus(b) { const W = G.wanted; if (W && !W.ext) W.bounty = Math.min(WANTED.need, W.bounty + b); }
+// red / blue light bars on pursuit units
+const sirGeo = new THREE.BoxGeometry(0.5, 0.2, 0.32), sirBarGeo = new THREE.BoxGeometry(1.3, 0.13, 0.36);
+const sirMat = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3), toneMapped: false });
+const SIR_R = sirMat(0xff1a20), SIR_B = sirMat(0x2a5aff), SIR_BAR = new THREE.MeshBasicMaterial({ color: 0x15161a });
+export function addSiren(e) {
+  const W = G.wanted; if (!W || !e) return;
+  if (e.kind === 'designator') { W.sirens.push({ e, ph: Math.random() }); return; }   // it has its own light bar
+  const root = e.obj || (e.mech && e.mech.root); if (!root) return;
+  root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(root); if (!isFinite(bb.max.y) || bb.max.y - bb.min.y > 30) return;
+  const g = new THREE.Group(), r = new THREE.Mesh(sirGeo, SIR_R), b = new THREE.Mesh(sirGeo, SIR_B), bar = new THREE.Mesh(sirBarGeo, SIR_BAR);
+  r.position.set(-0.32, 0.15, 0); b.position.set(0.32, 0.15, 0); g.add(bar, r, b);
+  const top = new V3((bb.min.x + bb.max.x) / 2, bb.max.y + 0.1, (bb.min.z + bb.max.z) / 2);
+  root.worldToLocal(top); g.position.copy(top); const sc = root.scale; g.scale.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
+  root.add(g); W.sirens.push({ e, g, r, b, ph: Math.random() });
+}
+export function wantedExtract() {
+  const W = G.wanted; if (!W || W.ext || !G.player) return null; const P = G.player.pos;
+  let best = WANTED.pads[0], bs = 1e9;
+  for (const q of WANTED.pads) { const c = Math.abs(Math.hypot(q[0] - P.x, q[1] - P.z) - 100) + Math.random() * 10; if (c < bs) { bs = c; best = q; } }
+  const [x, z] = best, y = groundAt(x, z, 20);
+  const pad = cloneKit('P_EvacPad'); pad.position.set(x, y, z); G.scene.add(pad);
+  const so = cloneKit('A_Shuttle'); so.position.set(x, y + 70, z); G.scene.add(so);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.8, 140, 14, 1, true).translate(0, 70, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6fe8ff).multiplyScalar(1.6), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  col.position.set(x, y, z); G.scene.add(col);
+  W.objs.push(pad, so, col);
+  W.ext = { x, y, z, pad, padN: nodes(pad), so, n: nodes(so), col, st: 'in', t: WANTED.ship, boardT: 0, ramp: 0, ph: 0 };
+  return W.ext;
+}
+function updateWanted(dt) {
+  const W = G.wanted; if (!W) return;
+  const P = G.player, fx = G.fx;
+  // light bars
+  for (let i = W.sirens.length - 1; i >= 0; i--) {
+    const r = W.sirens[i], e = r.e;
+    if (!e.alive || e.gone) { if (r.g) r.g.parent && r.g.parent.remove(r.g); W.sirens.splice(i, 1); continue; }
+    const red = ((G.time * 2.6 + r.ph) % 1) < 0.5;
+    if (r.g) { r.r.visible = red; r.b.visible = !red; if (Math.random() < 0.3) { const src = red ? r.r : r.b; src.getWorldPosition(_a); fx.emit('add', { x: _a.x, y: _a.y, z: _a.z, life: 0.07, s0: 1.6, s1: 0.8, c0: red ? 0xff2030 : 0x3060ff }); } }
+    else if (e.n) { if (e.n.DG_LightR) e.n.DG_LightR.visible = red; if (e.n.DG_LightB) e.n.DG_LightB.visible = !red; }
+  }
+  // extraction shuttle
+  const X = W.ext;
+  if (X) {
+    X.ph += dt;
+    if (X.st === 'in') { X.t -= dt; const k = Math.max(0, X.t / WANTED.ship); X.so.position.set(X.x, X.y + 0.2 + 70 * k * k + Math.sin(X.ph * 1.3) * 0.25, X.z); if (X.t <= 0) { X.st = 'down'; fx.ring(new V3(X.x, X.y + 0.4, X.z), null, 2, 16, 0.6, 0xc8c0b0); G.onWanted && G.onWanted('land', W); } }
+    else X.so.position.set(X.x, X.y + 0.2, X.z);
+    for (let k = 0; k < 4; k++) if (X.n['SHU_Fan' + k]) X.n['SHU_Fan' + k].rotation.y += dt * (X.st === 'down' ? 14 : 34);
+    X.ramp += ((X.st === 'down' ? 1 : 0) - X.ramp) * Math.min(1, dt * 3); if (X.n.SHU_Ramp) X.n.SHU_Ramp.rotation.x = -1.15 * X.ramp;
+    if (X.padN.EP_Lights) X.padN.EP_Lights.visible = (X.ph * 2.5) % 1 < 0.55;
+    X.col.material.opacity = 0.14 + 0.08 * Math.sin(X.ph * 4);
+    if (X.so.position.y - X.y < 14 && Math.random() < 0.5) { const a = Math.random() * 6.3, rr = 6 + Math.random() * 8; fx.smoke(_a.set(X.x + Math.cos(a) * rr, X.y + 0.3, X.z + Math.sin(a) * rr), 1, 2.2, 1.6, 0xb8b0a0, 1, 0.5); }
+    if (X.st === 'down' && P && P.alive && !W.done) {
+      const on = Math.hypot(P.pos.x - X.x, P.pos.z - X.z) < WANTED.padR && P.pos.y - X.y < 6;
+      X.boardT = on ? X.boardT + dt : Math.max(0, X.boardT - dt * 2);
+      if (X.boardT >= WANTED.board) { W.done = true; G.onWanted && G.onWanted('board', W); }
+    }
+  }
+  if (!P || !P.alive || W.done) return;
+  // seen: any enemy within 85 m with a clear line to its target, or a designator lasing you
+  let seen = G.desigT > 0;
+  if (!seen) for (const e of G.enemies) { if (!e.alive || e.dying || e.hacked || !e.los || !e.c || e.isObjective) continue; if (e.c.distanceTo(P.pos) < WANTED.seenR) { seen = true; break; } }
+  W.seen = seen;
+  W.inHide = W.hides.some((h) => inHideout(P.pos, h));
+  if (W.inHide) W.hideT += dt;
+  W.unseenT = seen ? 0 : W.unseenT + dt;
+  if (G.desigT > 0) W.heat = Math.min(5, W.heat + WANTED.desig * dt);
+  const was = W.cooling;
+  W.cooling = !seen && W.unseenT > (W.inHide ? WANTED.unseenHide : WANTED.unseen) && W.heat > 0;
+  if (W.cooling) { W.heat = Math.max(0, W.heat - (W.inHide ? WANTED.coolHide : WANTED.cool) * dt); W.coolT += dt; }
+  if (W.cooling && !was) G.onWanted && G.onWanted('cool', W);
+  const st = Math.min(5, Math.floor(W.heat + 1e-6));
+  if (st !== W.stars) { const pv = W.stars; W.stars = st; if (st > W.maxStars) W.maxStars = st; if (st < pv) W.escapes++; G.onWanted && G.onWanted(st > pv ? 'up' : 'down', W, pv); }
+}
+
+// ---- Designator: a police-style surveillance drone. It hangs 21 m up, 42-66 m out, and looks for a clear line to you;
+// with one it locks on for 1 s (a flickering red line) and then lases you: while it does you take +25% damage from
+// everything and, in Most Wanted, your heat climbs. Break the line (cover, a roof, smoke) or hit it for 90 within about
+// a second to make it break off and relocate; it jinks sideways when you aim straight at it. Two-round pop gun.
+export const DESIG = { hp: 420, r: 1.9, hover: 21, keep: [42, 66], speed: 13, lock: 1.0, lose: 0.6, vuln: 1.25, breakDmg: 90, relocate: 3.5, dodgeCd: 4.5, dodgeCone: 0.12, gunCd: [2.6, 3.4], gunN: 2, dmg: 6, gunR: 90, range: 110 };
+G.desigT = 0;
+const dgBeamGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);   // unit length along +Z
+export class Designator extends Enemy {
+  constructor(pos) {
+    super('designator', 'E_Designator', pos, DESIG.hp, DESIG.r); this.boom = 0.9;
+    this.vel = new V3(); this.yaw = Math.random() * 6.28; this.st = 'seek'; this.lockK = 0; this.lostT = 0; this.side = Math.random() < 0.5 ? 1 : -1; this.ang = null; this.dodgeT = 2; this.dmgW = 0; this.relT = 0; this.gunT = 2 + Math.random(); this.noLosT = 0; this.climbT = 0; this.bank = 0; this.ph = Math.random() * 6;
+    this.pos.y = groundAt(pos.x, pos.z, 60) + DESIG.hover; this.c.copy(this.pos);
+    this.beam = new THREE.Mesh(dgBeamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2a1a).multiplyScalar(3), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); this.beam.visible = false; this.beam.frustumCulled = false; G.scene.add(this.beam);
+  }
+  remove() { super.remove(); this.beam.parent && this.beam.parent.remove(this.beam); this.beam.material.dispose(); }
+  hit(dmg, at, label) {
+    super.hit(dmg, at, label);
+    if (this.alive && (this.st === 'mark' || this.st === 'lock')) { this.dmgW += dmg; if (this.dmgW >= DESIG.breakDmg * G.diff.hp) this.breakOff(); }
+  }
+  breakOff() { this.st = 'relocate'; this.relT = DESIG.relocate; this.lockK = 0; this.dmgW = 0; this.side *= -1; if (this.ang !== null) this.ang += this.side * (0.9 + Math.random() * 0.8); this.climbT = 1.5; this.beam.visible = false; G.desigBroke = (G.desigBroke || 0) + 1; G.onDesig && G.onDesig('break', this); }
+  eyePos(out) { return this.n.DG_Eye ? this.n.DG_Eye.getWorldPosition(out) : out.copy(this.c); }
+  update(dt) {
+    const tg = this.tg(), P = G.player, pc = tg.center(playerC), n = this.n; this.ph += dt;
+    const dx = pc.x - this.pos.x, dz = pc.z - this.pos.z, dist = Math.hypot(dx, dz) || 1;
+    if (n.DG_Rotor1) n.DG_Rotor1.rotation.y += dt * 38; if (n.DG_Rotor2) n.DG_Rotor2.rotation.y -= dt * 38;
+    this.dmgW = Math.max(0, this.dmgW - dt * DESIG.breakDmg * 0.6);
+    const isP = !!(P && P.alive && tg === P);
+    const los = this.checkLos(dt) && this.c.distanceTo(pc) < DESIG.range;
+    if (this.st === 'relocate') { this.relT -= dt; if (this.relT <= 0) this.st = 'seek'; }
+    else if (los && isP) {
+      this.lostT = 0;
+      if (this.st === 'seek') { this.st = 'lock'; this.lockK = 0; sfx('lock', dist * 0.6); }
+      if (this.st === 'lock') { this.lockK += dt / DESIG.lock; if (this.lockK >= 1) { this.st = 'mark'; G.desigN = (G.desigN || 0) + 1; G.onDesig && G.onDesig('mark', this); } }
+    } else if (this.st !== 'seek') { this.lostT += dt; if (this.lostT > DESIG.lose) { this.st = 'seek'; this.lockK = 0; } }
+    if (this.st === 'mark' && isP && los) { G.desigT = 0.15; G.desigBy = this; G.desigTime = (G.desigTime || 0) + dt; }
+    this.noLosT = los ? 0 : this.noLosT + dt;
+    if (this.ang === null) this.ang = Math.atan2(this.pos.z - pc.z, this.pos.x - pc.x);
+    if (this.noLosT > 2.5) { this.noLosT = 0; this.ang += this.side * (0.7 + Math.random()); this.climbT = 2; }   // no line: try another angle
+    // jink when you aim straight at it
+    this.dodgeT -= dt;
+    if (this.dodgeT <= 0 && isP && (this.st === 'mark' || this.st === 'lock')) {
+      const cy = G.camYaw ?? P.aimYaw ?? 0, cp = G.camPitch ?? 0;
+      _b.set(-Math.sin(cy) * Math.cos(cp), Math.sin(cp), -Math.cos(cy) * Math.cos(cp));
+      _d.subVectors(this.c, P.center(_c)).normalize();
+      if (_b.dot(_d) > Math.cos(DESIG.dodgeCone) && Math.random() < 0.7) { this.dodgeT = DESIG.dodgeCd; this.vel.x += -_d.z * this.side * 22; this.vel.z += _d.x * this.side * 22; this.ang += this.side * 0.35; G.desigDodge = (G.desigDodge || 0) + 1; }
+      else this.dodgeT = 0.25;
+    }
+    // orbit the target at 42-66 m, high up
+    const want = Math.max(DESIG.keep[0], Math.min(DESIG.keep[1], dist)); this.ang += dt * 0.1 * this.side;
+    const gx = pc.x + Math.cos(this.ang) * want - this.pos.x, gz = pc.z + Math.sin(this.ang) * want - this.pos.z, gl = Math.hypot(gx, gz) || 1;
+    const sp = DESIG.speed * Math.min(1, gl / 8 + 0.2) * (this.st === 'mark' ? 0.55 : 1), kk = 1 - Math.exp(-2 * dt);
+    this.vel.x += (gx / gl * sp - this.vel.x) * kk; this.vel.z += (gz / gl * sp - this.vel.z) * kk;
+    this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
+    if (collideCyl(this.pos, 2, 2.4)) { this.pos.x -= this.vel.x * dt; this.pos.z -= this.vel.z * dt; this.vel.multiplyScalar(-0.3); this.side *= -1; this.climbT = 2.5; }
+    this.pos.x = Math.max(-ARENA + 4, Math.min(ARENA - 4, this.pos.x)); this.pos.z = Math.max(-ARENA + 4, Math.min(ARENA - 4, this.pos.z));
+    if (this.climbT > 0) this.climbT -= dt;
+    const gy = Math.max(groundAt(this.pos.x, this.pos.z, this.pos.y + 1.5) + DESIG.hover, groundAt(this.pos.x, this.pos.z, 400) + 7) + (this.climbT > 0 ? 9 : 0) + Math.sin(this.ph * 1.7) * 0.6;
+    this.pos.y += (gy - this.pos.y) * (1 - Math.exp(-2 * dt));
+    const ny = Math.atan2(-(pc.x - this.pos.x), -(pc.z - this.pos.z)), turn = angDiff(ny, this.yaw); this.yaw += turn * Math.min(1, dt * 3);
+    this.bank += (Math.max(-0.35, Math.min(0.35, -turn * 1.2 - (this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw)) * 0.012)) - this.bank) * Math.min(1, dt * 3);
+    this.obj.rotation.set(Math.max(-0.45, Math.min(0.45, Math.atan2(pc.y - this.pos.y, dist) * 0.5)), this.yaw, this.bank, 'YXZ');
+    if (n.DG_Turret) n.DG_Turret.rotation.x = Math.max(-0.9, Math.min(0.3, Math.atan2(pc.y - this.pos.y, dist) * 0.5));
+    this.c.copy(this.pos);
+    // the laser line
+    const show = isP && los && (this.st === 'lock' || this.st === 'mark');
+    this.beam.visible = show;
+    if (show) {
+      const ep = this.eyePos(_a); this.beam.position.copy(ep);
+      const end = _b.copy(pc); if (this.st === 'lock') { end.x += (Math.random() - 0.5) * 2.4 * (1 - this.lockK); end.y += (Math.random() - 0.5) * 2 * (1 - this.lockK); end.z += (Math.random() - 0.5) * 2.4 * (1 - this.lockK); }
+      const L = ep.distanceTo(end); this.beam.lookAt(end);
+      const w = this.st === 'mark' ? 0.07 : 0.03; this.beam.scale.set(w, w, L);
+      this.beam.material.opacity = this.st === 'mark' ? 0.6 + 0.25 * Math.sin(G.time * 20) : 0.2 + Math.random() * 0.35;
+      if (this.st === 'mark' && Math.random() < 0.6) G.fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: 0.9, s1: 0.4, c0: 0xff2a1a });
+    }
+    // pop gun
+    this.gunT -= dt;
+    if (this.st !== 'relocate' && this.gunT <= 0 && dist < DESIG.gunR && los) {
+      this.gunT = DESIG.gunCd[0] + Math.random() * (DESIG.gunCd[1] - DESIG.gunCd[0]);
+      for (let i = 0; i < DESIG.gunN; i++) G.queue.push({ t: i * 0.16, label: 'designator', fn: () => {
+        if (!this.alive) return;
+        const mp = this.n.Muzzle_DG ? this.n.Muzzle_DG.getWorldPosition(new V3()) : this.c.clone();
+        const aim = lead(mp, 130, _b, this.tg()); _d.subVectors(aim, mp).normalize(); _d.x += (Math.random() - 0.5) * 0.05; _d.y += (Math.random() - 0.5) * 0.04; _d.z += (Math.random() - 0.5) * 0.05; _d.normalize();
+        spawnShot({ p: mp, v: _d.clone().multiplyScalar(130), dmg: DESIG.dmg, team: 'E', kind: 'ebullet', color: 0xff5040, w: 0.22, len: 4, label: 'designator' });
+        G.fx.muzzle(mp, _d, 0xff6040, 0.6); sfx('eshot', this.pos.distanceTo(G.player.pos));
+      } });
+    }
+  }
+}
+function updateDesigBeams() { for (const e of G.enemies) if (e.kind === 'designator' && e.beam && (e.stunT > 0 || !e.alive)) e.beam.visible = false; }
+
+// ---- SR-1 shrink ray: shrinking and regrowing. A shrunk enemy is drawn at its size, deals damage x its size, takes up
+// to +70% (via dealDamage), and a ground one at or below 55% is crushed when you walk over it.
+G.shrunk = new Set();
+function shrinkHit(h, dt, d) {
+  if (!h || !h.alive || h.dying || h.isBarrel || h.isObjective || h.isTrain || h.isColossus || h.isLev || h.isBeast || h.isCourier || h.isCore || h.holo || h.isMine) return;
+  const root = h.obj || (h.mech && h.mech.root); if (!root) return;
+  const heavy = h.kind === 'boss' || h.kind === 'raider' || h.maxHp >= 2500;
+  const k0 = h.shrinkK ?? 1;
+  h.shrinkK = Math.max(heavy ? d.heavyMin : d.min, k0 - (heavy ? d.heavyPs : d.ps) * dt); h.shrinkHold = d.hold;
+  if (!G.shrunk.has(h)) { G.shrunk.add(h); h._sr0 = h.r; h._sb = root.scale.clone(); h._sa = root.scale.clone(); G.shrinkN = (G.shrinkN || 0) + 1; }
+  if (k0 > d.crushK && h.shrinkK <= d.crushK) { G.shrinkSmall = (G.shrinkSmall || 0) + 1; G.onShrink && G.onShrink('small', h); }
+}
+function updateShrink(dt) {
+  if (!G.shrunk.size) return;
+  const d = WEAPONS.shrink, P = G.player;
+  for (const h of G.shrunk) {
+    const root = h.obj || (h.mech && h.mech.root);
+    if (!h.alive || h.gone || !root) { G.shrunk.delete(h); continue; }
+    if (!root.scale.equals(h._sa)) h._sb.copy(root.scale);   // the enemy rescaled itself this frame: that is its new base size
+    h.shrinkHold -= dt; if (h.shrinkHold <= 0) h.shrinkK = Math.min(1, h.shrinkK + d.regrow * dt);
+    const k = h.shrinkK;
+    if (k >= 1) { root.scale.copy(h._sb); h.r = h._sr0; G.shrunk.delete(h); delete h.shrinkK; continue; }
+    root.scale.copy(h._sb).multiplyScalar(k); h._sa.copy(root.scale);
+    h.r = h._sr0 * Math.max(0.75, k);
+    if (h.c && Math.random() < 0.12 * (1.2 - k)) G.fx.emit('add', { x: h.c.x + (Math.random() - 0.5) * 2, y: h.c.y + (Math.random() - 0.5) * 2, z: h.c.z + (Math.random() - 0.5) * 2, vy: 1.5, life: 0.4, s0: 0.5, s1: 0.1, c0: 0xd080ff });
+    if (k <= d.crushK && P && P.alive && h.pos && !h.dying) {   // stomp
+      const gy = groundAt(h.pos.x, h.pos.z, h.pos.y + 1);
+      if (h.pos.y - gy < 1.5 && Math.hypot(P.pos.x - h.pos.x, P.pos.z - h.pos.z) < d.crushR && P.pos.y - h.pos.y < 2.5 && P.pos.y > h.pos.y - 1) {
+        G.crushN = (G.crushN || 0) + 1; const at = h.pos.clone();
+        dealDamage(h, h.hp + 10, 'P', h.c || at, 'p-crush');
+        G.fx.ring(at.setY(gy + 0.2), null, 0.6, 5, 0.35, 0xd070ff); G.fx.dust(at, 2, 1.5, 6); G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.25);
+        sfx('crush', 0); G.onShrink && G.onShrink('crush', h);
+      }
+    }
+  }
+}
+export function clearShrink() {
+  for (const h of G.shrunk) { const root = h.obj || (h.mech && h.mech.root); if (root && h._sb) root.scale.copy(h._sb); if (h._sr0) h.r = h._sr0; delete h.shrinkK; }
+  G.shrunk.clear();
+}

@@ -138,7 +138,7 @@ function panelMaterial(color, opts) {
 }
 
 export function buildArena(scene, seed = 3, env = 'day', road = null, sites = null) {
-  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint';
+  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint';
   LAVA.on = forge; GRID.on = grid; CREEP.on = creep; for (const v of CREEP.uC.value) v.set(0, 0, 0, 0); RADZ.on = atom; for (const v of RADZ.uR.value) v.set(0, 0, 0, 0); PAINT.on = paint; PAINT.data.fill(0); PAINT.tex.needsUpdate = true; const PR = PLAT.R;
   const roadD = (x, z) => {   // distance to the escort road polyline
     let best = 1e9;
@@ -527,7 +527,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
       if (vWN.y > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.32, 0.12), 0.6);` : ''}${cyber ? `
       diffuseColor.rgb *= 0.3;` : ''}` });
     const roof = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(rg), roofMat); roof.castShadow = true; roof.receiveShadow = true; group.add(roof);
-    const dark = /night|lockdown|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse/.test(env);
+    const dark = /night|lockdown|wanted|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse/.test(env);
     const lMat = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uK: { value: dark ? 1 : 0.4 } }]), fog: true, toneMapped: false,
       vertexShader: `attribute float aPh; varying float vPh;
