@@ -8,6 +8,7 @@ import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
 import { initAds, adMode, adBusy, showRewarded, initShare, shareMission, takeJump } from './ads.js';
 import { S, PAL, FONT, unit, inRect, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
 import { initGarage, drawGarage, garageStart, garageMove, garageEnd, garageEnter } from './garage.js';
+import { initExped, drawExped, expedTouch } from './exped.js';
 import { initQuality, monitor, resetMonitor, thinParticles } from './quality.js';
 import { WX, saveWX } from './store.js';
 import { INTRO, INTRO_KEY, STEPS, OD_STEP } from './intro.js';
@@ -46,7 +47,8 @@ function menuRects() {
     next: { x: W / 2 + 4.6 * u, y: H * 0.52, r: 0.7 * u },
     garage: { x: W / 2 - 4.1 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
     go: { x: W / 2 + 0.2 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
-    daily: { x: W / 2 - 4.1 * u, y: H * 0.68 + 1.4 * u, w: 8.2 * u, h: 0.9 * u },
+    daily: { x: W / 2 - 4.1 * u, y: H * 0.68 + 1.4 * u, w: 5.0 * u, h: 0.9 * u },
+    exp: { x: W / 2 + 1.1 * u, y: H * 0.68 + 1.4 * u, w: 3.0 * u, h: 0.9 * u },
     quit: { x: W / 2 - 2.2 * u, y: H * 0.68, w: 4.4 * u, h: 1.15 * u },
     age: { x: 0.5 * u, y: 1.0 * u, w: 2.4 * u, h: 0.62 * u },
   };
@@ -204,16 +206,18 @@ function onStart(res) {
       else if (inRect(R.go, x, y)) goCurrent();
       else if (inRect(R.garage, x, y)) I.setState('garage');
       else if (inRect(R.daily, x, y)) { if (dailyOpen()) startMission('daily'); else toast('通关「演习场」后开放每日挑战'); }
+      else if (inRect(R.exp, x, y)) { if (dailyOpen()) I.setState('exped'); else toast('通关「演习场」后开放远征'); }
       else if (inRect(R.age, x, y)) UI.age = true;
       continue;
     }
     if (st === 'garage') { if (!adBusy()) garageStart(t); continue; }
+    if (st === 'exped') { expedTouch(x, y); continue; }
     if (st === 'pause') {
       const ir = impRects().find((r) => x >= r.x && x <= r.x + r.w && y >= r.y - 0.2 * unit() && y <= r.y + r.h + 0.2 * unit());
       if (ir) { setImpact(ir); redraw = true; continue; }
       const vr = volRects().find((r) => volHit(r, x, y));
       if (vr) { volTouch = { id: t.identifier, v: vr }; setVol(vr, x); continue; }
-      if (inRect(menuRects().quit, x, y - unit() * 1.6)) { logEnd(I, 'quit'); I.setState('title'); } else I.setState('play');
+      if (inRect(menuRects().quit, x, y - unit() * 1.6)) { if (xpInRun(I)) I.xp.retreat(); else { logEnd(I, 'quit'); I.setState('title'); } } else I.setState('play');
       continue;
     }
     if (st === 'revive') {
@@ -229,6 +233,7 @@ function onStart(res) {
       const Q = gridRects();
       if (inRect(Q.a, x, y)) doubleReward();
       else if (inRect(Q.b, x, y)) shareMission(curMission());
+      else if (xpResult(I) && inRect({ x: Q.c.x, y: Q.c.y, w: Q.d.x + Q.d.w - Q.c.x, h: Q.c.h }, x, y)) I.xp.map();   // expedition: claim the reward / back to the map
       else if (inRect(Q.c, x, y)) { I.setTouch(true); I.start({}); }   // same mission again, no interstitial
       else if (inRect(Q.d, x, y)) I.setState(RW.earned > 0 ? 'garage' : 'title');   // money to spend -> hangar
       continue;
@@ -238,7 +243,7 @@ function onStart(res) {
       if (i >= 0 && D && i < D.cards.length) { I.draft.pick(i); continue; }
       if (D && inRect(R.reroll, x, y)) {
         if (D.rerolls > 0) I.draft.reroll();
-        else if (RW.drAdWave !== D.wave && !adBusy()) { RW.drAdWave = D.wave; showRewarded((ok) => { onAd('reroll', ok); if (ok && I.G.rl && I.G.rl.hand) { I.G.rl.rerolls++; I.draft.reroll(); } else if (!ok) toast('视频未看完，未能重抽'); redraw = true; }); }
+        else if (RW.drAdWave !== drKey(I, D) && !adBusy()) { RW.drAdWave = drKey(I, D); showRewarded((ok) => { onAd('reroll', ok); if (ok && I.G.rl && I.G.rl.hand) { I.G.rl.rerolls++; I.draft.reroll(); } else if (!ok) toast('视频未看完，未能重抽'); redraw = true; }); }
       }
       continue;
     }
@@ -394,6 +399,12 @@ function drawPlay() {
   const pp = pausePos(); circle(pp.x, pp.y, pp.r, 'rgba(10,16,24,0.5)', PAL.line); text('II', pp.x, pp.y, pp.r * 0.8);
   if (I.state() === 'play') drawTutor();
 }
+// the saved expedition, read once per title visit (main.js loads G.xp when the map opens)
+let xpCache = null, xpCacheT = 0;
+function xpSaved(I) { if (I.G.xp) return I.G.xp; if (Date.now() - xpCacheT > 1500) { xpCacheT = Date.now(); try { xpCache = JSON.parse(localStorage.getItem('ironvanguard.xp.v1') || 'null'); } catch (e) { xpCache = null; } } return xpCache; }
+const xpInRun = (I) => !!(I.xp && I.xp.inRun && I.xp.inRun());
+const xpReward = (I) => !!(I.G.xp && I.G.xp.pend && I.state() === 'draft');
+const xpResult = (I) => !!(I.xp && I.xp.result && I.xp.result());
 function drawTitle() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), ks = missions(), k = ks[misIdx % ks.length], M = I.MISSIONS[k];
   panel(GAME_NAME, '横屏操作 · 左侧摇杆移动 · 右侧拖动转视角');
@@ -408,7 +419,9 @@ function drawTitle() {
   // daily challenge: today's seeded map / enemies / boss
   const D = I.MISSIONS.daily, dk = D && D.bestKey ? Object.keys(I.save.best).some((x) => x.startsWith(D.bestKey + '.')) : false;
   const dEnv = D ? (D.desc.split(' · ')[1] || '') : '';
-  button(R.daily, dailyOpen() ? `每日挑战 · ${dEnv}${dk ? ' · 今日已完成 ✓' : ' · 今日新地图与头目'}` : '每日挑战 · 通关「演习场」后开放', dailyOpen() ? PAL.amber : PAL.off, 0.38);
+  button(R.daily, dailyOpen() ? `每日挑战 · ${dEnv}${dk ? ' ✓' : ' · 今日新图'}` : '每日挑战 · 通关演习场开放', dailyOpen() ? PAL.amber : PAL.off, 0.38);
+  const xs = I.xp && I.xp.load ? xpSaved(I) : null;
+  button(R.exp, !dailyOpen() ? '远征 · 未开放' : xs && !xs.over ? `继续远征 ${xs.path.length}/12` : '远征', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
   text(money(I.save.cr), u * 0.5, u * 0.6, u * 0.34, PAL.amber, 'left', 700);
   const mc = (el('btnMedals').textContent || '').replace(/^\S+\s*/, '');
   if (mc) text(`勋章 ${mc}`, W - 0.5 * u, H - 0.5 * u, u * 0.28, PAL.dim, 'right');
@@ -484,7 +497,7 @@ function drawPause() {
     circle(r.x + r.w * k, r.y + r.h / 2, r.h * 0.62, PAL.ink, PAL.cyan);
     text(`${Math.round(k * 100)}%`, r.x + r.w + r.pad + 0.2 * unit(), r.y + r.h / 2, r.h * 0.7, PAL.dim, 'left', 600);
   }
-  const r = menuRects().quit; button({ ...r, y: r.y + unit() * 1.6 }, '返回标题', PAL.amber);
+  const r = menuRects().quit; button({ ...r, y: r.y + unit() * 1.6 }, xpInRun(iv()) ? '撤退（装甲 −30%）' : '返回标题', xpInRun(iv()) ? PAL.red : PAL.amber, xpInRun(iv()) ? 0.36 : 0.42);
 }
 const VID = () => (adMode() === 'video' ? '▶ ' : '');   // the ▶ mark means "this button plays a video"
 // endless draft (main.js state 'draft'): three cards from __iv.draft.view(), tap one; the button rerolls
@@ -499,10 +512,12 @@ function wrapLines(str, maxW, size, weight = 500) {   // Chinese wraps per chara
   if (cur) out.push(cur);
   return out;
 }
+const drKey = (I, D) => (xpReward(I) ? 'xp' + I.G.xp.path.length : D.wave);   // one video reroll per wave / per expedition reward
 function drawDraft() {
   const I = iv(), D = I.draft && I.draft.view();
   if (!D) { panel('选择强化'); return; }
-  panel('选择强化', `第 ${D.wave} 波完成${D.boss ? ' · 头目奖励：史诗与换装' : ''} · 点一张卡`);
+  const xt = xpReward(I) ? I.G.xp.pend.tier : null;
+  panel('选择强化', xt ? `远征奖励 · ${xt === 'boss' ? '头目：史诗与换装' : xt === 'elite' ? '精英：必有史诗' : '战斗'} · 点一张卡` : `第 ${D.wave} 波完成${D.boss ? ' · 头目奖励：史诗与换装' : ''} · 点一张卡`);
   const R = draftRects(), u = unit();
   D.cards.forEach((c, i) => {
     const r = R.cards[i], pad = 0.3 * u, tw = r.w - 2 * pad;
@@ -518,8 +533,9 @@ function drawDraft() {
     }
     if (c.lv) flat(`等级 ${c.lv} → ${c.lv + 1}`, r.x + r.w - pad, r.y + r.h - 0.37 * u, 0.26 * u, PAL.dim, 'right', 600, tw);
   });
-  const lab = D.rerolls > 0 ? `重抽（剩 ${D.rerolls} 次）` : RW.drAdWave !== D.wave ? `${VID()}重抽一次` : '重抽次数已用完';
-  button(R.reroll, lab, D.rerolls > 0 || RW.drAdWave !== D.wave ? PAL.cyan : PAL.off, 0.4);
+  const fresh = RW.drAdWave !== drKey(I, D);
+  const lab = D.rerolls > 0 ? `重抽（剩 ${D.rerolls} 次）` : fresh ? `${VID()}重抽一次` : '重抽次数已用完';
+  button(R.reroll, lab, D.rerolls > 0 || fresh ? PAL.cyan : PAL.off, 0.4);
   if (D.build.length) flat('已有：' + D.build.map((b) => `${b.name}${b.n > 1 ? '×' + b.n : ''}`).join(' · '), innerWidth / 2, R.reroll.y + R.reroll.h + 0.45 * u, 0.26 * u, PAL.dim, 'center', 500, innerWidth - 2 * u);
 }
 function drawRevive() {
@@ -530,7 +546,7 @@ function drawRevive() {
 }
 function drawResult() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), Q = gridRects();
-  panel(I.run.won ? '任务完成' : '任务失败', `用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}`);
+  panel(I.run.won ? '任务完成' : I.run.retreat ? '已撤退' : '任务失败', `用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}`);
   const got = RW.earned * (RW.doubled ? 2 : 1);
   text(`${RW.rank && I.run.won ? `评级 ${RW.rank} · ` : ''}获得 ${got} 资金${RW.doubled ? '（已翻倍）' : ''} · 持有 ${I.save.cr}`, W / 2, H * 0.42, u * 0.4, PAL.amber);
   if (RW.recap.length) {   // how you lost
@@ -540,8 +556,14 @@ function drawResult() {
   const canDouble = !RW.doubled && RW.earned > 0;
   button(Q.a, canDouble ? `${VID()}报酬翻倍` : '报酬翻倍', canDouble ? PAL.amber : PAL.off);
   button(Q.b, '分享给好友', PAL.cyan);
-  button(Q.c, '再来一次', PAL.cyan);
-  button(Q.d, RW.earned > 0 ? '去机库' : '返回标题', PAL.dim);
+  if (xpResult(I)) {
+    const seg = (el('rSub').textContent || '').split(' · '), i0 = seg.findIndex((t) => /远征|任务失败/.test(t)), line = i0 < 0 ? '' : seg.slice(i0).join(' · ');
+    if (line) text(line, W / 2, H * 0.49 + (RW.recap.length ? u * 0.5 : 0), u * 0.3, PAL.cyan);
+    button({ x: Q.c.x, y: Q.c.y, w: Q.d.x + Q.d.w - Q.c.x, h: Q.c.h }, el('rExp').textContent || '返回远征', PAL.amber);
+  } else {
+    button(Q.c, '再来一次', PAL.cyan);
+    button(Q.d, RW.earned > 0 ? '去机库' : '返回标题', PAL.dim);
+  }
   if (RW.addCard) drawAddCard();
 }
 // points at the top-right capsule (···) where 添加到我的小程序 lives
@@ -613,7 +635,8 @@ function afterRender(dt = 1 / 60) {
     if (st === 'play') drawPlay();
     else if (st === 'pause') { drawPlay(); drawPause(); }
     else if (st === 'revive') { drawPlay(); drawRevive(); }
-    else if (st === 'draft') { drawPlay(); drawDraft(); }
+    else if (st === 'draft') { if (!xpReward(I)) drawPlay(); else { g.fillStyle = 'rgba(4,8,12,0.6)'; g.fillRect(0, 0, innerWidth, innerHeight); } drawDraft(); }
+    else if (st === 'exped') drawExped();
     else if (splash) drawSplash();
     else if (st === 'title') drawTitle();
     else if (st === 'garage') drawGarage();
@@ -643,6 +666,7 @@ export function initHud() {
   requestAnimationFrame(splashLoop);
   initAds(); initShare(curMission); initClub();
   initGarage({ iv, g: () => g, startMission, goCurrent, regarage, missionName: () => (curMission() || {}).name || '', toast, showRewarded, adMode, onAd });
+  initExped({ iv, g: () => g, toast, wrapLines });
   window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club };   // test / DevTools hooks
   wx.onTouchStart(onStart); wx.onTouchMove(onMove); wx.onTouchEnd(onEnd); wx.onTouchCancel(onEnd);
   addEventListener('resize', resize);

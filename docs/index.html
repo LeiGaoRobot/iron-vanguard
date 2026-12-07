@@ -21805,7 +21805,7 @@ function newGame() {
   stormWall.visible = !!M.storm; stormNext.visible = false;
   run.extract = !!M.extract; run.dlN = 0; run.got = 0; run.evac = null; run.lateBoss = null;
   run.capture = !!M.capture; run.zones = M.capture ? makeZones(M.zones) : M.extract ? makeZones(M.zones, { R: 8, kind: 'cache' }) : []; run.up = 0; run.finalOn = false; run.trickT = 22; run.zoneWarnT = {}; run.spotC = null;
-  Object.assign(run, { dropSaid: false, gauntlet: !!M.gauntlet, escort: !!M.convoy, stops: M.stops || [], driving: false, harT: 8, waitSaid: 0, wave: -1, defense: !!M.defense, coreWarnT: -99, coreLowSaid: false, breakT: 1.5, t: 0, over: false, deathT: 0, won: false, droneT: 0, cr: 0, msslT: 0, boss2: null, relayHintT: 0, waves: M.endless ? [] : M.waves, endless: !!M.endless });
+  Object.assign(run, { dropSaid: false, gauntlet: !!M.gauntlet, escort: !!M.convoy, stops: M.stops || [], driving: false, harT: 8, waitSaid: 0, wave: -1, defense: !!M.defense, coreWarnT: -99, coreLowSaid: false, breakT: 1.5, t: 0, over: false, deathT: 0, won: false, droneT: 0, cr: 0, msslT: 0, boss2: null, relayHintT: 0, waves: M.endless ? [] : M.waves, endless: !!M.endless, retreat: false });
   if (M.fortify) run.breakT = 9;
   G.boss = null; G.bosses = [];
   $('bossBox').classList.add('hidden');
@@ -22478,7 +22478,7 @@ function xpFinish(win, tm, earned) {
   x.kills += G.stats.kills; x.t += tm; x.cr += earned; x.missions++;
   if (!win) {   // destroyed: the run is over. Objective failed (or retreated) with the mech standing: no reward, armour penalty, carry on
     const k = p && p.alive && p.hp > 0 ? p.hp / p.maxHp - XPR.failCost : 0;
-    if (k <= 0.05 || n.c === x.cols.length - 1) { x.over = true; x.lostAt = { c: n.c, l: n.l, m: n.m }; xpBest(); saveXp(x); return tx(`远征终止 · 推进 ${x.path.length}/${XCOLS} 站`, `Expedition over · ${x.path.length}/${XCOLS} stops`); }
+    if (k <= 0.05 || n.c === x.cols.length - 1) { x.over = true; x.hpK = Math.max(0, k); x.lostAt = { c: n.c, l: n.l, m: n.m }; xpBest(); saveXp(x); return tx(`远征终止 · 推进 ${x.path.length}/${XCOLS} 站`, `Expedition over · ${x.path.length}/${XCOLS} stops`); }
     x.hpK = k; x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l, f: 1 }); x.fails = (x.fails || 0) + 1; saveXp(x);
     return tx(`任务失败但机体幸存 · 无奖励 · 装甲 −${XPR.failCost * 100}% · 远征继续`, `Objective lost, mech intact · no reward · AP −${XPR.failCost * 100}% · the run goes on`);
   }
@@ -25655,7 +25655,9 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { start: (seed) => xpStart(seed), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) finish(true); }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []) },
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []),
+    selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null })), scale: (n) => xNodeScale(n),
+    retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,
   mouse, pad, setPadActive, pollPad, touch, setTouch,

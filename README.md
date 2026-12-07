@@ -246,7 +246,7 @@ A run of twelve stops across three sectors on a branching map; the title screen'
 - **Save**: `localStorage['ironvanguard.xp.v1']` after every step (map, position, path, picks, loadout, AP, rerolls, a pending reward or armoury visit). A reload in the middle of a mission puts you back on the map with that stop still to play. Best progress per difficulty is `save.best['xp.<diff>']`, plus `save.xpRuns` / `save.xpWins`.
 - **Balance** (autopilot, normal, rifle / gatling / missiles with no hangar upgrades, random card picks, always taking elites above 75% AP): first version (10% carry, campaign-level scaling) died at the sector 1 boss; with the numbers above three maps reached 11/12 (died in the Gauntlet at 54% AP, before the Gauntlet lost its boss multiplier), 1/12 and 9/12, about 33 minutes of play for a long run.
 - **Test hooks**: `__iv.xp.start(seed) / state() / reach() / sel(c, l) / go() / take(i) / win() / lose() / map() / quit() / end()`; with `G.autoDraft = true` the reward draft picks itself.
-- Not in the WeChat build yet: its title screen is drawn on the canvas and has no expedition entry (the code is bundled and harmless).
+- WeChat build: the canvas map screen is `wechat/src/exped.js` (see wechat/README.md), on the hooks `__iv.xp.selected() / opts() / scale(n) / retreat() / inRun() / result()`.
 
 ## Endless draft: pick one of three (2026-12-08, `site/draft.js`)
 
