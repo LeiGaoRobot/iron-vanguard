@@ -74,6 +74,6 @@ title = re.search(r'<title>.*?</title>', head_bits).group(0)
 style = re.search(r'<style>.*?</style>', head_bits, flags=re.S).group(0)
 fonts = '\n'.join(re.findall(r'<link rel="preconnect"[^>]*>|<link href="https://fonts.googleapis.com[^>]*>', head_bits))
 style = style.replace('html, body { margin: 0; height: 100%;', 'html, body { margin: 0; height: 100%; min-height: 100vh;')
-with open(os.path.join(DIST, 'artifact.html'), 'w', encoding='utf-8') as f: f.write(f"{title}\n{fonts}\n{style}\n{body}")
+with open(os.path.join(DIST, 'artifact.html'), 'w', encoding='utf-8') as f: f.write(f"{title}\n{fonts}\n{style}\n<style>#sDownload {{ display: none; }}</style>\n{body}")   # the Artifact viewer blocks downloads; the copy / paste save code still works
 print('addons:', [p for _, p in ADDONS])
 for n in ('index.html', 'artifact.html'): print('dist/%s %.2f MB' % (n, os.path.getsize(os.path.join(DIST, n)) / 1e6))
