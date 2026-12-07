@@ -111,6 +111,42 @@ body.polarmode #tBtns .pol { display: block; }
 @keyframes ecmBlink { 50% { opacity: 0.45; } }
 #hint { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 13px; color: var(--dim); background: rgba(0,0,0,0.4); padding: 4px 12px; border-radius: 3px; }
 /* ------------- overlays */
+/* expedition map */
+#exped .card { max-width: 1100px; width: 100%; background: rgba(8, 12, 17, 0.92); }
+#xHead { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 18px; flex-wrap: wrap; }
+#xHead h2 { margin: 0; font-family: var(--num); letter-spacing: 4px; } #xHead h2 small { font-family: var(--cn); font-size: 14px; letter-spacing: 2px; color: var(--dim); margin-left: 6px; }
+#xSub { color: var(--dim); font-size: 13px; letter-spacing: 1px; }
+#xStat { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--dim); } #xStat b { color: var(--ink); font-family: var(--num); }
+.xhp { display: inline-block; width: 110px; height: 7px; background: rgba(255, 255, 255, 0.12); vertical-align: 1px; } .xhp i { display: block; height: 100%; background: #6fe0a0; }
+#xSecs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; font-size: 12px; color: var(--dim); letter-spacing: 2px; text-align: center; }
+#xSecs div { border-bottom: 1px solid var(--line); padding-bottom: 3px; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #xSecs div.on { color: var(--ink); border-color: #ffc24a; }
+#xMap { position: relative; height: 190px; margin: 2px 0 8px; }
+#xMap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#xMap line { stroke: rgba(160, 190, 210, 0.18); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#xMap line.w { stroke: #ffc24a; stroke-width: 3; } #xMap line.g { stroke: rgba(230, 245, 255, 0.7); stroke-dasharray: 5 4; }
+.xn { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--nc); background: rgba(10, 16, 22, 0.95); color: var(--nc); font: 700 16px var(--cn); padding: 0; cursor: default; opacity: 0.32; }
+.xn.boss { width: 52px; height: 52px; font-size: 21px; }
+.xn.done { opacity: 0.6; background: var(--nc); color: #0b1116; }
+.xn.go { opacity: 1; cursor: pointer; box-shadow: 0 0 14px -2px var(--nc); animation: xpulse 1.6s ease-in-out infinite; }
+.xn.sel { box-shadow: 0 0 0 3px var(--nc), 0 0 22px var(--nc); animation: none; }
+.xn.here { opacity: 1; outline: 2px dashed rgba(255, 255, 255, 0.8); outline-offset: 4px; }
+.xn.fail { opacity: 0.75; background: rgba(90, 20, 16, 0.9); color: #ff8a7a; border-style: dashed; }
+.xn.lost { opacity: 1; border-color: #ff5a4a; color: #ff5a4a; outline: 2px solid #ff5a4a; outline-offset: 4px; }
+@keyframes xpulse { 50% { transform: translate(-50%, -50%) scale(1.09); } }
+@media (prefers-reduced-motion: reduce) { .xn.go { animation: none; } }
+.xempty { display: flex; height: 100%; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; color: var(--dim); font-size: 13px; }
+.xempty span { display: flex; align-items: center; gap: 8px; } .xempty i { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--nc); color: var(--nc); font: 700 15px var(--cn); font-style: normal; }
+#xInfo { min-height: 92px; border-top: 1px solid var(--line); padding-top: 8px; }
+#xInfo .xt { font-family: var(--num); font-size: 12px; letter-spacing: 2px; color: var(--nc); }
+#xInfo .xm { font-size: 19px; font-weight: 700; margin: 2px 0 3px; }
+#xInfo .xd { color: #c3d3da; font-size: 13px; line-height: 1.5; } #xInfo .xd.dim { color: var(--dim); }
+.xopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
+.xopts button { text-align: left; background: rgba(20, 30, 38, 0.95); border: 1px solid var(--nc); border-left-width: 4px; color: var(--ink); padding: 8px 10px; cursor: pointer; font-family: var(--cn); }
+.xopts button:hover, .xopts button:focus-visible { box-shadow: 0 0 0 1px var(--nc), 0 6px 20px -8px var(--nc); }
+.xopts b { display: block; font-size: 15px; } .xopts span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #b6c6cf; margin-top: 2px; }
+#xBuild { font-size: 13px; color: var(--dim); margin-top: 8px; line-height: 1.8; }
+@media (max-width: 760px) { #xMap { height: 150px; } .xn { width: 28px; height: 28px; font-size: 13px; } .xn.boss { width: 36px; height: 36px; font-size: 15px; } #xSecs { font-size: 11px; letter-spacing: 0; } }
+@media (max-height: 460px) { #exped .card { padding: 10px 16px; } #xHead h2 { font-size: 18px; } #xSub { font-size: 12px; } #xSecs { margin-top: 4px; } #xMap { height: 94px; margin-bottom: 4px; } .xn { width: 24px; height: 24px; font-size: 12px; } .xn.boss { width: 32px; height: 32px; } #xInfo { min-height: 0; padding-top: 4px; } #xInfo .xd.dim { display: none; } #xInfo .xm { font-size: 15px; margin: 0; } #xInfo .xd { font-size: 12px; line-height: 1.35; } #xBuild { margin-top: 3px; font-size: 12px; line-height: 1.6; } #exped .btns { margin-top: 6px; } .xopts { margin-top: 4px; gap: 5px; } .xopts button { padding: 4px 8px; } .xopts b { font-size: 13px; } .xopts span { font-size: 11px; -webkit-line-clamp: 2; } }
 #draft .card { max-width: 860px; background: rgba(8, 12, 17, 0.9); }
 #dHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 #dHead h2 { margin: 0; font-family: var(--num); letter-spacing: 4px; }
@@ -376,7 +412,7 @@ body.touchmode #mAlert { top: 30%; }
       <div id="tBrief"></div>
       <div class="mrow"><div id="tMisDesc"></div><div id="tMods"><span data-en="Challenges">挑战</span></div></div>
     </div>
-    <div class="btns"><button class="primary" id="btnSortie" data-en="SORTIE">出击</button><button id="btnGarage" data-en="HANGAR">机库 · 改装</button><button id="btnMedals" data-en="Medals">勋章</button></div>
+    <div class="btns"><button class="primary" id="btnSortie" data-en="SORTIE">出击</button><button id="btnExp">远征</button><button id="btnGarage" data-en="HANGAR">机库 · 改装</button><button id="btnMedals" data-en="Medals">勋章</button></div>
     <div class="stats" id="bestTxt"></div>
   </div>
 </div>
@@ -460,11 +496,22 @@ body.touchmode #mAlert { top: 30%; }
   </div>
 </div>
 
+<div id="exped" class="overlay hidden">
+  <div class="card">
+    <div id="xHead"><div><h2>EXPEDITION <small data-en="">远征</small></h2><div id="xSub"></div></div><div id="xStat"></div></div>
+    <div id="xSecs"></div>
+    <div id="xMap"></div>
+    <div id="xInfo"></div>
+    <div id="xBuild"></div>
+    <div class="btns"><button class="primary" id="xGo">出发</button><button id="xQuit">放弃远征</button><button id="xBack" data-en="BACK">返回标题</button></div>
+  </div>
+</div>
+
 <div id="pause" class="overlay hidden">
   <div class="card" style="max-width: 420px">
     <h2 style="margin: 0 0 6px; font-family: var(--num); letter-spacing: 4px">PAUSED</h2>
     <div class="sub2" id="pMis"></div><div id="pBuild"></div>
-    <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pGarage" data-en="HANGAR">机库</button></div>
+    <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pGarage" data-en="HANGAR">机库</button><button id="pAbandon" class="hidden" data-en="RETREAT (−30% AP)">撤退（装甲 −30%）</button></div>
   </div>
 </div>
 
@@ -474,7 +521,7 @@ body.touchmode #mAlert { top: 30%; }
     <h2 style="margin: 0; font-family: var(--num); letter-spacing: 4px" id="rTitle">MISSION COMPLETE</h2>
     <div class="sub" id="rSub" data-en="Drill complete">演习完成</div>
     <div class="res" id="rStats"></div><div id="rBuild"></div>
-    <div class="btns"><button class="primary" id="rAgain" data-en="Play again">再来一局</button><button id="rGarage" data-en="Hangar">机库</button></div>
+    <div class="btns"><button class="primary" id="rAgain" data-en="Play again">再来一局</button><button id="rGarage" data-en="Hangar">机库</button><button class="primary hidden" id="rExp">返回远征</button></div>
   </div>
 </div>
 

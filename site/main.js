@@ -15,6 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
+import { XNODE, XSEC, XCOLS, XPR, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -537,7 +538,7 @@ const dmgMul = () => (1 + 0.06 * save.up.fcs) * (G.rl ? G.rl.dmg : 1);   // endl
 const CFG_KEY = 'ironvanguard.cfg.v1';
 const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true, shake: 1, cvd: false, unlockAll: false, lang: 'zh', keys: {} };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
-const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
+const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(G.xpStash ? { ...cfg, ...G.xpStash } : cfg)); } catch (e) { /* ignore */ } };
 // migrate the v1 per-difficulty best times (proving ground only)
 try { const old = JSON.parse(localStorage.getItem('ironvanguard.best') || '{}'); for (const k in old) if (!save.best['drill.' + k]) save.best['drill.' + k] = old[k]; } catch (e) { /* ignore */ }
 if (!MISSIONS[cfg.mission]) cfg.mission = 'drill';
@@ -1215,6 +1216,7 @@ function newGame() {
   }
   G.od = { k: 0, t: 0, ringT: 0, dur: OD.dur + (chipOn('cap') ? 3 : 0) }; G.odGain = (chipOn('cap') ? 1.4 : 1) * (G.player.frame.od || 1); G.hurtAt = -99; G.nanBank = 0; G.aegisSaid = false; G.reactT = -99; G.swarmT = 3; G.rageFxT = 0;
   G.rl = M.endless ? newRun(G.player) : null; run.draftT = 0;
+  if (G.xp && G.xp.node) xpReplay();
   $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
   aceReset(); run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.ball = !!M.ball; run.bsT = 16; run.blSq = 0; run.blBoss = false; run.blBossDown = false; run.ballLost = false; run.blDrT = 6; run.blGrabSaid = false; run.blFumSaid = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
@@ -1768,7 +1770,7 @@ function waveLogic(dt) {
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (big ? 0.5 : 0.25));
     if (big) showHint(nx.spawn.boss2 ? T_('下一波是双头目 · 已额外修复装甲') : T_('连战整备 · 修复 50% 装甲'), 3);
     if (G.wing) G.wing.repair(0.4);
-    if (G.rl) { if (G.rl.fix && !G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15 * G.rl.fix); if ((run.wave + 1) % 5 === 0) G.rl.rerolls++; run.draftT = 1.1; }
+    if (G.rl) { if (G.rl.fix && !G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15 * G.rl.fix); if (run.endless) { if ((run.wave + 1) % 5 === 0) G.rl.rerolls++; run.draftT = 1.1; } }
     if (run.gauntlet) G.od.k = Math.min(1, G.od.k + 0.35);
     if (G.core && G.core.alive) { G.core.hp = Math.min(G.core.maxHp, G.core.hp + G.core.maxHp * 0.15); if (G.core.hp > G.core.maxHp * 0.3) run.coreLowSaid = false; }
     run.breakT = run.gauntlet ? 6 : run.fortify ? 11 : 4.5;
@@ -1779,7 +1781,7 @@ function waveLogic(dt) {
 function draftCtx() {
   return { p: G.player, G, rl: G.rl, pw: G.pw, od: G.od, fresh: (k) => playerWeapon(k),
     heal: (f) => { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * f); },
-    addCr: (n) => { run.cr += Math.round(n * DIFFS[cfg.diff].cr); },
+    addCr: (n) => { const v = Math.round(n * DIFFS[cfg.diff].cr); if (G.xp && G.xp.pend) { save.cr += v; G.xp.cr += v; writeSave(); } else run.cr += v; },
     swap: (slot, key) => { const lo = { R: G.pw.R.key, L: G.pw.L.key, S: G.pw.S.key }; lo[slot] = key; G.player.mount(lo); G.pw[slot] = tuneWeapon(playerWeapon(key), G.rl); } };
 }
 const SLOT_CN = { R: ['右臂', 'right arm'], L: ['左臂', 'left arm'], S: ['肩部', 'shoulder'] };
@@ -1806,7 +1808,7 @@ function cardInfo(k) {   // display fields for a hand entry (card key or weapon-
 function buildDraft() {
   const rl = G.rl; if (!rl || !rl.hand) return;
   $('dTitle').textContent = tx('选择强化', 'CHOOSE AN UPGRADE');
-  $('dSub').textContent = tx(`第 ${run.wave + 1} 波完成${rl.boss ? ' · 头目奖励：史诗与换装' : ''} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`, `Wave ${run.wave + 1} cleared${rl.boss ? ' · boss reward: epic and new weapon' : ''} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
+  $('dSub').textContent = G.xp && G.xp.pend ? xpDraftSub() : tx(`第 ${run.wave + 1} 波完成${rl.boss ? ' · 头目奖励：史诗与换装' : ''} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`, `Wave ${run.wave + 1} cleared${rl.boss ? ' · boss reward: epic and new weapon' : ''} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
   const box = $('dHand'); box.innerHTML = '';
   rl.hand.forEach((k, i) => {
     const c = cardInfo(k), R = RAR[c.r], b = document.createElement('button');
@@ -1840,11 +1842,12 @@ function pickDraft(i) {
   applyCard(k, draftCtx());
   const c = typeof k === 'object' ? { name: WEAPONS[k.w].name } : { name: tx(CARDS[k].name, CARDS[k].en) };
   sfx('repair'); showHint(tx(`获得强化：${c.name}`, `Upgrade: ${c.name}`), 2.4);
+  if (G.xp && G.xp.pend) { xpAfterPick(); return; }
   if (state === 'draft') resume();
 }
 function rerollDraft() {
   const rl = G.rl; if (!rl || !rl.hand || rl.rerolls <= 0) return;
-  rl.rerolls--; rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss ? draftWeapon() : null }); rl.sel = 0;
+  rl.rerolls--; rl.hand = rollHand(draftCtx(), { boss: rl.boss, weapon: rl.boss && !rl.noW ? draftWeapon() : null }); rl.sel = 0;
   sfx('ui'); if (state === 'draft') buildDraft();
 }
 function draftSel(d) { const rl = G.rl; if (!rl || !rl.hand) return; rl.sel = (rl.sel + d + rl.hand.length) % rl.hand.length; sfx('ui'); buildDraft(); }
@@ -1855,6 +1858,214 @@ function draftKey(code) {
   else if (code === 'ArrowLeft' || code === 'KeyA') draftSel(-1);
   else if (code === 'ArrowRight' || code === 'KeyD') draftSel(1);
   else if (code === 'Enter' || code === 'Space') pickDraft(G.rl ? G.rl.sel : 0);
+}
+
+// ------------------------------------------------------------------ expedition (roguelite run over a branching mission map, expedition.js)
+// A node borrows cfg (mission / difficulty / the run's loadout) for its sortie; G.xpStash keeps the player's own values,
+// which saveCfg() writes instead and xpUnstash() puts back. Cards live in G.xp.picks and are replayed on every fresh player.
+let xpSel = null, xpQuitArm = 0;
+const xpMenu = () => !!(G.xp && G.xp.pend && state === 'draft');
+const xpNodeName = (n) => tx(XNODE[n.type].zh, XNODE[n.type].en);
+const xpWName = (k) => (WEAPONS[k] ? WEAPONS[k].name : k);
+function xpStash(m) {
+  const x = G.xp;
+  if (!G.xpStash) G.xpStash = { mission: cfg.mission, diff: cfg.diff, R: cfg.R, L: cfg.L, S: cfg.S, mods: cfg.mods };
+  Object.assign(cfg, { mission: m || cfg.mission, diff: x.diff, R: x.lo.R, L: x.lo.L, S: x.lo.S, mods: {} });
+}
+function xpUnstash() { if (G.xpStash) { Object.assign(cfg, G.xpStash); G.xpStash = null; saveCfg(); } }
+function xpReplay() {   // the run's cards on a fresh player (one-off heals and credits are not paid twice), then the carried armour
+  const x = G.xp, p = G.player, rl = newRun(p); rl.rerolls = x.rerolls; G.rl = rl; run.retreat = false;
+  const c = { ...draftCtx(), heal: () => {}, addCr: () => {}, swap: () => {} };
+  for (const k of x.picks) applyCard(typeof k === 'object' ? { ...k } : k, c);
+  p.hp = Math.max(1, Math.round(p.maxHp * Math.min(1, x.hpK)));
+  if (x.node && G.diff) { const sc = xNodeScale(x.node); G.diff.hp *= sc.hp; G.diff.dmg *= sc.dmg; }
+}
+function xpStart(seed) {
+  const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  G.xp = newXp(sd, MISSIONS, cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }); xpSel = null; saveXp(G.xp);
+  sfx('ui'); buildExp();
+}
+function xpBest() {
+  const x = G.xp, k = 'xp.' + x.diff, v = x.won ? XCOLS : x.path.length;
+  if (v > (save.best[k] || 0)) save.best[k] = v;
+  save.xpRuns = (save.xpRuns || 0) + 1; if (x.won) save.xpWins = (save.xpWins || 0) + 1;
+  writeSave();
+}
+// finish(): a node's mission ended. Returns the line appended to the result subtitle.
+function xpFinish(win, tm, earned) {
+  const x = G.xp, n = x.node, p = G.player; x.node = null;
+  x.kills += G.stats.kills; x.t += tm; x.cr += earned; x.missions++;
+  if (!win) {   // destroyed: the run is over. Objective failed (or retreated) with the mech standing: no reward, armour penalty, carry on
+    const k = p && p.alive && p.hp > 0 ? p.hp / p.maxHp - XPR.failCost : 0;
+    if (k <= 0.05 || n.c === x.cols.length - 1) { x.over = true; x.lostAt = { c: n.c, l: n.l, m: n.m }; xpBest(); saveXp(x); return tx(`远征终止 · 推进 ${x.path.length}/${XCOLS} 站`, `Expedition over · ${x.path.length}/${XCOLS} stops`); }
+    x.hpK = k; x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l, f: 1 }); x.fails = (x.fails || 0) + 1; saveXp(x);
+    return tx(`任务失败但机体幸存 · 无奖励 · 装甲 −${XPR.failCost * 100}% · 远征继续`, `Objective lost, mech intact · no reward · AP −${XPR.failCost * 100}% · the run goes on`);
+  }
+  x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l });
+  x.hpK = Math.min(1, p.hp / p.maxHp + XPR.carry + XPR.fixK * (G.rl ? G.rl.fix : 0));
+  let extra = '';
+  if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr); save.cr += v; x.cr += v; extra = tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
+  if (n.type === 'boss') { x.hpK = Math.min(1, x.hpK + XPR.bossFix); x.rerolls++; }
+  if (n.c === x.cols.length - 1) {
+    const v = Math.round(XPR.winCr * DIFFS[x.diff].cr); save.cr += v; x.cr += v; x.over = true; x.won = true; xpBest(); saveXp(x);
+    return tx(`远征完成 · 奖金 +${v} C`, `Expedition complete · bonus +${v} C`);
+  }
+  x.pend = { tier: n.type }; saveXp(x);
+  return tx(`远征第 ${x.path.length}/${XCOLS} 站完成`, `Stop ${x.path.length}/${XCOLS} cleared`) + extra;
+}
+function xpResultUi(line) {
+  const on = !!line;
+  $('rAgain').classList.toggle('hidden', on); $('rGarage').classList.toggle('hidden', on); $('rExp').classList.toggle('hidden', !on);
+  if (!on) return;
+  if (run.retreat) $('rSub').textContent = `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])} · ${tx('撤退', 'Retreated')}`;
+  $('rSub').textContent += ' · ' + line;
+  $('rExp').textContent = G.xp.pend ? tx('领取奖励', 'CLAIM REWARD') : tx('返回远征', 'BACK TO EXPEDITION');
+}
+function xpToMap() {
+  clearWorld(); xpUnstash(); makePlayer();
+  if (!G.xp) G.xp = loadXp();
+  if (G.xp && G.xp.pend) { xpOpenReward(); return; }
+  setState('exped');
+}
+// reward draft after a won node, on a fresh player wearing the run's build (also works after a page reload)
+function xpOpenReward() {
+  const x = G.xp; if (!x || !x.pend) return;
+  xpStash(null); makePlayer(); G.diff = { key: x.diff, ...DIFFS[x.diff] }; xpReplay();
+  const t = x.pend.tier, rl = G.rl;
+  rl.boss = t !== 'fight'; rl.noW = t !== 'boss'; rl.hand = rollHand(draftCtx(), { boss: t !== 'fight', weapon: t === 'boss' ? draftWeapon() : null }); rl.sel = 0;
+  if (G.autoDraft) { pickDraft(typeof G.autoDraft === 'function' ? G.autoDraft(rl.hand) : Math.floor(Math.random() * rl.hand.length)); return; }
+  buildDraft(); setState('draft'); sfx('ui');
+}
+function xpDraftSub() {
+  const t = G.xp.pend.tier;
+  return tx(`远征奖励 · ${t === 'boss' ? '头目：史诗与换装' : t === 'elite' ? '精英：必有史诗' : '战斗'} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`,
+    `Expedition reward · ${t === 'boss' ? 'boss: epic and new weapon' : t === 'elite' ? 'elite: one epic' : 'battle'} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
+}
+function xpAfterPick() {
+  const x = G.xp, rl = G.rl, p = G.player;
+  x.picks = rl.picks.map((k) => (typeof k === 'object' ? { ...k } : k));
+  x.hpK = Math.min(1, p.hp / p.maxHp); x.lo = { R: G.pw.R.key, L: G.pw.L.key, S: G.pw.S.key }; x.rerolls = rl.rerolls; x.pend = null;
+  saveXp(x); xpUnstash(); G.rl = null; xpSel = null;
+  setState('exped');
+}
+function xpArmsOffers() {   // one weapon you are not carrying for each slot
+  const x = G.xp, have = [x.lo.R, x.lo.L, x.lo.S], out = [];
+  for (const slot of ['R', 'L', 'S']) {
+    const pool = (slot === 'S' ? SHOULDER_KEYS : ARM_KEYS).filter((k) => WEAPONS[k] && !have.includes(k) && !out.some((o) => o.w === k));
+    if (pool.length) out.push({ slot, w: pool[Math.floor(Math.random() * pool.length)] });
+  }
+  return out;
+}
+function xpOptions() {   // repair bay / armoury choices for the node being visited
+  const x = G.xp, v = x.visit; if (!v) return [];
+  if (v.type === 'repair') return [
+    { t: tx('全面维修', 'Full service'), d: tx(`修复 ${XPR.repairA * 100}% 装甲`, `repair ${XPR.repairA * 100}% AP`), f: () => { x.hpK = Math.min(1, x.hpK + XPR.repairA); } },
+    { t: tx('快修 · 情报', 'Patch and intel'), d: tx(`修复 ${XPR.repairB * 100}% 装甲 · 重抽 +1`, `repair ${XPR.repairB * 100}% AP · +1 reroll`), f: () => { x.hpK = Math.min(1, x.hpK + XPR.repairB); x.rerolls++; } },
+    { t: tx('出售零件', 'Sell spares'), d: tx(`资金 +${Math.round(XPR.cash * DIFFS[x.diff].cr)} C`, `+${Math.round(XPR.cash * DIFFS[x.diff].cr)} credits`), f: () => { const c = Math.round(XPR.cash * DIFFS[x.diff].cr); save.cr += c; x.cr += c; writeSave(); } },
+  ];
+  return v.offers.map((o) => ({ t: xpWName(o.w), d: tx(`替换${SLOT_CN[o.slot][0]} ${xpWName(x.lo[o.slot])}`, `replaces your ${SLOT_CN[o.slot][1]} ${xpWName(x.lo[o.slot])}`) + (WEAPONS[o.w].desc ? ' · ' + WEAPONS[o.w].desc : ''), col: RAR.w.col,
+    f: () => { x.lo[o.slot] = o.w; x.picks.push({ w: o.w, slot: o.slot }); } }))
+    .concat([{ t: tx('保留现有武器', 'Keep your weapons'), d: tx('改为领取：重抽 +1', 'take +1 reroll instead'), f: () => { x.rerolls++; } }]);
+}
+function xpTake(i) {
+  const x = G.xp, o = xpOptions()[i]; if (!o) return;
+  o.f(); const v = x.visit; x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); x.visit = null; xpSel = null;
+  saveXp(x); sfx('repair'); buildExp();
+}
+function xpGo() {
+  const x = G.xp;
+  if (!x) { xpStart(); return; }
+  if (x.over) { xpEnd(); return; }
+  if (x.pend) { sfx('ui'); xpOpenReward(); return; }
+  if (x.visit) return;
+  const n = xpSel && xReach(x).find((m) => m.c === xpSel.c && m.l === xpSel.l); if (!n) return;
+  if (n.type === 'repair' || n.type === 'arms') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : null }; saveXp(x); sfx('ui'); buildExp(); return; }
+  x.node = { c: n.c, l: n.l, type: n.type, m: n.m }; xpStash(n.m);
+  sortie();
+}
+function xpQuit() {
+  const x = G.xp; if (!x || x.over) return;
+  if (Date.now() - xpQuitArm > 3000) { xpQuitArm = Date.now(); $('xQuit').textContent = tx('再按一次确认放弃', 'Press again to abandon'); sfx('ui'); return; }
+  xpQuitArm = 0; x.over = true; x.abandoned = true; x.pend = null; x.visit = null; xpBest(); saveXp(x); buildExp();
+}
+function xpEnd() { saveXp(null); G.xp = null; xpSel = null; sfx('ui'); setState('title'); }
+function xpTitleBtn() { const x = G.xp || loadXp(); $('btnExp').textContent = x && !x.over ? tx('继续远征', 'CONTINUE EXPEDITION') : tx('远征', 'EXPEDITION'); }
+
+function buildExp() {
+  if (!G.xp) G.xp = loadXp();
+  const x = G.xp; if (x && x.node) x.node = null;   // a reload mid-mission: the node is still there to retry
+  const D = (k) => tx(DIFFS[k].name, DIFF_EN[k]), fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const go = $('xGo'), quit = $('xQuit'), info = $('xInfo');
+  quit.textContent = tx('放弃远征', 'ABANDON'); xpQuitArm = 0;
+  // header
+  const nc = x ? Math.min(XCOLS - 1, x.at.c + 1) : 0, sec = xSecOf(nc);
+  $('xSub').textContent = x ? `${tx(XSEC[sec].zh, XSEC[sec].en)} · ${D(x.diff)}` : tx('三段航线 · 十二站 · 装甲、强化卡与武器一路继承，机体被击毁即远征结束', 'Three sectors · twelve stops · armour, cards and weapons carry over; lose your mech and the run is over');
+  $('xStat').innerHTML = x ? `<span>${tx('装甲', 'AP')} <i class="xhp"><i style="width:${Math.round(x.hpK * 100)}%"></i></i> <b>${Math.round(x.hpK * 100)}%</b></span><span>${tx('进度', 'Stops')} <b>${x.path.length}/${XCOLS}</b></span><span>${tx('重抽', 'Rerolls')} <b>${x.rerolls}</b></span><span>${tx('本次资金', 'Credits')} <b>${x.cr} C</b></span>` : '';
+  $('xSecs').innerHTML = XSEC.map((S, i) => `<div class="${x && i === sec && !x.over ? 'on' : ''}">${tx(S.zh, S.en)}</div>`).join('');
+  // map
+  const map = $('xMap'); map.innerHTML = '';
+  const cols = x ? x.cols : null, reach = x && !x.pend && !x.visit ? xReach(x) : [];
+  if (x && !xpSel && reach.length) xpSel = { c: reach[0].c, l: reach[0].l };
+  const done = (n) => !!x && x.path.some((q) => q.c === n.c && q.l === n.l);
+  const isGo = (n) => reach.some((q) => q.c === n.c && q.l === n.l);
+  const X = (c) => ((c + 0.5) / XCOLS) * 100, Y = (l) => 16 + l * 34;
+  if (cols) {
+    let lines = '';
+    for (let c = 0; c + 1 < cols.length; c++) for (const a of cols[c]) for (const b of cols[c + 1]) {
+      if (!xLinked(a, b)) continue;
+      const walked = done(a) && done(b), live = x.at.c === a.c && x.at.l === a.l && isGo(b);
+      lines += `<line x1="${X(a.c) * 12}" y1="${Y(a.l) * 3}" x2="${X(b.c) * 12}" y2="${Y(b.l) * 3}" class="${walked ? 'w' : live ? 'g' : ''}"/>`;
+    }
+    map.innerHTML = `<svg viewBox="0 0 1200 300" preserveAspectRatio="none">${lines}</svg>`;
+    for (const col of cols) for (const n of col) {
+      const N = XNODE[n.type], b = document.createElement('button'), here = x.at.c === n.c && x.at.l === n.l, sel = xpSel && xpSel.c === n.c && xpSel.l === n.l;
+      b.type = 'button'; b.className = 'xn' + (n.type === 'boss' ? ' boss' : '') + (done(n) ? ' done' : '') + (x.path.some((q) => q.f && q.c === n.c && q.l === n.l) ? ' fail' : '') + (isGo(n) ? ' go' : '') + (sel && isGo(n) ? ' sel' : '') + (here ? ' here' : '') + (x.lostAt && x.lostAt.c === n.c && x.lostAt.l === n.l ? ' lost' : '');
+      b.style.setProperty('--nc', N.col); b.style.left = X(n.c) + '%'; b.style.top = Y(n.l) + '%';
+      b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '');
+      b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
+      map.appendChild(b);
+    }
+  } else map.innerHTML = `<div class="xempty">${Object.keys(XNODE).map((k) => `<span style="--nc:${XNODE[k].col}"><i>${tx(XNODE[k].g, XNODE[k].ge)}</i>${tx(XNODE[k].zh, XNODE[k].en)}</span>`).join('')}</div>`;
+  // info panel + main button
+  go.classList.remove('hidden'); go.disabled = false; quit.classList.toggle('hidden', !x || x.over);
+  const best = save.best['xp.' + (x ? x.diff : cfg.diff)] || 0;
+  if (!x) {
+    info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('新远征', 'NEW EXPEDITION')} · ${D(cfg.diff)}</div>`
+      + `<div class="xd">${tx('从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器。每段终点是头目任务，最后一站是头目连战。装甲只在任务之间少量恢复；机体被击毁远征即结束，任务目标失败则没有奖励并扣 30% 装甲。',
+        'Pick your route across three lanes: battles and elites end with a pick-one-of-three upgrade, repair bays fix your armour, armouries swap weapons. Each sector ends in a boss mission and the last stop is the Gauntlet. Armour only recovers a little between missions; if your mech is destroyed the run is over, and a lost objective pays nothing and costs 30% AP.')}</div>`
+      + `<div class="xd">${tx('出发配装：', 'Starting loadout: ')}${xpWName(cfg.R)} · ${xpWName(cfg.L)} · ${xpWName(cfg.S)} · ${tx('难度跟随标题页选择', 'difficulty follows the title screen')} · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}${save.xpWins ? tx(` · 已通关 ${save.xpWins} 次`, ` · cleared ${save.xpWins}×`) : ''}</div>`;
+    go.textContent = tx('开始远征', 'START EXPEDITION');
+  } else if (x.over) {
+    info.innerHTML = `<div class="xt" style="--nc:${x.won ? '#ffc24a' : '#ff6a5a'}">${x.won ? tx('远征完成', 'EXPEDITION COMPLETE') : x.abandoned ? tx('远征已放弃', 'EXPEDITION ABANDONED') : tx('远征失败', 'EXPEDITION FAILED')}</div>`
+      + `<div class="xm">${tx(`推进 ${x.won ? XCOLS : x.path.length}/${XCOLS} 站`, `${x.won ? XCOLS : x.path.length}/${XCOLS} stops`)}${x.lostAt ? ' · ' + tx('倒在 ', 'fell at ') + misName(x.lostAt.m) : ''}</div>`
+      + `<div class="xd">${tx('任务', 'Missions')} ${x.missions}${x.fails ? tx(`（失败 ${x.fails}）`, ` (${x.fails} failed)`) : ''} · ${tx('击毁', 'Kills')} ${x.kills} · ${tx('作战时间', 'Time')} ${fmt(x.t)} · ${tx('资金', 'Credits')} ${x.cr} C · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}</div>`;
+    go.textContent = tx('结束远征', 'END EXPEDITION');
+  } else if (x.pend) {
+    info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('待领取', 'UNCLAIMED')}</div><div class="xm">${tx('任务奖励：三选一强化', 'Mission reward: pick one of three')}</div>`;
+    go.textContent = tx('领取奖励', 'CLAIM REWARD');
+  } else if (x.visit) {
+    const N = XNODE[x.visit.type];
+    info.innerHTML = `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
+    const box = info.querySelector('.xopts');
+    xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); box.appendChild(b); });
+    go.classList.add('hidden');
+  } else {
+    const n = xpSel && reach.find((q) => q.c === xpSel.c && q.l === xpSel.l);
+    if (!n) { info.innerHTML = `<div class="xd">${tx('选择下一站', 'Choose your next stop')}</div>`; go.disabled = true; go.textContent = tx('出发', 'GO'); }
+    else {
+      const N = XNODE[n.type];
+      let h = `<div class="xt" style="--nc:${N.col}">${xpNodeName(n)}${n.c === XCOLS - 1 ? tx(' · 终点', ' · FINAL') : ''}</div>`;
+      if (n.m) {
+        const M = MISSIONS[n.m], sc = xNodeScale(n), I = MINFO[n.m] || {};
+        h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
+        h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`) : tx('三选一强化', 'pick one of three')}</div>`;
+        if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
+      } else h += `<div class="xd">${n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
+      info.innerHTML = h; go.textContent = n.m ? tx('出击', 'SORTIE') : tx('进入', 'ENTER');
+    }
+  }
+  const cards = x ? x.picks.filter((k) => typeof k !== 'object') : [];   // weapon swaps already show in the loadout line
+  $('xBuild').innerHTML = x ? `${tx('配装：', 'Loadout: ')}${xpWName(x.lo.R)} · ${xpWName(x.lo.L)} · ${xpWName(x.lo.S)}` + (cards.length ? `<br>${tx('构筑：', 'Build: ')}${buildChips({ picks: cards })}` : '') : '';
 }
 
 // ------------------------------------------------------------------ ion storm (shrinking safe zone)
@@ -3320,6 +3531,7 @@ function finish(win) {
   const earned = run.cr + bonus;
   save.cr += earned; save.earned = (save.earned || 0) + earned;
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
+  const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
   writeSave();
   $('rRank').textContent = rank;
   $('rTitle').textContent = run.endless ? 'LINE BROKEN' : win ? 'MISSION COMPLETE' : 'MISSION FAILED';
@@ -3330,6 +3542,7 @@ function finish(win) {
     + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
     + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
   if (got.length) setTimeout(() => sfx('medal'), 400);
+  xpResultUi(xpL);
   setState('result');
 }
 
@@ -3338,19 +3551,21 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped'];
 let panelFrom = 'title';
 function setState(s) {
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
-  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || s === 'draft'));
+  $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || (s === 'draft' && !xpMenu())));
   $('touch').classList.toggle('hidden', !(touch.active && s === 'play'));
   if (s !== 'play') { touch.b = {}; touch.mx = touch.my = 0; touch.stick = touch.look = null; for (const b of document.querySelectorAll('#tBtns button')) b.classList.remove('on'); }
   if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
   if (s !== 'play') { mouse.b0 = mouse.b2 = false; thrust(0); }
-  if (s === 'garage' || s === 'title') clearMinis();   // no escort drone left hovering over the hangar
+  if (s === 'garage' || s === 'title' || s === 'exped') clearMinis();   // no escort drone left hovering over the hangar
   if (s === 'garage') buildGarage();
-  if (s === 'title') buildTitle();
+  if (s === 'title') { buildTitle(); xpTitleBtn(); }
+  if (s === 'exped') buildExp();
+  if (s === 'pause') { const xl = !!(G.xp && G.xp.node); $('pRestart').classList.toggle('hidden', xl); $('pGarage').classList.toggle('hidden', xl); $('pAbandon').classList.toggle('hidden', !xl); }
   if (s === 'medals') buildMedals();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
@@ -3372,6 +3587,12 @@ function resume() { setState('play'); if (!freeMouse && !touch.active) requestLo
 $('btnSortie').onclick = uiSortie;
 $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
+$('btnExp').onclick = () => { initAudio(); sfx('ui'); setState('exped'); };
+$('pAbandon').onclick = () => { if (G.xp && G.xp.node && !run.over) { sfx('ui'); run.retreat = true; finish(false); } };
+$('rExp').onclick = () => { sfx('ui'); xpToMap(); };
+$('xGo').onclick = () => xpGo();
+$('xQuit').onclick = () => xpQuit();
+$('xBack').onclick = () => { sfx('ui'); setState('title'); };
 $('mBack').onclick = () => { sfx('ui'); setState('title'); };
 $('gGo').onclick = uiSortie;
 $('gBack').onclick = () => { sfx('ui'); saveCfg(); setState('title'); };
@@ -4810,7 +5031,7 @@ function frame(now) {
 // music theme by state / environment, ambience, wheel-tread-hover loops, boss arrival cue, listener for panning
 let ambK = null, ambL = -1, bossN = 0;
 function audioFrame(dt) {
-  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || state === 'draft' || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
+  const M = MISSIONS[cfg.mission] || {}, p = G.player, paused = state === 'pause' || (state === 'draft' && !xpMenu()) || (state === 'settings' && panelFrom === 'pause'), inRun = state === 'play' || paused;
   listen(camera.position.x, camera.position.z, cam.yaw);
   if (inRun) music(themeFor(M.env), run.over ? 0 : (run.musI ?? 0.45));
   else if (state === 'result') music('result', 0.2, true);
@@ -4828,7 +5049,7 @@ function audioFrame(dt) {
   bossN = nb;
 }
 function render(dt) {
-  if (state === 'play' || state === 'pause' || state === 'draft') drawHUD(dt);
+  if (state === 'play' || state === 'pause' || (state === 'draft' && !xpMenu())) drawHUD(dt);
   sky.material.uniforms.cT.value += dt * 0.012; feedPost(); atmo.update(camera, SUN_DIR);
   impact.tick(dt);
   composer.render();
@@ -4852,6 +5073,8 @@ window.__iv = {
   },
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
+  xp: { start: (seed) => xpStart(seed), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) finish(true); }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []) },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,
   mouse, pad, setPadActive, pollPad, touch, setTouch,
