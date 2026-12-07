@@ -6,7 +6,7 @@
 //   node android/store/capture.mjs            # all shots
 //   node android/store/capture.mjs forge beh  # only these
 //
-// Output: android/store/screenshots/NN_<name>.jpg
+// Output: android/store/screenshots/NN_<name>.jpg (SHOT_LANG=en: screenshots_en/)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WWW = join(HERE, '..', 'build', 'assets', 'www');
-const OUT = join(HERE, 'screenshots');
+const LANG = process.env.SHOT_LANG === 'en' ? 'en' : 'zh';   // SHOT_LANG=en for the English set
+const OUT = join(HERE, LANG === 'en' ? 'screenshots_en' : 'screenshots');
 const HTTP_PORT = 8240, CDP_PORT = 9333;
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -113,7 +114,7 @@ async function main() {
     await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await send('Page.enable');
-    await send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/index.html` });
+    await send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/index.html?lang=${LANG}` });
     for (let i = 0; i < 120; i++) {
       await sleep(500);
       const st = await evaluate(`window.__iv ? __iv.state() : ''`).catch(() => '');

@@ -2,7 +2,7 @@
 
 Copy for the TapTap backend (国际版 and 国服 both). Numbers match the build of 2026-12-08: 70 missions (67 in the campaign), 78 medals, 9 frames, 40 parts, 33 arm weapons, 38 shoulder weapons, 6 ace pilots. Update them when content is added.
 
-Screenshots: `android/store/screenshots/` (1920 × 1080, made by `capture.mjs`). Privacy policy URL: https://leigaorobot.github.io/iron-vanguard/privacy.html
+Screenshots (1920 × 1080, made by `capture.mjs`): Chinese in `android/store/screenshots/`, English in `android/store/screenshots_en/` (`SHOT_LANG=en node android/store/capture.mjs`). Privacy policy URL: https://leigaorobot.github.io/iron-vanguard/privacy.html
 
 ---
 

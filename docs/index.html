@@ -160,6 +160,8 @@ button.primary:hover { background: #9af0ff; }
 #tChap { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .chap { text-align: left; padding: 5px 8px; letter-spacing: 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .chap b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[lang="en"] .chap b { font-size: 12px; letter-spacing: 0; }
+html[lang="en"] .chap small { font-size: 10.5px; }
 .chap small { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chap.on { background: rgba(95, 227, 255, 0.18); border-color: var(--cyan); }
 .chap.locked { opacity: 0.5; } .chap.locked small { color: #ffb050; }
@@ -19492,35 +19494,35 @@ const { CHAPTERS, MNEED, TAGS, MINFO } = (() => {
 // Setting: the Obsidian Combine, a war consortium whose automated factories went rogue, has crossed the
 // ceasefire line with drone armies and two flagship mechs, Tyrant and Phantom. You fly for the Vanguard.
 const CHAPTERS = [
-  { id: 'c1', name: '第一章 · 初阵', en: 'CH.1 FIRST LIGHT', need: 0,
+  { id: 'c1', name: '第一章 · 初阵', en: 'First Light', need: 0,
     intro: '黑曜联合体的无人军团越过了停火线。先锋队能出击的机甲，只剩你这一台。',
     introEn: 'The Obsidian Combine\'s drone legions have crossed the ceasefire line. Yours is the only Vanguard mech still fit to fly.',
     ms: ['drill', 'harbor', 'snow', 'defense', 'storm', 'convoy', 'uplink', 'extract', 'ash'] },
-  { id: 'c2', name: '第二章 · 远征', en: 'CH.2 FAR REACHES', need: 5,
+  { id: 'c2', name: '第二章 · 远征', en: 'Far Reaches', need: 5,
     intro: '联合体把工厂藏到了最难抵达的地方：海底、月面、熔岩与沙海深处。',
     introEn: 'The Combine has hidden its factories where no one can follow: the sea floor, the Moon, lava fields and deep desert.',
     ms: ['canyon', 'airborne', 'lunar', 'forge', 'rail', 'abyss', 'dune', 'jungle', 'elevator', 'toxic'] },
-  { id: 'c3', name: '第三章 · 天灾', en: 'CH.3 WEATHER WAR', need: 11,
+  { id: 'c3', name: '第三章 · 天灾', en: 'Weather War', need: 11,
     intro: '它学会了把天地当作武器：流星、风暴、地震和烈日都站在它那一边。',
     introEn: 'It has learned to fight with the sky itself. Meteors, storms, quakes and the sun are all on its side now.',
     ms: ['meteor', 'ion', 'surge', 'twister', 'icelake', 'gale', 'salt', 'quake', 'flare', 'thunder'] },
-  { id: 'c4', name: '第四章 · 城市战', en: 'CH.4 CITY OF STEEL', need: 18,
+  { id: 'c4', name: '第四章 · 城市战', en: 'City of Steel', need: 18,
     intro: '战线推进到城区。每条街道、每座工厂，都要一寸一寸夺回来。',
     introEn: 'The front has reached the cities. Every street and every plant has to be taken back block by block.',
     ms: ['grid', 'lockdown', 'scrap', 'highway', 'fog', 'supply', 'refinery', 'salvage', 'fortify', 'lane'] },
-  { id: 'c5', name: '第五章 · 破袭', en: 'CH.5 DEEP STRIKE', need: 25,
+  { id: 'c5', name: '第五章 · 破袭', en: 'Deep Strike', need: 25,
     intro: '转守为攻。截住它的信使，炸掉它的轨道炮，把被困的人带出来。',
     introEn: 'Time to hit back. Catch its couriers, blow up its orbital gun, and get the trapped civilians out.',
     ms: ['beacon', 'pursuit', 'sky', 'rescue', 'sabot', 'decap', 'lance', 'maze', 'factory'] },
-  { id: 'c6', name: '第六章 · 异常', en: 'CH.6 ANOMALY', need: 32,
+  { id: 'c6', name: '第六章 · 异常', en: 'Anomaly', need: 32,
     intro: '联合体的实验场开始失控：传送门、黑洞、回卷的时间、颠倒的极性。',
     introEn: 'The Combine\'s test sites are spinning out of control: rifts, a black hole, looping time, flipped polarity.',
     ms: ['rift', 'mirror', 'hotfuse', 'polar', 'singularity', 'tloop', 'heatwave', 'meltdown', 'creep'] },
-  { id: 'c7', name: '第七章 · 决战', en: 'CH.7 ENDGAME', need: 39,
+  { id: 'c7', name: '第七章 · 决战', en: 'Endgame', need: 39,
     intro: '最后的据点。联合体把剩下的王牌、巨兽和底牌全部押了上来。',
     introEn: 'The last strongholds. The Combine is throwing in every ace, every titan and every trick it has left.',
     ms: ['tsunami', 'turf', 'coliseum', 'ctf', 'aerie', 'hunted', 'beh', 'liberate', 'hill', 'wanted'] },
-  { id: 'sp', name: '特别行动', en: 'SPECIAL OPS', need: 0, special: true,
+  { id: 'sp', name: '特别行动', en: 'Special Ops', need: 0, special: true,
     intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战。',
     introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence and a new challenge every day.',
     ms: ['daily', 'endless', 'gauntlet'] },
