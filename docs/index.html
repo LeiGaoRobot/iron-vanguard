@@ -5632,7 +5632,7 @@ function dealDamage(ent, dmg, team, at, label) {
   ent.hit(dmg, at, label || G.curLabel);
   if (dmg >= 4) hitFlash(ent.kind === 'cpart' ? ent.owner : ent);
   if (team === 'P' && !ent.isBarrel && G.lgroups.length && (label || G.curLabel) !== 'link') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.linkG && h.linkG.t > 0 && !isAlly(label || G.curLabel)) linkShare(h, dmg, h.linkG); }
-  if (team === 'P' && !ent.isBarrel && !isAlly(label || G.curLabel)) { G.stats.hits++; G.stats.dmgDealt += dmg; G.hud.hit = 0.14; if (G.od && !(G.od.t > 0) && !ent.isCore) G.od.k = Math.min(1, G.od.k + dmg / OD.fill * (G.odGain || 1)); }
+  if (team === 'P' && !ent.isBarrel && !isAlly(label || G.curLabel)) { if (!turncoat(label || G.curLabel)) G.stats.hits++; G.stats.dmgDealt += dmg; G.hud.hit = 0.14; if (G.od && !(G.od.t > 0) && !ent.isCore) G.od.k = Math.min(1, G.od.k + dmg / OD.fill * (G.odGain || 1)); }
 }
 
 const BURN_WEAK = 0.75, STUN_VULN = 1.3, _dodgeP = new THREE.Vector3();
@@ -5641,6 +5641,8 @@ const MECHX = { braceCut: 0.7, braceDmg: 1.2, huntBelow: 0.3, drone: { dmg: 5, r
   rageFrom: 0.7, rageFull: 0.2, cmdDmg: 1.3, cmdCut: 0.7,   // v66.2 berserker / commander frames
   react: { min: 25, cut: 0.25, cd: 3, R: 8, dmg: 70, push: 14 }, thermal: 45, swarm: { cd: 8, n: 4, R: 70, dmg: 24 } };
 const isAlly = (l) => !!l && l.startsWith('ally');
+// HK-1 turncoats fight on your side (their damage still feeds overdrive and the damage total) but their shots are not yours: keep them out of the hit count
+const turncoat = (l) => (!!l && l.startsWith('hack-')) || !!(G.curShooter && G.curShooter.hacked);
 function hurtPlayer(dmg, label) { G.curSrc = null; damagePlayer(dmg, null, label); }
 function damagePlayer(dmg, src, label) {
   const p = G.player; if (!p || !p.alive || G.godMode || G.blinkInv > 0) return;
@@ -5893,7 +5895,7 @@ function updateShots(DT) {
         const at = domeEntry(wd, _a, _b, new V3());
         wd.absorb(s.dmg * (s.splash ? 1.3 : 1), at);
         if (s.splash) G.fx.explosion(at, 0.6, 0xffb050);
-        if (!isAlly(s.label)) G.stats.hits++;
+        if (!isAlly(s.label) && !turncoat(s.label)) G.stats.hits++;
         G.shots.splice(i, 1); continue;
       }
     }
