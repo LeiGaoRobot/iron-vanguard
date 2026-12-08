@@ -1396,7 +1396,7 @@ function updateStrikes(dt) {
       const prev = G.curLabel; G.curLabel = 'p-orbital';
       for (const e of entsFor('P')) {
         if (e.isBarrel || e.isMine) continue;
-        if (Math.hypot(e.c.x - P.x, e.c.z - P.z) < d.R * 0.75 && e.c.y - P.y < 7) { G.strikeDmg = (G.strikeDmg || 0) + d.dps * S.mul * dt; dealDamage(e, d.dps * S.mul * dt, 'P', e.c, 'p-orbital'); }
+        if (Math.hypot(e.c.x - P.x, e.c.z - P.z) < d.R * 0.75 && e.c.y - P.y < 7) { G.strikeDmg = (G.strikeDmg || 0) + d.dps * S.mul * dt; const h0 = G.stats.hits; dealDamage(e, d.dps * S.mul * dt, 'P', e.c, 'p-orbital'); G.stats.hits = h0; }
       }
       G.curLabel = prev;
     }
