@@ -80,24 +80,27 @@ function gridRects() {
 const RW = { revived: false, didRevive: false, doubled: false, earned: 0, rank: '', toast: '', toastT: 0, recap: [], logged: false, addCard: false };
 const UI = { age: false };   // the 适龄提示 panel is open over the title
 // pause-panel volume sliders: main.js keeps the values in its (fake) #vol / #mus inputs and applies them in oninput
-const VOLS = [{ id: 'vol', t: '音效' }, { id: 'mus', t: '音乐' }];
+// sliders write main.js's (fake) inputs; sens is the look sensitivity (cfg.sens, 0.3-2.5, the web settings page's range)
+const VOLS = [{ id: 'vol', t: '音效' }, { id: 'mus', t: '音乐' }, { id: 'sens', t: '灵敏度', min: 0.3, max: 2.5, step: 0.05 }];
+const vMin = (r) => r.min || 0, vMax = (r) => (r.max === undefined ? 1 : r.max);
+const SL_GAP = 1.0;   // units between rows (three sliders and the impact row fit above the quit button)
 let volTouch = null;   // { id: touch identifier, v: slider }
 function volRects() {
   const W = innerWidth, H = innerHeight, u = unit(), w = Math.min(W * 0.42, 6.4 * u), x = W / 2 - w / 2 + 0.7 * u;
-  return VOLS.map((v, i) => ({ ...v, x, y: H * 0.41 + i * 1.15 * u, w, h: 0.5 * u, pad: 0.42 * u, lx: x - 0.35 * u }));
+  return VOLS.map((v, i) => ({ ...v, x, y: H * 0.40 + i * SL_GAP * u, w, h: 0.5 * u, pad: 0.42 * u, lx: x - 0.35 * u }));
 }
 // impact-frame setting (强 / 弱 不反色 / 关): main.js keeps it in its (fake) #impactSel and applies it in onchange
 const IMPACT_OPTS = [{ v: '2', t: '强' }, { v: '1', t: '弱' }, { v: '0', t: '关' }];
 function impRects() {
-  const z = volRects()[VOLS.length - 1], u = unit(), h = 0.74 * u, gap = 0.18 * u, w = (z.w - 2 * gap) / 3, y = z.y + 1.15 * u - (h - z.h) / 2;
+  const z = volRects()[VOLS.length - 1], u = unit(), h = 0.74 * u, gap = 0.18 * u, w = (z.w - 2 * gap) / 3, y = z.y + SL_GAP * u - (h - z.h) / 2;
   return IMPACT_OPTS.map((o, i) => ({ ...o, x: z.x + i * (w + gap), y, w, h, lx: z.lx }));
 }
 function setImpact(r) { const e = el('impactSel'); if (!e) return; e.value = r.v; if (e.onchange) e.onchange({ target: e }); }
 const volHit = (r, x, y) => x >= r.lx - 1.4 * unit() && x <= r.x + r.w + r.pad && y >= r.y - r.pad && y <= r.y + r.h + r.pad;
 function setVol(r, x) {
-  const k = Math.round(Math.max(0, Math.min(1, (x - r.x) / r.w)) * 20) / 20, e = el(r.id);
+  const k = Math.max(0, Math.min(1, (x - r.x) / r.w)), e = el(r.id), st = r.step || 0.05;
   if (!e) return;
-  e.value = String(k);
+  e.value = String(+(Math.round((vMin(r) + k * (vMax(r) - vMin(r))) / st) * st).toFixed(2));
   if (e.oninput) e.oninput({ target: e });
 }
 const TU = { on: false, i: 0, stepT: 0, p0: new THREE.Vector3(), od: false, odT: 0 };
@@ -503,16 +506,16 @@ function splashLoop() {
 function drawPause() {
   panel('已暂停', '点击空白处继续');
   const VR = volRects(), IR = impRects(), u = unit(), a = VR[0], z = IR[0];
-  box({ x: a.lx - 1.3 * u, y: a.y - 0.42 * u, w: a.x + a.w - a.lx + 3.0 * u, h: z.y + z.h - a.y + 0.84 * u }, 'rgba(8,14,20,0.82)', PAL.line);
+  box({ x: a.lx - 1.3 * u, y: a.y - 0.42 * u, w: a.x + a.w - a.lx + 3.5 * u, h: z.y + z.h - a.y + 0.84 * u }, 'rgba(8,14,20,0.82)', PAL.line);
   const ie = el('impactSel'), iv0 = String((ie && ie.value) || '2');
   text('冲击帧', z.lx, z.y + z.h / 2, VR[0].h * 0.8, PAL.ink, 'right', 700);
   for (const r of IR) { const on = r.v === iv0; box(r, on ? 'rgba(95,227,255,0.22)' : 'rgba(10,20,28,0.8)', on ? PAL.cyan : PAL.line); text(r.t, r.x + r.w / 2, r.y + r.h / 2, r.h * 0.5, on ? PAL.ink : PAL.dim, 'center', 700); }
   for (const r of VR) {
-    const e = el(r.id), k = Math.max(0, Math.min(1, +(e && e.value) || 0));
+    const e = el(r.id), v = +(e && e.value) || 0, k = Math.max(0, Math.min(1, (v - vMin(r)) / (vMax(r) - vMin(r))));
     text(r.t, r.lx, r.y + r.h / 2, r.h * 0.8, PAL.ink, 'right', 700);
     bar(r.x, r.y, r.w, r.h, k, PAL.cyan, null, null);
     circle(r.x + r.w * k, r.y + r.h / 2, r.h * 0.62, PAL.ink, PAL.cyan);
-    text(`${Math.round(k * 100)}%`, r.x + r.w + r.pad + 0.2 * unit(), r.y + r.h / 2, r.h * 0.7, PAL.dim, 'left', 600);
+    text(r.max ? `${v.toFixed(2)}×` : `${Math.round(k * 100)}%`, r.x + r.w + r.pad + 0.2 * unit(), r.y + r.h / 2, r.h * 0.7, PAL.dim, 'left', 600);
   }
   const r = menuRects().quit; button({ ...r, y: r.y + unit() * 1.6 }, xpInRun(iv()) ? '撤退（装甲 −30%）' : '返回标题', xpInRun(iv()) ? PAL.red : PAL.amber, xpInRun(iv()) ? 0.36 : 0.42);
 }
