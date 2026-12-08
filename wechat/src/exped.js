@@ -142,7 +142,7 @@ function drawInfo(R, x) {
     const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, best = I.save.best['xp.' + x.diff] || 0;
     flat(x.won ? '远征完成' : x.abandoned ? '远征已放弃' : '远征失败', ix, R.info.y + 0.4 * u, 0.32 * u, x.won ? PAL.amber : PAL.red, 'left', 800);
     flat(`推进 ${x.won ? XCOLS : x.path.length}/${XCOLS} 站${x.lostAt && I.MISSIONS[x.lostAt.m] ? ' · 倒在「' + I.MISSIONS[x.lostAt.m].name + '」' : ''}`, ix, R.info.y + 0.98 * u, 0.42 * u, PAL.ink, 'left', 700, iw);
-    flat(`任务 ${x.missions}${x.fails ? `（失败 ${x.fails}）` : ''} · 击毁 ${x.kills} · 作战时间 ${fmt(x.t)} · 资金 ${x.cr} · 最佳 ${best >= XCOLS ? '通关' : best + '/' + XCOLS}`, ix, R.info.y + 1.55 * u, 0.28 * u, PAL.dim, 'left', 500, iw);
+    flat(`任务 ${x.missions}${x.fails ? `（失败 ${x.fails}）` : ''}${x.bounties ? ` · 悬赏 ${x.bounties}` : ''} · 击毁 ${x.kills} · 作战时间 ${fmt(x.t)} · 资金 ${x.cr} · 最佳 ${best >= XCOLS ? '通关' : best + '/' + XCOLS}`, ix, R.info.y + 1.55 * u, 0.28 * u, PAL.dim, 'left', 500, iw);
     flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw);
     return;
   }
