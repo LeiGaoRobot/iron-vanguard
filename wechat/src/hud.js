@@ -340,6 +340,7 @@ function drawPlay() {
   bar(u * 0.5, u * 0.45, bw, bh, p.hp / p.maxHp, p.hp / p.maxHp < 0.3 ? PAL.red : PAL.green, '装甲', String(Math.ceil(p.hp)));
   bar(u * 0.5, u * 0.45 + bh + 4, bw, bh * 0.75, p.en / p.maxEn, p.overheat > 0 ? PAL.red : PAL.cyan, p.overheat > 0 ? '过热' : '能量');
   if (G.od) bar(u * 0.5, u * 0.45 + bh * 1.75 + 8, bw * 0.6, bh * 0.6, G.od.k, G.od.t > 0 ? '#fff' : PAL.amber, '');
+  { const wt = el('wingTxt'); if (G.wing && wt && !wt.classList.contains('hidden')) { const t = stripTags(wt.innerHTML || ''); if (t) flat(t, u * 0.5, u * 0.45 + bh * 2.35 + 8 + u * 0.26, u * 0.27, G.wing.alive ? PAL.cyan : PAL.amber, 'left', 600); } }   // hired wingman: armour, or the redeploy countdown
   // wave / time
   const M = I.MISSIONS[I.cfg.mission];
   const nW = M && M.waves ? M.waves.length : 0;
@@ -402,6 +403,8 @@ function drawPlay() {
   drawMarkers(u);   // lock boxes, off-screen arrows, objective labels
   // reticle
   circle(W / 2, H / 2, u * 0.22, null, 'rgba(255,255,255,0.75)', 1.5);
+  { let ch = 0; for (const s of ['R', 'L']) { const w = G.pw[s]; if (w && w.d.type === 'charge') ch = Math.max(ch, w.chargeT / w.d.charge); }   // RG-9 rail charge (main.js #chargeArc)
+    if (ch > 0) { g.strokeStyle = ch >= 1 ? '#fff' : PAL.cyan; g.lineWidth = 3; g.beginPath(); g.arc(W / 2, H / 2, u * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ch)); g.stroke(); } }
   g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, H / 2 - 1, 2, 2);
   if (I.state() === 'revive') return;   // the revive panel's buttons sit where the battle controls are
   // stick
