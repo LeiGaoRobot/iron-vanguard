@@ -3,9 +3,10 @@
 // and feeds wx touches straight into main.js's touch state (__iv.touch).
 /* global wx */
 import { XEV } from '../../site/expedition.js';
+import { CARDS, RAR } from '../../site/draft.js';   // endless / expedition build chips on the result screen
 import { MINFO, TAGS } from '../../site/campaign.js';   // mission briefings and type tags (the web title page's #tBrief)
 import * as THREE from 'three';
-import { explodeAt, WIND } from '../../site/combat.js';
+import { explodeAt, WIND, WEAPONS } from '../../site/combat.js';
 import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
 import { initAds, adMode, adBusy, showRewarded, initShare, shareMission, takeJump } from './ads.js';
 import { S, PAL, FONT, unit, inRect, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
@@ -693,7 +694,33 @@ function drawResult() {
     button(Q.c, '再来一次', PAL.cyan);
     button(Q.d, RW.earned > 0 ? '去机库' : '返回标题', PAL.dim);
   }
+  drawBuild(I.G.rl, Q.d.y + Q.d.h + 0.32 * u, 2);
   if (RW.addCard) drawAddCard();
+}
+// the endless / expedition card build (main.js #rBuild chips): one chip per card in the order first taken, ×n when stacked,
+// border in the card's rarity colour; centred rows below the result buttons, the overflow counted on the last chip
+function drawBuild(rl, y0, maxRows) {
+  if (!rl || !rl.picks || !rl.picks.length) return;
+  const u = unit(), W = innerWidth, fs = u * 0.24, h = u * 0.42, gap = u * 0.12, pad = u * 0.16, maxW = W * 0.86, ids = [];
+  for (const k of rl.picks) { const id = typeof k === 'object' ? 'w:' + k.w : k; if (!ids.includes(id)) ids.push(id); }
+  g.font = `600 ${Math.round(fs)}px ${FONT}`;
+  const chips = ids.map((id) => {
+    if (id.startsWith('w:')) { const w = WEAPONS[id.slice(2)]; return [w ? wName(cnOnly(w.name)) : id.slice(2), RAR.w.col]; }
+    const C = CARDS[id], n = rl.picks.filter((x) => x === id).length;
+    return C ? [`${C.name}${n > 1 ? ' ×' + n : ''}`, RAR[C.r] ? RAR[C.r].col : PAL.dim] : null;
+  }).filter(Boolean).map(([t, c]) => ({ t, c, w: g.measureText(t).width + 2 * pad }));
+  const rows = [[]]; let rw = 0;
+  for (const c of chips) { if (rw + c.w > maxW && rows[rows.length - 1].length) { rows.push([]); rw = 0; } rows[rows.length - 1].push(c); rw += c.w + gap; }
+  if (rows.length > maxRows) {   // keep what fits and say how many more
+    const left = rows.slice(maxRows).reduce((a, r) => a + r.length, 0); rows.length = maxRows; const last = rows[maxRows - 1];
+    last.push({ t: `+${left}`, c: PAL.dim, w: g.measureText(`+${left}`).width + 2 * pad });
+    while (last.length > 1 && last.reduce((a, c) => a + c.w + gap, 0) > maxW) { last.splice(last.length - 2, 1); last[last.length - 1].t = `+${left + 1}`; }
+  }
+  flat('本局构筑', W / 2, y0, fs, PAL.dim, 'center', 600);
+  rows.forEach((r, j) => {
+    let x = W / 2 - (r.reduce((a, c) => a + c.w + gap, 0) - gap) / 2; const y = y0 + u * 0.32 + j * (h + gap);
+    for (const c of r) { box({ x, y, w: c.w, h }, 'rgba(8,14,20,0.8)', c.c, 1.5); flat(c.t, x + c.w / 2, y + h / 2, fs, PAL.ink, 'center', 600); x += c.w + gap; }
+  });
 }
 // points at the top-right capsule (···) where 添加到我的小程序 lives
 function drawAddCard() {
