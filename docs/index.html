@@ -6208,7 +6208,7 @@ function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, dmgMul 
       ws.cd = d.cd; owner.en = Math.max(0, owner.en - d.cost); owner.drainT = 0;
       const c = owner.center(_b);
       ws.tgt = target && target.alive && !target.isBarrel && !target.dying && target.c.distanceTo(c) < d.lunge && clearLine(c, target.c) ? target : null;
-      if (isP) bladeLunge(owner, slot, ws, team, dmgMul);
+      if (isP) { if (me) G.stats.shots++; bladeLunge(owner, slot, ws, team, dmgMul); }
       else {   // enemies telegraph the slash
         ws.windT = 0.45; mslot.bladeOn = 0.6; sfx('charge', dist);
         fx.flash(owner.center(_c), 0xff3020, 30, 18, 0.45);
@@ -6724,7 +6724,7 @@ function updateWells(dt) {
     }
     for (const e of entsFor('P')) {
       if (e.isBarrel || e.isMine) continue;
-      if (e.c.distanceTo(P) - (e.r || 1) * 0.6 < d.R * 0.7) dealDamage(e, d.dps * w.dmgMul * dt, 'P', e.c, 'p-grav');
+      if (e.c.distanceTo(P) - (e.r || 1) * 0.6 < d.R * 0.7) { const h0 = G.stats.hits; dealDamage(e, d.dps * w.dmgMul * dt, 'P', e.c, 'p-grav'); if (G.stats.hits > h0) { const S = w.hitS || (w.hitS = new Set()); G.stats.hits = h0 + (S.has(e) ? 0 : 1); S.add(e); } }
     }
     G.curLabel = prev;
     for (let j = G.shots.length - 1; j >= 0; j--) {   // swallows enemy shots that pass close
