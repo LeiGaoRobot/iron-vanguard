@@ -335,6 +335,7 @@ function drawPlay() {
   const I = iv(), G = I.G, run = I.run, W = innerWidth, H = innerHeight, u = unit(), p = G.player, T = I.touch;
   if (!p) return;
   // vitals
+  drawStatusFx(W, H);   // damage / frost / acid / storm vignettes, reversed-controls tint, Dazzler white-out (under the HUD)
   const bw = Math.min(260, W * 0.3), bh = Math.max(14, u * 0.42);
   bar(u * 0.5, u * 0.45, bw, bh, p.hp / p.maxHp, p.hp / p.maxHp < 0.3 ? PAL.red : PAL.green, '装甲', String(Math.ceil(p.hp)));
   bar(u * 0.5, u * 0.45 + bh + 4, bw, bh * 0.75, p.en / p.maxEn, p.overheat > 0 ? PAL.red : PAL.cyan, p.overheat > 0 ? '过热' : '能量');
@@ -371,6 +372,9 @@ function drawPlay() {
     bar(x, y, w, u * 0.24, k, low ? PAL.red : cbx.classList.contains('hit') && frameN % 6 < 3 ? '#fff' : PAL.amber, '');
     text(`${nm}  ${el('corePct').textContent || ''}`, W / 2, y - u * 0.3, u * 0.3, low ? PAL.red : PAL.amber);
   }
+  { const bossOn = !el('bossBox').classList.contains('hidden') && G.boss && G.boss.alive, coreOn = !cbx.classList.contains('hidden');
+    const ty = coreOn ? (bossOn ? u * 2.75 : u * 2.0) : bossOn ? u * 2.0 : u * 1.6;
+    drawStatusTags(G, W, u, TU.on && !run.over ? Math.max(ty, u * 2.85) : ty); }   // below the training bar (u * 1.63-2.47) while it shows
   // banner / hint (mirrors main.js's DOM text)
   const bn = el('banner');
   const busy = I.state() === 'revive' || I.state() === 'pause' || I.state() === 'draft';   // those panels have their own title
@@ -446,6 +450,39 @@ function drawTitle() {
   drawAgeBadge(R.age);
   if (club) { const c = clubPos(); circle(c.x, c.y, 19, 'rgba(10,20,28,0.6)', PAL.line); text('游戏圈', c.x, c.y + 30, u * 0.24, PAL.dim); }   // the native icon sits on the ring
   if (UI.age) drawAgePanel();
+}
+// status layers main.js drives as DOM overlays (index.html #hurt / #frostVig / #acidVig / #stormVig / #scram / #dazzle):
+// it writes their style.opacity every frame, so the canvas draws the same vignettes from those numbers
+const VIGS = [['hurt', 0.5, 'rgba(255,30,10,0.55)', null], ['frostVig', 0.38, 'rgba(150,210,255,0.4)', 'rgba(225,245,255,0.7)'],
+  ['acidVig', 0.4, 'rgba(150,200,40,0.42)', 'rgba(200,230,60,0.5)'], ['stormVig', 0.35, 'rgba(150,70,255,0.5)', 'rgba(60,255,200,0.45)'],
+  ['scram', 0.5, 'rgba(70,210,30,0.4)', null]];
+function layerOp(id) { const e = el(id), v = e && e.style ? parseFloat(e.style.opacity) : 0; return v > 0 ? Math.min(1, v) : 0; }
+function drawStatusFx(W, H) {
+  const R = Math.hypot(W, H) / 2;
+  for (const [id, r0, c1, c2] of VIGS) {
+    const a = layerOp(id); if (!a) continue;
+    const gr = g.createRadialGradient(W / 2, H / 2, R * r0, W / 2, H / 2, R);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(c2 ? 0.75 : 1, c1); if (c2) gr.addColorStop(1, c2);
+    g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (id === 'scram') { g.fillStyle = 'rgba(124,255,42,0.12)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); }   // controls reversed: green scan lines
+  }
+  const dz = layerOp('dazzle'); if (dz) { g.globalAlpha = dz; g.fillStyle = '#f6f9ff'; g.fillRect(0, 0, W, H); }   // Dazzler flash: white-out under the HUD
+  g.globalAlpha = 1;
+}
+// the status tags under the top bars: #flareTag (one line per mission: solar flare, blinded, cloaked, webbed, ball, wanted level,
+// sabotage charges...), the watchtower's spotted tag and the Jammer's ECM warning (those two are static HTML, so their text is here)
+function drawStatusTags(G, W, u, y) {
+  const tags = [], ft = el('flareTag');
+  if (ft && ft.style.display === 'block') { const t = zh(ft.textContent || ''); if (t) tags.push([t, ft.classList.contains('safe') ? PAL.cyan : PAL.amber]); }
+  if (G.spotT > 0 && G.player.alive) tags.push(['已被发现 · 炮击来袭', PAL.red]);
+  if (G.jammed && G.player.alive) tags.push(['ECM 干扰 · 锁定失效', PAL.red]);
+  for (const [t, c] of tags) {
+    const fs = u * 0.3; g.font = `600 ${Math.round(fs)}px ${FONT}`;
+    const tw = Math.min(W * 0.8, g.measureText(t).width), pw = tw + u * 0.6, ph = u * 0.5;
+    box({ x: W / 2 - pw / 2, y: y - ph / 2, w: pw, h: ph }, 'rgba(20,12,6,0.6)', c, 1);
+    flat(t, W / 2, y, fs, c, 'center', 600, W * 0.8);
+    y += ph + u * 0.12;
+  }
 }
 // weapon slot status from main.js's English HUD text; null when it is something this table does not know
 const SLOT_ZH = { RELOAD: '装填中', READY: '就绪', FIRE: '发射中', ACTIVE: '启动中', HOOKED: '已钩住', STASIS: '时滞', SMOKE: '烟幕', REPAIR: '维修', DRAIN: '汲取',
