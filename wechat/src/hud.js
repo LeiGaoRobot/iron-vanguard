@@ -714,7 +714,7 @@ function drawBuild(rl, y0, maxRows) {
   if (rows.length > maxRows) {   // keep what fits and say how many more
     const left = rows.slice(maxRows).reduce((a, r) => a + r.length, 0); rows.length = maxRows; const last = rows[maxRows - 1];
     last.push({ t: `+${left}`, c: PAL.dim, w: g.measureText(`+${left}`).width + 2 * pad });
-    while (last.length > 1 && last.reduce((a, c) => a + c.w + gap, 0) > maxW) { last.splice(last.length - 2, 1); last[last.length - 1].t = `+${left + 1}`; }
+    let more = left; while (last.length > 1 && last.reduce((a, c) => a + c.w + gap, 0) > maxW) { last.splice(last.length - 2, 1); more++; last[last.length - 1].t = `+${more}`; }
   }
   flat('本局构筑', W / 2, y0, fs, PAL.dim, 'center', 600);
   rows.forEach((r, j) => {
