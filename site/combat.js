@@ -9823,7 +9823,7 @@ function updateCiws(dt) {
       tp.x += (Math.random() - 0.5) * 0.8; tp.y += (Math.random() - 0.5) * 0.8; tp.z += (Math.random() - 0.5) * 0.8;
       G.fx.streak(mp, tp, 0.12, 0xffe0a0, 0.05); G.fx.muzzle(mp, _d.subVectors(tp, mp).normalize(), 0xffd080, 0.8);
       if (shot >= 0) { if (Math.random() < d.kill) { G.fx.emit('add', { x: tp.x, y: tp.y, z: tp.z, life: 0.25, s0: 2.4, s1: 0.6, c0: 0xffe0a0, c1: 0xff6020 }); G.fx.sparks(tp, null, 8, 0xffc070, 10, 1, 0.3, 0.2); G.shots.splice(shot, 1); if (C.me) G.ciwsEat = (G.ciwsEat || 0) + 1; } }
-      else { dealDamage(best, d.dmg * C.mul, 'P', tp, 'ciws'); G.fx.sparks(tp, null, 2, 0xffc070, 8, 1, 0.2, 0.15); if (C.me) G.ciwsHit = (G.ciwsHit || 0) + 1; }
+      else { dealDamage(best, d.dmg * C.mul, 'P', tp, 'ciws'); G.fx.sparks(tp, null, 2, 0xffc070, 8, 1, 0.2, 0.15); if (C.me) { G.ciwsHit = (G.ciwsHit || 0) + 1; G.stats.shots++; } }
       if (C.me && Math.random() < 0.4) sfx('gatling', 0);
     }
   }
