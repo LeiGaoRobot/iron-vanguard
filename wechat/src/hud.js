@@ -3,6 +3,7 @@
 // and feeds wx touches straight into main.js's touch state (__iv.touch).
 /* global wx */
 import { XEV } from '../../site/expedition.js';
+import { MINFO, TAGS } from '../../site/campaign.js';   // mission briefings and type tags (the web title page's #tBrief)
 import * as THREE from 'three';
 import { explodeAt, WIND } from '../../site/combat.js';
 import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
@@ -434,12 +435,19 @@ function drawTitle() {
   panel(GAME_NAME, '横屏操作 · 左侧摇杆移动 · 右侧拖动转视角');
   const R = menuRects(), i = misIdx % ks.length, open = isOpen(i), done = cleared(k);
   text(`${M.name}${done ? ' ✓' : ''}`, W / 2, H * 0.48, u * 0.6, open ? PAL.amber : PAL.dim, 'center', 700);
+  const MI = MINFO[k];   // briefing: up to two lines between the arrows, so a new player knows what this mission asks before sortieing
+  if (MI && MI.b) {
+    const fs = u * 0.27, ls = wrapLines(MI.b, 9.2 * u - 2 * 0.7 * u - 0.5 * u, fs);
+    if (ls.length > 2) { ls.length = 2; ls[1] = ls[1].slice(0, -1) + '…'; }
+    ls.forEach((t, j) => text(t, W / 2, H * 0.535 + j * u * 0.36, fs, open ? PAL.ink : PAL.dim, 'center', 500));
+  }
   circle(R.prev.x, R.prev.y, R.prev.r, 'rgba(10,20,28,0.8)', PAL.line); text('‹', R.prev.x, R.prev.y - 2, R.prev.r * 1.3);
   circle(R.next.x, R.next.y, R.next.r, 'rgba(10,20,28,0.8)', PAL.line); text('›', R.next.x, R.next.y - 2, R.next.r * 1.3);
   // challenge modifiers switched on in the hangar (main.js's #tMods chips): say so, they make every sortie harder
   const mods = Array.from(el('tMods').children || []).filter((c) => c.classList && c.classList.contains('on') && !c.classList.contains('forced')).length;
   const sub = !open ? `再通关 ${clearsToOpen(i)} 场前面的任务解锁` : k === INTRO_KEY ? '新手先打这一关' : `难度 ${DIFF_CN[I.cfg.diff] || ''}${mods ? ` · 挑战词条 ${mods} 个` : ''} · 可在机库更改`;
-  text(`${i + 1} / ${ks.length} · ${sub}`, W / 2, H * 0.6, u * 0.28, open ? PAL.dim : PAL.red);
+  const tg = MI && TAGS[MI.t] ? `${TAGS[MI.t][0]}${MI.t2 && TAGS[MI.t2] ? ' / ' + TAGS[MI.t2][0] : ''} · ` : '';
+  text(`${i + 1} / ${ks.length} · ${tg}${sub}`, W / 2, H * 0.6, u * 0.28, open ? PAL.dim : PAL.red);
   button(R.garage, '机库', PAL.amber);
   button(R.go, open ? '出击' : '未解锁', open ? PAL.cyan : PAL.off);
   // daily challenge: today's seeded map / enemies / boss
