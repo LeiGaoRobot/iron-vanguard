@@ -38,6 +38,7 @@ export const WEAPONS = {
   splat: { slot: 'arm', name: T_('SP-4 泼溅炮'), en: 'SP-4 Splat Cannon', desc: T_('抛射大团青色涂料（有下坠）· 溅射 3.5 m · 被溅中的敌机 3 秒糊住镜头：射击大幅偏离（头目减半）、近身攻击伤害 −30% · 在「领地争夺」里一发涂出 4.5 m 青色'), type: 'bullet', grenade: true, goo: true, rate: 0.45, dmg: 46, splash: 3.5, speed: 62, grav: 16, spread: 0.004, mag: 12, reload: 2.4, color: 0x40d8ff, sfx: 'grenade', recoil: 0.45 },
   plorb: { slot: 'arm', name: T_('PL-3 等离子球'), en: 'PL-3 Plasma Orb', desc: T_('发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开'), type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
   isotope: { slot: 'arm', name: T_('IS-3 衰变枪'), en: 'IS-3 Isotope Rifle', desc: T_('绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机'), type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
+  reverb: { slot: 'arm', name: T_('RV-2 回响步枪'), en: 'RV-2 Reverb Rifle', desc: T_('每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响'), type: 'bullet', rate: 0.14, dmg: 15, speed: 300, spread: 0.006, mag: 28, reload: 1.8, color: 0x7fe8ff, w: 0.24, len: 6, reverb: 0.6, delay: 0.55, jump: 10, sfx: 'rifle', recoil: 0.2 },
   rifle: { slot: 'arm', name: T_('AR-77 突击步枪'), en: 'AR-77 Rifle', desc: T_('全自动 · 精准 · 均衡'), type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
   gatling: { slot: 'arm', name: T_('GX-6 加特林'), en: 'GX-6 Gatling', desc: T_('需预转 · 高射速 · 散布大'), type: 'bullet', rate: 0.042, spinUp: 0.45, dmg: 8.5, speed: 290, spread: 0.022, mag: 200, reload: 3.0, color: 0xffb860, w: 0.18, len: 6, sfx: 'gatling', recoil: 0.08 },
   coil: { slot: 'arm', name: T_('LC-3 闪电线圈'), en: 'LC-3 Arc Coil', desc: T_('自动索敌 · 连锁 3 个目标'), type: 'chain', rate: 0.5, dmg: 44, range: 60, chains: 3, chainR: 18, mag: 14, reload: 2.2, sfx: 'coil', recoil: 0.3 },
@@ -97,7 +98,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -375,6 +376,7 @@ function impact0(s, at, ent) {
   else {
     if (ent) dealDamage(ent, s.dmg, s.team, at);
     if (s.needle && ent && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly) embedNeedle(ent, at);
+    if (s.reverb && s.team === 'P' && ent && ent.alive !== false && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly && !ent.holo) reverbAdd(ent, at, s.dmg * s.reverb);
     if (s.acid) acidSplash(ent, at, s.dmg);
     if (s.decay && ent && ent.alive !== false && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly) decayAdd(ent, 1);
     if (s.siphon && ent && ent.alive !== false && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly && !ent.holo && G.player && G.player.alive) { const P = G.player, h = Math.min(P.maxHp - P.hp, s.dmg * s.siphon); if (h > 0) { P.hp += h; G.siphonHeal = (G.siphonHeal || 0) + h; } }
@@ -598,6 +600,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
           if (d.flak && team === 'P') { sh.flak = d.flak; sh.splash = d.splash; }
           if (d.split && team === 'P') { sh.split = d.split; sh.fragN = d.fragN; sh.fragDmg = d.fragDmg * dmgMul; }
           if (d.bounce && team === 'P') sh.bounce = d.bounce;
+          if (d.reverb && team === 'P') sh.reverb = d.reverb;
           if (d.drill && team === 'P') { sh.drill = d.drill; sh.splash = d.splash; }
           if (d.acid && team === 'P') sh.acid = true;
           if (d.decay && team === 'P') sh.decay = true;
@@ -2421,7 +2424,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -14926,4 +14929,22 @@ export class Metronome extends Enemy {
     this.obj.rotation.y += angDiff(Math.atan2(-dx, -dz), this.obj.rotation.y) * Math.min(1, dt * 3);
     this.c.set(this.pos.x, this.pos.y, this.pos.z);
   }
+}
+
+// ---- v85 RV-2 Reverb Rifle: every hit echoes on the same target 0.55 s later for 60%; if the target is gone by then the
+// echo jumps to the nearest enemy within 10 m of where it was. Echoes do not echo, and they add damage, not hits.
+const _rv = new V3();
+function reverbAdd(ent, at, dmg) {
+  const host = ent.kind === 'cpart' ? ent : ent, p0 = (ent.c || at).clone();
+  G.queue.push({ t: WEAPONS.reverb.delay, sh: null, label: 'reverb', fn: () => {
+    let tg = host.alive !== false && !host.dying ? host : null, pos = tg && tg.c ? tg.c : p0;
+    if (!tg) {   // the target died: jump to the nearest enemy close by
+      let bd = WEAPONS.reverb.jump; for (const e of G.enemies) { if (!e.alive || e.dying || !e.c || e.holo || e.hacked) continue; const d = e.c.distanceTo(p0); if (d < bd) { bd = d; tg = e; } }
+      if (!tg) return; pos = tg.c; G.reverbJump = (G.reverbJump || 0) + 1;
+      G.fx.beam && G.fx.beam(p0, pos, 0x7fe8ff, 0.12);
+    }
+    const h0 = G.stats.hits; G.curLabel = 'reverb'; dealDamage(tg, dmg, 'P', _rv.copy(pos), 'reverb'); G.stats.hits = h0;
+    G.reverbN = (G.reverbN || 0) + 1; G.reverbDmg = (G.reverbDmg || 0) + dmg;
+    G.fx.ring(_rv.copy(pos), null, 0.4, 2.6, 0.22, 0x7fe8ff); G.fx.sparks(_rv.copy(pos), null, 4, 0x9ff0ff, 9, 0.7, 0.25, 0.18);
+  } });
 }

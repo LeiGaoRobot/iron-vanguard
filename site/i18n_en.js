@@ -1836,5 +1836,7 @@ export const EN_DICT = {
 "剩余敌机 {0} · 时间流速 {1}%": "Enemies left {0} · Time flow {1}%",
 " · 守时者同步中": " · Metronome sync",
 "静如止水": "Still Water",
-"赢得「凝滞 · 动则时行」且在时间流速低于 30% 时击毁至少 20 台敌机": "Win Still Time with at least 20 kills while time flow is below 30%"
+"赢得「凝滞 · 动则时行」且在时间流速低于 30% 时击毁至少 20 台敌机": "Win Still Time with at least 20 kills while time flow is below 30%",
+"RV-2 回响步枪": "RV-2 Reverb Rifle",
+"每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响": "Every hit echoes on the same target 0.55 s later for 60% damage · if the target is destroyed before the echo, it jumps to the nearest enemy within 10 m · echoes do not echo"
 };
