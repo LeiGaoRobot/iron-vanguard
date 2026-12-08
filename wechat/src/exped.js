@@ -2,7 +2,7 @@
 // its buildExp() writes into the fake DOM, which nothing shows here. This screen draws the map from G.xp and calls
 // the __iv.xp hooks (sel / go / take / quit / end), so the rules stay main.js's own.
 import { PAL, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
-import { XNODE, XSEC, XCOLS, xSecOf, xLinked } from '../../site/expedition.js';
+import { XNODE, XSEC, XCOLS, XEV, xSecOf, xLinked } from '../../site/expedition.js';
 import { WEAPONS } from '../../site/combat.js';
 import { CARDS } from '../../site/draft.js';
 
@@ -131,13 +131,14 @@ function drawInfo(R, x) {
   }
   if (x.pend) {
     flat('待领取', ix, R.info.y + 0.4 * u, 0.3 * u, PAL.amber, 'left', 700);
-    flat(`任务奖励：三选一强化${x.pend.tier === 'boss' ? '（头目：史诗与换装）' : x.pend.tier === 'elite' ? '（精英：必有史诗）' : ''}`, ix, R.info.y + 1.0 * u, 0.42 * u, PAL.ink, 'left', 700, iw);
+    flat(`${x.pend.ev && XEV[x.pend.ev] ? XEV[x.pend.ev].zh : '任务奖励'}：三选一强化${x.pend.tier === 'boss' ? '（头目：史诗与换装）' : x.pend.tier === 'elite' ? (x.pend.ev ? '（必有史诗）' : '（精英：必有史诗）') : ''}`, ix, R.info.y + 1.0 * u, 0.42 * u, PAL.ink, 'left', 700, iw);
     flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw);
     return;
   }
   if (x.visit) {
     const N = XNODE[x.visit.type], os = I.xp.opts(), Q = optRects(R, os.length);
-    flat(`${N.zh} · ${x.visit.type === 'repair' ? '选一项' : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
+    const E = x.visit.type === 'event' && XEV[x.visit.ev];
+    flat(E ? `${N.zh} · ${E.zh} · ${E.d}` : `${N.zh} · ${x.visit.type === 'repair' ? '选一项' : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
     os.forEach((o, i) => {
       const r = Q[i], c = o.col || N.col, tw = r.w - 0.4 * u;
       box(r, 'rgba(20,30,38,0.95)', c, 1.5); ctx.g().fillStyle = c; ctx.g().fillRect(r.x, r.y, 0.1 * u, r.h);
@@ -156,7 +157,7 @@ function drawInfo(R, x) {
     lines(zh(M.desc) || M.desc, iw, 0.26 * u, 1).forEach((ln) => flat(ln, ix, R.info.y + 1.48 * u, 0.26 * u, PAL.dim, 'left', 500, iw));
     const rw = n.type === 'boss' ? '史诗 + 换装 · 修复 30% · 重抽 +1' : n.type === 'elite' ? '必有史诗的三选一 · 额外资金' : '三选一强化';
     flat(`敌方耐久 ×${sc.hp.toFixed(2)} · 敌方伤害 ×${sc.dmg.toFixed(2)} · 奖励：${rw}`, ix, R.info.y + 1.95 * u, 0.26 * u, PAL.amber, 'left', 500, iw);
-  } else flat(n.type === 'repair' ? '修理装甲、换取重抽，或者出售零件换资金。' : '三把你没有的武器任选其一换上，也可以不换。', ix, R.info.y + 0.98 * u, 0.32 * u, PAL.ink, 'left', 500, iw);
+  } else flat(n.type === 'event' ? '未知遭遇：补给、交易或冒险，进去才知道。不用作战。' : n.type === 'repair' ? '修理装甲、换取重抽，或者出售零件换资金。' : '三把你没有的武器任选其一换上，也可以不换。', ix, R.info.y + 0.98 * u, 0.32 * u, PAL.ink, 'left', 500, iw);
   flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw);
 }
 

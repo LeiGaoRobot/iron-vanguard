@@ -2,6 +2,7 @@
 // this draws a compact HUD into a 2D canvas, uploads it as a texture and composites it over the 3D frame,
 // and feeds wx touches straight into main.js's touch state (__iv.touch).
 /* global wx */
+import { XEV } from '../../site/expedition.js';
 import * as THREE from 'three';
 import { explodeAt, WIND } from '../../site/combat.js';
 import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
@@ -520,8 +521,8 @@ const drKey = (I, D) => (xpReward(I) ? 'xp' + I.G.xp.path.length : D.wave);   //
 function drawDraft() {
   const I = iv(), D = I.draft && I.draft.view();
   if (!D) { panel('选择强化'); return; }
-  const xt = xpReward(I) ? I.G.xp.pend.tier : null;
-  panel('选择强化', xt ? `远征奖励 · ${xt === 'boss' ? '头目：史诗与换装' : xt === 'elite' ? '精英：必有史诗' : '战斗'} · 点一张卡` : `第 ${D.wave} 波完成${D.boss ? ' · 头目奖励：史诗与换装' : ''} · 点一张卡`);
+  const xt = xpReward(I) ? I.G.xp.pend.tier : null, xev = xt && I.G.xp.pend.ev && XEV[I.G.xp.pend.ev];   // event stops name the encounter
+  panel('选择强化', xt ? `远征奖励 · ${xev ? xev.zh + (xt === 'elite' ? '：必有史诗' : '') : xt === 'boss' ? '头目：史诗与换装' : xt === 'elite' ? '精英：必有史诗' : '战斗'} · 点一张卡` : `第 ${D.wave} 波完成${D.boss ? ' · 头目奖励：史诗与换装' : ''} · 点一张卡`);
   const R = draftRects(), u = unit();
   D.cards.forEach((c, i) => {
     const r = R.cards[i], pad = 0.3 * u, tw = r.w - 2 * pad;

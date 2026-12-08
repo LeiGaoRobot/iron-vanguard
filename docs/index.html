@@ -20464,7 +20464,7 @@ const CARDS = {
   bounty: { tag: 'pact', r: 'c', max: 2, name: '赏金合同', en: 'Bounty Contract', d: '本局资金 +30% · 敌方伤害 +8%', de: '+30% credits this run · enemies deal +8%',
     apply: (c) => { c.rl.cr = 1 + 0.3 * lv(c.rl, 'bounty'); c.rl.edmg = Math.pow(1.08, lv(c.rl, 'bounty')); c.G.diff.dmg *= 1.08; } },
   glass: { tag: 'pact', r: 'e', max: 1, name: '玻璃大炮', en: 'Glass Cannon', d: '全武器伤害 +35% · 最大装甲 −25%', de: 'all weapon damage +35% · max AP −25%',
-    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + 0.35; c.p.maxHp = Math.round(c.p.maxHp * 0.75); c.p.hp = Math.min(c.p.hp, c.p.maxHp); } },
+    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + 0.35; c.p.maxHp = Math.round(c.p.maxHp * 0.75); c.p.hp = Math.min(c.p.maxHp, Math.round(c.p.hp * 0.75)); } },   // keeps the same AP share, so the pact never heals
   // fallback when the pool runs dry: always valid, never rolled otherwise
   cache: { tag: 'sus', r: 'c', max: 999, name: '战场补给', en: 'Supply Cache', d: '修复 20% 装甲 · 资金 +300', de: 'repair 20% AP · +300 credits', fallback: true,
     apply: (c) => { c.heal(0.2); c.addCr(300); } },
@@ -20513,7 +20513,7 @@ const stackOf = (rl, k) => lv(rl, k);
 return { RAR, TAG, newRun, tuneWeapon, CARDS, rollHand, applyCard, stackOf };
 })();
 // ---------------- expedition.js ----------------
-const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
+const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
 // Expedition: a roguelite run across three sectors of campaign missions on a branching map.
 // Armour, draft cards (draft.js) and weapon swaps carry over from node to node. Being destroyed ends the run;
 // a lost objective with the mech still standing pays nothing and costs armour.
@@ -20528,6 +20528,7 @@ const XNODE = {
   elite: { zh: '精英', en: 'ELITE', g: '精', ge: 'E', col: '#ff8a5a', hp: 1.25, dmg: 1.1 },
   repair: { zh: '维修站', en: 'REPAIR BAY', g: '修', ge: 'R', col: '#6fe0a0' },
   arms: { zh: '军械库', en: 'ARMOURY', g: '械', ge: 'A', col: '#d58cff' },
+  event: { zh: '事件', en: 'EVENT', g: '遇', ge: '?', col: '#7fd8d8' },
   boss: { zh: '头目', en: 'BOSS', g: '首', ge: 'X', col: '#ffc24a', hp: 1.1, dmg: 1.05 },
 };
 const XSEC = [
@@ -20538,6 +20539,18 @@ const XSEC = [
 const XCOLS = XSEC.length * (XROWS + 1);
 const XPR = { carry: 0.25, fixK: 0.15, repairA: 0.45, repairB: 0.2, cash: 700, eliteCr: 500, bossFix: 0.3, winCr: 4000, rerolls0: 2, failCost: 0.3 };
 
+// event stops: no mission, one encounter picked from the run seed and the stop, so a reload shows the same one.
+// main.js's xpOptions() holds the choices; a choice that sets x.pend sends you to a draft pick.
+const XEV = {
+  depot: { zh: '废弃补给仓', en: 'Abandoned depot', d: '一座没人看守的补给仓。主舱门锁着，侧面的燃料舱开着。', de: 'An unguarded supply depot. The main hatch is locked; the fuel bay is open.' },
+  overclock: { zh: '实验超频', en: 'Experimental overclock', d: '一名工程师愿意给你装上没测试过的超频模块，但要先拆掉一部分装甲腾出空间。', de: 'An engineer offers an untested overclock module, but some armour has to come off to make room.' },
+  crew: { zh: '野战维修队', en: 'Field crew', d: '一支正在撤离的友军维修队，愿意停下来帮你一次。', de: 'A friendly repair crew on its way out. They can stop and help you once.' },
+  salvage: { zh: '残骸回收', en: 'Wreck salvage', d: '敌方运输机的残骸里还有能用的部件。', de: 'There are usable parts in the wreck of an enemy transport.' },
+};
+function xEventOf(seed, c, l) {
+  const ks = Object.keys(XEV), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
+  r(); return ks[Math.floor(r() * ks.length)];
+}
 const xSecOf = (c) => Math.floor(c / (XROWS + 1));
 const xIsBossCol = (c) => c % (XROWS + 1) === XROWS;
 
@@ -20547,7 +20560,7 @@ function rng(seed) {   // mulberry32, so a saved seed rebuilds the same map
 }
 function rowTypes(s, r, rnd) {
   if (s === 0 && r === 0) return ['fight', 'fight', 'fight'];
-  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.5 ? 'fight' : x < 0.68 ? 'elite' : x < 0.84 ? 'repair' : 'arms'; });
+  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.46 ? 'fight' : x < 0.63 ? 'elite' : x < 0.77 ? 'repair' : x < 0.89 ? 'arms' : 'event'; });
   if (s === 0 && r === 1) for (let i = 0; i < 3; i++) if (t[i] === 'elite') t[i] = 'fight';
   if (!t.includes('fight')) t[Math.floor(rnd() * 3)] = 'fight';
   if (r === XROWS - 1 && !t.includes('repair')) { const i = t.findIndex((x, j) => x !== 'fight' || t.filter((y) => y === 'fight').length > 1); t[i < 0 ? 0 : i] = 'repair'; }
@@ -20592,7 +20605,7 @@ function xNodeScale(n) {   // the final Gauntlet is four bosses already: sector 
 }
 const xStepOf = (x) => x.path.length;   // nodes cleared
 
-return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf };
+return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf };
 })();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
@@ -22540,8 +22553,9 @@ function xpOpenReward() {
 }
 function xpDraftSub() {
   const t = G.xp.pend.tier;
-  return tx(`远征奖励 · ${t === 'boss' ? '头目：史诗与换装' : t === 'elite' ? '精英：必有史诗' : '战斗'} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`,
-    `Expedition reward · ${t === 'boss' ? 'boss: epic and new weapon' : t === 'elite' ? 'elite: one epic' : 'battle'} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
+  const ev = G.xp.pend.ev && XEV[G.xp.pend.ev];
+  return tx(`远征奖励 · ${ev ? ev.zh + (t === 'elite' ? '：必有史诗' : '') : t === 'boss' ? '头目：史诗与换装' : t === 'elite' ? '精英：必有史诗' : '战斗'} · ${touch.active ? '点一张卡' : pad.active ? '方向键选择 · A 确认 · Y 重抽' : '按 1 / 2 / 3 选择'}`,
+    `Expedition reward · ${ev ? ev.en + (t === 'elite' ? ': one epic' : '') : t === 'boss' ? 'boss: epic and new weapon' : t === 'elite' ? 'elite: one epic' : 'battle'} · ${touch.active ? 'tap a card' : pad.active ? 'd-pad to choose · A to take · Y to reroll' : 'press 1 / 2 / 3'}`);
 }
 function xpAfterPick() {
   const x = G.xp, rl = G.rl, p = G.player;
@@ -22560,6 +22574,7 @@ function xpArmsOffers() {   // one weapon you are not carrying for each slot
 }
 function xpOptions() {   // repair bay / armoury choices for the node being visited
   const x = G.xp, v = x.visit; if (!v) return [];
+  if (v.type === 'event') return xpEventOptions(x, v.ev);
   if (v.type === 'repair') return [
     { t: tx('全面维修', 'Full service'), d: tx(`修复 ${XPR.repairA * 100}% 装甲`, `repair ${XPR.repairA * 100}% AP`), f: () => { x.hpK = Math.min(1, x.hpK + XPR.repairA); } },
     { t: tx('快修 · 情报', 'Patch and intel'), d: tx(`修复 ${XPR.repairB * 100}% 装甲 · 重抽 +1`, `repair ${XPR.repairB * 100}% AP · +1 reroll`), f: () => { x.hpK = Math.min(1, x.hpK + XPR.repairB); x.rerolls++; } },
@@ -22568,6 +22583,30 @@ function xpOptions() {   // repair bay / armoury choices for the node being visi
   return v.offers.map((o) => ({ t: xpWName(o.w), d: tx(`替换${SLOT_CN[o.slot][0]} ${xpWName(x.lo[o.slot])}`, `replaces your ${SLOT_CN[o.slot][1]} ${xpWName(x.lo[o.slot])}`) + (WEAPONS[o.w].desc ? ' · ' + WEAPONS[o.w].desc : ''), col: RAR.w.col,
     f: () => { x.lo[o.slot] = o.w; x.picks.push({ w: o.w, slot: o.slot }); } }))
     .concat([{ t: tx('保留现有武器', 'Keep your weapons'), d: tx('改为领取：重抽 +1', 'take +1 reroll instead'), f: () => { x.rerolls++; } }]);
+}
+function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick sets x.pend, so the map's button turns into 'claim reward'
+  const cash = (k) => Math.round(XPR.cash * k * DIFFS[x.diff].cr), give = (c) => { save.cr += c; x.cr += c; writeSave(); };
+  const fix = (k) => { x.hpK = Math.min(1, x.hpK + k); }, hurt = (k) => { x.hpK = Math.max(0.1, x.hpK - k); };
+  const pick = (tier) => { x.pend = { tier, ev }; };
+  if (ev === 'depot') return [
+    { t: tx('撬开主舱', 'Force the hatch'), d: tx('装甲 −10% · 三选一强化', '−10% AP · pick one of three upgrades'), f: () => { hurt(0.1); pick('fight'); } },
+    { t: tx('抽走燃料', 'Drain the fuel'), d: tx('修复 20% 装甲', 'repair 20% AP'), f: () => fix(0.2) },
+    { t: tx('搜刮零件', 'Strip the shelves'), d: tx(`资金 +${cash(0.8)} C`, `+${cash(0.8)} credits`), f: () => give(cash(0.8)) },
+  ];
+  if (ev === 'overclock') return [
+    { t: tx('接受超频', 'Take the module'), d: tx('装甲 −20% · 必有史诗的三选一', '−20% AP · a pick with one epic'), col: '#ff8a5a', f: () => { hurt(0.2); pick('elite'); } },
+    { t: tx('只要冷却液', 'Just the coolant'), d: tx('修复 10% 装甲 · 重抽 +1', 'repair 10% AP · +1 reroll'), f: () => { fix(0.1); x.rerolls++; } },
+  ];
+  if (ev === 'crew') return [
+    { t: tx('全面检修', 'Full overhaul'), d: tx('修复 30% 装甲', 'repair 30% AP'), f: () => fix(0.3) },
+    { t: tx('情报简报', 'Briefing'), d: tx('重抽 +2', '+2 rerolls'), f: () => { x.rerolls += 2; } },
+  ];
+  const rr = x.rerolls >= 2;   // salvage
+  return [
+    { t: tx('拆解重组', 'Rebuild from parts'), d: rr ? tx('消耗 2 次重抽 · 必有史诗的三选一', 'spend 2 rerolls · a pick with one epic') : tx('重抽不足：改为装甲 −15% · 必有史诗的三选一', 'not enough rerolls: −15% AP instead · a pick with one epic'), col: '#ff8a5a',
+      f: () => { if (rr) x.rerolls -= 2; else hurt(0.15); pick('elite'); } },
+    { t: tx('整批变卖', 'Sell the lot'), d: tx(`资金 +${cash(1.4)} C`, `+${cash(1.4)} credits`), f: () => give(cash(1.4)) },
+  ];
 }
 function xpTake(i) {
   const x = G.xp, o = xpOptions()[i]; if (!o) return;
@@ -22581,7 +22620,7 @@ function xpGo() {
   if (x.pend) { sfx('ui'); xpOpenReward(); return; }
   if (x.visit) return;
   const n = xpSel && xReach(x).find((m) => m.c === xpSel.c && m.l === xpSel.l); if (!n) return;
-  if (n.type === 'repair' || n.type === 'arms') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : null }; saveXp(x); sfx('ui'); buildExp(); return; }
+  if (n.type === 'repair' || n.type === 'arms' || n.type === 'event') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : null, ev: n.type === 'event' ? xEventOf(x.seed, n.c, n.l) : null }; xpOpt = 0; saveXp(x); sfx('ui'); buildExp(); return; }
   x.node = { c: n.c, l: n.l, type: n.type, m: n.m }; xpStash(n.m);
   sortie();
 }
@@ -22657,8 +22696,8 @@ function buildExp() {
   const best = save.best['xp.' + (x ? x.diff : cfg.diff)] || 0;
   if (!x) {
     info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('新远征', 'NEW EXPEDITION')} · ${D(cfg.diff)}</div>`
-      + `<div class="xd">${tx('从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器。每段终点是头目任务，最后一站是头目连战。装甲只在任务之间少量恢复；机体被击毁远征即结束，任务目标失败则没有奖励并扣 30% 装甲。',
-        'Pick your route across three lanes: battles and elites end with a pick-one-of-three upgrade, repair bays fix your armour, armouries swap weapons. Each sector ends in a boss mission and the last stop is the Gauntlet. Armour only recovers a little between missions; if your mech is destroyed the run is over, and a lost objective pays nothing and costs 30% AP.')}</div>`
+      + `<div class="xd">${tx('从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器，事件站随机遭遇。每段终点是头目任务，最后一站是头目连战。装甲只在任务之间少量恢复；机体被击毁远征即结束，任务目标失败则没有奖励并扣 30% 装甲。',
+        'Pick your route across three lanes: battles and elites end with a pick-one-of-three upgrade, repair bays fix your armour, armouries swap weapons, event stops hold a random encounter. Each sector ends in a boss mission and the last stop is the Gauntlet. Armour only recovers a little between missions; if your mech is destroyed the run is over, and a lost objective pays nothing and costs 30% AP.')}</div>`
       + `<div class="xd">${tx('出发配装：', 'Starting loadout: ')}${xpWName(cfg.R)} · ${xpWName(cfg.L)} · ${xpWName(cfg.S)} · ${tx('难度跟随标题页选择', 'difficulty follows the title screen')} · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}${save.xpWins ? tx(` · 已通关 ${save.xpWins} 次`, ` · cleared ${save.xpWins}×`) : ''}</div>`;
     go.textContent = tx('开始远征', 'START EXPEDITION');
   } else if (x.over) {
@@ -22667,11 +22706,12 @@ function buildExp() {
       + `<div class="xd">${tx('任务', 'Missions')} ${x.missions}${x.fails ? tx(`（失败 ${x.fails}）`, ` (${x.fails} failed)`) : ''} · ${tx('击毁', 'Kills')} ${x.kills} · ${tx('作战时间', 'Time')} ${fmt(x.t)} · ${tx('资金', 'Credits')} ${x.cr} C · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}</div>`;
     go.textContent = tx('结束远征', 'END EXPEDITION');
   } else if (x.pend) {
-    info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('待领取', 'UNCLAIMED')}</div><div class="xm">${tx('任务奖励：三选一强化', 'Mission reward: pick one of three')}</div>`;
+    info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('待领取', 'UNCLAIMED')}</div><div class="xm">${x.pend.ev && XEV[x.pend.ev] ? tx(`${XEV[x.pend.ev].zh}：三选一强化${x.pend.tier === 'elite' ? '（必有史诗）' : ''}`, `${XEV[x.pend.ev].en}: pick one of three${x.pend.tier === 'elite' ? ' (one epic)' : ''}`) : tx('任务奖励：三选一强化', 'Mission reward: pick one of three')}</div>`;
     go.textContent = tx('领取奖励', 'CLAIM REWARD');
   } else if (x.visit) {
-    const N = XNODE[x.visit.type];
-    info.innerHTML = `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
+    const N = XNODE[x.visit.type], E = x.visit.type === 'event' && XEV[x.visit.ev];
+    info.innerHTML = E ? `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)} · ${tx(E.zh, E.en)}</div><div class="xd">${tx(E.d, E.de)}</div><div class="xopts"></div>`
+      : `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
     const box = info.querySelector('.xopts');
     xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); if (!touch.active && i === xpOpt) b.classList.add('on'); box.appendChild(b); });
     go.classList.add('hidden');
@@ -22686,7 +22726,7 @@ function buildExp() {
         h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
         h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`) : tx('三选一强化', 'pick one of three')}</div>`;
         if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
-      } else h += `<div class="xd">${n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
+      } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
       info.innerHTML = h; go.textContent = n.m ? tx('出击', 'SORTIE') : tx('进入', 'ENTER');
     }
   }

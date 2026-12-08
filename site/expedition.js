@@ -13,6 +13,7 @@ export const XNODE = {
   elite: { zh: '精英', en: 'ELITE', g: '精', ge: 'E', col: '#ff8a5a', hp: 1.25, dmg: 1.1 },
   repair: { zh: '维修站', en: 'REPAIR BAY', g: '修', ge: 'R', col: '#6fe0a0' },
   arms: { zh: '军械库', en: 'ARMOURY', g: '械', ge: 'A', col: '#d58cff' },
+  event: { zh: '事件', en: 'EVENT', g: '遇', ge: '?', col: '#7fd8d8' },
   boss: { zh: '头目', en: 'BOSS', g: '首', ge: 'X', col: '#ffc24a', hp: 1.1, dmg: 1.05 },
 };
 export const XSEC = [
@@ -23,6 +24,18 @@ export const XSEC = [
 export const XCOLS = XSEC.length * (XROWS + 1);
 export const XPR = { carry: 0.25, fixK: 0.15, repairA: 0.45, repairB: 0.2, cash: 700, eliteCr: 500, bossFix: 0.3, winCr: 4000, rerolls0: 2, failCost: 0.3 };
 
+// event stops: no mission, one encounter picked from the run seed and the stop, so a reload shows the same one.
+// main.js's xpOptions() holds the choices; a choice that sets x.pend sends you to a draft pick.
+export const XEV = {
+  depot: { zh: '废弃补给仓', en: 'Abandoned depot', d: '一座没人看守的补给仓。主舱门锁着，侧面的燃料舱开着。', de: 'An unguarded supply depot. The main hatch is locked; the fuel bay is open.' },
+  overclock: { zh: '实验超频', en: 'Experimental overclock', d: '一名工程师愿意给你装上没测试过的超频模块，但要先拆掉一部分装甲腾出空间。', de: 'An engineer offers an untested overclock module, but some armour has to come off to make room.' },
+  crew: { zh: '野战维修队', en: 'Field crew', d: '一支正在撤离的友军维修队，愿意停下来帮你一次。', de: 'A friendly repair crew on its way out. They can stop and help you once.' },
+  salvage: { zh: '残骸回收', en: 'Wreck salvage', d: '敌方运输机的残骸里还有能用的部件。', de: 'There are usable parts in the wreck of an enemy transport.' },
+};
+export function xEventOf(seed, c, l) {
+  const ks = Object.keys(XEV), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
+  r(); return ks[Math.floor(r() * ks.length)];
+}
 export const xSecOf = (c) => Math.floor(c / (XROWS + 1));
 export const xIsBossCol = (c) => c % (XROWS + 1) === XROWS;
 
@@ -32,7 +45,7 @@ function rng(seed) {   // mulberry32, so a saved seed rebuilds the same map
 }
 function rowTypes(s, r, rnd) {
   if (s === 0 && r === 0) return ['fight', 'fight', 'fight'];
-  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.5 ? 'fight' : x < 0.68 ? 'elite' : x < 0.84 ? 'repair' : 'arms'; });
+  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.46 ? 'fight' : x < 0.63 ? 'elite' : x < 0.77 ? 'repair' : x < 0.89 ? 'arms' : 'event'; });
   if (s === 0 && r === 1) for (let i = 0; i < 3; i++) if (t[i] === 'elite') t[i] = 'fight';
   if (!t.includes('fight')) t[Math.floor(rnd() * 3)] = 'fight';
   if (r === XROWS - 1 && !t.includes('repair')) { const i = t.findIndex((x, j) => x !== 'fight' || t.filter((y) => y === 'fight').length > 1); t[i < 0 ? 0 : i] = 'repair'; }

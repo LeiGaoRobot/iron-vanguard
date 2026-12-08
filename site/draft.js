@@ -102,7 +102,7 @@ export const CARDS = {
   bounty: { tag: 'pact', r: 'c', max: 2, name: '赏金合同', en: 'Bounty Contract', d: '本局资金 +30% · 敌方伤害 +8%', de: '+30% credits this run · enemies deal +8%',
     apply: (c) => { c.rl.cr = 1 + 0.3 * lv(c.rl, 'bounty'); c.rl.edmg = Math.pow(1.08, lv(c.rl, 'bounty')); c.G.diff.dmg *= 1.08; } },
   glass: { tag: 'pact', r: 'e', max: 1, name: '玻璃大炮', en: 'Glass Cannon', d: '全武器伤害 +35% · 最大装甲 −25%', de: 'all weapon damage +35% · max AP −25%',
-    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + 0.35; c.p.maxHp = Math.round(c.p.maxHp * 0.75); c.p.hp = Math.min(c.p.hp, c.p.maxHp); } },
+    apply: (c) => { c.rl.dmg = 1 + 0.08 * lv(c.rl, 'fcs') + 0.35; c.p.maxHp = Math.round(c.p.maxHp * 0.75); c.p.hp = Math.min(c.p.maxHp, Math.round(c.p.hp * 0.75)); } },   // keeps the same AP share, so the pact never heals
   // fallback when the pool runs dry: always valid, never rolled otherwise
   cache: { tag: 'sus', r: 'c', max: 999, name: '战场补给', en: 'Supply Cache', d: '修复 20% 装甲 · 资金 +300', de: 'repair 20% AP · +300 credits', fallback: true,
     apply: (c) => { c.heal(0.2); c.addCr(300); } },
