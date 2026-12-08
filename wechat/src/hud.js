@@ -351,7 +351,12 @@ function drawPlay() {
   // wave / time
   const M = I.MISSIONS[I.cfg.mission];
   const nW = M && M.waves ? M.waves.length : 0;
-  text(`${run.range ? '试射场' : run.wave >= 0 ? (nW ? `第 ${run.wave + 1}/${nW} 波` : `第 ${run.wave + 1} 波`) : ''}   击毁 ${G.stats.kills}   ${clock(run.t)}`, W - 1.5 * u, u * 0.75, u * 0.36, PAL.ink, 'right');
+  { const wv = run.range ? '试射场' : run.wave >= 0 ? (nW ? `第 ${run.wave + 1}/${nW} 波` : `第 ${run.wave + 1} 波`) : '';
+    // the run's credits (main.js #crTxt) go in the line when it still clears the armour bar (not on 4:3 screens)
+    const crs = run.range ? '' : `   ${run.cr || 0} 资金`, full = `${wv}   击毁 ${G.stats.kills}${crs}   ${clock(run.t)}`;
+    g.font = `600 ${Math.round(u * 0.36)}px ${FONT}`; const fits = W - 1.5 * u - g.measureText(full).width > u * 0.8 + Math.min(260, W * 0.3);
+    text(fits ? full : `${wv}   击毁 ${G.stats.kills}   ${clock(run.t)}`, W - 1.5 * u, u * 0.75, u * 0.36, PAL.ink, 'right');
+  }
   const wsub = el('waveSub') ? zh(el('waveSub').textContent) : '';
   if (wsub && (run.wave >= 0 || run.range)) flat(wsub, W - 1.5 * u, u * 1.2, u * 0.27, PAL.amber, 'right', 600, W * 0.42);
   // wind (gale mission): arrow = where the wind blows, in screen space
