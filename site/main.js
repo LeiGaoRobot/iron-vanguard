@@ -894,6 +894,7 @@ addEventListener('keydown', (e) => {
   if (keyIs('reload', e.code) && state === 'play') manualReload();
   if (keyIs('od', e.code) && state === 'play') odPressed = true;
   if (keyIs('pol', e.code) && state === 'play') togglePol();
+  if (state === 'photo') { if (e.code === 'Escape') photoExit(); else if (e.code === 'KeyP' || e.code === 'Enter') photoSave(); else if (e.code === 'KeyH') $('phHide').click(); return; }
   if (state === 'draft') draftKey(e.code);
   if (state === 'exped') xpKey(e.code);
   if (e.code === 'Escape' && state === 'play' && !pointerLocked) setState('pause');
@@ -968,6 +969,9 @@ function pollPad() {
   else if (state === 'draft' && padHit(0)) pickDraft(G.rl ? G.rl.sel : 0);
   else if (state === 'draft' && padHit(3)) rerollDraft();
   else if (state === 'pause' && (padHit(9) || padHit(0))) resume();
+  else if (state === 'pause' && padHit(3)) photoEnter();
+  else if (state === 'photo' && padHit(0)) photoSave();
+  else if (state === 'photo' && padHit(1)) photoExit();
   else if (state === 'pause' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
   else if (state === 'result' && padHit(0)) uiSortie();
   else if (state === 'result' && padHit(1)) { clearWorld(); makePlayer(); setState('garage'); }
@@ -1057,6 +1061,78 @@ function updateCamera(dt) {
   cam.fov += (fovT - cam.fov) * (1 - Math.exp(-6 * dt));
   if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 }
+// ------------------------------------------------------------------ photo mode (v76): pause -> 拍照
+// The world is frozen (step() returns before any simulation), the HUD is hidden, and the camera orbits a target that
+// starts on your mech: drag to rotate, wheel / pinch to zoom, WASD to pan, Q / E down / up. Save renders the frame at
+// up to twice the screen size (3840 px wide at most) and downloads a PNG; a preview stays on screen for builds that
+// cannot download (Artifact viewer, Android WebView).
+const PH = { yaw: 0, pitch: 0.2, dist: 11, t: new V3(), fov: 60, drag: false, pinch: 0, hide: false, tx: 0, ty: 0 };
+function photoEnter() {
+  const p = G.player; if (!p || state !== 'pause') return;
+  sfx('ui');
+  PH.yaw = cam.yaw; PH.pitch = Math.max(-0.15, Math.min(1.3, 0.18 - cam.pitch)); PH.dist = 11 * p.scale; PH.fov = 60; PH.hide = false;
+  p.center(PH.t); PH.t.y += 0.6 * p.scale;
+  $('phFov').value = PH.fov; $('phHide').classList.remove('on'); $('phPrev').classList.add('hidden');
+  setState('photo');
+}
+function photoExit() {
+  if (state !== 'photo') return;
+  sfx('ui'); if (G.player) G.player.root.visible = G.player.alive;
+  camera.fov = cam.fov; camera.updateProjectionMatrix();
+  setState('pause');
+}
+function photoCamera(dt) {
+  const k = (c) => keys.has(c);
+  const rot = (k('ArrowLeft') ? 1 : 0) - (k('ArrowRight') ? 1 : 0), tilt = (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0);
+  PH.yaw += (rot * 1.4 - (pad.active ? pad.rx * 2 : 0)) * dt; PH.pitch += (tilt * 1.0 + (pad.active ? pad.ry * 1.4 : 0)) * dt;
+  const mv = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0) - (pad.active ? pad.ly : 0), st = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + (pad.active ? pad.lx : 0);
+  const up = (k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0) + (pad.active ? (pad.b[7] || 0) - (pad.b[6] || 0) : 0), sp = 9 + PH.dist * 0.6;
+  PH.t.x += (-Math.sin(PH.yaw) * mv + Math.cos(PH.yaw) * st) * sp * dt; PH.t.z += (-Math.cos(PH.yaw) * mv - Math.sin(PH.yaw) * st) * sp * dt;
+  PH.t.y = Math.max(0.3, PH.t.y + up * sp * 0.6 * dt);
+  if (pad.active && (pad.b[4] || pad.b[5])) PH.dist *= Math.exp(((pad.b[4] ? 1 : 0) - (pad.b[5] ? 1 : 0)) * dt * 1.2);
+  PH.pitch = Math.max(-0.45, Math.min(1.45, PH.pitch)); PH.dist = Math.max(2.5, Math.min(140, PH.dist));
+  const c = Math.cos(PH.pitch);
+  camera.position.set(PH.t.x + Math.sin(PH.yaw) * c * PH.dist, PH.t.y + Math.sin(PH.pitch) * PH.dist, PH.t.z + Math.cos(PH.yaw) * c * PH.dist);
+  if (camera.position.y < 0.4) camera.position.y = 0.4;
+  camera.lookAt(PH.t);
+  if (camera.fov !== PH.fov) { camera.fov = PH.fov; camera.updateProjectionMatrix(); }
+  if (G.player) G.player.root.visible = G.player.alive && !PH.hide;
+}
+function photoSave() {
+  if (state !== 'photo') return;
+  const dpr = renderer.getPixelRatio(), W = Math.min(3840, Math.round(innerWidth * dpr * 2)), w = W / dpr, h = w * innerHeight / innerWidth;   // output pixels: twice the screen, 3840 wide at most
+  let url = '', ow = 0, oh = 0;
+  try {
+    renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    feedPost(); atmo.update(camera, SUN_DIR); composer.render();
+    url = canvas.toDataURL('image/png'); ow = canvas.width; oh = canvas.height;
+  } finally { resize(); }
+  if (!url || url.length < 100) return;
+  sfx('repair');
+  const d = new Date(), z = (n) => String(n).padStart(2, '0'), name = `iron-vanguard-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+  try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* no download permission */ }
+  $('phImg').src = url; $('phPrev').classList.remove('hidden');
+  $('phMsg').textContent = T_('已保存截图') + ` · ${ow}×${oh} · ` + T_('没有自动下载的话，长按或右键这张图另存');
+}
+canvas.addEventListener('mousedown', (e) => { if (state === 'photo') { PH.drag = true; e.preventDefault(); } });
+addEventListener('mouseup', () => { PH.drag = false; });
+addEventListener('mousemove', (e) => { if (PH.drag && state === 'photo') { PH.yaw -= e.movementX * 0.006; PH.pitch += e.movementY * 0.005; } });
+canvas.addEventListener('wheel', (e) => { if (state !== 'photo') return; e.preventDefault(); PH.dist *= Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.0012))); }, { passive: false });
+canvas.addEventListener('touchstart', (e) => {
+  if (state !== 'photo') return;
+  if (e.touches.length === 2) PH.pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  else { PH.tx = e.touches[0].clientX; PH.ty = e.touches[0].clientY; PH.pinch = 0; }
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+  if (state !== 'photo') return;
+  if (e.touches.length === 2 && PH.pinch) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    PH.dist *= PH.pinch / Math.max(1, d); PH.pinch = d;
+  } else if (e.touches.length === 1 && !PH.pinch) {
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    PH.yaw -= (x - PH.tx) * 0.008; PH.pitch += (y - PH.ty) * 0.006; PH.tx = x; PH.ty = y;
+  }
+}, { passive: true });
 function garageCamera(dt, auto) {
   const p = G.player; if (!p) return;
   if (auto && !gDrag) gYaw += dt * 0.18;
@@ -3805,7 +3881,7 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
@@ -3857,6 +3933,12 @@ $('gGo').onclick = uiSortie;
 $('gBack').onclick = () => { sfx('ui'); saveCfg(); setState('title'); };
 $('gRange').onclick = rangeEnter;
 $('pResume').onclick = resume;
+$('pPhoto').onclick = photoEnter;
+$('phSave').onclick = photoSave;
+$('phBack').onclick = photoExit;
+$('phHide').onclick = () => { PH.hide = !PH.hide; $('phHide').classList.toggle('on', PH.hide); sfx('ui'); };
+$('phFov').oninput = () => { PH.fov = +$('phFov').value; };
+$('phPrev').onclick = () => $('phPrev').classList.add('hidden');
 $('pRestart').onclick = sortie;
 $('pGarage').onclick = () => { rangeExit(); clearWorld(); makePlayer(); setState('garage'); };
 // an expedition node's result hides these two, but a script can still click them (the Android shell's back button clicks
@@ -5185,6 +5267,7 @@ function autoIntent(dt) {
 let lastShift = false, lastSpace = false, simTime = 0;
 function step(dt) {
   const p = G.player;
+  if (state === 'photo') { photoCamera(dt); return; }   // the battle stays frozen; only the camera moves
   if (state === 'garage' || state === 'title') {
     p.update(dt, { mx: 0, mz: 0, aimYaw: p.aimYaw, aimPitch: 0 });
     fx.update(dt, camera);

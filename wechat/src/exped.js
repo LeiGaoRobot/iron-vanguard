@@ -130,7 +130,9 @@ function drawInfo(R, x) {
   const I = ctx.iv(), u = unit(), pad = 0.3 * u, ix = R.info.x + pad, iw = R.info.w - 2 * pad;
   box(R.info, 'rgba(10,18,26,0.86)', null);
   const cardKeys = x.picks.filter((k) => typeof k !== 'object');
-  const build = `配装：${wn(x.lo.R)} · ${wn(x.lo.L)} · ${wn(x.lo.S)}${cardKeys.length ? ` · 强化 ${cardKeys.length} 张` : ''}`;
+  const cnt = {}; for (const k of cardKeys) cnt[k] = (cnt[k] || 0) + 1;   // card names with stacks, in the order taken (flat() cuts the line with …)
+  const cards = Object.keys(cnt).map((k) => (CARDS[k] ? CARDS[k].name : k) + (cnt[k] > 1 ? '×' + cnt[k] : '')).join('、');
+  const build = `配装：${wn(x.lo.R)} · ${wn(x.lo.L)} · ${wn(x.lo.S)}${cardKeys.length ? ` · 强化 ${cardKeys.length} 张：${cards}` : ''}`;
   if (x.over) {
     const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, best = I.save.best['xp.' + x.diff] || 0;
     flat(x.won ? '远征完成' : x.abandoned ? '远征已放弃' : '远征失败', ix, R.info.y + 0.4 * u, 0.32 * u, x.won ? PAL.amber : PAL.red, 'left', 800);
