@@ -15,7 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
-import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf } from './expedition.js';
+import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer } from './expedition.js';
 import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
@@ -2143,9 +2143,14 @@ function xpReplay() {   // the run's cards on a fresh player (one-off heals and 
   const x = G.xp, p = G.player, rl = newRun(p); rl.rerolls = x.rerolls; G.rl = rl; run.retreat = false;
   const c = { ...draftCtx(), heal: () => {}, addCr: () => {}, swap: () => {} };
   for (const k of x.picks) applyCard(typeof k === 'object' ? { ...k } : k, c);
+  if (xpHas('glass')) { rl.dmg *= 1.25; rl.taken *= 1.2; }
+  if (xpHas('frame')) { p.maxHp = Math.round(p.maxHp * 1.25); rl.dmg *= 0.9; }
+  if (xpHas('cap')) { p.maxHp = Math.round(p.maxHp * 0.9); rl.odStart += 1; }
   p.hp = Math.max(1, Math.round(p.maxHp * Math.min(1, x.hpK)));
-  if (x.node && G.diff) { const sc = xNodeScale(x.node, x); G.diff.hp *= sc.hp; G.diff.dmg *= sc.dmg * (x.node.ax === 'fury' ? 1.2 : 1); }
+  if (x.node && G.diff) { const sc = xNodeScale(x.node, x); G.diff.hp *= sc.hp * (xpHas('bounty') ? 1.1 : 1); G.diff.dmg *= sc.dmg * (x.node.ax === 'fury' ? 1.2 : 1); }
 }
+const xpHas = (k) => !!(G.xp && G.xp.relics && G.xp.relics.includes(k));   // boss relic owned this run
+const xpRelicNames = (x) => (x.relics || []).map((k) => tx(XRELIC[k].zh, XRELIC[k].en)).join(' · ');
 function xpStart(seed, week) {
   const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   G.xp = newXp(sd, MISSIONS, week ? XWEEK_DIFF : cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }, week ? 0 : xpAscSel()); if (week) G.xp.week = week;
@@ -2175,15 +2180,18 @@ function xpFinish(win, tm, earned) {
   const x = G.xp, n = x.node, p = G.player; x.node = null;
   x.kills += G.stats.kills; x.t += tm; x.cr += earned; x.missions++;
   if (!win) {   // destroyed: the run is over. Objective failed (or retreated) with the mech standing: no reward, armour penalty, carry on
-    const k = p && p.alive && p.hp > 0 ? p.hp / p.maxHp - XPR.failCost : 0;
+    const fc = xpHas('insure') ? 0 : XPR.failCost, k = p && p.alive && p.hp > 0 ? p.hp / p.maxHp - fc : 0;
     if (k <= 0.05 || n.c === x.cols.length - 1) { x.over = true; x.hpK = Math.max(0, k); x.lostAt = { c: n.c, l: n.l, m: n.m }; xpBest(); saveXp(x); return tx(`远征终止 · 推进 ${x.path.length}/${XCOLS} 站`, `Expedition over · ${x.path.length}/${XCOLS} stops`); }
     x.hpK = k; x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l, f: 1 }); x.fails = (x.fails || 0) + 1; saveXp(x);
-    return tx(`任务失败但机体幸存 · 无奖励 · 装甲 −${XPR.failCost * 100}% · 远征继续`, `Objective lost, mech intact · no reward · AP −${XPR.failCost * 100}% · the run goes on`);
+    return fc ? tx(`任务失败但机体幸存 · 无奖励 · 装甲 −${fc * 100}% · 远征继续`, `Objective lost, mech intact · no reward · AP −${fc * 100}% · the run goes on`)
+      : tx('任务失败但机体幸存 · 无奖励 · 保险条款：装甲不扣 · 远征继续', 'Objective lost, mech intact · no reward · insured: no armour lost · the run goes on');
   }
   x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l });
   const A = xAsc(x); x.hpK = Math.min(1, p.hp / p.maxHp + XPR.carry - A.carry + XPR.fixK * (G.rl ? G.rl.fix : 0));
   let extra = '';
-  if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (n.ax ? XAFFIX_CR : 1)); save.cr += v; x.cr += v; extra = tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
+  if (xpHas('medic')) x.hpK = Math.min(1, x.hpK + 0.12);
+  if (xpHas('bounty') && earned > 0) { const v = Math.round(earned * 0.3); save.cr += v; x.cr += v; extra += tx(` · 赏金 +${v} C`, ` · bounty +${v} C`); }
+  if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (n.ax ? XAFFIX_CR : 1) * (xpHas('insure') ? 0.5 : 1)); save.cr += v; x.cr += v; extra += tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
   if (n.type === 'boss') { x.hpK = Math.min(1, x.hpK + XPR.bossFix * A.fix); x.rerolls++; }
   if (n.c === x.cols.length - 1) {
     const v = Math.round(XPR.winCr * DIFFS[x.diff].cr * A.cr); save.cr += v; x.cr += v; x.over = true; x.won = true; xpBest(); saveXp(x);
@@ -2224,7 +2232,9 @@ function xpDraftSub() {
 function xpAfterPick() {
   const x = G.xp, rl = G.rl, p = G.player;
   x.picks = rl.picks.map((k) => (typeof k === 'object' ? { ...k } : k));
+  const boss = x.pend && x.pend.tier === 'boss' && !x.pend.ev;
   x.hpK = Math.min(1, p.hp / p.maxHp); x.lo = { R: G.pw.R.key, L: G.pw.L.key, S: G.pw.S.key }; x.rerolls = rl.rerolls; x.pend = null;
+  if (boss && !x.over) { const of = xRelicOffer(x.seed, x.at.c, x.relics); if (of.length) { x.visit = { c: x.at.c, l: x.at.l, type: 'relic', offers: of }; xpOpt = 0; } }
   saveXp(x); xpUnstash(); G.rl = null; xpSel = null;
   setState('exped');
 }
@@ -2251,6 +2261,8 @@ function xpShopOffers() {   // two cards you can still stack: one common, one ra
 function xpOptions() {   // repair bay / armoury choices for the node being visited
   const x = G.xp, v = x.visit; if (!v) return [];
   if (v.type === 'event') return xpEventOptions(x, v.ev);
+  if (v.type === 'relic') return [...(v.offers || []).map((k) => ({ t: tx(XRELIC[k].zh, XRELIC[k].en), d: tx(XRELIC[k].d, XRELIC[k].de), col: XRNODE.col, f: () => { (x.relics = x.relics || []).push(k); } })),
+    { t: tx('不拿', 'Take nothing'), d: tx('每件战利品都有代价，可以不要', 'every relic has a cost; you can pass'), col: '#9fb4c4', f: () => {} }];
   if (v.type === 'shop') {   // prices in hangar credits (scaled like income by difficulty); an option you cannot afford is off
     const P = (c) => Math.round((c * DIFFS[x.diff].cr) / 50) * 50, broke = tx('资金不足 · ', 'Not enough credits · ');   // price in the title: long card texts get clamped
     const card = (k) => { const C = CARDS[k], p = P(C.r === 'r' ? XSHOP.r : XSHOP.c), off = save.cr < p;
@@ -2260,7 +2272,7 @@ function xpOptions() {   // repair bay / armoury choices for the node being visi
       { t: `${tx('整备', 'Overhaul')} · ${fp} C`, d: (save.cr < fp ? broke : x.hpK >= 1 ? tx('装甲已满 · ', 'Armour is full · ') : '') + tx(`修复 ${Math.round(fk * 100)}% 装甲`, `repair ${Math.round(fk * 100)}% AP`), off: foff, f: () => { save.cr -= fp; writeSave(); x.hpK = Math.min(1, x.hpK + fk); } },
       { t: tx('离开', 'Leave'), d: tx(`不买 · 现有资金 ${save.cr} C`, `buy nothing · you have ${save.cr} C`), col: '#9fb4c4', f: () => {} }];
   }
-  const rA = Math.round(XPR.repairA * xAsc(x).fix * 100) / 100, rB = Math.round(XPR.repairB * xAsc(x).fix * 100) / 100;
+  const mk = xpHas('medic') ? 0.5 : 1, rA = Math.round(XPR.repairA * xAsc(x).fix * mk * 100) / 100, rB = Math.round(XPR.repairB * xAsc(x).fix * mk * 100) / 100;
   if (v.type === 'repair') return [
     { t: tx('全面维修', 'Full service'), d: tx(`修复 ${Math.round(rA * 100)}% 装甲`, `repair ${Math.round(rA * 100)}% AP`), f: () => { x.hpK = Math.min(1, x.hpK + rA); } },
     { t: tx('快修 · 情报', 'Patch and intel'), d: tx(`修复 ${Math.round(rB * 100)}% 装甲 · 重抽 +1`, `repair ${Math.round(rB * 100)}% AP · +1 reroll`), f: () => { x.hpK = Math.min(1, x.hpK + rB); x.rerolls++; } },
@@ -2307,7 +2319,7 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
 function xpTake(i) {
   const x = G.xp, o = xpOptions()[i]; if (!o) return;
   if (o.off) { showHint(tx('买不起或用不上', 'Not available'), 1.4); return; }
-  o.f(); const v = x.visit; if (v.c >= 0) { x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); }   // c −1: the departure supplies, not a stop
+  o.f(); const v = x.visit; if (v.c >= 0 && v.type !== 'relic') { x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); }   // c −1: the departure supplies, not a stop
   x.visit = null; xpSel = null;
   saveXp(x); sfx('repair'); buildExp();
 }
@@ -2424,9 +2436,9 @@ function buildExp() {
     info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('待领取', 'UNCLAIMED')}</div><div class="xm">${x.pend.ev && XEV[x.pend.ev] ? tx(`${XEV[x.pend.ev].zh}：三选一强化${x.pend.tier === 'elite' ? '（必有史诗）' : ''}`, `${XEV[x.pend.ev].en}: pick one of three${x.pend.tier === 'elite' ? ' (one epic)' : ''}`) : tx('任务奖励：三选一强化', 'Mission reward: pick one of three')}</div>`;
     go.textContent = tx('领取奖励', 'CLAIM REWARD');
   } else if (x.visit) {
-    const N = XNODE[x.visit.type], E = x.visit.type === 'event' && XEV[x.visit.ev];
+    const N = XNODE[x.visit.type] || XRNODE, E = x.visit.type === 'event' && XEV[x.visit.ev];
     info.innerHTML = E ? `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)} · ${tx(E.zh, E.en)}</div><div class="xd">${tx(E.d, E.de)}</div><div class="xopts"></div>`
-      : `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : x.visit.type === 'shop' ? tx(`用机库资金购买一项（现有 ${save.cr} C），也可以直接离开：`, `Buy one thing with hangar credits (you have ${save.cr} C), or just leave:`) : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
+      : `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : x.visit.type === 'relic' ? tx('头目战利品：选一件遗物带完整趟远征，每件都有代价，也可以不拿：', 'Boss spoils: take one relic for the rest of the run. Each has a cost; you can pass:') : x.visit.type === 'shop' ? tx(`用机库资金购买一项（现有 ${save.cr} C），也可以直接离开：`, `Buy one thing with hangar credits (you have ${save.cr} C), or just leave:`) : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
     const box = info.querySelector('.xopts');
     xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); if (o.off) b.classList.add('off'); if (!touch.active && i === xpOpt) b.classList.add('on'); box.appendChild(b); });
     go.classList.add('hidden');
@@ -2439,7 +2451,7 @@ function buildExp() {
       if (n.m) {
         const M = MISSIONS[n.m], sc = xNodeScale(n, x), I = MINFO[n.m] || {};
         h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
-        h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`) : tx('三选一强化', 'pick one of three')}</div>`;
+        h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? (n.c < x.cols.length - 1 ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1 · 遗物三选一', 'epic + weapon pick · repair 30% · +1 reroll · one of three relics') : tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll')) : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`) : tx('三选一强化', 'pick one of three')}</div>`;
         const ax = xpAffix(n); if (ax) h += `<div class="xd xax">${xpAffixLine(ax)}</div>`;
         if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
       } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : n.type === 'shop' ? tx(`用机库资金买一张强化卡或整备装甲（现有 ${save.cr} C），也可以什么都不买。`, `Spend hangar credits on an upgrade card or an overhaul (you have ${save.cr} C), or buy nothing.`) : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
@@ -2447,7 +2459,7 @@ function buildExp() {
     }
   }
   const cards = x ? x.picks.filter((k) => typeof k !== 'object') : [];   // weapon swaps already show in the loadout line
-  $('xBuild').innerHTML = x ? `${tx('配装：', 'Loadout: ')}${xpWName(x.lo.R)} · ${xpWName(x.lo.L)} · ${xpWName(x.lo.S)}` + (cards.length ? `<br>${tx('构筑：', 'Build: ')}${buildChips({ picks: cards })}` : '') : '';
+  $('xBuild').innerHTML = x ? `${tx('配装：', 'Loadout: ')}${xpWName(x.lo.R)} · ${xpWName(x.lo.L)} · ${xpWName(x.lo.S)}` + (cards.length ? `<br>${tx('构筑：', 'Build: ')}${buildChips({ picks: cards })}` : '') + ((x.relics || []).length ? `<br>${tx('遗物：', 'Relics: ')}<span class="xrel">${xpRelicNames(x)}</span>` : '') : '';
   if (!touch.active) $('xBuild').innerHTML += `<div class="xkeys">${pad.active ? (x ? tx('手柄：方向键选择 · A 确认 · B 返回 · Y 两次放弃', 'Pad: d-pad to choose · A to confirm · B back · Y twice to abandon') : tx('手柄：A 开始远征 · Y 本周航线 · B 返回', 'Pad: A to start · Y for the weekly route · B back')) : tx('键盘：方向键选择 · 回车确认 · 数字键选维修 / 武器 · Esc 返回', 'Keys: arrows to choose · Enter to confirm · 1–4 for repairs / weapons · Esc back')}</div>`;
 }
 
@@ -5603,7 +5615,7 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), relics: () => (G.xp ? [...(G.xp.relics || [])] : []), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),

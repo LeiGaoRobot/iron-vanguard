@@ -45,6 +45,21 @@ export const XAFFIX = {
   fury: { g: '狂', ge: 'F', zh: '狂暴', en: 'Frenzied', d: '敌方伤害 ×1.2', de: 'enemy damage ×1.2' },
   ace: { g: '王', ge: 'A', zh: '王牌坐镇', en: 'Ace on site', d: '35 秒后必有一名王牌机师空降（另有王牌赏金）', de: 'an ace pilot drops in at 0:35 (with the usual ace bounty)' },
 };
+// boss relics: after each sector boss's reward pick, one of three relics (or none). Every relic has a cost; they last the whole run.
+export const XRELIC = {
+  glass: { zh: '玻璃大炮', en: 'Glass Cannon', d: '你的伤害 +25%，受到的伤害 +20%', de: 'your damage +25%, damage taken +20%' },
+  frame: { zh: '重装框架', en: 'Heavy Frame', d: '最大装甲 +25%，你的伤害 −10%', de: 'max AP +25%, your damage −10%' },
+  bounty: { zh: '赏金合约', en: 'Bounty Contract', d: '每站任务资金 +30%，敌方耐久 +10%', de: 'mission credits +30%, enemy AP +10%' },
+  medic: { zh: '战地医疗组', en: 'Field Medics', d: '每打赢一站修复 12% 装甲，维修站修理量减半', de: 'repair 12% AP after every won stop, repair bays heal half as much' },
+  cap: { zh: '超载电容', en: 'Overdrive Capacitor', d: '每波开始时超载充能 +35%，最大装甲 −10%', de: 'overdrive +35% at the start of each wave, max AP −10%' },
+  insure: { zh: '保险条款', en: 'Insurance', d: '任务失败不再扣装甲，精英奖金减半', de: 'a lost objective costs no armour, elite bonuses are halved' },
+};
+export const XRNODE = { zh: '战利品', en: 'SPOILS', g: '宝', ge: 'R', col: '#ffd36a' };   // the visit shown after a sector boss (not a map stop, so not in XNODE)
+export function xRelicOffer(seed, c, have) {   // three relics you do not own, fixed by the seed and the boss column
+  const r = rng(((seed >>> 0) ^ 0x51ed270b ^ Math.imul(c + 1, 2246822519)) >>> 0), ks = Object.keys(XRELIC).filter((k) => !(have || []).includes(k));
+  for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
+  return ks.slice(0, 3);
+}
 export const XAFFIX_CR = 1.5;   // elite bonus multiplier for an elite with an affix
 export function xAffixOf(seed, c, l) {
   const ks = Object.keys(XAFFIX), r = rng(((seed >>> 0) ^ 0x2545f491 ^ Math.imul(c + 1, 2654435761) ^ Math.imul(l + 1, 40503)) >>> 0);
@@ -128,7 +143,7 @@ export function xAsc(x) {   // the rules in force for a run (x may be null: Lv 0
   return { lv: a, sc: 1 + 0.1 * (a >= 1) + 0.1 * (a >= 5), carry: a >= 2 ? 0.1 : 0, fix: a >= 3 ? 0.75 : 1, cr: 1 + 0.15 * a };
 }
 export function newXp(seed, missions, diff, lo, asc = 0) {
-  return { v: 1, seed, diff, asc, lo: { ...lo }, picks: [], rerolls: XPR.rerolls0 - (asc >= 4 ? 1 : 0), hpK: asc >= 4 ? 0.85 : 1, cols: xGenMap(seed, missions), at: { c: -1, l: 1 }, path: [],
+  return { v: 1, seed, diff, asc, lo: { ...lo }, picks: [], relics: [], rerolls: XPR.rerolls0 - (asc >= 4 ? 1 : 0), hpK: asc >= 4 ? 0.85 : 1, cols: xGenMap(seed, missions), at: { c: -1, l: 1 }, path: [],
     pend: null, visit: null, over: false, won: false, kills: 0, t: 0, cr: 0, missions: 0, startedAt: Date.now() };
 }
 export function loadXp() { try { const x = JSON.parse(localStorage.getItem(XP_KEY) || 'null'); return x && x.v === 1 && Array.isArray(x.cols) ? x : null; } catch (e) { return null; } }

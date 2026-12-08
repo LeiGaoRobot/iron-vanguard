@@ -1,8 +1,8 @@
 // Canvas expedition map for the WeChat build. main.js keeps the run (G.xp) and does the sorties, rewards and saving;
 // its buildExp() writes into the fake DOM, which nothing shows here. This screen draws the map from G.xp and calls
 // the __iv.xp hooks (sel / go / take / quit / end), so the rules stay main.js's own.
-import { PAL, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
-import { XNODE, XSEC, XCOLS, XEV, XAFFIX, xSecOf, xLinked } from '../../site/expedition.js';
+import { PAL, FONT, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
+import { XNODE, XSEC, XCOLS, XEV, XAFFIX, XRELIC, XRNODE, xSecOf, xLinked } from '../../site/expedition.js';
 import { WEAPONS } from '../../site/combat.js';
 import { CARDS } from '../../site/draft.js';
 
@@ -49,12 +49,15 @@ export function drawExped() {
   const nc = x ? Math.min(XCOLS - 1, x.at.c + 1) : 0, sec = xSecOf(nc);
   // header
   text('远征', R.back.x + 0.1 * u, 0.62 * u, 0.62 * u, PAL.ink, 'left', 800);
-  text(x ? `${XSEC[sec].zh} · ${x.week ? `本周航线 ${x.week.slice(5)} · ` : ''}${DIFF_CN[x.diff] || ''}${x.asc ? ` · Lv ${x.asc}` : ''}` : '三段航线 · 十二站 · 机体被击毁即结束', R.back.x + 1.75 * u, 0.66 * u, 0.3 * u, PAL.dim, 'left');
+  const sub = x ? `${XSEC[sec].zh} · ${x.week ? `本周航线 ${x.week.slice(5)} · ` : ''}${DIFF_CN[x.diff] || ''}${x.asc ? ` · Lv ${x.asc}` : ''}` : '三段航线 · 十二站 · 机体被击毁即结束';
+  const sx = R.back.x + 1.75 * u, fit = (str, size, maxW, w) => { g.font = `${w} ${Math.round(size)}px ${FONT}`; const m = g.measureText(str).width; return m > maxW ? Math.max(size * 0.6, size * maxW / m) : size; };
   if (x) {
-    const bw = 2.6 * u, bx = W - 0.6 * u - bw;
+    const bw = 2.6 * u, bx = W - 0.6 * u - bw, st = `进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 本次资金 ${x.cr}`;
     bar(bx, 0.44 * u, bw, 0.36 * u, x.hpK, x.hpK < 0.3 ? PAL.red : PAL.green, '装甲', `${Math.round(x.hpK * 100)}%`);
-    text(`进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 本次资金 ${x.cr}`, bx - 0.3 * u, 0.62 * u, 0.28 * u, PAL.dim, 'right');
-  }
+    const stS = fit(st, 0.28 * u, (bx - 0.3 * u - sx) * 0.55, 600); g.font = `600 ${Math.round(stS)}px ${FONT}`; const stW = g.measureText(st).width;   // narrow screens (4:3): shrink rather than overlap
+    text(st, bx - 0.3 * u, 0.62 * u, stS, PAL.dim, 'right');
+    text(sub, sx, 0.66 * u, fit(sub, 0.3 * u, bx - 0.6 * u - stW - sx, 600), PAL.dim, 'left');
+  } else text(sub, sx, 0.66 * u, 0.3 * u, PAL.dim, 'left');
   // sectors
   XSEC.forEach((S, i) => {
     const x0 = R.map.x + (i * (XCOLS / XSEC.length) / XCOLS) * R.map.w, w = R.map.w / XSEC.length, on = x && i === sec && !x.over;
@@ -134,7 +137,7 @@ function drawInfo(R, x) {
   const cardKeys = x.picks.filter((k) => typeof k !== 'object');
   const cnt = {}; for (const k of cardKeys) cnt[k] = (cnt[k] || 0) + 1;   // card names with stacks, in the order taken (flat() cuts the line with …)
   const cards = Object.keys(cnt).map((k) => (CARDS[k] ? CARDS[k].name : k) + (cnt[k] > 1 ? '×' + cnt[k] : '')).join('、');
-  const build = `配装：${wn(x.lo.R)} · ${wn(x.lo.L)} · ${wn(x.lo.S)}${cardKeys.length ? ` · 强化 ${cardKeys.length} 张：${cards}` : ''}`;
+  const build = `配装：${wn(x.lo.R)} · ${wn(x.lo.L)} · ${wn(x.lo.S)}${cardKeys.length ? ` · 强化 ${cardKeys.length} 张：${cards}` : ''}${(x.relics || []).length ? ` · 遗物：${x.relics.map((k) => XRELIC[k].zh).join('、')}` : ''}`;
   if (x.over) {
     const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, best = I.save.best['xp.' + x.diff] || 0;
     flat(x.won ? '远征完成' : x.abandoned ? '远征已放弃' : '远征失败', ix, R.info.y + 0.4 * u, 0.32 * u, x.won ? PAL.amber : PAL.red, 'left', 800);
@@ -150,9 +153,9 @@ function drawInfo(R, x) {
     return;
   }
   if (x.visit) {
-    const N = XNODE[x.visit.type], os = I.xp.opts(), Q = optRects(R, os.length);
+    const N = XNODE[x.visit.type] || XRNODE, os = I.xp.opts(), Q = optRects(R, os.length);
     const E = x.visit.type === 'event' && XEV[x.visit.ev];
-    flat(E ? `${N.zh} · ${E.zh} · ${E.d}` : `${N.zh} · ${x.visit.type === 'repair' ? '选一项' : x.visit.type === 'shop' ? `用机库资金买一项（现有 ${I.save.cr} C），也可以离开` : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
+    flat(E ? `${N.zh} · ${E.zh} · ${E.d}` : `${N.zh} · ${x.visit.type === 'repair' ? '选一项' : x.visit.type === 'relic' ? '选一件遗物带完整趟远征，每件都有代价，也可以不拿' : x.visit.type === 'shop' ? `用机库资金买一项（现有 ${I.save.cr} C），也可以离开` : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
     os.forEach((o, i) => {
       const r = Q[i], c = o.col || N.col, tw = r.w - 0.4 * u;
       ctx.g().globalAlpha = o.off ? 0.45 : 1;
