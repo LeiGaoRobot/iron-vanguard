@@ -141,6 +141,8 @@ function readResult(I) {
   RW.earned = n(/击毁报酬<\/span><b class="cr">(\d+) C/) + n(/任务报酬[^<]*<\/span><b class="cr">(\d+) C/);
   RW.rank = el('rRank').textContent || '';
   RW.ct = [...h.matchAll(/class="medal (?:ct|wk)">[^·<]*· ([^<]*)<\/span><b class="medal">\+(\d+) C/g)].map((m) => [m[1], +m[2]]);   // daily contracts finished by this run
+  RW.medals = [...h.matchAll(/class="medal">[^·<]*· ([^<]*)<\/span><b class="medal">\+(\d+) C/g)].map((m) => [m[1], +m[2]]);   // medals this run earned
+  { const m = /最佳(?:用时|波数)<\/span><b>(.*?)<\/b>/.exec(h); RW.best = m ? stripTags(m[1].replace(/<em>.*?<\/em>/g, '')).trim() : ''; RW.newBest = !!(m && /<em>/.test(m[1])); }   // best time / wave, and whether this run set it
   RW.recap = I.run.won ? [] : topSources(I.G, I.run.coreLost ? 'core' : 'player', 2);
   logEnd(I, I.run.won ? 'win' : 'fail');
   // first real win: ask once to add the game to 我的小程序 (it is how players find it again tomorrow)
@@ -669,14 +671,17 @@ function drawRevive() {
 }
 function drawResult() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), Q = gridRects();
-  panel(I.run.won ? '任务完成' : I.run.retreat ? '已撤退' : '任务失败', `用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}`);
+  const bst = RW.best && RW.best !== '—' ? ` · ${RW.newBest ? '新纪录 ' : '最佳 '}${RW.best}` : '';
+  panel(I.run.won ? '任务完成' : I.run.retreat ? '已撤退' : '任务失败', `用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}${bst}`);
   const got = RW.earned * (RW.doubled ? 2 : 1);
   text(`${RW.rank && I.run.won ? `评级 ${RW.rank} · ` : ''}获得 ${got} 资金${RW.doubled ? '（已翻倍）' : ''} · 持有 ${I.save.cr}`, W / 2, H * 0.42, u * 0.4, PAL.amber);
   if (RW.recap.length) {   // how you lost
     const who = I.run.coreLost ? `${(I.G.core && I.G.core.label) || '目标'}主要被` : '主要伤害来自';
     text(`${who}：${RW.recap.map((r) => `${r.name} ${r.dmg}`).join(' · ')}`, W / 2, H * 0.49, u * 0.32, PAL.red);
   }
-  if (RW.ct && RW.ct.length) flat(`本局完成：${RW.ct.map((c) => c[0]).join('、')} · +${RW.ct.reduce((a, c) => a + c[1], 0)} 资金`, W / 2, H * 0.372, u * 0.27, PAL.amber, 'center', 600, W * 0.9);
+  { const ex = [...(RW.medals || []).map((m) => [`新勋章「${m[0]}」`, m[1]]), ...(RW.ct || [])];   // medals, daily contracts and weekly ops this run finished
+    const nm = (RW.medals || []).length, nc = (RW.ct || []).length, what = ex.length <= 2 ? ex.map((c) => c[0]).join('、') : [nm ? `新勋章 ${nm} 枚` : '', nc ? `委托 / 周常 ${nc} 项` : ''].filter(Boolean).join(' · ');
+    if (ex.length) flat(`本局完成：${what} · +${ex.reduce((a, c) => a + c[1], 0)} 资金`, W / 2, H * 0.372, u * 0.27, PAL.amber, 'center', 600, W * 0.9); }
   const canDouble = !RW.doubled && RW.earned > 0;
   button(Q.a, canDouble ? `${VID()}报酬翻倍` : '报酬翻倍', canDouble ? PAL.amber : PAL.off);
   button(Q.b, '分享给好友', PAL.cyan);
