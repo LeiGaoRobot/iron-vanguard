@@ -27,7 +27,9 @@ worker.onmessage = (e) => {
 };
 // test hook: await __sim(code) evaluates code in the worker (inside an async function) and returns the result
 window.__sim = (code) => new Promise((res) => { const id = ++seq; pending[id] = res; worker.postMessage({ type: 'eval', id, code }); });
-Promise.all(['kit', 'parts'].map((n) => fetch(`../minigame/assets/${n}.glb`).then((r) => r.arrayBuffer()))).then(([glb, parts]) => {
+// the build ships assets/<n>.glb.gz (adapter.js inflates it on the device); the sim's wx fs serves the inflated bytes, a raw .glb if one is there
+const glbBytes = (n) => fetch(`../minigame/assets/${n}.glb.gz`).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : fetch(`../minigame/assets/${n}.glb`).then((q) => q.arrayBuffer())));
+Promise.all(['kit', 'parts'].map(glbBytes)).then(([glb, parts]) => {
   worker.postMessage({ type: 'boot', canvas: off, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, glb, parts, query: Object.fromEntries(new URLSearchParams(location.search)) }, [off, glb, parts]);
 });
 const tl = (list) => [...list].map((t) => ({ identifier: t.identifier, clientX: t.clientX, clientY: t.clientY }));

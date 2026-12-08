@@ -2,6 +2,7 @@
 // Only what Iron Vanguard + three.js touch: a fake DOM tree whose elements keep their text / classes
 // (so the canvas HUD can mirror what main.js writes into them), canvases backed by wx.createCanvas,
 // localStorage over wx storage, Web Audio over wx.createWebAudioContext, and the kit GLB from a subpackage.
+import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';   // kit / parts GLB ship gzipped (11.4 MB -> 1.1 MB)
 /* global wx, GameGlobal */
 const GG = typeof GameGlobal !== 'undefined' ? GameGlobal : globalThis;
 const sys = wx.getSystemInfoSync();
@@ -179,9 +180,17 @@ GG.AudioContext = WxAudioContext; GG.webkitAudioContext = WxAudioContext;
 // ---- kit GLB lives in the "assets" subpackage (keeps the main package under 4 MB)
 // download progress for the boot screen (hud.js draws it while main.js is still in its 'loading' state)
 GG.__MA_LOAD = { p: 0, phase: '下载资源' };
+// build.mjs ships assets/<f>.gz (gzip -9: kit.glb 11.0 -> 0.93 MB, parts.glb 2.4 -> 0.16 MB); a build with the raw file still works
+GG.__MA_READ_GLB = (f) => {
+  const fs = wx.getFileSystemManager(); let gz = null;
+  try { gz = fs.readFileSync('assets/' + f + '.gz'); } catch (e) { gz = null; }
+  if (!gz) return fs.readFileSync('assets/' + f);
+  const u = gunzipSync(new Uint8Array(gz));
+  return u.byteOffset === 0 && u.byteLength === u.buffer.byteLength ? u.buffer : u.slice().buffer;
+};
 GG.__MA_KIT_LOAD = () => new Promise((resolve, reject) => {
   const L = GG.__MA_LOAD;
-  const read = () => { L.p = 1; L.phase = '解析模型'; try { resolve(wx.getFileSystemManager().readFileSync('assets/kit.glb')); } catch (e) { reject(e); } };
+  const read = () => { L.p = 1; L.phase = '解析模型'; try { resolve(GG.__MA_READ_GLB('kit.glb')); } catch (e) { reject(e); } };
   if (wx.loadSubpackage) {
     const task = wx.loadSubpackage({ name: 'assets', success: read, fail: (e) => reject(new Error('subpackage: ' + (e && e.errMsg))) });
     if (task && task.onProgressUpdate) task.onProgressUpdate((r) => { L.p = Math.min(1, (r && r.progress || 0) / 100); });
@@ -190,7 +199,7 @@ GG.__MA_KIT_LOAD = () => new Promise((resolve, reject) => {
 
 // parts.glb rides in the same subpackage; loadParts() runs after loadKit(), so the subpackage is already there
 GG.__MA_PARTS_LOAD = () => new Promise((resolve, reject) => {
-  try { resolve(wx.getFileSystemManager().readFileSync('assets/parts.glb')); } catch (e) { reject(e); }
+  try { resolve(GG.__MA_READ_GLB('parts.glb')); } catch (e) { reject(e); }
 });
 
 // ---- host events

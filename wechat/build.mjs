@@ -4,6 +4,7 @@ import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, 'minigame');
@@ -27,8 +28,11 @@ await esbuild.build({
   logLevel: 'warning',
 });
 
-fs.copyFileSync(path.join(SITE, 'assets', 'kit.glb'), path.join(OUT, 'assets', 'kit.glb'));
-fs.copyFileSync(path.join(SITE, 'assets', 'parts.glb'), path.join(OUT, 'assets', 'parts.glb'));
+// the GLBs ship gzipped (adapter.js inflates them with three's bundled fflate): 13.4 MB of raw GLB is about 1.1 MB
+for (const f of ['kit.glb', 'parts.glb']) {
+  fs.writeFileSync(path.join(OUT, 'assets', f + '.gz'), zlib.gzipSync(fs.readFileSync(path.join(SITE, 'assets', f)), { level: 9 }));
+  fs.rmSync(path.join(OUT, 'assets', f), { force: true });   // a raw copy left by an older build would still be uploaded
+}
 fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries kit.glb and parts.glb\n');
 fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({
   deviceOrientation: 'landscape',
@@ -49,6 +53,7 @@ if (!fs.existsSync(pc)) fs.writeFileSync(pc, JSON.stringify({
 
 const size = (p) => fs.statSync(p).size / 1048576;
 const main = size(path.join(OUT, 'game.js'));
-const sub = size(path.join(OUT, 'assets', 'kit.glb')) + size(path.join(OUT, 'assets', 'parts.glb'));
+const sub = size(path.join(OUT, 'assets', 'kit.glb.gz')) + size(path.join(OUT, 'assets', 'parts.glb.gz'));
+const raw = size(path.join(SITE, 'assets', 'kit.glb')) + size(path.join(SITE, 'assets', 'parts.glb'));
 console.log(`main package game.js ${main.toFixed(2)} MB (limit 4 MB)`);
-console.log(`subpackage assets/   ${sub.toFixed(2)} MB`);
+console.log(`subpackage assets/   ${sub.toFixed(2)} MB (gzipped GLB, ${raw.toFixed(2)} MB inflated)`);

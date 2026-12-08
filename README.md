@@ -348,6 +348,8 @@ The canvas HUD used to work out only ammo / reload / cooldown itself, and everyt
 
 Checked in the sim (screenshots via `shot2` in the worker) and with all 78 WeChat missions run on autopilot with the HUD drawn every few seconds, no exceptions.
 
+Package size: `build.mjs` now writes the subpackage's GLBs gzipped (`assets/kit.glb.gz` 0.93 MB, `parts.glb.gz` 0.16 MB; 12.8 MB raw before) and `adapter.js` inflates them with the fflate copy that three.js ships (`three/examples/jsm/libs/fflate.module.js`, about 50 ms for the kit on a desktop), falling back to a raw `.glb` if a build still has one. `sim/index.html` inflates the `.gz` with `DecompressionStream` before handing the bytes to the worker. Byte-identical round trip checked in Node and inside the sim bundle.
+
 ## v87 content (2026-12-08)
 
 - **KC-1 Kinetic Capacitor** (动能电容, shoulder, first in the list): opens a 3 s soak window (`G.kcap`). Inside it half of every hit is stopped and stored (`damagePlayer`, after the reflector's cut). When the window runs out, or on a second press 0.4 s in, the store comes out as a 15 m shockwave (`kcapRelease`): 50 + store x2.6, capped at 650, through `explodeAt` with label `p-kcap`; light enemies are thrown (`knockE`, 16 m/s) and enemy shots in range are wiped. 12 s cooldown. Golden wireframe bubble that brightens and spins faster as it fills; the HUD shows `CHARGE <store> · <time>`. Uses the shield model; the Echo boss substitutes missiles
