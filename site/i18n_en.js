@@ -1776,5 +1776,7 @@ export const EN_DICT = {
 "空中": "Air",
 "机库里的试射场 · 四个不会还手的靶机：轻型、移动、重型（3000 血以上，按重型目标结算）、空中 · 被打掉 2 秒后重新出现 · 你不会受伤 · 右上角显示 5 秒平均伤害 · 不计战绩、勋章和奖励": "The hangar's firing range · four targets that never shoot back: light, moving, heavy (3000+ HP, so it counts as a heavy target) and air · a destroyed target comes back after 2 s · you take no damage · the top right shows your average damage over 5 s · no records, medals or rewards",
 "试射场 · 你不会受伤，不计战绩和奖励 · 靶机被打掉 2 秒后重新出现 · 暂停 → 机库可以换装再来": "Firing range · you take no damage and nothing is recorded or paid · targets come back 2 s after they go down · pause -> Hangar to change your loadout and come back",
-"5 秒伤害 {0}/秒 · 峰值 {1} · 累计 {2} · 命中 {3}% · 击落 {4}": "DPS (5 s) {0} · peak {1} · total {2} · hit {3}% · kills {4}"
+"5 秒伤害 {0}/秒 · 峰值 {1} · 累计 {2} · 命中 {3}% · 击落 {4}": "DPS (5 s) {0} · peak {1} · total {2} · hit {3}% · kills {4}",
+"已保存截图": "Screenshot saved",
+"没有自动下载的话，长按或右键这张图另存": "if nothing downloaded, long-press or right-click this image to save it"
 };

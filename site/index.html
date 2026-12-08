@@ -22,6 +22,14 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--cn); overflow: hidden; user-select: none; -webkit-user-select: none; }
 canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .hidden { display: none !important; }
+#photo { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 20; }
+#photo .phBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; background: rgba(10, 15, 20, 0.78); border: 1px solid var(--line); padding: 8px 12px; pointer-events: auto; }
+#photo .phBar label { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: 0.85; }
+#photo .phBar button.on { border-color: var(--cyan); color: var(--cyan); }
+#photo .phHelp { font-size: 12px; opacity: 0.75; text-shadow: 0 1px 3px #000; }
+#phPrev { position: fixed; right: 16px; top: 16px; width: min(360px, 40vw); background: rgba(10, 15, 20, 0.88); border: 1px solid var(--line); padding: 8px; pointer-events: auto; cursor: pointer; }
+#phPrev img { width: 100%; display: block; }
+#phPrev div { font-size: 12px; opacity: 0.8; margin-top: 6px; line-height: 1.35; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #reticle { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; }
 #reticle svg { width: 100%; height: 100%; overflow: visible; }
@@ -512,11 +520,16 @@ body.touchmode #mAlert { top: 30%; }
   </div>
 </div>
 
+<div id="photo" class="hidden">
+  <div class="phBar"><button class="primary" id="phSave" data-en="SAVE PNG">保存图片</button><button id="phHide" data-en="HIDE MECH">隐藏机体</button><label><span data-en="FOV">视角</span> <input id="phFov" type="range" min="20" max="100" step="1" value="60"></label><button id="phBack" data-en="BACK">返回</button></div>
+  <div class="phHelp" data-en="Drag to rotate · wheel or pinch to zoom · WASD to pan · Q / E down / up · P to save · Esc to go back">拖动旋转 · 滚轮或双指缩放 · WASD 平移 · Q / E 升降 · P 保存 · Esc 返回</div>
+  <div id="phPrev" class="hidden"><img id="phImg" alt=""><div id="phMsg"></div></div>
+</div>
 <div id="pause" class="overlay hidden">
   <div class="card" style="max-width: 420px">
     <h2 style="margin: 0 0 6px; font-family: var(--num); letter-spacing: 4px">PAUSED</h2>
     <div class="sub2" id="pMis"></div><div id="pBuild"></div>
-    <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pGarage" data-en="HANGAR">机库</button><button id="pAbandon" class="hidden" data-en="RETREAT (−30% AP)">撤退（装甲 −30%）</button></div>
+    <div class="btns"><button class="primary" id="pResume" data-en="RESUME">继续</button><button id="pSettings" data-en="SETTINGS">设置</button><button id="pRestart" data-en="RESTART">重新开始</button><button id="pPhoto" data-en="PHOTO">拍照</button><button id="pGarage" data-en="HANGAR">机库</button><button id="pAbandon" class="hidden" data-en="RETREAT (−30% AP)">撤退（装甲 −30%）</button></div>
   </div>
 </div>
 
