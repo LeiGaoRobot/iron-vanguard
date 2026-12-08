@@ -10,6 +10,7 @@ import { initAds, adMode, adBusy, showRewarded, initShare, shareMission, takeJum
 import { S, PAL, FONT, unit, inRect, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
 import { initGarage, drawGarage, garageStart, garageMove, garageEnd, garageEnter, garageState } from './garage.js';
 import { initExped, drawExped, expedTouch } from './exped.js';
+import { initCustom, drawCustom, customTouch, openCustom } from './custom.js';
 import { initQuality, monitor, resetMonitor, thinParticles } from './quality.js';
 import { WX, saveWX } from './store.js';
 import { INTRO, INTRO_KEY, STEPS, OD_STEP } from './intro.js';
@@ -48,8 +49,9 @@ function menuRects() {
     next: { x: W / 2 + 4.6 * u, y: H * 0.52, r: 0.7 * u },
     garage: { x: W / 2 - 4.1 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
     go: { x: W / 2 + 0.2 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
-    daily: { x: W / 2 - 4.1 * u, y: H * 0.68 + 1.4 * u, w: 5.0 * u, h: 0.9 * u },
-    exp: { x: W / 2 + 1.1 * u, y: H * 0.68 + 1.4 * u, w: 3.0 * u, h: 0.9 * u },
+    daily: { x: W / 2 - 4.1 * u, y: H * 0.68 + 1.4 * u, w: 3.3 * u, h: 0.9 * u },
+    exp: { x: W / 2 - 0.6 * u, y: H * 0.68 + 1.4 * u, w: 2.5 * u, h: 0.9 * u },
+    cust: { x: W / 2 + 2.1 * u, y: H * 0.68 + 1.4 * u, w: 2.0 * u, h: 0.9 * u },
     quit: { x: W / 2 - 2.2 * u, y: H * 0.68, w: 4.4 * u, h: 1.15 * u },
     age: { x: 0.5 * u, y: 1.0 * u, w: 2.4 * u, h: 0.62 * u },
   };
@@ -209,11 +211,13 @@ function onStart(res) {
       else if (inRect(R.garage, x, y)) I.setState('garage');
       else if (inRect(R.daily, x, y)) { if (dailyOpen()) startMission('daily'); else toast('通关「演习场」后开放每日挑战'); }
       else if (inRect(R.exp, x, y)) { if (dailyOpen()) I.setState('exped'); else toast('通关「演习场」后开放远征'); }
+      else if (inRect(R.cust, x, y)) { if (dailyOpen()) openCustom(); else toast('通关「演习场」后开放自定义战斗'); }
       else if (inRect(R.age, x, y)) UI.age = true;
       continue;
     }
     if (st === 'garage') { if (!adBusy()) garageStart(t); continue; }
     if (st === 'exped') { expedTouch(x, y); continue; }
+    if (st === 'custom') { customTouch(x, y); continue; }
     if (st === 'pause') {
       const ir = impRects().find((r) => x >= r.x && x <= r.x + r.w && y >= r.y - 0.2 * unit() && y <= r.y + r.h + 0.2 * unit());
       if (ir) { setImpact(ir); redraw = true; continue; }
@@ -425,15 +429,22 @@ function drawTitle() {
   // daily challenge: today's seeded map / enemies / boss
   const D = I.MISSIONS.daily, dk = D && D.bestKey ? Object.keys(I.save.best).some((x) => x.startsWith(D.bestKey + '.')) : false;
   const dEnv = D ? (D.desc.split(' · ')[1] || '') : '';
-  button(R.daily, dailyOpen() ? `每日挑战 · ${dEnv}${dk ? ' ✓' : ' · 今日新图'}` : '每日挑战 · 通关演习场开放', dailyOpen() ? PAL.amber : PAL.off, 0.38);
+  fitButton(R.daily, dailyOpen() ? `每日挑战 · ${dEnv}${dk ? ' ✓' : ''}` : '每日挑战 · 未开放', dailyOpen() ? PAL.amber : PAL.off, 0.38);
   const xs = I.xp && I.xp.load ? xpSaved(I) : null;
-  button(R.exp, !dailyOpen() ? '远征 · 未开放' : xs && !xs.over ? `继续远征 ${xs.path.length}/12` : '远征', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
+  fitButton(R.exp, !dailyOpen() ? '远征 · 未开放' : xs && !xs.over ? `继续远征 ${xs.path.length}/12` : '远征', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
+  fitButton(R.cust, dailyOpen() ? '自定义战斗' : '自定义 · 未开放', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
   text(money(I.save.cr), u * 0.5, u * 0.6, u * 0.34, PAL.amber, 'left', 700);
   const mc = (el('btnMedals').textContent || '').replace(/^\S+\s*/, '');
   if (mc) text(`勋章 ${mc}`, W - 0.5 * u, H - 0.5 * u, u * 0.28, PAL.dim, 'right');
   drawAgeBadge(R.age);
   if (club) { const c = clubPos(); circle(c.x, c.y, 19, 'rgba(10,20,28,0.6)', PAL.line); text('游戏圈', c.x, c.y + 30, u * 0.24, PAL.dim); }   // the native icon sits on the ring
   if (UI.age) drawAgePanel();
+}
+// a button whose label shrinks to fit (the title's bottom row holds three)
+function fitButton(r, label, col, size) {
+  g.font = `700 ${Math.round(r.h * size)}px ${FONT}`;
+  const w = g.measureText(label).width, k = w > r.w * 0.88 ? (r.w * 0.88) / w : 1;
+  button(r, label, col, size * k);
 }
 // 适龄提示: a badge on the title and boot screens; tapping it opens the full text
 function drawAgeBadge(r) {
@@ -644,6 +655,7 @@ function afterRender(dt = 1 / 60) {
     else if (st === 'revive') { drawPlay(); drawRevive(); }
     else if (st === 'draft') { if (!xpReward(I)) drawPlay(); else { g.fillStyle = 'rgba(4,8,12,0.6)'; g.fillRect(0, 0, innerWidth, innerHeight); } drawDraft(); }
     else if (st === 'exped') drawExped();
+    else if (st === 'custom') drawCustom();
     else if (splash) drawSplash();
     else if (st === 'title') drawTitle();
     else if (st === 'garage') drawGarage();
@@ -674,6 +686,7 @@ export function initHud() {
   initAds(); initShare(curMission); initClub();
   initGarage({ iv, g: () => g, startMission, goCurrent, regarage, missionName: () => (curMission() || {}).name || '', toast, showRewarded, adMode, onAd });
   initExped({ iv, g: () => g, toast, wrapLines });
+  initCustom({ iv, g: () => g, toast, wrapLines });
   window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club, GS: garageState };   // test / DevTools hooks
   wx.onTouchStart(onStart); wx.onTouchMove(onMove); wx.onTouchEnd(onEnd); wx.onTouchCancel(onEnd);
   addEventListener('resize', resize);
