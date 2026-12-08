@@ -142,6 +142,7 @@ body.polarmode #tBtns .pol { display: block; }
 #xInfo .xd { color: #c3d3da; font-size: 13px; line-height: 1.5; } #xInfo .xd.dim { color: var(--dim); }
 .xopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
 .xopts button { text-align: left; background: rgba(20, 30, 38, 0.95); border: 1px solid var(--nc); border-left-width: 4px; color: var(--ink); padding: 8px 10px; cursor: pointer; font-family: var(--cn); }
+.xopts button.off { opacity: 0.45; cursor: not-allowed; }
 .xopts button:hover, .xopts button:focus-visible, .xopts button.on { box-shadow: 0 0 0 1px var(--nc), 0 6px 20px -8px var(--nc); }
 .xopts b { display: block; font-size: 15px; } .xopts span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #b6c6cf; margin-top: 2px; }
 #xBuild { font-size: 13px; color: var(--dim); margin-top: 8px; line-height: 1.8; }
@@ -21205,7 +21206,7 @@ const stackOf = (rl, k) => lv(rl, k);
 return { RAR, TAG, newRun, tuneWeapon, CARDS, rollHand, applyCard, stackOf };
 })();
 // ---------------- expedition.js ----------------
-const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, XASC_MAX, XASC, xAsc, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
+const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XSHOP, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, XASC_MAX, XASC, xAsc, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
 // Expedition: a roguelite run across three sectors of campaign missions on a branching map.
 // Armour, draft cards (draft.js) and weapon swaps carry over from node to node. Being destroyed ends the run;
 // a lost objective with the mech still standing pays nothing and costs armour.
@@ -21221,6 +21222,7 @@ const XNODE = {
   repair: { zh: '维修站', en: 'REPAIR BAY', g: '修', ge: 'R', col: '#6fe0a0' },
   arms: { zh: '军械库', en: 'ARMOURY', g: '械', ge: 'A', col: '#d58cff' },
   event: { zh: '事件', en: 'EVENT', g: '遇', ge: '?', col: '#7fd8d8' },
+  shop: { zh: '商店', en: 'SHOP', g: '商', ge: '$', col: '#f0a8d0' },
   boss: { zh: '头目', en: 'BOSS', g: '首', ge: 'X', col: '#ffc24a', hp: 1.1, dmg: 1.05 },
 };
 const XSEC = [
@@ -21241,6 +21243,8 @@ const XEV = {
   // not a map stop: the choice every run opens with (pool: false keeps it out of xEventOf)
   start: { zh: '出发补给', en: 'Departure supplies', d: '出发前，后勤备好了三份补给，只能带走一份。', de: 'Before you set off, logistics has three supply crates ready. You can take one.', pool: false },
 };
+// shop stops: two cards from this list (one common, one rare if any are left) bought with hangar credits, a paid repair, or leave
+const XSHOP = { cards: ['fcs', 'crit', 'plate', 'comp', 'thrust', 'speed', 'reclaim', 'boom', 'aerial', 'hunt', 'nanite', 'aegis', 'odgain'], c: 700, r: 1300, fix: 0.3, fixCr: 600 };
 const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
 function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
   const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
@@ -21270,7 +21274,7 @@ function rng(seed) {   // mulberry32, so a saved seed rebuilds the same map
 }
 function rowTypes(s, r, rnd) {
   if (s === 0 && r === 0) return ['fight', 'fight', 'fight'];
-  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.46 ? 'fight' : x < 0.63 ? 'elite' : x < 0.77 ? 'repair' : x < 0.89 ? 'arms' : 'event'; });
+  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.44 ? 'fight' : x < 0.6 ? 'elite' : x < 0.73 ? 'repair' : x < 0.84 ? 'arms' : x < 0.93 ? 'event' : 'shop'; });
   if (s === 0 && r === 1) for (let i = 0; i < 3; i++) if (t[i] === 'elite') t[i] = 'fight';
   if (!t.includes('fight')) t[Math.floor(rnd() * 3)] = 'fight';
   if (r === XROWS - 1 && !t.includes('repair')) { const i = t.findIndex((x, j) => x !== 'fight' || t.filter((y) => y === 'fight').length > 1); t[i < 0 ? 0 : i] = 'repair'; }
@@ -21330,7 +21334,7 @@ function xNodeScale(n, x) {   // the final Gauntlet is four bosses already: sect
 }
 const xStepOf = (x) => x.path.length;   // nodes cleared
 
-return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, XASC_MAX, XASC, xAsc, newXp, loadXp, saveXp, xNodeScale, xStepOf };
+return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XSHOP, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, XASC_MAX, XASC, xAsc, newXp, loadXp, saveXp, xNodeScale, xStepOf };
 })();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
@@ -23436,9 +23440,24 @@ function xpArmsOffers() {   // one weapon you are not carrying for each slot
   }
   return out;
 }
+function xpShopOffers() {   // two cards you can still stack: one common, one rare (or two commons)
+  const x = G.xp, n = (k) => x.picks.filter((p) => p === k).length, ok = XSHOP.cards.filter((k) => CARDS[k] && n(k) < CARDS[k].max);
+  const take = (r) => { const ks = ok.filter((k) => (!r || CARDS[k].r === r) && !out.includes(k)); return ks.length ? ks[Math.floor(Math.random() * ks.length)] : null; };
+  const out = []; for (const r of ['c', 'r']) { const k = take(r) || take(null); if (k) out.push(k); }
+  return out;
+}
 function xpOptions() {   // repair bay / armoury choices for the node being visited
   const x = G.xp, v = x.visit; if (!v) return [];
   if (v.type === 'event') return xpEventOptions(x, v.ev);
+  if (v.type === 'shop') {   // prices in hangar credits (scaled like income by difficulty); an option you cannot afford is off
+    const P = (c) => Math.round((c * DIFFS[x.diff].cr) / 50) * 50, broke = tx('资金不足 · ', 'Not enough credits · ');   // price in the title: long card texts get clamped
+    const card = (k) => { const C = CARDS[k], p = P(C.r === 'r' ? XSHOP.r : XSHOP.c), off = save.cr < p;
+      return { t: `${tx(C.name, C.en)} · ${p} C`, d: (off ? broke : '') + tx(C.d, C.de), col: RAR[C.r].col, off, f: () => { save.cr -= p; writeSave(); x.picks.push(k); } }; };
+    const fp = P(XSHOP.fixCr), fk = Math.round(XSHOP.fix * xAsc(x).fix * 100) / 100, foff = save.cr < fp || x.hpK >= 1;
+    return [...(v.offers || []).map(card),
+      { t: `${tx('整备', 'Overhaul')} · ${fp} C`, d: (save.cr < fp ? broke : x.hpK >= 1 ? tx('装甲已满 · ', 'Armour is full · ') : '') + tx(`修复 ${Math.round(fk * 100)}% 装甲`, `repair ${Math.round(fk * 100)}% AP`), off: foff, f: () => { save.cr -= fp; writeSave(); x.hpK = Math.min(1, x.hpK + fk); } },
+      { t: tx('离开', 'Leave'), d: tx(`不买 · 现有资金 ${save.cr} C`, `buy nothing · you have ${save.cr} C`), col: '#9fb4c4', f: () => {} }];
+  }
   const rA = Math.round(XPR.repairA * xAsc(x).fix * 100) / 100, rB = Math.round(XPR.repairB * xAsc(x).fix * 100) / 100;
   if (v.type === 'repair') return [
     { t: tx('全面维修', 'Full service'), d: tx(`修复 ${Math.round(rA * 100)}% 装甲`, `repair ${Math.round(rA * 100)}% AP`), f: () => { x.hpK = Math.min(1, x.hpK + rA); } },
@@ -23485,6 +23504,7 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
 }
 function xpTake(i) {
   const x = G.xp, o = xpOptions()[i]; if (!o) return;
+  if (o.off) { showHint(tx('买不起或用不上', 'Not available'), 1.4); return; }
   o.f(); const v = x.visit; if (v.c >= 0) { x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); }   // c −1: the departure supplies, not a stop
   x.visit = null; xpSel = null;
   saveXp(x); sfx('repair'); buildExp();
@@ -23496,7 +23516,7 @@ function xpGo() {
   if (x.pend) { sfx('ui'); xpOpenReward(); return; }
   if (x.visit) return;
   const n = xpSel && xReach(x).find((m) => m.c === xpSel.c && m.l === xpSel.l); if (!n) return;
-  if (n.type === 'repair' || n.type === 'arms' || n.type === 'event') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : null, ev: n.type === 'event' ? xEventOf(x.seed, n.c, n.l) : null }; xpOpt = 0; saveXp(x); sfx('ui'); buildExp(); return; }
+  if (n.type === 'repair' || n.type === 'arms' || n.type === 'event' || n.type === 'shop') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : n.type === 'shop' ? xpShopOffers() : null, ev: n.type === 'event' ? xEventOf(x.seed, n.c, n.l) : null }; xpOpt = 0; saveXp(x); sfx('ui'); buildExp(); return; }
   x.node = { c: n.c, l: n.l, type: n.type, m: n.m }; xpStash(n.m);
   sortie();
 }
@@ -23602,9 +23622,9 @@ function buildExp() {
   } else if (x.visit) {
     const N = XNODE[x.visit.type], E = x.visit.type === 'event' && XEV[x.visit.ev];
     info.innerHTML = E ? `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)} · ${tx(E.zh, E.en)}</div><div class="xd">${tx(E.d, E.de)}</div><div class="xopts"></div>`
-      : `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
+      : `<div class="xt" style="--nc:${N.col}">${tx(N.zh, N.en)}</div><div class="xd">${x.visit.type === 'repair' ? tx('选一项：', 'Choose one:') : x.visit.type === 'shop' ? tx(`用机库资金购买一项（现有 ${save.cr} C），也可以直接离开：`, `Buy one thing with hangar credits (you have ${save.cr} C), or just leave:`) : tx('选一把武器换上，或者不换：', 'Take one weapon, or keep yours:')}</div><div class="xopts"></div>`;
     const box = info.querySelector('.xopts');
-    xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); if (!touch.active && i === xpOpt) b.classList.add('on'); box.appendChild(b); });
+    xpOptions().forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--nc', o.col || N.col); b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = o.t; b.querySelector('span').textContent = o.d; b.title = o.d; b.onclick = () => xpTake(i); if (o.off) b.classList.add('off'); if (!touch.active && i === xpOpt) b.classList.add('on'); box.appendChild(b); });
     go.classList.add('hidden');
   } else {
     const n = xpSel && reach.find((q) => q.c === xpSel.c && q.l === xpSel.l);
@@ -23617,7 +23637,7 @@ function buildExp() {
         h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
         h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`) : tx('三选一强化', 'pick one of three')}</div>`;
         if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
-      } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
+      } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : n.type === 'shop' ? tx(`用机库资金买一张强化卡或整备装甲（现有 ${save.cr} C），也可以什么都不买。`, `Spend hangar credits on an upgrade card or an overhaul (you have ${save.cr} C), or buy nothing.`) : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
       info.innerHTML = h; go.textContent = n.m ? tx('出击', 'SORTIE') : tx('进入', 'ENTER');
     }
   }
@@ -26688,7 +26708,7 @@ window.__iv = {
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
     take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []),
-    selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
+    selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,

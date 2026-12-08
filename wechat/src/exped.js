@@ -148,12 +148,14 @@ function drawInfo(R, x) {
   if (x.visit) {
     const N = XNODE[x.visit.type], os = I.xp.opts(), Q = optRects(R, os.length);
     const E = x.visit.type === 'event' && XEV[x.visit.ev];
-    flat(E ? `${N.zh} · ${E.zh} · ${E.d}` : `${N.zh} · ${x.visit.type === 'repair' ? '选一项' : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
+    flat(E ? `${N.zh} · ${E.zh} · ${E.d}` : `${N.zh} · ${x.visit.type === 'repair' ? '选一项' : x.visit.type === 'shop' ? `用机库资金买一项（现有 ${I.save.cr} C），也可以离开` : '选一把武器换上，或者不换'}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
     os.forEach((o, i) => {
       const r = Q[i], c = o.col || N.col, tw = r.w - 0.4 * u;
+      ctx.g().globalAlpha = o.off ? 0.45 : 1;
       box(r, 'rgba(20,30,38,0.95)', c, 1.5); ctx.g().fillStyle = c; ctx.g().fillRect(r.x, r.y, 0.1 * u, r.h);
       flat(wName(noCode(o.t)), r.x + 0.3 * u, r.y + 0.38 * u, 0.32 * u, PAL.ink, 'left', 700, tw);
       lines(zh(noCode(o.d)) || noCode(o.d), tw, 0.24 * u, Math.max(1, Math.floor((r.h - 0.7 * u) / (0.34 * u)))).forEach((ln, j) => flat(ln, r.x + 0.3 * u, r.y + 0.8 * u + j * 0.34 * u, 0.24 * u, PAL.dim, 'left', 500, tw));
+      ctx.g().globalAlpha = 1;
     });
     return;
   }
@@ -167,7 +169,7 @@ function drawInfo(R, x) {
     lines(zh(M.desc) || M.desc, iw, 0.26 * u, 1).forEach((ln) => flat(ln, ix, R.info.y + 1.48 * u, 0.26 * u, PAL.dim, 'left', 500, iw));
     const rw = n.type === 'boss' ? '史诗 + 换装 · 修复 30% · 重抽 +1' : n.type === 'elite' ? '必有史诗的三选一 · 额外资金' : '三选一强化';
     flat(`敌方耐久 ×${sc.hp.toFixed(2)} · 敌方伤害 ×${sc.dmg.toFixed(2)} · 奖励：${rw}`, ix, R.info.y + 1.95 * u, 0.26 * u, PAL.amber, 'left', 500, iw);
-  } else flat(n.type === 'event' ? '未知遭遇：补给、交易或冒险，进去才知道。不用作战。' : n.type === 'repair' ? '修理装甲、换取重抽，或者出售零件换资金。' : '三把你没有的武器任选其一换上，也可以不换。', ix, R.info.y + 0.98 * u, 0.32 * u, PAL.ink, 'left', 500, iw);
+  } else flat(n.type === 'event' ? '未知遭遇：补给、交易或冒险，进去才知道。不用作战。' : n.type === 'repair' ? '修理装甲、换取重抽，或者出售零件换资金。' : n.type === 'shop' ? `用机库资金买强化卡或整备装甲（现有 ${I.save.cr} C），也可以不买。` : '三把你没有的武器任选其一换上，也可以不换。', ix, R.info.y + 0.98 * u, 0.32 * u, PAL.ink, 'left', 500, iw);
   flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw);
 }
 

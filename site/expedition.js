@@ -14,6 +14,7 @@ export const XNODE = {
   repair: { zh: '维修站', en: 'REPAIR BAY', g: '修', ge: 'R', col: '#6fe0a0' },
   arms: { zh: '军械库', en: 'ARMOURY', g: '械', ge: 'A', col: '#d58cff' },
   event: { zh: '事件', en: 'EVENT', g: '遇', ge: '?', col: '#7fd8d8' },
+  shop: { zh: '商店', en: 'SHOP', g: '商', ge: '$', col: '#f0a8d0' },
   boss: { zh: '头目', en: 'BOSS', g: '首', ge: 'X', col: '#ffc24a', hp: 1.1, dmg: 1.05 },
 };
 export const XSEC = [
@@ -34,6 +35,8 @@ export const XEV = {
   // not a map stop: the choice every run opens with (pool: false keeps it out of xEventOf)
   start: { zh: '出发补给', en: 'Departure supplies', d: '出发前，后勤备好了三份补给，只能带走一份。', de: 'Before you set off, logistics has three supply crates ready. You can take one.', pool: false },
 };
+// shop stops: two cards from this list (one common, one rare if any are left) bought with hangar credits, a paid repair, or leave
+export const XSHOP = { cards: ['fcs', 'crit', 'plate', 'comp', 'thrust', 'speed', 'reclaim', 'boom', 'aerial', 'hunt', 'nanite', 'aegis', 'odgain'], c: 700, r: 1300, fix: 0.3, fixCr: 600 };
 export const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
 export function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
   const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
@@ -63,7 +66,7 @@ function rng(seed) {   // mulberry32, so a saved seed rebuilds the same map
 }
 function rowTypes(s, r, rnd) {
   if (s === 0 && r === 0) return ['fight', 'fight', 'fight'];
-  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.46 ? 'fight' : x < 0.63 ? 'elite' : x < 0.77 ? 'repair' : x < 0.89 ? 'arms' : 'event'; });
+  const t = [0, 1, 2].map(() => { const x = rnd(); return x < 0.44 ? 'fight' : x < 0.6 ? 'elite' : x < 0.73 ? 'repair' : x < 0.84 ? 'arms' : x < 0.93 ? 'event' : 'shop'; });
   if (s === 0 && r === 1) for (let i = 0; i < 3; i++) if (t[i] === 'elite') t[i] = 'fight';
   if (!t.includes('fight')) t[Math.floor(rnd() * 3)] = 'fight';
   if (r === XROWS - 1 && !t.includes('repair')) { const i = t.findIndex((x, j) => x !== 'fight' || t.filter((y) => y === 'fight').length > 1); t[i < 0 ? 0 : i] = 'repair'; }
