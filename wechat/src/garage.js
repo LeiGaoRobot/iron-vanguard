@@ -88,7 +88,22 @@ function items() {
     return out;
   }
   if (GS.tab === 'chip') return [{ kind: 'note', name: `已装 ${el('gChipN').textContent || ''} · 点击装上 / 卸下` }].concat(kids('gChip').map(optItem));
-  if (GS.tab === 'diff') return kids('gDiff').map(optItem);
+  if (GS.tab === 'diff') {
+    // challenge modifiers: main.js's buildTitle() puts one .chip button per modifier in #tMods ('玻璃机体 +30%', title = effect);
+    // its onclick toggles cfg.mods and rebuilds them, so the list is re-read after every tap
+    const out = kids('gDiff').map(optItem);
+    const mods = kids('tMods').filter((b) => b.classList && b.classList.contains('chip'));
+    if (mods.length) {
+      out.push({ kind: 'head', name: '挑战词条' }, { kind: 'note', name: '开启后任务更难，报酬按百分比加成，可以叠加；远征里不生效' });
+      for (const b of mods) {
+        const forced = b.classList.contains('forced'), on = b.classList.contains('on');
+        const m = (b.textContent || '').match(/^(.*?)\s*\+(\d+)%$/), eff = String(b.title || '').split(' · ')[0];
+        out.push({ kind: 'opt', name: m ? m[1] : b.textContent, desc: `${eff} · 报酬 +${m ? m[2] : '?'}%${forced ? ' · 每日挑战强制开启' : ''}`, on,
+          go: forced ? () => ctx.toast('每日挑战强制开启这个词条') : () => { b.onclick && b.onclick(); ctx.regarage(); } });
+      }
+    }
+    return out;
+  }
   if (GS.tab === 'medal') return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }].concat(kids('mList').map(medalItem));
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
