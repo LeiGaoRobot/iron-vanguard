@@ -104,7 +104,17 @@ function items() {
     }
     return out;
   }
-  if (GS.tab === 'medal') return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }].concat(kids('mList').map(medalItem));
+  if (GS.tab === 'medal') {
+    // ace roster: main.js's buildAces() writes #gAces as an HTML string ('<div class="opt ace on"><i style=…></i>name<small>…</small></div>' per ace)
+    const aces = String(el('gAces').innerHTML || '').split('<div class="opt ace').slice(1).map((h) => {
+      const name = stripTags(h.replace(/^[^>]*>/, '').replace(/<small>[\s\S]*$/, '')).trim(), desc = stripTags((h.match(/<small>([\s\S]*?)<\/small>/) || [])[1] || '');
+      return { kind: 'medal', name: name || '？？？', desc, prog: '', pk: -1, on: /^ on/.test(h), label: '' };
+    });
+    const met = aces.filter((a) => a.name !== '？？？'), unmet = aces.length - met.length;   // unseen ones fold into one line
+    const head = aces.length ? [{ kind: 'head', name: `王牌机师 ${el('gAceN').textContent || ''} · 在任务中随机空降，首次击败解锁同款涂装` }, ...met,
+      ...(unmet ? [{ kind: 'note', name: `还有 ${unmet} 名王牌尚未遭遇` }] : []), { kind: 'head', name: '勋章' }] : [];
+    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...head].concat(kids('mList').map(medalItem));
+  }
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
   return [
