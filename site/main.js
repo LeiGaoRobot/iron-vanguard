@@ -4242,7 +4242,7 @@ const nextMis = () => { for (const c of CHAPTERS) if (!c.special && chapOpen(c))
 function misDesc(k) {
   const M = MISSIONS[k]; if (!M) return '';
   if (!EN()) return M.desc;
-  if (k === 'daily') return `${M.date} · ${M.forceMods.map((f) => (MODS[f] && MODS[f].en) || f).join(' / ')} · a new map and enemy force every day`;
+  if (k === 'daily') return M.desc;   // already built through T_ (date, lighting, modifier names, boss); MODS has no .en since the i18n pass, which showed raw keys
   return (MINFO[k] && MINFO[k].de) || M.desc;
 }
 const lockLine = (k) => { const n = misNeed(k) - campWins(); return tx(`🔒 再赢 ${n} 场战役任务解锁（当前 ${campWins()} 胜）`, `🔒 Win ${n} more campaign missions to unlock (${campWins()} won)`); };
