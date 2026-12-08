@@ -96,6 +96,7 @@ export function sfx(name, d = 0, pan = 0) {
       case 'rifle': noise(t, 0.12, 'lowpass', 2600, 0.8, 0.5 * k, 0.1, pan, 600); tone(t, 'square', 180, 60, 0.12 * k, 0.07); break;
       case 'gatling': noise(t, 0.06, 'bandpass', 1800, 1.2, 0.32 * k, 0.05, pan); tone(t, 'square', 120, 70, 0.06 * k, 0.04); break;
       case 'spin': tone(t, 'sawtooth', 90, 260, 0.05, 0.35, 0.02); break;
+      case 'tick': tone(t, 'square', 2600, 2500, 0.035 * k, 0.025); tone(t + 0.003, 'sine', 1300, 1250, 0.07 * k, 0.07); noise(t, 0.03, 'highpass', 5000, 1, 0.05 * k, 0.025, pan); break;
       case 'coil': noise(t, 0.3, 'highpass', 3000, 0.5, 0.35 * k, 0.25, pan); tone(t, 'sawtooth', 900, 120, 0.12 * k, 0.25); tone(t, 'square', 1400, 300, 0.05 * k, 0.15); break;
       case 'charge': tone(t, 'sawtooth', 120, 900, 0.07, 1.1, 0.05); tone(t, 'sine', 240, 1800, 0.05, 1.1, 0.05); break;
       case 'rail': noise(t, 0.6, 'lowpass', 5000, 0.6, 0.6 * k, 0.5, pan, 200); tone(t, 'sawtooth', 600, 50, 0.3 * k, 0.5); tone(t, 'sine', 90, 30, 0.5 * k, 0.6); break;

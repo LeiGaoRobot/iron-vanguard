@@ -287,7 +287,7 @@ export function spawnShot(o) {
   const s = { x: o.p.x, y: o.p.y, z: o.p.z, v: o.v.clone(), life: o.life ?? 2.5, dmg: o.dmg, team: o.team, kind: o.kind, splash: o.splash || 0,
     burn: o.burn || 0, burnT: o.burnT || 0, chill: o.chill || 0, label: o.label || G.curLabel || o.kind, color: o.color ?? 0xffd27a, w: o.w ?? 0.2, len: o.len ?? 6, target: o.target || null, aim: o.aim ? o.aim.clone() : null, age: 0, speed: o.v.length(), maxSpeed: o.maxSpeed || 0, size: o.size || 1, turn: o.turn || 5.5, grav: o.grav ?? 6 };
   if (o.flak) s.flak = o.flak; if (o.sticky) s.sticky = true;
-  if (o.web) s.web = true;
+  if (o.web) s.web = true; if (o.tick) s.tick = true;   // still time: metronome bolts keep normal time
   if (o.goo) s.goo = true; if (o.pglob) s.pglob = true; if (o.bub) s.bub = true; if (o.concuss) s.concuss = true;
   if (s.team === 'E' && G.curShooter && G.curShooter.hacked) { s.team = 'P'; s.dmg *= HACK.dmg; s.label = 'hack-' + G.curShooter.kind; s.target = null; G.hackShots = (G.hackShots || 0) + 1; G.shots.push(s); return s; }
   if (s.team === 'E' && G.polar && G.curShooter && G.curShooter.pol) { const sh = G.curShooter, x = sh.kind === 'boss' || sh.kind === 'raider'; if (x) sh._pa = !sh._pa; s.pol = x && sh._pa ? (sh.pol === 'R' ? 'B' : 'R') : sh.pol; s.color = POL.col[s.pol]; }   // heavies fire both colours, shot by shot
@@ -394,7 +394,7 @@ function updateShots(DT) {
   const entsP = entsFor('P'), entsE = entsFor('E');
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i]; RAYF.skipIce = s.team === 'P';
-    const dt = s.team === 'E' && G.stasis.length ? DT * stasisShotK(s.x, s.y, s.z) : DT;   // enemy shots crawl inside a stasis field
+    const dt = (s.team === 'E' && G.stasis.length ? DT * stasisShotK(s.x, s.y, s.z) : DT) * (s.team === 'E' && G.still && !s.tick ? G.still.k : 1);   // enemy shots crawl inside a stasis field
     s.age += dt; s.life -= dt;
     if (s.frostP && s.age > 0.12 && G.player && G.player.alive) {   // frost orbs bend gently toward you: a sideways boost still beats them
       const sp = s.v.length(), pc = G.player.center(_c); _a.set(pc.x - s.x, pc.y - s.y, pc.z - s.z).normalize(); _b.copy(s.v).divideScalar(sp || 1);
@@ -12205,7 +12205,8 @@ export function clearTBeams() {
 export function updateCombat(dt) {
   RAYF.skipIce = false;
   updateHitFlash(dt);
-  for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || q.sh.shrinkK < 1 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }
+  if (G.still) updateStill(dt);
+  for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= G.still && q.sh ? dt * stillK(q.sh) : dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || q.sh.shrinkK < 1 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }
   const hers = G.enemies.filter((e) => e.kind === 'herald' && e.alive && !e.dying && !(e.stunT > 0));
   if (G.desigT > 0) G.desigT = Math.max(0, G.desigT - dt);
   for (const e of G.enemies) {
@@ -12227,7 +12228,7 @@ export function updateCombat(dt) {
     const netted = e.netT > 0 && !e.isCourier, netBig = netted && (e.maxHp > 3000 || e.kind === 'boss' || e.kind === 'raider'), nx = e.pos ? e.pos.x : 0, nz = e.pos ? e.pos.z : 0;
     if (e.bubSlow > 0) e.bubSlow -= dt;
     const fzD = G.hf && G.hf.h === e && fuseDrives(e), fx0 = fzD ? e.pos.x : 0, fy0 = fzD ? e.pos.y : 0, fz0 = fzD ? e.pos.z : 0;
-    G.curShooter = e; SRC.p = e.pos || e.c; e.update((e.chill > 0 ? dt * (1 - 0.4 * e.chill / 100) : dt) * sk * (e.rally ? HERALD.spd : 1) * (netBig ? 0.6 : 1) * (e.bubSlow > 0 ? BUB.slow : 1) * (e.tripT > 0 ? WEAPONS.trip.slow : 1)); G.curShooter = null; SRC.p = null; if (e.tripT > 0) e.tripT -= dt;
+    G.curShooter = e; SRC.p = e.pos || e.c; e.update((e.chill > 0 ? dt * (1 - 0.4 * e.chill / 100) : dt) * sk * (G.still ? stillK(e) : 1) * (e.rally ? HERALD.spd : 1) * (netBig ? 0.6 : 1) * (e.bubSlow > 0 ? BUB.slow : 1) * (e.tripT > 0 ? WEAPONS.trip.slow : 1)); G.curShooter = null; SRC.p = null; if (e.tripT > 0) e.tripT -= dt;
     if (fzD && e.alive && !e.dying) fuseDrive(e, dt, fx0, fy0, fz0);
     if (e.netT > 0) { e.netT -= dt; if (netted && !netBig && e.pos && e.alive) { e.pos.x = nx; e.pos.z = nz; } netVisual(e); } else if (e.netMesh) netVisual(e);
     if (e.flash > 0) e.flash -= dt;
@@ -14819,5 +14820,110 @@ export class Firebug extends Enemy {
     if (tg) this.obj.rotation.y += angDiff(Math.atan2(-(tg.pos.x - this.pos.x), -(tg.pos.z - this.pos.z)), this.obj.rotation.y) * Math.min(1, dt * 3);
     this.obj.rotation.z = Math.sin(this.ph * 2) * 0.06;
     this.c.set(this.pos.x, this.pos.y + 0.2, this.pos.z);
+  }
+}
+
+// ---- v84 Still Time: enemy time runs with you. Standing still the enemies, their shots and their queued volleys crawl
+// at a tenth of normal speed; moving speeds them up (a boost is full speed) and firing nudges the clock while you shoot.
+// Heavies (bosses, enemy mechs, anything over 3,000 HP) never drop below 40%. Metronomes ignore it and force normal
+// time on anyone within 22 m of them.
+export const STILL = { min: 0.1, full: 18, fire: 0.15, fireHold: 0.25, bossMin: 0.4, up: 6, down: 2.6, slowK: 0.3 };
+export const METRO = { hp: 900, r: 2.1, R: 22, alt: 9, keep: [11, 19], speed: 13, cd: [2.3, 2.9], burst: 3, gap: 0.16, dmg: 15, v: 64, gunR: 50 };
+G.still = null;
+export function startStill() { G.still = { k: STILL.min, fireT: 0, shots0: G.stats ? G.stats.shots : 0, sync: null, slowT: 0, slowKills: 0, kSum: 0, kT: 0, syncT: 0 }; }
+export function clearStill() { G.still = null; }
+export function updateStill(dt) {
+  const S = G.still, P = G.player; if (!S || !P) return;
+  const sh = G.stats ? G.stats.shots : 0; if (sh > S.shots0) S.fireT = STILL.fireHold; S.shots0 = sh; S.fireT -= dt;
+  const v = P.alive ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : 0;
+  S.sync = null;
+  if (P.alive) for (const e of G.enemies) if (e.kind === 'metronome' && e.alive && !e.dying && !(e.stunT > 0) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < METRO.R) { S.sync = e; break; }
+  if (S.sync) S.syncT += dt;
+  const t = !P.alive || S.sync ? 1 : Math.min(1, STILL.min + (1 - STILL.min) * Math.min(1, v / STILL.full) + (S.fireT > 0 ? STILL.fire : 0));
+  S.k += (t - S.k) * Math.min(1, dt * (t > S.k ? STILL.up : STILL.down));
+  if (S.k < STILL.slowK) S.slowT += dt;
+  const kl = G.stats ? G.stats.kills : 0; if (S.k0 !== undefined && kl > S.k0 && S.k < STILL.slowK) S.slowKills += kl - S.k0; S.k0 = kl;
+  S.kSum += S.k * dt; S.kT += dt;
+}
+export function stillK(e) {   // this enemy's time scale
+  const S = G.still; if (!S || !e || e.kind === 'metronome') return 1;
+  return e.kind === 'boss' || e.kind === 'raider' || e.maxHp > 3000 ? STILL.bossMin + (1 - STILL.bossMin) * S.k : S.k;
+}
+export function makeMetronome() {
+  const g = new THREE.Group();
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb48c3c, roughness: 0.32, metalness: 0.85 }), dark = new THREE.MeshStandardMaterial({ color: 0x22252c, roughness: 0.5, metalness: 0.6 });
+  const face = new THREE.MeshStandardMaterial({ color: 0xece4cc, roughness: 0.55, metalness: 0.1, emissive: 0x7a6a3a, emissiveIntensity: 0.35 });
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(1.7), toneMapped: false });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; par.add(m); return m; };
+  add(new THREE.CylinderGeometry(1.35, 1.35, 0.9, 28), brass, 0, 0, 0, Math.PI / 2);                 // the drum, its axis facing forward (-Z)
+  add(new THREE.CylinderGeometry(1.42, 1.42, 0.12, 28), dark, 0, 0, -0.42, Math.PI / 2);
+  add(new THREE.CylinderGeometry(1.42, 1.42, 0.12, 28), dark, 0, 0, 0.42, Math.PI / 2);
+  for (const zz of [-1, 1]) {   // a clock face on both sides, twelve ticks, two hands
+    add(new THREE.CylinderGeometry(1.18, 1.18, 0.04, 28), face, 0, 0, zz * 0.49, Math.PI / 2);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, L = i % 3 ? 0.14 : 0.26; add(new THREE.BoxGeometry(0.06, L, 0.03), dark, Math.sin(a) * (1.02 - L / 2), Math.cos(a) * (1.02 - L / 2), zz * 0.52, 0, 0, -a); }
+  }
+  const hands = [];
+  for (const zz of [-1, 1]) for (const [L, w] of [[0.62, 0.09], [0.92, 0.05]]) {
+    const h = new THREE.Group(); h.position.set(0, 0, zz * 0.55); g.add(h);
+    add(new THREE.BoxGeometry(w, L, 0.03), dark, 0, L / 2 - 0.08, 0, 0, 0, 0, h); hands.push(h);
+  }
+  add(new THREE.SphereGeometry(0.16, 12, 8), glow, 0, 0, -0.58); add(new THREE.SphereGeometry(0.16, 12, 8), glow, 0, 0, 0.58);
+  const rings = [];
+  for (let k = 0; k < 2; k++) { const r = add(new THREE.TorusGeometry(2.0 + k * 0.28, 0.07, 6, 48), brass, 0, 0, 0, k ? 0.4 : Math.PI / 2, k * 0.9, 0); rings.push(r); }
+  add(new THREE.ConeGeometry(0.22, 0.7, 10), glow, 0, 1.75, 0); add(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 8), dark, 0, 1.3, 0);
+  const pend = new THREE.Group(); pend.position.set(0, -1.25, 0); g.add(pend);   // the pendulum swings under the drum
+  add(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), dark, 0, 0.05, 0, Math.PI / 2);
+  add(new THREE.BoxGeometry(0.1, 2.1, 0.1), dark, 0, -1.05, 0, 0, 0, 0, pend);
+  add(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 18), brass, 0, -2.15, 0, Math.PI / 2, 0, 0, pend);
+  add(new THREE.SphereGeometry(0.2, 10, 8), glow, 0, -2.15, 0, 0, 0, 0, pend);
+  g.userData.hands = hands; g.userData.rings = rings; g.userData.pend = pend;
+  return g;
+}
+const metroRingMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fe8ff).multiplyScalar(1.2), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+const _mt1 = new V3();
+export class Metronome extends Enemy {
+  constructor(pos) {
+    super('metronome', makeMetronome(), pos, METRO.hp, METRO.r); this.boom = 1.0; this.flying = true;
+    this.pos.y = Math.max(this.pos.y, METRO.alt); this.ph = Math.random() * 6; this.gunT = 1.5 + Math.random(); this.side = Math.random() < 0.5 ? 1 : -1; this.sideT = 3 + Math.random() * 3; this.tk = 0;
+    const g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(METRO.R - 0.5, METRO.R, 72).rotateX(-Math.PI / 2), metroRingMat.clone()); g.add(ring);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.4).rotateX(-Math.PI / 2), ring.material); m.position.set(Math.sin(a) * (METRO.R - 1.6), 0, Math.cos(a) * (METRO.R - 1.6)); m.rotation.y = a; g.add(m); }
+    this.field = g; this.fieldMat = ring.material; G.scene.add(g);
+    this.c.copy(this.pos);
+  }
+  remove() { this.field.parent && this.field.parent.remove(this.field); super.remove(); }
+  die() { this.field.visible = false; super.die(); if (G.still) G.still.metroKills = (G.still.metroKills || 0) + 1; }
+  update(dt) {
+    const tg = this.tg(), fx = G.fx; if (!tg) return; const dist = tg.pos.distanceTo(this.pos); this.ph += dt; this.sideT -= dt;
+    const U = this.obj.userData;
+    U.rings[0].rotation.y += dt * 1.4; U.rings[1].rotation.x += dt * 1.1;
+    const sw = Math.sin(this.ph * Math.PI), prev = this.tk; this.tk = sw > 0 ? 1 : -1; U.pend.rotation.z = sw * 0.55;
+    if (prev && prev !== this.tk) { sfx('tick', Math.min(dist, 60)); this.fieldMat.opacity = 0.75; }
+    U.hands[0].rotation.z = U.hands[2].rotation.z = -this.ph * 0.25; U.hands[1].rotation.z = U.hands[3].rotation.z = -this.ph * 3;
+    // hold 11-19 m from the target, circling; rise to clear rooftops
+    if (this.sideT <= 0) { this.side = -this.side; this.sideT = 3 + Math.random() * 3; }
+    const dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
+    const want = dl > METRO.keep[1] ? 1 : dl < METRO.keep[0] ? -0.8 : 0;
+    const vx = (ux * want - uz * this.side * 0.7) * METRO.speed, vz = (uz * want + ux * this.side * 0.7) * METRO.speed;
+    this.pos.x += vx * dt; this.pos.z += vz * dt;
+    const gy = groundAt(this.pos.x, this.pos.z, this.pos.y + 40), ty = Math.max(gy + METRO.alt, tg.pos.y + 4) + Math.sin(this.ph * 1.3) * 0.7;
+    this.pos.y += (ty - this.pos.y) * Math.min(1, dt * 2);
+    collideCyl(this.pos, 2.4, 1.6);
+    // the field ring sits on the ground below, brighter while it holds your clock
+    const inF = G.still && G.still.sync === this;
+    this.field.position.set(this.pos.x, groundAt(this.pos.x, this.pos.z, this.pos.y) + 0.15, this.pos.z); this.field.rotation.y = this.ph * 0.2;
+    this.fieldMat.opacity += ((inF ? 0.55 : 0.22) - this.fieldMat.opacity) * Math.min(1, dt * 4);
+    // three time-proof bolts
+    this.gunT -= dt;
+    if (this.gunT <= 0 && dist < METRO.gunR && this.checkLos(dt)) {
+      this.gunT = METRO.cd[0] + Math.random() * (METRO.cd[1] - METRO.cd[0]);
+      for (let i = 0; i < METRO.burst; i++) G.queue.push({ t: i * METRO.gap, label: 'metronome', sh: this, fn: () => {
+        if (!this.alive || this.dying) return; const mp = _mt1.copy(this.pos); mp.y -= 0.2;
+        const aim = lead(mp, METRO.v, new V3(), tg); _d.subVectors(aim, mp).normalize();
+        spawnShot({ p: mp, v: _d.clone().multiplyScalar(METRO.v), dmg: METRO.dmg, team: 'E', kind: 'ebullet', color: 0x7fe8ff, w: 0.45, len: 3.4, label: 'metronome', tick: true });
+        fx.muzzle(mp, _d, 0x9ff0ff, 1.1); sfx('eshot', dist);
+      } });
+    }
+    this.obj.rotation.y += angDiff(Math.atan2(-dx, -dz), this.obj.rotation.y) * Math.min(1, dt * 3);
+    this.c.set(this.pos.x, this.pos.y, this.pos.z);
   }
 }

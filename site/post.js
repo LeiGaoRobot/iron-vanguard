@@ -68,7 +68,7 @@ const AOBLUR_FS = `uniform sampler2D tAO; uniform vec2 res; varying vec2 vUv;
 // rising value noise; the displaced fetch is rejected when it would pull a foreground object into the background.
 const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tRays; uniform sampler2D tAO; uniform float aoStr;
   uniform mat4 projInv; uniform mat4 camWorld; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 hiTint; uniform vec3 loTint;
-  uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; varying vec2 vUv;
+  uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; varying vec2 vUv;
   uniform vec4 hz[${HZ_N}]; uniform float hzZ[${HZ_N}]; uniform int hzN; uniform float aspect; uniform float uT;
   uniform vec2 sunUV; uniform float flareK; uniform sampler2D tDirt; uniform float dirtOn; uniform vec4 dl[4]; uniform vec3 dlC[4];
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -139,6 +139,7 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
         c += dt * dlC[i] * g.w * exp(-dd / g.z);
       }
     }
+    if (desat > 0.0) { float lm = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(lm) * vec3(0.88, 0.96, 1.12), desat); }   // still time
     vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * pow(length(q) * 1.32, 2.6);
     gl_FragColor = vec4(c, 1.0);
   }`;
@@ -170,7 +171,7 @@ export class AtmospherePass extends Pass {
     this.bU = { tMask: { value: this.rtA.texture }, sunUV: this.mU.sunUV, density: { value: 0.92 }, decay: { value: 0.965 } };
     this.cU = { tColor: { value: null }, tDepth: { value: null }, tRays: { value: this.rtB.texture }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, hiTint: { value: new THREE.Color(1, 1, 1) }, loTint: { value: new THREE.Color(1, 1, 1) },
-      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, tAO: { value: null }, aoStr: { value: 0 },
+      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
       sunUV: this.mU.sunUV, flareK: { value: 0 }, tDirt: { value: dirtTex() }, dirtOn: { value: 0 },
       dl: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, dlC: { value: Array.from({ length: 4 }, () => new THREE.Color()) } };

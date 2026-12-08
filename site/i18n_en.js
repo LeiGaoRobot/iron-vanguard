@@ -1824,5 +1824,17 @@ export const EN_DICT = {
 "试射场 · 你不会受伤，不计战绩和奖励 · 靶机被打掉 2 秒后重新出现 · 暂停 → 机库可以换装再来": "Firing range · you take no damage and nothing is recorded or paid · targets come back 2 s after they go down · pause -> Hangar to change your loadout and come back",
 "5 秒伤害 {0}/秒 · 峰值 {1} · 累计 {2} · 命中 {3}% · 击落 {4}": "DPS (5 s) {0} · peak {1} · total {2} · hit {3}% · kills {4}",
 "已保存截图": "Screenshot saved",
-"没有自动下载的话，长按或右键这张图另存": "if nothing downloaded, long-press or right-click this image to save it"
+"没有自动下载的话，长按或右键这张图另存": "if nothing downloaded, long-press or right-click this image to save it",
+"凝滞 · 动则时行": "Still Time",
+"时间跟着你走 · 你站着不动时，敌机、敌弹和它们的齐射都慢到一成；走动、冲刺会让时间加快，开火也会推动时间 · 头目和敌方机甲最低四成 · 守时者不受影响，还让它周围 22 m 内的时间照常流动，先打掉它": "Time follows you · standing still, enemies, their shots and their volleys crawl at a tenth of normal speed; walking and boosting speed time up, and firing nudges it · bosses and enemy mechs never drop below 40% · Metronomes ignore it and keep normal time within 22 m of themselves: take them out first",
+"站定瞄准 · 你不动，它们就几乎不动": "Plant and aim · when you stop, they all but stop",
+"守时者不受影响 · 它身边的时间照常流动": "Metronomes are immune · time runs normally around them",
+"先打掉守时者": "Metronomes first",
+"击破「幻影」 · 头目最低仍有四成时间": "Defeat the Phantom · a boss never slows below 40%",
+"你不动，敌人的时间就几乎停下 · 移动、冲刺和开火都会让时间流动": "When you stop, enemy time all but stops · moving, boosting and firing make it flow",
+"守时者让它周围 22 m 的时间照常流动 · 离开它地上的光圈，或者先把它打下来": "A Metronome keeps normal time within 22 m · leave its ground ring, or shoot it down",
+"剩余敌机 {0} · 时间流速 {1}%": "Enemies left {0} · Time flow {1}%",
+" · 守时者同步中": " · Metronome sync",
+"静如止水": "Still Water",
+"赢得「凝滞 · 动则时行」且在时间流速低于 30% 时击毁至少 20 台敌机": "Win Still Time with at least 20 kills while time flow is below 30%"
 };

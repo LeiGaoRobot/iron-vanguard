@@ -94,5 +94,6 @@ export const CODEX = [
   ['dribbler', 'E_Dribbler', 'g', '带球机，用铲子兜着球冲向你的球门。打它或撞它就丢球。', 'Dribbler: scoops the ball and drives at your goal. Shoot or ram it to knock the ball loose.', 'ball'],
   ['shatterer', 'E_Shatter', 'a', '碎裂机，钻头俯冲砸碎地面石板。', 'Shatterer: dives drill-first and smashes the floor tiles.', 'collapse'],
   ['firebug', '@firebug', 'a', '纵火机，悬停在楼顶点火。打断它，或先把楼浇湿。', 'Firebug: hovers on rooftops setting fires. Interrupt it, or soak the building first.', 'inferno'],
+  ['metronome', '@metronome', 'a', '守时者，不受时滞影响，地上光圈 22 m 内时间照常流动。三连发时间弹也不会变慢。', 'Metronome: immune to the time lag; within its 22 m ground ring time runs normally. Its three-bolt bursts never slow down.', 'still'],
 ];
 export const CODEX_CAT = { g: ['地面', 'Ground'], a: ['空中', 'Air'], s: ['设施', 'Structure'], b: ['头目', 'Boss'] };
