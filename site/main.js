@@ -1823,7 +1823,8 @@ function buildDraft() {
     b.onclick = () => pickDraft(i);
     box.appendChild(b);
   });
-  $('dBuild').innerHTML = rl.picks.length ? tx('已有：', 'Build: ') + buildChips(rl) : tx('还没有强化。每波清完都会再选一次。', 'No upgrades yet. You pick again after every wave.');
+  $('dBuild').innerHTML = rl.picks.length ? tx('已有：', 'Build: ') + buildChips(rl) : G.xp && G.xp.pend ? tx('还没有强化。每赢下一站都会再选一次，强化一路带到远征结束。', 'No upgrades yet. You pick again after every stop you win, and upgrades last the whole expedition.')
+    : tx('还没有强化。每波清完都会再选一次。', 'No upgrades yet. You pick again after every wave.');
   const rr = $('dReroll'); rr.textContent = tx(`重抽 (${rl.rerolls})  [R]`, `Reroll (${rl.rerolls})  [R]`); rr.disabled = rl.rerolls <= 0; rr.onclick = rerollDraft;
 }
 function buildChips(rl) {   // stacked picks as small chips, in the order first taken
@@ -3540,7 +3541,7 @@ function extractLogic(dt) {
 function finish(win) {
   run.over = true; stinger(win ? 'win' : 'lose');
   const p = G.player, s = G.stats;
-  const acc = s.shots ? Math.min(100, Math.round((s.hits / s.shots) * 100)) : 0;   // flame / disc / beam ticks count per hit
+  const acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
   const tm = run.t;
   const M = MISSIONS[cfg.mission], D = DIFFS[cfg.diff], bk = (M.bestKey || cfg.mission) + '.' + cfg.diff;
   let rank = 'C', bonus = 0, newBest = false;
@@ -3629,8 +3630,11 @@ $('gBack').onclick = () => { sfx('ui'); saveCfg(); setState('title'); };
 $('pResume').onclick = resume;
 $('pRestart').onclick = sortie;
 $('pGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); };
-$('rAgain').onclick = uiSortie;
-$('rGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); };
+// an expedition node's result hides these two, but a script can still click them (the Android shell's back button clicks
+// #rGarage): either one would replay the node or open the hangar with the run's borrowed loadout, so both go back to the map
+const xpResult = () => !!G.xp && !$('rExp').classList.contains('hidden');
+$('rAgain').onclick = () => { if (xpResult()) { sfx('ui'); xpToMap(); return; } uiSortie(); };
+$('rGarage').onclick = () => { if (xpResult()) { sfx('ui'); xpToMap(); return; } clearWorld(); makePlayer(); setState('garage'); };
 $('pSettings').onclick = () => openPanel('settings');
 $('btnSettings').onclick = () => openPanel('settings');
 $('btnHelp').onclick = () => openPanel('help');
