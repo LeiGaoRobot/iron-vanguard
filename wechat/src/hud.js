@@ -139,7 +139,7 @@ function readResult(I) {
   const n = (re) => { const m = h.match(re); return m ? +m[1] : 0; };
   RW.earned = n(/击毁报酬<\/span><b class="cr">(\d+) C/) + n(/任务报酬[^<]*<\/span><b class="cr">(\d+) C/);
   RW.rank = el('rRank').textContent || '';
-  RW.ct = [...h.matchAll(/class="medal ct">[^·<]*· ([^<]*)<\/span><b class="medal">\+(\d+) C/g)].map((m) => [m[1], +m[2]]);   // daily contracts finished by this run
+  RW.ct = [...h.matchAll(/class="medal (?:ct|wk)">[^·<]*· ([^<]*)<\/span><b class="medal">\+(\d+) C/g)].map((m) => [m[1], +m[2]]);   // daily contracts finished by this run
   RW.recap = I.run.won ? [] : topSources(I.G, I.run.coreLost ? 'core' : 'player', 2);
   logEnd(I, I.run.won ? 'win' : 'fail');
   // first real win: ask once to add the game to 我的小程序 (it is how players find it again tomorrow)
@@ -573,7 +573,7 @@ function drawResult() {
     const who = I.run.coreLost ? `${(I.G.core && I.G.core.label) || '目标'}主要被` : '主要伤害来自';
     text(`${who}：${RW.recap.map((r) => `${r.name} ${r.dmg}`).join(' · ')}`, W / 2, H * 0.49, u * 0.32, PAL.red);
   }
-  if (RW.ct && RW.ct.length) flat(`委托完成：${RW.ct.map((c) => c[0]).join('、')} · +${RW.ct.reduce((a, c) => a + c[1], 0)} 资金`, W / 2, H * 0.372, u * 0.27, PAL.amber, 'center', 600, W * 0.9);
+  if (RW.ct && RW.ct.length) flat(`本局完成：${RW.ct.map((c) => c[0]).join('、')} · +${RW.ct.reduce((a, c) => a + c[1], 0)} 资金`, W / 2, H * 0.372, u * 0.27, PAL.amber, 'center', 600, W * 0.9);
   const canDouble = !RW.doubled && RW.earned > 0;
   button(Q.a, canDouble ? `${VID()}报酬翻倍` : '报酬翻倍', canDouble ? PAL.amber : PAL.off);
   button(Q.b, '分享给好友', PAL.cyan);
@@ -618,6 +618,7 @@ let prevSt = 'loading', booted = false;
 function boot(I) {   // once main.js is up: tutorial mission, quality tier, first-launch difficulty, where the title opens
   booted = true;
   if (!I.MISSIONS[INTRO_KEY]) I.MISSIONS[INTRO_KEY] = INTRO;
+  I.G.wkOpen = (k) => { const i = missions().indexOf(k); return k !== INTRO_KEY && i >= 0 && isOpen(i); };   // weekly ops follow this build's unlock order
   initQuality();
   if (!WX.diffInit) {   // brand-new players start on 新兵 (half damage taken); returning web-save players keep theirs
     if (!Object.keys(I.save.best).length && !(I.save.earned > 0)) I.cfg.diff = 'easy';

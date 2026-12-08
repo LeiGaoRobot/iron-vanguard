@@ -570,7 +570,7 @@ function customMission() {
     desc: cuTx(`${env[1]} · ${th[0]} · ${c.waves} 波 · 强度${CUST.dens[c.dens][0]} · ${c.boss === 'none' ? '无头目' : '头目「' + bn[0] + '」'} · 地图 #${c.seed}`,
       `${env[2]} · ${th[1]} · ${c.waves} waves · ${CUST.dens[c.dens][1]} density · ${c.boss === 'none' ? 'no boss' : 'boss: ' + bn[1]} · map #${c.seed}`) };
 }
-const forcedMod = (k) => !!(MISSIONS[cfg.mission] && (MISSIONS[cfg.mission].forceMods || []).includes(k));
+const forcedMod = (k) => !!(MISSIONS[cfg.mission] && (MISSIONS[cfg.mission].forceMods || []).includes(k)) || (typeof wkOp === 'function' && !!wkOp() && wkOp().mods.includes(k));
 const modOn = (k) => !!(cfg.mods && cfg.mods[k]) || forcedMod(k);
 const modMul = () => 1 + Object.keys(MODS).reduce((a, k) => a + (modOn(k) ? MODS[k].cr : 0), 0);
 const SAVE_KEY = 'ironvanguard.save.v1';
@@ -3949,7 +3949,7 @@ function finish(win) {
   const earned = run.cr + bonus;
   save.cr += earned; save.earned = (save.earned || 0) + earned;
   careerNote(win, tm);
-  const ctGot = ctFinish(win, rank, p.hp / p.maxHp);
+  const ctGot = ctFinish(win, rank, p.hp / p.maxHp), wkGot = wkFinish(win);
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
   const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
   writeSave();
@@ -3961,8 +3961,9 @@ function finish(win) {
   $('rStats').innerHTML = T_`<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? T_('最佳波数') : T_('最佳用时')}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
     + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
     + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('')
-    + ctGot.map((c) => `<span class="medal ct">${tx('委托完成', 'Contract')} · ${c.name}</span><b class="medal">+${c.cr} C</b>`).join('');
-  if (got.length || ctGot.length) setTimeout(() => sfx('medal'), 400);
+    + ctGot.map((c) => `<span class="medal ct">${tx('委托完成', 'Contract')} · ${c.name}</span><b class="medal">+${c.cr} C</b>`).join('')
+    + wkGot.map((c) => `<span class="medal wk">${tx('本周作战', 'Weekly op')} · ${c.name}</span><b class="medal">+${c.cr} C</b>`).join('');
+  if (got.length || ctGot.length || wkGot.length) setTimeout(() => sfx('medal'), 400);
   xpResultUi(xpL);
   setState('result');
   lbAfterRun({ win, mk: cfg.mission, diff: cfg.diff, time: tm, kills: s.kills, shots: s.shots, hits: s.hits, dmgDealt: s.dmgDealt, dmgTaken: s.dmgTaken,   // online leaderboard (opt-in prototype)
@@ -3989,7 +3990,7 @@ function setState(s) {
   if (s !== 'play') { touch.b = {}; touch.mx = touch.my = 0; touch.stick = touch.look = null; for (const b of document.querySelectorAll('#tBtns button')) b.classList.remove('on'); }
   if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
   if (s !== 'play') { mouse.b0 = mouse.b2 = false; thrust(0); }
-  if (s === 'garage' || s === 'title' || s === 'exped') clearMinis();   // no escort drone left hovering over the hangar
+  if (s === 'garage' || s === 'title' || s === 'exped') { clearMinis(); G.wk = null; }   // no escort drone left hovering over the hangar
   if ((s === 'title' || s === 'garage' || s === 'exped') && (G.rangeBack || G.rangeMk)) rangeExit();   // any way out of the range gives your mission back
   if (s === 'garage') { buildGarage(); $('gRange').classList.toggle('hidden', !!G.xpStash); }
   if (s === 'title') { buildTitle(); xpTitleBtn(); ctBadge(); }
@@ -4002,7 +4003,7 @@ function setState(s) {
   if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
-  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
+  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}${wkOp() ? tx(' · 本周作战', ' · weekly op') : ''}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
   applyLang();
   if (s === 'garage' || s === 'title' || s === 'codex') camera.setViewOffset(innerWidth, innerHeight, (s === 'garage' || s === 'codex') && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
@@ -4389,6 +4390,7 @@ const MEDALS = [
   { id: 'counter', name: T_('反炮兵'), desc: T_('累计摧毁 12 门自走炮'), cr: 1000, tally: 'howitzer', need: 12 },
   { id: 'intercept', name: T_('防空专家'), desc: T_('累计在投放前击落 10 架运输机'), cr: 1000, tally: 'dropFull', need: 10 },
   { id: 'codex', name: T_('博物学家'), desc: T_('击毁 50 种不同的敌机（敌机图鉴）'), cr: 2500, test: () => CODEX.filter((c) => (save.tally[c[0]] || 0) > 0).length >= 50, prog: () => [Math.min(50, CODEX.filter((c) => (save.tally[c[0]] || 0) > 0).length), 50] },
+  { id: 'weekly', name: T_('周常老兵'), desc: T_('在同一周内赢下三场本周作战'), cr: 2000, test: () => !!(save.wk && save.wk.total) },
   { id: 'maxed', name: T_('满改机体'), desc: T_('四项机库强化全部升满'), cr: 1000, test: () => Object.values(save.up).every((v) => v >= 5), prog: () => [Object.values(save.up).reduce((a, v) => a + v, 0), 20] },
   // expedition: checkMedals runs before xpFinish, so "the run is won" is "this node is the last column and it was won"
   { id: 'xpdone', name: T_('远征归来'), desc: T_('完成一次远征（任意难度）'), cr: 3000, test: (r) => r.win && xpLastNode() },
@@ -4505,6 +4507,60 @@ function ctBadge() {
   $('btnCt').textContent = tx(`每日委托 ${n}/3`, `CONTRACTS ${n}/3`);
   $('btnCt').classList.toggle('ctnew', n < 3);
 }
+// ------------------------------------------------------------------ weekly ops (v82): three of your open missions per ISO week, each with forced modifiers
+const WK_CR = 1500, WK_BONUS = 2500, WK_SKIP = new Set(['range', 'custom', 'daily', 'endless', 'wx_intro']);
+function wkMake(id) {
+  const rnd = mulberry32(xWeekSeed('ops-' + id));
+  const pool = Object.keys(MISSIONS).filter((k) => !WK_SKIP.has(k) && !MISSIONS[k].range && !MISSIONS[k].custom && (G.wkOpen || misOpen)(k));   // G.wkOpen: a host with its own unlock order (WeChat)
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const mk = Object.keys(MODS), L = [];
+  pool.slice(0, 3).forEach((k, i) => {
+    const a = mk[Math.floor(rnd() * mk.length)], mods = [a];
+    if (i === 2) mods.push(mk.filter((x) => x !== a)[Math.floor(rnd() * (mk.length - 1))]);
+    L.push({ k, mods, done: false });
+  });
+  return { id, L, bonus: false };
+}
+function wkNow() {
+  const id = xWeekId(), W = save.wk;
+  if (!W || W.id !== id || !Array.isArray(W.L) || W.L.some((o) => !MISSIONS[o.k])) save.wk = { ...wkMake(id), total: (W && W.total) || 0 };
+  else if (W.L.length < 3) {   // a new player's first week: top it up as missions open
+    const more = wkMake(id).L.filter((o) => !W.L.some((x) => x.k === o.k));
+    while (W.L.length < 3 && more.length) W.L.push(more.shift());
+  }
+  return save.wk;
+}
+const wkOp = () => { if (G.wk == null || !save.wk || save.wk.id !== xWeekId()) return null; const o = save.wk.L[G.wk]; return o && o.k === cfg.mission ? o : null; };
+function wkGo(i) {
+  const W = wkNow(), o = W.L[i]; if (!o || !MISSIONS[o.k]) return;
+  initAudio(); sfx('ui'); cfg.mission = o.k; G.wk = i;
+  sortie();
+  showHint(tx('本周作战 · 强制词条：', 'Weekly op · forced modifiers: ') + o.mods.map((m) => MODS[m].name).join(' / '), 4);
+}
+function wkFinish(win) {   // returns result rows for an op won for the first time this week (and the all-three bonus)
+  const o = wkOp(), got = []; if (!o || !win || o.done) return got;
+  const W = save.wk, D = DIFFS[cfg.diff], cr = Math.round(WK_CR * D.cr / 100) * 100;
+  o.done = true; save.cr += cr; save.earned = (save.earned || 0) + cr; got.push({ name: misName(o.k), cr });
+  if (!W.bonus && W.L.length >= 3 && W.L.every((x) => x.done)) { W.bonus = true; W.total = (W.total || 0) + 1; save.cr += WK_BONUS; save.earned = (save.earned || 0) + WK_BONUS; got.push({ name: tx('三场全部完成', 'all three done'), cr: WK_BONUS }); }
+  return got;
+}
+function wkDaysLeft() { const d = new Date(), wd = d.getDay() || 7; return 8 - wd; }
+function buildWeekly() {
+  const W = wkNow(), el = $('wkList'); if (!el) return; el.innerHTML = '';
+  W.L.forEach((o, i) => {
+    const d = document.createElement('div'); d.className = 'ctc' + (o.done ? ' on' : '');
+    const D = DIFFS[cfg.diff], cr = Math.round(WK_CR * D.cr / 100) * 100;
+    d.innerHTML = `<i>${o.done ? '✓' : i + 1}</i><div class="ctm"><b></b><small></small></div><em>${o.done ? tx('已完成', 'Done') : '+' + cr + ' C'}</em>`;
+    d.querySelector('b').textContent = misName(o.k);
+    d.querySelector('small').textContent = tx('强制词条：', 'Forced: ') + o.mods.map((m) => `${MODS[m].name} (${MODS[m].desc})`).join(' · ');
+    if (!o.done) { const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = tx('出击', 'Sortie'); b.onclick = () => wkGo(i); d.appendChild(b); }
+    el.appendChild(d);
+  });
+  if (!W.L.length) el.innerHTML = `<div class="ctc"><div class="ctm"><small>${tx('先赢下几场战役任务，本周作战就会出现', 'Win a few campaign missions and weekly ops will appear')}</small></div></div>`;
+  const left = wkDaysLeft();
+  $('wkSub').textContent = tx(`${W.id} · 还剩 ${left} 天 · 每场首胜 +${WK_CR} C（按难度倍率）· 三场全胜再得 +${WK_BONUS} C · 已全胜 ${W.total || 0} 周${W.bonus ? ' · 本周已全胜' : ''}`,
+    `${W.id} · ${left} day${left > 1 ? 's' : ''} left · first win of each +${WK_CR} C (times the difficulty rate) · all three +${WK_BONUS} C · ${W.total || 0} full week${(W.total || 0) === 1 ? '' : 's'}${W.bonus ? ' · done this week' : ''}`);
+}
 function buildContracts() {
   const C = ctToday(), el = $('ctList'); el.innerHTML = '';
   C.L.forEach((c, i) => {
@@ -4524,7 +4580,7 @@ function buildContracts() {
   $('ctBonus').textContent = C.bonus ? tx(`全部完成奖励 +${CT_BONUS} C 已领取`, `All-done bonus +${CT_BONUS} C collected`) : tx(`三个委托全部完成再得 +${CT_BONUS} C`, `Finish all three for another +${CT_BONUS} C`);
   $('ctBonus').classList.toggle('on', !!C.bonus || all);
   $('ctSub').textContent = tx(`${C.d} · 本地时间零点刷新 · ${C.rr ? '今天已经换过一个' : '每天可以换掉一个'} · 累计完成 ${C.total || 0} 个`, `${C.d} · resets at local midnight · ${C.rr ? 'swap used today' : 'one swap per day'} · ${C.total || 0} completed so far`);
-  ctBadge();
+  ctBadge(); buildWeekly();
 }
 // ------------------------------------------------------------------ career (v77): lifetime numbers from save.car (runs since v77) and save.tally (kills, older)
 const KIND_NAME = { walker: ['步行机', 'Walker'], drone: ['无人机', 'Drone'], turret: ['炮台', 'Turret'], bulwark: ['护盾坦克', 'Bulwark'], gunship: ['武装直升机', 'Gunship'], raider: ['敌方机甲', 'Enemy mech'], lancer: ['枪骑兵', 'Lancer'], boss: ['头目', 'Boss'], relay: ['中继塔', 'Relay tower'], stalker: ['潜猎者', 'Stalker'], mender: ['维修无人机', 'Mender'], crawler: ['自爆蜘蛛', 'Crawler'], sapper: ['布雷机', 'Sapper'], jammer: ['干扰机', 'Jammer'], dropship: ['运输机', 'Dropship'], howitzer: ['自走炮', 'Howitzer'], warden: ['穹盾发生器', 'Warden'], burrower: ['钻地虫', 'Burrower'], train: ['装甲列车', 'Ironclad'], grappler: ['钩锁机', 'Grappler'], eel: ['雷鳗', 'Eel'], jet: ['攻击机', 'Striker'], splitter: ['分裂球', 'Splitter'], skimmer: ['气垫炮艇', 'Skimmer'], prism: ['棱镜', 'Prism'], fencer: ['栅栏机', 'Fencer'], swarm: ['自爆蜂', 'Swarm drone'], hive: ['蜂巢', 'Hive'], blinker: ['闪影', 'Blinker'], watch: ['瞭望塔', 'Watchtower'], frost: ['寒霜炮', 'Frostcaster'], blimp: ['飞艇', 'Airship'], mirage: ['幻象机', 'Mirage'], deflector: ['偏导机', 'Deflector'], rammer: ['破城锤', 'Rammer'], leaper: ['跃击者', 'Leaper'], herald: ['号令机', 'Herald'], leech: ['寄生体', 'Leech'], disarmer: ['缴械机', 'Disarmer'], snatcher: ['抢夺机', 'Snatcher'], lurker: ['伏击者', 'Lurker'], planter: ['爆破机', 'Planter'], scav: ['拾荒者', 'Scavenger'], hijack: ['劫控机', 'Hijacker'], shade: ['幽影', 'Shade'], citadel: ['要塞', 'Citadel'], tower: ['防御塔', 'Defence tower'], engineer: ['工程车', 'Engineer'], anchor: ['重力锁', 'Grav-Lock'], dish: ['卫星天线', 'Satellite dish'], torcher: ['喷火坦克', 'Torcher'], courier: ['数据信使', 'Courier'], cruise: ['巡航导弹', 'Cruise missile'], launcher: ['导弹车', 'Launcher'], weaver: ['织网者', 'Weaver'], reviver: ['复苏者', 'Reviver'], dazzler: ['眩惑机', 'Dazzler'], marshal: ['指挥官', 'Marshal'], pulsar: ['脉冲塔', 'Pulsar'], fab: ['制造厂', 'Fabricator'], forklift: ['装卸机', 'Forklift'], pump: ['潮汐泵', 'Tide pump'], swapper: ['交换机', 'Swapper'], bionode: ['菌巢', 'Hive node'], tumor: ['菌瘤', 'Tumor'], seeder: ['播种者', 'Seeder'], bloater: ['胀辐球', 'Bloater'], adaptor: ['适应者', 'Adaptor'], sprayer: ['喷涂车', 'Sprayer'], scrambler: ['扰频机', 'Scrambler'], dyad: ['双子机', 'Dyad'], raptor: ['迅猛机', 'Raptor'], injector: ['注入塔', 'Injector'], gyro: ['陀螺机', 'Gyro'], aerogen: ['升力引擎', 'Lift engine'], swatter: ['拍击机', 'Swatter'], nemesis: ['追猎者', 'Nemesis'], furnace: ['太阳能熔炉', 'Solar furnace'], scorch: ['焚风机', 'Scorcher'], chrono: ['时序锚', 'Chrono anchor'], revert: ['回溯者', 'Reverter'], icpt: ['拦截者', 'Interceptor'], jaillock: ['牢笼锁', 'Cage lock'], jailer: ['典狱机', 'Jailer'], designator: ['标定机', 'Designator'], mason: ['筑墙机', 'Mason'], dribbler: ['带球机', 'Dribbler'], shatterer: ['碎裂机', 'Shatterer'], firebug: ['纵火机', 'Firebug'], colossus: ['巨像', 'Colossus'], leviathan: ['沙海巨虫', 'Leviathan'], beast: ['巨龟', 'Behemoth'], echo: ['镜像', 'Echo'], dropFull: ['满载运输机', 'Loaded dropship'] };
@@ -5890,6 +5946,7 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  weekly: { view: () => { const W = wkNow(); return { id: W.id, bonus: W.bonus, total: W.total || 0, left: wkDaysLeft(), cr: WK_CR, need: WK_BONUS, L: W.L.map((o) => ({ k: o.k, name: misName(o.k), mods: o.mods.map((m) => MODS[m].name), done: o.done })) }; }, arm: (i) => { const o = wkNow().L[i]; if (!o) return null; cfg.mission = o.k; G.wk = i; return o.k; }, cur: () => wkOp() },
   slots: { get: (i) => slotGet(i), save: (i) => slotSave(i), load: (i) => slotLoad(i), summary: (i) => (slotGet(i) ? slotSummary(slotGet(i)) : '') },
   codex: { list: () => CODEX.map((c) => ({ kind: c[0], cat: c[2], seen: cxSeen(c[0]), kills: save.tally[c[0]] || 0, name: kindName(c[0]), desc: tx(c[3], c[4]), where: (cxWhere()[c[0]] || []).map((m) => misName(m)) })), show: (k) => { CX.sel = k; setState('codex'); }, cur: () => G.cx && { kind: G.cx.kind, r: G.cx.r },
     preview: (k) => { if (!k) { cxClear(); return; } cxShow(k, 3.6 * (G.player ? G.player.scale : 1)); if (G.cx) G.cx.seen = cxSeen(k); } },   // WeChat hangar: model in place of your mech, state unchanged

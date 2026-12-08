@@ -136,7 +136,11 @@ function items() {
       ...cxSeen.map((c) => ({ kind: 'medal', name: c.name, desc: `${c.desc}${c.where.length ? ` 出现于：${c.where.slice(0, 3).join('、')}${c.where.length > 3 ? ' 等' : ''}` : ''}`, on: c.kind === cxCur,
         label: `×${c.kills}`, pk: -1, prog: '', go: () => I.codex.preview(c.kind === cxCur ? null : c.kind) })),
       ...(CX.length > cxSeen.length ? [{ kind: 'note', name: `还有 ${CX.length - cxSeen.length} 种敌机尚未击毁 · 击毁一次后解锁资料` }] : [])] : [];
-    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...car, ...cxr, ...head].concat(kids('mList').map(medalItem));
+    const WK = I.weekly ? I.weekly.view() : null;   // weekly ops (v82): tap an open one to sortie with its forced modifiers
+    const wks = WK && WK.L.length ? [{ kind: 'head', name: `本周作战 ${WK.L.filter((o) => o.done).length}/${WK.L.length} · 还剩 ${WK.left} 天 · ${WK.bonus ? '本周已全胜' : `三场全胜再得 +${WK.need}`}` },
+      ...WK.L.map((o, i) => ({ kind: 'medal', name: o.name, desc: `强制词条：${o.mods.join(' / ')}${o.done ? ' · 已完成' : ' · 点击出击'}`, on: o.done,
+        label: o.done ? '已完成' : `+${WK.cr}`, pk: -1, prog: '', go: o.done ? null : () => { const k = I.weekly.arm(i); if (k) ctx.startMission(k); } }))] : [];
+    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...wks, ...car, ...cxr, ...head].concat(kids('mList').map(medalItem));
   }
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
