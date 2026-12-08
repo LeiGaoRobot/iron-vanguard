@@ -127,6 +127,7 @@ export function sfx(name, d = 0, pan = 0) {
       case 'crawl': for (let i = 0; i < 3; i++) tone(t + i * 0.08, 'square', 2200, 2200, 0.06 * k, 0.05); break;
       case 'skitter': noise(t, 0.08, 'highpass', 3500, 1, 0.07 * k, 0.06, pan); break;
       case 'flame': noise(t, 0.16, 'lowpass', 900, 0.6, 0.22 * k, 0.15, pan, 500); break;
+      case 'hose': noise(t, 0.17, 'bandpass', 2200, 0.7, 0.2 * k, 0.15, pan, 1500); break;
       case 'minedrop': tone(t, 'sine', 300, 120, 0.12 * k, 0.15); noise(t, 0.1, 'bandpass', 1200, 1, 0.12 * k, 0.08, pan); break;
       case 'minebeep': for (let i = 0; i < 4; i++) tone(t + i * 0.11, 'square', 2600, 2600, 0.08 * Math.max(0.5, k), 0.05); break;
       case 'artillery': { const q = Math.max(0.4, k); tone(t, 'sine', 75, 28, 0.7 * q, 0.9); noise(t, 0.9, 'lowpass', 500, 0.8, 0.8 * q, 0.9, pan); tone(t, 'square', 140, 40, 0.15 * q, 0.25); break; }

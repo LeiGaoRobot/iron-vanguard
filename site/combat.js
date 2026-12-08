@@ -1,7 +1,7 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
-import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole } from './world.js';
+import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole } from './world.js';
 import { cloneKit, nodes, find, recolor } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
@@ -22,6 +22,7 @@ export const G = {
 };
 
 export const WEAPONS = {
+  hose: { slot: 'arm', name: T_('WC-2 高压水炮'), en: 'WC-2 Water Cannon', desc: T_('按住喷出约 38 m 的高压水柱 · 每股 4 伤害并把轻型敌机往后推 · 被浇湿的敌机 3 秒内受电弧 / 等离子球 / 避雷针 / 能量炮 / 电磁脉冲伤害 +40% · 能扑灭燃烧的楼房、地面火焰和敌机身上的火 · 水箱 160 股'), type: 'hose', rate: 0.045, dmg: 4, speed: 64, spread: 0.035, life: 0.62, mag: 160, reload: 1.8, push: 0.45, douse: 0.024, wet: 3 },
   jpad: { slot: 'shoulder', name: T_('JP-1 弹射板'), en: 'JP-1 Launch Pad', desc: T_('在准星落点（28 m 内的地面）展开一块 4.5 m 弹射板 12 秒 · 你踩上去会被弹上高空 · 踩上去的轻型地面敌机被抛上天，摔下来受 90 伤害 · 放下时重型敌机 / 头目受 60 伤害 · 在碎裂平台上它能架在空洞上当桥 · 同时最多 2 块 · 冷却 10 秒'), type: 'jpad', cd: 10, R: 4.5, dur: 12, range: 28, up: 30, fwd: 9, toss: 22, dmg: 90, bigDmg: 60, max: 2 },
   seismic: { slot: 'shoulder', name: T_('SQ-2 震地波'), en: 'SQ-2 Quake Driver', desc: T_('向前方地面砸出三道沿地面推进的震波（30 m/s、48 m）· 碰到地面上的敌机 110 伤害并瘫痪 1 秒（重型 / 头目 55%、不瘫痪）· 沿着脚下的地面走：在龟背上打就沿甲板扫过去 · 打不到空中目标，拦截者也拦不住 · 冷却 8 秒'), type: 'seismic', cd: 8, n: 3, fan: 0.2, speed: 30, len: 48, w: 2.8, dmg: 110, big: 0.55, stun: 1.0, hgt: 4.5 },
   halt: { slot: 'arm', name: T_('CR-9 停滞步枪'), en: 'CR-9 Halt Rifle', desc: T_('按住开火：子弹停在机体前方排成一排（最多 9 发）· 松开或停满时一齐射向准星 · 一次齐射的弹数越多每发越痛（9 发 +36%）· 打不中移动目标就松早一点'), type: 'park', rate: 0.11, dmg: 18, max: 9, bonus: 0.04, speed: 200, spread: 0.004, mag: 36, reload: 2.2, color: 0x7af0ff, sfx: 'coil', recoil: 0.3 },
@@ -96,7 +97,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -167,6 +168,7 @@ function dealDamage(ent, dmg, team, at, label) {
     ent = at ? ps.reduce((a, b) => (a.c.distanceToSquared(at) <= b.c.distanceToSquared(at) ? a : b)) : ps[0];
   }
   if (team === 'P' && G.pBoostT > 0) dmg *= SUPPLY.dmg;
+  if (team === 'P') { const h = ent.kind === 'cpart' ? ent.owner : ent, lb = label || G.curLabel || ''; if (h && h.wetT > G.time && WET_RE.test(lb)) { G.wetBonus = (G.wetBonus || 0) + dmg * (WET_MUL - 1); dmg *= WET_MUL; } }
   if (team === 'P' && G.camo && G.camo.t > 0 && !ent.isBarrel) { const lb = label || G.curLabel || ''; if (!isAlly(lb) && !lb.startsWith('hack')) { G.camoBonus = (G.camoBonus || 0) + dmg * (CAMO.dmg - 1); dmg *= CAMO.dmg; if (G.camo.revT < 0) G.camo.revT = CAMO.grace; } }
   if (team === 'P') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.stunT > 0) dmg *= STUN_VULN; if (h.markT > 0) dmg *= h.maxHp > 3000 ? WEAPONS.sonar.bossVuln : WEAPONS.sonar.vuln; if (h.corr > 0) { G.corrBonus = (G.corrBonus || 0) + dmg * CORR.per * h.corr; dmg *= 1 + CORR.per * h.corr; } if (h.shroud) { G.shroudBlocked = (G.shroudBlocked || 0) + dmg * (1 - DECAP.shroud); dmg *= DECAP.shroud; } if (h.hornT > 0) { G.hornBlocked = (G.hornBlocked || 0) + dmg * (1 - HERALD.hornK); dmg *= HERALD.hornK; } if (h.shrinkK < 1) { const v = 1 + WEAPONS.shrink.vuln * (1 - h.shrinkK); G.shrinkBonus = (G.shrinkBonus || 0) + dmg * (v - 1); dmg *= v; } }   // EMP-stunned targets take extra damage; shrunk ones too
   if ((team === 'P' || team === 'X') && !G.pierce && !ent.isBarrel && !ent.isMine && !ent.isPlayer && !ent.isAlly && G.player) {   // warden dome: hits from outside are absorbed
@@ -364,6 +366,7 @@ function impact0(s, at, ent) {
   else if (s.kind === 'plasma') explodeAt(at, s.splash, s.dmg, s.team, 1.5, 0xff8a30);
   else if (s.kind === 'shell') explodeAt(at, s.splash, s.dmg, s.team, 0.55, 0xff7040);
   else if (s.kind === 'grenade') explodeAt(at, s.splash, s.dmg, s.team, 0.95, 0xffa040);
+  else if (s.kind === 'water') waterHit(s, at, ent);
   else if (s.kind === 'flame') {
     if (ent) { dealDamage(ent, s.dmg, s.team, at); if (s.burn && ent.alive && !ent.isBarrel && !ent.isPlayer && !ent.isMine) ignite(ent, s.burn, s.burnT, s.label); }
     fx.emit('add', { x: at.x, y: at.y, z: at.z, vy: 1.5, life: 0.25, s0: 1.4, s1: 2.4, c0: 0xffa040, c1: 0xff3010 });
@@ -433,6 +436,11 @@ function updateShots(DT) {
         }
       }
       fx.emit('add', { x: s.x, y: s.y, z: s.z, life: 0.05, s0: s.team === 'E' ? 1.8 : 1.3, c0: s.team === 'E' ? 0xff5030 : 0xffc070 });
+    } else if (s.kind === 'water') {
+      s.v.multiplyScalar(1 - Math.min(0.3, 0.55 * dt)); s.v.y -= 11 * dt;
+      const a = s.age;
+      fx.emit('add', { x: s.x, y: s.y, z: s.z, vx: s.v.x * 0.15, vy: s.v.y * 0.15, vz: s.v.z * 0.15, life: 0.1, s0: 0.55 + a * 2.4, s1: 0.8 + a * 3, c0: 0xe0f6ff, c1: 0x3a8cff });
+      if (a > 0.2 && Math.random() < 0.08) fx.emit('smoke', { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0.4, vz: 0, life: 0.6, s0: 0.8, s1: 2.2, c0: 0xe4f0ff, c1: 0xc8dcf0, a0: 0.25, drag: 2 });
     } else if (s.kind === 'flame') {
       s.v.multiplyScalar(1 - Math.min(0.5, 1.3 * dt)); s.v.y += 4 * dt;
       const a = s.age;
@@ -473,7 +481,7 @@ function updateShots(DT) {
       if (near) { impact(s, _b.clone(), null); G.shots.splice(i, 1); continue; }
     }
     // vs entities
-    const h = segHit(_a, _b, s.team === 'P' ? entsP : entsE, s.kind === 'plasma' ? 0.6 : s.frostP ? 1.1 : s.kind === 'flame' ? 0.4 + s.age * 2.5 : 0);
+    const h = segHit(_a, _b, s.team === 'P' ? entsP : entsE, s.kind === 'plasma' ? 0.6 : s.frostP ? 1.1 : s.kind === 'flame' ? 0.4 + s.age * 2.5 : s.kind === 'water' ? 0.35 + s.age * 1.2 : 0);
     // vs world
     const L = _a.distanceTo(_b); _d.subVectors(_b, _a).divideScalar(L || 1);
     let w = raySolids(_a, _d, L);
@@ -838,6 +846,25 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       mslot.recoil = Math.min(0.06, (mslot.recoil || 0) + dt * 0.3);
       if (ws.ammo <= 0) startReload();
     }
+    if (!held && ws.cd < 0) ws.cd = 0;
+  } else if (d.type === 'hose') {
+    if (ws.ammo <= 0 && ws.reloadT <= 0) startReload();
+    if (held && ws.reloadT <= 0 && ws.ammo > 0) {
+      while (ws.cd <= 0 && ws.ammo > 0) {
+        ws.cd += d.rate; ws.ammo--;
+        const mp = owner.muzzlePos(slot, _a);
+        _d.subVectors(aim, mp).normalize();
+        _d.x += (Math.random() - 0.5) * d.spread * 2; _d.y += (Math.random() - 0.5) * d.spread * 1.2 + 0.03; _d.z += (Math.random() - 0.5) * d.spread * 2; _d.normalize();
+        const v = _d.clone().multiplyScalar(d.speed * (0.94 + Math.random() * 0.1)).addScaledVector(owner.vel, 0.5);
+        const sh = spawnShot({ p: mp, v, dmg: d.dmg * dmgMul, team, kind: 'water', life: d.life * (0.9 + Math.random() * 0.2) });
+        sh.push = d.push; sh.douse = d.douse; sh.wet = d.wet;
+        if (me) G.stats.shots++;
+      }
+      if (isP) G.pBurnT = 0;   // the spray puts out the fire on you too
+      ws.sndT -= dt; if (ws.sndT <= 0) { ws.sndT = 0.12; sfx('hose', dist); }
+      mslot.recoil = Math.min(0.08, (mslot.recoil || 0) + dt * 0.4);
+      if (ws.ammo <= 0) startReload();
+    } else if (pressed && ws.ammo <= 0) startReload();
     if (!held && ws.cd < 0) ws.cd = 0;
   } else if (d.type === 'flame') {
     if (held && ws.reloadT <= 0 && ws.ammo > 0) {
@@ -12208,6 +12235,7 @@ export function updateCombat(dt) {
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
   updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
   if (HEX.on) updateShatter(dt);
+  if (G.fire) updateFire(dt);
   if ((G.jpads && G.jpads.length) || (G.padsT && G.padsT.length)) updatePads(dt);   // tossed enemies still need to come down after their pad expires
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
@@ -14529,4 +14557,235 @@ function updatePads(dt) {
 export function clearPads() {
   if (G.jpads) for (const pd of G.jpads) pd.g.parent && pd.g.parent.remove(pd.g);
   G.jpads = []; G.padsT = []; HEX.pads.length = 0;
+}
+
+// ---- v73 water: WC-2 drops push light enemies, wet them (electric weapons +40 % for 3 s), put out burning enemies,
+// ground fires and burning buildings
+const WET_RE = /(^|-)(arc|plorb|rod|ecan|emp|chainb)$/, WET_MUL = 1.4;
+const _fb1 = new V3(), _fb2 = new V3(), _fbC = new THREE.Color();
+function waterHit(s, at, ent) {
+  const fx = G.fx;
+  if (ent && ent.alive) {
+    dealDamage(ent, s.dmg, s.team, at);
+    const h = ent.kind === 'cpart' ? ent.owner : ent;
+    if (h && s.team === 'P') {
+      h.wetT = G.time + (s.wet || 3);
+      if (h.burnT > 0) { h.burnT = 0; G.burning && G.burning.delete(h); }
+      if (h.pos && !h.mech && !h.isObjective && knockable(h) && h.maxHp < 2000) { _fb1.set(s.v.x, 0, s.v.z).normalize(); h.pos.addScaledVector(_fb1, s.push || 0.4); if (h.c) h.c.addScaledVector(_fb1, s.push || 0.4); }
+      if (h.kind === 'firebug') h.soak = (h.soak || 0) + 1;
+    }
+  } else if (s.team === 'P') douseAt(at, s.douse || 0.011);
+  if (Math.random() < 0.35) fx.emit('add', { x: at.x, y: at.y, z: at.z, vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 3, vz: (Math.random() - 0.5) * 4, life: 0.3, s0: 0.6, s1: 1.4, c0: 0xe0f6ff, c1: 0x5aa0ff });
+}
+function douseAt(at, k) {
+  for (const f of G.fires) if (Math.hypot(f.x - at.x, f.z - at.z) < f.R + 1.5 && at.y - f.y < 3) f.t = Math.min(f.t, 0.35);   // ground fires go out
+  if (!G.fire) return;
+  const b = bldAt(at.x, at.z, 2.5);
+  if (b && b.st === 'burn' && at.y < b.h + 3) { b.f -= k; b.dousedT = 0.25; G.fireDoused = (G.fireDoused || 0) + k; if (Math.random() < 0.12) G.fx.emit('smoke', { x: at.x, y: at.y + 0.5, z: at.z, vx: 0, vy: 2.2, vz: 0, life: 1.2, s0: 1.2, s1: 4, c0: 0xf0f0f4, c1: 0xb8bcc4, a0: 0.4, drag: 1.2 }); }
+}
+
+// ---- v73 Inferno: the city's buildings can burn. A burning building's fire grows 0-100 % in ~53 s, spreads to the nearest
+// building within 26 m every 8-12 s once past 55 %, and 10 s after it is fully ablaze the building is lost (charred).
+// Standing within 8 m of it (below its roof + 8 m) sprays coolant (12 %/s); the WC-2 water cannon puts out ~25 %/s.
+// Losing 9 buildings fails the mission. Firebugs fly over buildings and set them alight
+export const FIRE = { grow: 0.019, spreadF: 0.55, spreadT: [8, 12], spreadR: 26, lostT: 10, near: 8, nearK: 0.12, maxLost: 9, start: 3, ember: 26 };
+export function startFire() {
+  const B = [];
+  for (const so of solids) {
+    if (so.kind !== 'building' || so.min.y > 0.5) continue;
+    const w = so.max.x - so.min.x, d = so.max.z - so.min.z, cx = (so.min.x + so.max.x) / 2, cz = (so.min.z + so.max.z) / 2;
+    if (w < 8 || d < 8 || w > 60 || d > 60 || Math.abs(cx) > ARENA - 8 || Math.abs(cz) > ARENA - 8) continue;
+    let h = so.max.y; for (const r of solids) if (r.kind === 'building' && Math.abs(r.min.y - so.max.y) < 0.2 && r.min.x >= so.min.x - 0.1 && r.max.x <= so.max.x + 0.1 && r.min.z >= so.min.z - 0.1 && r.max.z <= so.max.z + 0.1) h = Math.max(h, r.max.y);
+    B.push({ so, x: cx, z: cz, w, d, h, f: 0, st: 'ok', fullT: 0, spreadT: 0, dousedT: 0, char: null });
+  }
+  G.fire = { B, lost: 0, saved: 0, lights: [], emberT: FIRE.ember, ignited: 0, bugLit: 0 };
+  for (let k = 0; k < 4; k++) { const L = new THREE.PointLight(0xff7a30, 0, 46, 1.6); G.scene.add(L); G.fire.lights.push(L); }
+  // three fires to start with, 40-120 m from your spawn
+  const P = G.player ? G.player.pos : new V3(), cand = B.filter((b) => { const d = Math.hypot(b.x - P.x, b.z - P.z); return d > 40 && d < 120; });
+  for (let k = 0; k < FIRE.start && cand.length; k++) { const b = cand.splice(Math.floor(Math.random() * cand.length), 1)[0]; igniteBld(b, 0.2 + Math.random() * 0.1); }
+}
+export function clearFire() {
+  if (G.fire) { for (const L of G.fire.lights) L.parent && L.parent.remove(L); for (const b of G.fire.B) if (b.char) { b.char.parent && b.char.parent.remove(b.char); b.char.geometry.dispose(); } }
+  G.fire = null;
+}
+export function bldAt(x, z, pad = 0) {
+  if (!G.fire) return null;
+  for (const b of G.fire.B) if (Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad) return b;
+  return null;
+}
+export function igniteBld(b, f = 0.15, by) {
+  if (!b || b.st === 'lost') return false;
+  if (b.st === 'burn') { b.f = Math.min(1, b.f + f * 0.7); return true; }
+  b.st = 'burn'; b.f = f; b.fullT = 0; b.spreadT = FIRE.spreadT[0] + Math.random() * (FIRE.spreadT[1] - FIRE.spreadT[0]);
+  G.fire.ignited++; if (by) G.fire.bugLit++;
+  G.onFire && G.onFire('ignite', b, by);
+  return true;
+}
+const charMat = new THREE.MeshStandardMaterial({ color: 0x17120f, roughness: 1, metalness: 0, emissive: 0x401000, emissiveIntensity: 0.5 });
+export function updateFire(dt) {
+  const F = G.fire, P = G.player, fx = G.fx, cam = G.camera;
+  const calm = G.bosses.some((b) => b.alive);   // boss fight: the city's fire brigade arrives and holds the fires back
+  if (calm && !F.calm && G.onFire) G.onFire('calm');
+  F.calm = calm;
+  const burning = [];
+  for (const b of F.B) {
+    if (b.st !== 'burn') { if (b.st === 'lost' && Math.random() < 0.05) fx.emit('smoke', { x: b.x + (Math.random() - 0.5) * b.w * 0.6, y: b.h, z: b.z + (Math.random() - 0.5) * b.d * 0.6, vx: 0.4, vy: 2, vz: 0, life: 4, s0: 3, s1: 8, c0: 0x2a2624, c1: 0x141210, a0: 0.4, drag: 0.6 }); continue; }
+    b.dousedT -= dt;
+    if (b.dousedT <= 0) b.f = Math.min(1, b.f + FIRE.grow * (calm ? 0.5 : 1) * dt);
+    // coolant spray from your mech when you stand close
+    if (P && P.alive) {
+      const ex = Math.max(0, Math.abs(P.pos.x - b.x) - b.w / 2), ez = Math.max(0, Math.abs(P.pos.z - b.z) - b.d / 2);
+      if (Math.hypot(ex, ez) < FIRE.near && P.pos.y < b.h + 8) { b.f -= FIRE.nearK * dt; b.dousedT = Math.max(b.dousedT, 0.1); G.fireNearT = (G.fireNearT || 0) + dt; if (Math.random() < 0.3) fx.emit('smoke', { x: P.pos.x + (b.x - P.pos.x) * 0.3, y: P.pos.y + 3, z: P.pos.z + (b.z - P.pos.z) * 0.3, vx: (b.x - P.pos.x) * 0.15, vy: 1, vz: (b.z - P.pos.z) * 0.15, life: 0.8, s0: 0.8, s1: 2.6, c0: 0xe8f0ff, c1: 0xc0d0e0, a0: 0.3, drag: 1.5 }); }
+    }
+    if (b.f <= 0) { b.f = 0; b.st = 'ok'; F.saved++; G.onFire && G.onFire('out', b); fx.emit('smoke', { x: b.x, y: b.h + 1, z: b.z, vx: 0, vy: 3, vz: 0, life: 2.5, s0: 4, s1: 10, c0: 0xe8e8ec, c1: 0xb0b4bc, a0: 0.45, drag: 0.8 }); continue; }
+    if (b.f >= 1) { b.fullT += dt; if (b.fullT > FIRE.lostT) { loseBld(b); continue; } } else b.fullT = Math.max(0, b.fullT - dt);
+    if (b.f > FIRE.spreadF && !calm) {
+      b.spreadT -= dt;
+      if (b.spreadT <= 0) {
+        b.spreadT = FIRE.spreadT[0] + Math.random() * (FIRE.spreadT[1] - FIRE.spreadT[0]);
+        let nb = null, bd = FIRE.spreadR;
+        for (const o of F.B) { if (o === b || o.st !== 'ok') continue; const gx = Math.max(0, Math.abs(o.x - b.x) - (o.w + b.w) / 2), gz = Math.max(0, Math.abs(o.z - b.z) - (o.d + b.d) / 2), g = Math.hypot(gx, gz); if (g < bd) { bd = g; nb = o; } }
+        if (nb && Math.random() < 0.4 + 0.4 * b.f) { igniteBld(nb, 0.1); G.fireSpread = (G.fireSpread || 0) + 1; for (let k = 0; k < 8; k++) fx.emit('add', { x: b.x, y: b.h, z: b.z, vx: (nb.x - b.x) * 0.5 + (Math.random() - 0.5) * 4, vy: 6 + Math.random() * 4, vz: (nb.z - b.z) * 0.5 + (Math.random() - 0.5) * 4, life: 1.6, s0: 0.5, s1: 0.2, c0: 0xffc060, c1: 0xff4010 }); }
+      }
+    }
+    burning.push(b);
+    // flames on the roof and the upper windows, a smoke column, sparks; fewer for far buildings
+    const far = cam ? cam.position.distanceTo(_fb1.set(b.x, b.h * 0.6, b.z)) : 50, rate = b.f * (far < 120 ? 3.2 : far < 220 ? 1.4 : 0.5);
+    for (let k = 0; k < rate || (k === 0 && Math.random() < rate); k++) {
+      const top = Math.random() < 0.6, side = Math.floor(Math.random() * 4);
+      let x, z, y;
+      if (top) { x = b.x + (Math.random() - 0.5) * b.w * 0.9; z = b.z + (Math.random() - 0.5) * b.d * 0.9; y = b.h; }
+      else { const u = Math.random() - 0.5; y = b.h * (0.45 + Math.random() * 0.55); if (side < 2) { x = b.x + u * b.w; z = b.z + (side ? 1 : -1) * (b.d / 2 + 0.3); } else { z = b.z + u * b.d; x = b.x + (side === 2 ? 1 : -1) * (b.w / 2 + 0.3); } }
+      fx.emit('add', { x, y, z, vx: (Math.random() - 0.5) * 1.2, vy: 3.5 + Math.random() * 3.5 + b.f * 3, vz: (Math.random() - 0.5) * 1.2, life: 0.7 + Math.random() * 0.4, s0: 2.2 + b.f * 4, s1: 0.6, c0: Math.random() < 0.3 ? 0xffe0a0 : 0xffa040, c1: 0xff3008 });
+    }
+    if (Math.random() < 0.2 + 0.5 * b.f * (far < 200 ? 1 : 0.4)) fx.emit('smoke', { x: b.x + (Math.random() - 0.5) * b.w * 0.5, y: b.h + 1.5, z: b.z + (Math.random() - 0.5) * b.d * 0.5, vx: 0.6 + Math.random() * 0.6, vy: 3.5 + Math.random() * 2, vz: 0.3, life: 4 + Math.random() * 2, s0: 4 + b.f * 4, s1: 14 + b.f * 12, c0: 0x2e2622, c1: 0x0e0c0b, a0: 0.6, drag: 0.5 });
+    if (b.f > 0.7 && Math.random() < 0.06) fx.sparks(_fb1.set(b.x + (Math.random() - 0.5) * b.w * 0.6, b.h, b.z + (Math.random() - 0.5) * b.d * 0.6), _fb2.set(0, 1, 0), 6, 0xffb060, 10, 1.4, 0.4, 0.25);
+    // the heat hurts if you stand on a burning roof
+    if (P && P.alive && b.f > 0.3 && Math.abs(P.pos.x - b.x) < b.w / 2 && Math.abs(P.pos.z - b.z) < b.d / 2 && P.pos.y > b.h - 0.5 && P.pos.y < b.h + 4) { G.curSrc = null; damagePlayer(14 * b.f * dt, null, 'fire'); }
+  }
+  // the four burning buildings nearest the camera get a flickering light
+  if (cam) burning.sort((a, b) => (a.x - cam.position.x) ** 2 + (a.z - cam.position.z) ** 2 - (b.x - cam.position.x) ** 2 - (b.z - cam.position.z) ** 2);
+  for (let k = 0; k < F.lights.length; k++) {
+    const L = F.lights[k], b = burning[k];
+    if (!b) { L.intensity = 0; continue; }
+    { const cx = cam.position.x - b.x, cz = cam.position.z - b.z, cl = Math.hypot(cx, cz) || 1, o = Math.max(b.w, b.d) / 2 + 3; L.position.set(b.x + cx / cl * o, b.h * 0.75 + 1, b.z + cz / cl * o); } L.intensity = (240 + 120 * Math.sin((G.time || 0) * 13 + k * 2) * Math.sin((G.time || 0) * 7.3 + k)) * b.f; L.distance = 30 + 30 * b.f;
+  }
+  // stray embers set a quiet corner alight now and then (only while fewer than three buildings burn)
+  F.emberT -= dt;
+  if (F.emberT <= 0) { F.emberT = FIRE.ember * (0.8 + Math.random() * 0.4); if (burning.length < 3 && !calm) { const ok = F.B.filter((b) => b.st === 'ok'); if (ok.length) igniteBld(ok[Math.floor(Math.random() * ok.length)], 0.12); } }
+}
+function loseBld(b) {
+  const F = G.fire, fx = G.fx;
+  b.st = 'lost'; b.f = 0; F.lost++;
+  const g = new THREE.BoxGeometry(b.w + 0.3, b.h + 0.2, b.d + 0.3).translate(b.x, (b.h + 0.2) / 2 - 0.05, b.z);
+  b.char = new THREE.Mesh(g, charMat); b.char.castShadow = true; b.char.receiveShadow = true; G.scene.add(b.char);
+  for (let k = 0; k < 6; k++) fx.explosion(_fb1.set(b.x + (Math.random() - 0.5) * b.w * 0.6, b.h * Math.random(), b.z + (Math.random() - 0.5) * b.d * 0.6), 1.2 + Math.random() * 0.8, 0xff7030);
+  fx.trauma = Math.min(1, fx.trauma + 0.3); sfx('bigboom', G.player ? G.player.pos.distanceTo(_fb1.set(b.x, 0, b.z)) : 60);
+  G.onFire && G.onFire('lost', b);
+}
+export function fireStatus() {
+  if (!G.fire) return null;
+  let n = 0, worst = null; for (const b of G.fire.B) if (b.st === 'burn') { n++; if (!worst || b.f > worst.f) worst = b; }
+  return { burning: n, lost: G.fire.lost, max: FIRE.maxLost, worst, saved: G.fire.saved };
+}
+
+// ---- v73 Firebug: an arsonist drone (built in code: a red hull, a fat orange fuel tank, three rotors, a glowing nozzle).
+// It flies to a building that is not burning, preferring ones far from you, hovers over its roof for 1.6 s with a red
+// ring on the roof, and sets it alight (or feeds a fire that is already going). Hit it for 170 during the drop and it
+// aborts. Within 34 m it lobs two fireballs at you every 2.6 s. A wet firebug's fuel fizzles: it cannot ignite anything
+export const FBUG = { hp: 520, r: 2.2, speed: 15, alt: 6, drop: 1.6, abort: 170, cool: [6, 9], maxBurn: 5, gunR: 34, gunCd: 2.6, gunDmg: 13, wetT: 3 };
+function makeFirebug() {
+  const g = new THREE.Group();
+  const hull = new THREE.MeshStandardMaterial({ color: 0x5a1a14, roughness: 0.5, metalness: 0.45 }), dark = new THREE.MeshStandardMaterial({ color: 0x1e1a1a, roughness: 0.6, metalness: 0.5 });
+  const tank = new THREE.MeshStandardMaterial({ color: 0xd86a18, roughness: 0.4, metalness: 0.3, emissive: 0x401000, emissiveIntensity: 0.6 });
+  const glow = new THREE.MeshBasicMaterial({ color: 0xffa040 });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(1.0, 1.25, 1.1, 8), hull, 0, 0, 0);
+  add(new THREE.CylinderGeometry(0.6, 0.6, 2.2, 10), tank, 0, 0.75, 0.2, 0, 0, Math.PI / 2);
+  add(new THREE.SphereGeometry(0.6, 10, 6), tank, 1.1, 0.75, 0.2); add(new THREE.SphereGeometry(0.6, 10, 6), tank, -1.1, 0.75, 0.2);
+  add(new THREE.BoxGeometry(0.9, 0.35, 0.5), dark, 0, 0.1, -1.05);
+  add(new THREE.BoxGeometry(0.7, 0.12, 0.1), new THREE.MeshBasicMaterial({ color: 0xff5030 }), 0, 0.15, -1.32);
+  add(new THREE.CylinderGeometry(0.22, 0.32, 0.8, 8), dark, 0, -0.85, 0);
+  const noz = add(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 8), glow, 0, -1.28, 0); noz.castShadow = false;
+  const rotors = [];
+  for (let k = 0; k < 3; k++) {
+    const a = k * Math.PI * 2 / 3 + Math.PI / 2, x = Math.cos(a) * 1.9, z = Math.sin(a) * 1.9;
+    add(new THREE.BoxGeometry(1.2, 0.14, 0.2), dark, x * 0.55, 0.2, z * 0.55, 0, -a, 0);
+    add(new THREE.CylinderGeometry(0.32, 0.38, 0.4, 8), dark, x, 0.25, z);
+    const r = add(new THREE.CylinderGeometry(0.85, 0.85, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0x8a8070, transparent: true, opacity: 0.35, depthWrite: false }), x, 0.5, z); r.castShadow = false; rotors.push(r);
+  }
+  g.userData.rotors = rotors; g.userData.noz = noz;
+  return g;
+}
+export class Firebug extends Enemy {
+  constructor(pos) {
+    super('firebug', makeFirebug(), pos, FBUG.hp, FBUG.r); this.boom = 1.0; this.flying = true;
+    this.pos.y = Math.max(this.pos.y, 16); this.st = 'go'; this.t = 1 + Math.random() * 2; this.tb = null; this.gunT = 1.5 + Math.random(); this.ph = Math.random() * 6; this.dropDmg = 0; this.soak = 0;
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a20, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    this.ring.visible = false; G.scene.add(this.ring);
+    this.c.copy(this.pos);
+  }
+  hit(dmg) { if (this.st === 'drop') this.dropDmg += dmg; super.hit(dmg); }
+  remove() { this.ring.parent && this.ring.parent.remove(this.ring); super.remove(); }
+  die() { this.ring.visible = false; super.die(); if (G.fire) { const b = bldAt(this.pos.x, this.pos.z, 1); if (b && this.pos.y < b.h + 10 && Math.random() < 0.5) igniteBld(b, 0.08, this); } }
+  pick() {
+    const F = G.fire, P = G.player; if (!F) return null;
+    let best = null, bs = -1e9, nb = 0; for (const b of F.B) if (b.st === 'burn') nb++;
+    for (const b of F.B) {
+      if (b.st === 'lost' || (b.st === 'burn' && b.f > 0.6) || (b.st === 'ok' && nb >= FBUG.maxBurn)) continue;   // with five fires going, it feeds them instead of starting more
+      if (G.enemies.some((e) => e !== this && e.kind === 'firebug' && e.alive && e.tb === b)) continue;
+      const dp = P ? Math.hypot(b.x - P.pos.x, b.z - P.pos.z) : 60, dm = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
+      const sc = Math.min(dp, 120) * 1.0 - dm * 0.6 + (b.st === 'burn' ? 25 : 0) + Math.random() * 20;
+      if (sc > bs) { bs = sc; best = b; }
+    }
+    return best;
+  }
+  update(dt) {
+    const P = G.player, fx = G.fx, tg = this.tg(), dist = tg ? tg.pos.distanceTo(this.pos) : 60; this.ph += dt; this.t -= dt;
+    for (const r of this.obj.userData.rotors) r.rotation.y += dt * 40;
+    const wet = this.wetT > G.time;
+    this.obj.userData.noz.material.color.setHex(wet ? 0x406080 : this.st === 'drop' ? 0xffe090 : 0xffa040);
+    if (this.st === 'go') {
+      this.ring.visible = false;
+      if (!this.tb || this.tb.st === 'lost' || (this.tb.st === 'burn' && this.tb.f > 0.6)) this.tb = this.pick();
+      const b = this.tb;
+      if (b) {
+        const ty = b.h + FBUG.alt + Math.sin(this.ph) * 0.6;
+        const dx = b.x - this.pos.x, dz = b.z - this.pos.z, dl = Math.hypot(dx, dz);
+        const climb = this.pos.y < ty + 6 && dl > 12 ? 1 : 0;   // stay above the rooftops on the way
+        if (dl > 0.5) { const v = Math.min(FBUG.speed, dl * 1.5); this.pos.x += dx / dl * v * dt; this.pos.z += dz / dl * v * dt; }
+        this.pos.y += ((dl > 12 ? Math.max(ty + 6, 18) : ty) - this.pos.y) * Math.min(1, dt * 1.8) + climb * 0;
+        if (dl < 2 && this.t <= 0 && Math.abs(this.pos.y - ty) < 2) { this.st = 'drop'; this.t = FBUG.drop; this.dropDmg = 0; sfx('warn', dist); }
+      } else {   // nothing to burn (no fire system): harass from 30 m
+        const a = Math.atan2(this.pos.z - tg.pos.z, this.pos.x - tg.pos.x) + dt * 0.4;
+        this.pos.x += (tg.pos.x + Math.cos(a) * 30 - this.pos.x) * Math.min(1, dt); this.pos.z += (tg.pos.z + Math.sin(a) * 30 - this.pos.z) * Math.min(1, dt); this.pos.y += (16 - this.pos.y) * Math.min(1, dt);
+      }
+    } else if (this.st === 'drop') {
+      const b = this.tb, k = 1 - this.t / FBUG.drop;
+      if (b) { this.ring.visible = true; this.ring.position.set(this.pos.x, b.h + 0.2, this.pos.z); this.ring.material.opacity = 0.4 + 0.5 * k * (0.6 + 0.4 * Math.sin(this.ph * 24)); this.ring.scale.setScalar(1.3 - 0.3 * k); }
+      if (Math.random() < 0.6) fx.emit('add', { x: this.pos.x, y: this.pos.y - 1.4, z: this.pos.z, vy: -10, life: 0.25, s0: 0.8, s1: 1.6, c0: wet ? 0x8ab0d0 : 0xffc060, c1: wet ? 0x406080 : 0xff4010 });
+      if (this.dropDmg >= FBUG.abort) { this.st = 'go'; this.t = 2.5; this.tb = null; G.fireBugAbort = (G.fireBugAbort || 0) + 1; fx.sparks(this.pos.clone(), null, 10, 0xffb060, 12, 0.6, 0.3, 0.2); }
+      else if (this.t <= 0) {
+        this.st = 'go'; this.t = FBUG.cool[0] + Math.random() * (FBUG.cool[1] - FBUG.cool[0]); this.ring.visible = false;
+        if (b && !wet && b.st !== 'lost') { igniteBld(b, b.st === 'burn' ? 0.2 : 0.12, this); fx.explosion(_fb1.set(this.pos.x, b.h + 0.5, this.pos.z), 1.0, 0xff6020); sfx('boom', dist); }
+        else if (wet) { G.fireBugFizzle = (G.fireBugFizzle || 0) + 1; fx.emit('smoke', { x: this.pos.x, y: (b ? b.h : 0) + 1, z: this.pos.z, vy: 2, life: 1.5, s0: 2, s1: 5, c0: 0xd0d8e0, c1: 0xa0a8b0, a0: 0.4, drag: 1 }); }
+        this.tb = null;
+      }
+    }
+    // fireballs
+    this.gunT -= dt;
+    if (this.gunT <= 0 && dist < FBUG.gunR && this.checkLos(dt) && this.st !== 'drop') {
+      this.gunT = FBUG.gunCd;
+      for (let i = 0; i < 2; i++) G.queue.push({ t: i * 0.22, label: 'firebug', sh: this, fn: () => {
+        if (!this.alive) return; const mp = this.pos.clone(); mp.y -= 0.6;
+        const aim = lead(mp, 70, new V3(), tg); _d.subVectors(aim, mp).normalize();
+        spawnShot({ p: mp, v: _d.clone().multiplyScalar(70), dmg: FBUG.gunDmg, team: 'E', kind: 'ebullet', color: 0xff7a20, w: 0.5, len: 3, label: 'firebug' });
+        fx.muzzle(mp, _d, 0xff9040, 1.2); sfx('eshot', dist);
+      } });
+    }
+    collideCyl(this.pos, 2.5, 1.2);
+    if (tg) this.obj.rotation.y += angDiff(Math.atan2(-(tg.pos.x - this.pos.x), -(tg.pos.z - this.pos.z)), this.obj.rotation.y) * Math.min(1, dt * 3);
+    this.obj.rotation.z = Math.sin(this.ph * 2) * 0.06;
+    this.c.set(this.pos.x, this.pos.y + 0.2, this.pos.z);
+  }
 }
