@@ -3984,7 +3984,7 @@ function finish(win) {
     rank = dmgK < 0.6 && tm < 420 ? 'S' : dmgK < 1.4 && tm < 600 ? 'A' : 'B';
     if (G.core) { const ck = G.core.hp / G.core.maxHp; rank = ck > 0.7 && dmgK < 1.2 ? 'S' : ck > 0.35 ? 'A' : 'B'; }
     bonus = Math.round(M.reward * D.cr * ({ S: 1.5, A: 1.2, B: 1 }[rank]) * (G.wing ? WING_CR : 1));
-    if (!save.best[bk] || tm < save.best[bk]) { save.best[bk] = Math.round(tm); newBest = true; }
+    if (!save.best[bk] || tm < save.best[bk]) { save.best[bk] = Math.floor(tm); newBest = true; }   // floored like the 用时 shown next to it (rounding showed 1:40 / best 1:41)
   }
   if (G.wing) run.cr = Math.round(run.cr * WING_CR);
   const mm = modMul(); if (mm > 1) { run.cr = Math.round(run.cr * mm); bonus = Math.round(bonus * mm); }
@@ -4780,7 +4780,7 @@ const HIST_N = 30;
 function histNote(win, rank, tm, earned) {
   if (!Array.isArray(save.hist)) save.hist = [];
   const s = G.stats;
-  save.hist.unshift({ at: Date.now(), m: cfg.mission, d: cfg.diff, win: !!win, rank: win || run.endless ? rank : '', t: Math.round(tm), k: s.kills, dmg: Math.round(s.dmgDealt),
+  save.hist.unshift({ at: Date.now(), m: cfg.mission, d: cfg.diff, win: !!win, rank: win || run.endless ? rank : '', t: Math.floor(tm), k: s.kills, dmg: Math.round(s.dmgDealt),
     cr: earned, w: run.endless ? Math.max(0, run.wave) : undefined, f: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S, wk: wkOp() ? 1 : undefined, xp: G.xp && G.xp.node ? 1 : undefined });
   if (save.hist.length > HIST_N) save.hist.length = HIST_N;
 }
