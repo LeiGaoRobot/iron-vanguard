@@ -680,7 +680,9 @@ function drawRevive() {
 function drawResult() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), Q = gridRects();
   const bst = RW.best && RW.best !== '—' ? ` · ${RW.newBest ? '新纪录 ' : '最佳 '}${RW.best}` : '';
-  panel(I.run.won ? '任务完成' : I.run.retreat ? '已撤退' : '任务失败', `用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}${bst}`);
+  // endless never ends in a win: name it like the web (LINE BROKEN) and say how many waves held, which is its score
+  const held = I.run.endless ? `坚守 ${Math.max(0, I.run.wave)} 波 · ` : '';
+  panel(I.run.won ? '任务完成' : I.run.retreat ? '已撤退' : I.run.endless ? '防线失守' : '任务失败', `${held}用时 ${clock(I.run.t)} · 击毁 ${I.G.stats.kills}${bst}`);
   const got = RW.earned * (RW.doubled ? 2 : 1);
   text(`${RW.rank && I.run.won ? `评级 ${RW.rank} · ` : ''}获得 ${got} 资金${RW.doubled ? '（已翻倍）' : ''} · 持有 ${I.save.cr}`, W / 2, H * 0.42, u * 0.4, PAL.amber);
   if (RW.recap.length) {   // how you lost
