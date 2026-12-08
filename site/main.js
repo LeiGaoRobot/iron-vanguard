@@ -3948,7 +3948,7 @@ function finish(win) {
   const mm = modMul(); if (mm > 1) { run.cr = Math.round(run.cr * mm); bonus = Math.round(bonus * mm); }
   const earned = run.cr + bonus;
   save.cr += earned; save.earned = (save.earned || 0) + earned;
-  careerNote(win, tm);
+  careerNote(win, tm); histNote(win, rank, tm, earned);
   const ctGot = ctFinish(win, rank, p.hp / p.maxHp), wkGot = wkFinish(win);
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
   const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
@@ -4730,6 +4730,28 @@ function buildCodex() {
   if (!G.cx || G.cx.kind !== c[0] || G.cx.seen !== on) { cxShow(c[0]); if (G.cx) G.cx.seen = on; }
 }
 function cxBack() { sfx('ui'); setState(G.cxFrom || 'medals'); }
+// ------------------------------------------------------------------ run history (v83): the last 30 scored runs in save.hist, newest first
+const HIST_N = 30;
+function histNote(win, rank, tm, earned) {
+  if (!Array.isArray(save.hist)) save.hist = [];
+  const s = G.stats;
+  save.hist.unshift({ at: Date.now(), m: cfg.mission, d: cfg.diff, win: !!win, rank: win || run.endless ? rank : '', t: Math.round(tm), k: s.kills, dmg: Math.round(s.dmgDealt),
+    cr: earned, w: run.endless ? Math.max(0, run.wave) : undefined, f: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S, wk: wkOp() ? 1 : undefined, xp: G.xp && G.xp.node ? 1 : undefined });
+  if (save.hist.length > HIST_N) save.hist.length = HIST_N;
+}
+function histRows(n = HIST_N) {
+  const L = Array.isArray(save.hist) ? save.hist.slice(0, n) : [];
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, w = (k) => (WEAPONS[k] ? WEAPONS[k].name.split(' ')[0] : '—');
+  return L.map((h) => {
+    const d = new Date(h.at), when = `${d.getMonth() + 1}-${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const M = MISSIONS[h.m], name = M ? (h.m === 'daily' ? tx('每日挑战', 'Daily') : misName(h.m)) : h.m;
+    const res = h.w !== undefined ? tx(`坚守 ${h.w} 波`, `${h.w} waves`) : h.win ? tx('胜', 'Won') + (h.rank ? ' ' + h.rank : '') : tx('败', 'Lost');
+    const tag = (h.wk ? tx(' · 本周作战', ' · weekly') : '') + (h.xp ? tx(' · 远征', ' · expedition') : '');
+    const F = FRAMES[h.f] || FRAMES.std;
+    return { when, name: name + tag, diff: DIFFS[h.d] ? tx(DIFFS[h.d].name, DIFF_EN[h.d] || h.d) : '', res, win: h.win, time: fmt(h.t || 0), kills: h.k || 0, cr: h.cr || 0,
+      build: `${EN() ? F.e : F.name} · ${w(h.R)} / ${w(h.L)} / ${w(h.S)}` };
+  });
+}
 function buildCareer() {
   const V = careerView(), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   $('cTop').innerHTML = V.top.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
@@ -4737,6 +4759,9 @@ function buildCareer() {
   $('cMis').innerHTML = list(V.mis, true);
   $('cWpn').innerHTML = list(V.wpn, true) + `<h4>${tx('机体', 'Frames')}</h4>` + list(V.frm, true);
   $('cKill').innerHTML = list(V.kills, false);
+  const H = histRows();
+  $('cHist').innerHTML = H.length ? H.map((h) => `<div class="hrow${h.win ? ' win' : ''}"><small>${esc(h.when)}</small><span>${esc(h.name)}<small> · ${esc(h.diff)}</small></span><b>${esc(h.res)}</b><small>${esc(h.time)} · ${tx('击毁', 'kills')} ${h.kills}</small><small class="hb">${esc(h.build)}</small><b class="hcr">+${h.cr} C</b></div>`).join('')
+    : `<div class="crow dim">${tx('打完一局后开始记录', 'Recording starts after your next run')}</div>`;
   const d = V.since ? new Date(V.since) : null;
   $('cSince').textContent = d ? tx(`出击记录自 ${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} 起 · 击毁统计包含更早的存档`, `Sorties recorded since ${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} · kill counts include older saves`) : tx('打完一局后开始记录', 'Recording starts after your next run');
 }
@@ -5946,6 +5971,7 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  history: (n) => histRows(n),
   weekly: { view: () => { const W = wkNow(); return { id: W.id, bonus: W.bonus, total: W.total || 0, left: wkDaysLeft(), cr: WK_CR, need: WK_BONUS, L: W.L.map((o) => ({ k: o.k, name: misName(o.k), mods: o.mods.map((m) => MODS[m].name), done: o.done })) }; }, arm: (i) => { const o = wkNow().L[i]; if (!o) return null; cfg.mission = o.k; G.wk = i; return o.k; }, cur: () => wkOp() },
   slots: { get: (i) => slotGet(i), save: (i) => slotSave(i), load: (i) => slotLoad(i), summary: (i) => (slotGet(i) ? slotSummary(slotGet(i)) : '') },
   codex: { list: () => CODEX.map((c) => ({ kind: c[0], cat: c[2], seen: cxSeen(c[0]), kills: save.tally[c[0]] || 0, name: kindName(c[0]), desc: tx(c[3], c[4]), where: (cxWhere()[c[0]] || []).map((m) => misName(m)) })), show: (k) => { CX.sel = k; setState('codex'); }, cur: () => G.cx && { kind: G.cx.kind, r: G.cx.r },
