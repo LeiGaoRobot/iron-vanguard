@@ -438,7 +438,7 @@ function drawTitle() {
   panel(GAME_NAME, '横屏操作 · 左侧摇杆移动 · 右侧拖动转视角');
   const R = menuRects(), i = misIdx % ks.length, open = isOpen(i), done = cleared(k);
   text(`${M.name}${done ? ' ✓' : ''}`, W / 2, H * 0.48, u * 0.6, open ? PAL.amber : PAL.dim, 'center', 700);
-  const MI = MINFO[k];   // briefing: up to two lines between the arrows, so a new player knows what this mission asks before sortieing
+  const MI = MINFO[k] || (k === INTRO_KEY ? { b: '约一分钟的上手关：跟着提示学会移动、射击、跳跃与推进，打掉三座炮台、一小队无人机和一台步行机。' } : null);   // briefing (wx_intro is this build's own, not in MINFO): up to two lines between the arrows, so a new player knows what this mission asks before sortieing
   if (MI && MI.b) {
     const fs = u * 0.27, ls = wrapLines(MI.b, 9.2 * u - 2 * 0.7 * u - 0.5 * u, fs);
     if (ls.length > 2) { ls.length = 2; ls[1] = ls[1].slice(0, -1) + '…'; }
@@ -450,7 +450,7 @@ function drawTitle() {
   const mods = Array.from(el('tMods').children || []).filter((c) => c.classList && c.classList.contains('on') && !c.classList.contains('forced')).length;
   const sub = !open ? `再通关 ${clearsToOpen(i)} 场前面的任务解锁` : k === INTRO_KEY ? '新手先打这一关' : `难度 ${DIFF_CN[I.cfg.diff] || ''}${mods ? ` · 挑战词条 ${mods} 个` : ''} · 可在机库更改`;
   const tg = MI && TAGS[MI.t] ? `${TAGS[MI.t][0]}${MI.t2 && TAGS[MI.t2] ? ' / ' + TAGS[MI.t2][0] : ''} · ` : '';
-  text(`${i + 1} / ${ks.length} · ${tg}${sub}`, W / 2, H * 0.6, u * 0.28, open ? PAL.dim : PAL.red);
+  text(`${i + 1} / ${ks.length} · ${tg}${sub}`, W / 2, H * 0.607, u * 0.28, open ? PAL.dim : PAL.red);   // a little lower: clear of a two-line briefing
   button(R.garage, '机库', PAL.amber);
   button(R.go, open ? '出击' : '未解锁', open ? PAL.cyan : PAL.off);
   // daily challenge: today's seeded map / enemies / boss
