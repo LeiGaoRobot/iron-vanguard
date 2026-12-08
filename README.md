@@ -336,6 +336,18 @@ Design note: `LEADERBOARD.md` (what is ranked, backend options and costs, anti-c
 - **Backend: Cloudflare Workers + D1** in `leaderboard/worker/` (chosen 2026-12-08, built and tested locally, not deployed; no account yet). `npm install && npm run db:local && npm run dev` serves it on 8217 without an account; point Settings → 服务器 at `http://127.0.0.1:8217`. Contract test `node leaderboard/api_test.mjs <base> [ADMIN_TOKEN]` passes against both backends; `node leaderboard/daily_sync_test.mjs` checks that the daily definition in `main.js`, `worker/src/rules.js` and `mock_server.py` still agree. Launch switch: `PROD_URL` in `site/leaderboard.js` (empty = off everywhere but localhost; set = also on `leigaorobot.github.io`), shipped together with `leaderboard/privacy_section.md` applied to `docs/privacy.html`. Steps in `LEADERBOARD.md` §7
 - Test hooks: `__lb.demo(seconds)` submits a plausible daily win with the current loadout (no credits, unlike `__iv.finish(true)`), `__lb.open('daily', 'easy')`, `__lb.board(key)`; `__iv.finish(win)` ends the run
 
+## WeChat HUD parity (2026-12-09, `wechat/src/hud.js`)
+
+The canvas HUD used to work out only ammo / reload / cooldown itself, and everything main.js shows as DOM overlays was missing in WeChat. It now reads what main.js already writes every frame into its (fake) DOM:
+
+- Weapon line: each slot's `#weapons .am` text through `slotZh()` (n/mag, n 秒, 装填中, 就绪 ×n, 锁死, 蓄能, 维修 / 汲取, 加力, 偏转, 时滞, 烟幕, 炮塔, 诱饵, 已钩住, 能量); unknown text falls back to the old line. A new English slot word needs a `SLOT_ZH` entry
+- Layers from the overlays' `style.opacity`: damage, frost, acid and storm vignettes, the Scrambler's reversed-controls tint, the Dazzler white-out (`drawStatusFx`)
+- Tags under the top bars (`drawStatusTags`): incoming missiles (`#mAlert`), `#flareTag` (the per-mission status line), spotted by a watchtower, ECM jamming; below the training bar while it shows
+- `drawMarkers`: lock boxes from `#locks`, off-screen arrows and objective labels from `#marks` (left / top / `rotate()` / class), since WeChat has no radar
+- RG-9 charge ring around the reticle, hired wingman line under the vitals
+
+Checked in the sim (screenshots via `shot2` in the worker) and with all 78 WeChat missions run on autopilot with the HUD drawn every few seconds, no exceptions.
+
 ## v87 content (2026-12-08)
 
 - **KC-1 Kinetic Capacitor** (动能电容, shoulder, first in the list): opens a 3 s soak window (`G.kcap`). Inside it half of every hit is stopped and stored (`damagePlayer`, after the reflector's cut). When the window runs out, or on a second press 0.4 s in, the store comes out as a 15 m shockwave (`kcapRelease`): 50 + store x2.6, capped at 650, through `explodeAt` with label `p-kcap`; light enemies are thrown (`knockE`, 16 m/s) and enemy shots in range are wiped. 12 s cooldown. Golden wireframe bubble that brightens and spins faster as it fills; the HUD shows `CHARGE <store> · <time>`. Uses the shield model; the Echo boss substitutes missiles
