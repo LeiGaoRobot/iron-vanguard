@@ -36,6 +36,16 @@ export function xEventOf(seed, c, l) {
   const ks = Object.keys(XEV), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
   r(); return ks[Math.floor(r() * ks.length)];
 }
+// weekly route: the same seed (so the same map and events) for everyone in an ISO week, Monday to Sunday by local date,
+// always on Regular; best progress per week is save.best['xpw.<id>']
+export function xWeekId(d = new Date()) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);   // the Thursday of this week decides the year
+  const w = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`;
+}
+export function xWeekSeed(id) { let h = 0x811c9dc5; for (const ch of 'IV-week-' + id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export const XWEEK_DIFF = 'normal';
 export const xSecOf = (c) => Math.floor(c / (XROWS + 1));
 export const xIsBossCol = (c) => c % (XROWS + 1) === XROWS;
 

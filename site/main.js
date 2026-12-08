@@ -15,7 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
-import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
+import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1943,14 +1943,18 @@ function xpReplay() {   // the run's cards on a fresh player (one-off heals and 
   p.hp = Math.max(1, Math.round(p.maxHp * Math.min(1, x.hpK)));
   if (x.node && G.diff) { const sc = xNodeScale(x.node); G.diff.hp *= sc.hp; G.diff.dmg *= sc.dmg; }
 }
-function xpStart(seed) {
+function xpStart(seed, week) {
   const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
-  G.xp = newXp(sd, MISSIONS, cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }); xpSel = null; saveXp(G.xp);
+  G.xp = newXp(sd, MISSIONS, week ? XWEEK_DIFF : cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }); if (week) G.xp.week = week;
+  xpSel = null; saveXp(G.xp);
   sfx('ui'); buildExp();
 }
+function xpWeekStart() { const id = xWeekId(); xpStart(xWeekSeed(id), id); }
+const xpWeekBest = (id) => save.best['xpw.' + (id || xWeekId())] || 0;
 function xpBest() {
   const x = G.xp, k = 'xp.' + x.diff, v = x.won ? XCOLS : x.path.length;
   if (v > (save.best[k] || 0)) save.best[k] = v;
+  if (x.week && v > xpWeekBest(x.week)) save.best['xpw.' + x.week] = v;
   save.xpRuns = (save.xpRuns || 0) + 1; if (x.won) save.xpWins = (save.xpWins || 0) + 1;
   writeSave();
 }
@@ -2098,7 +2102,7 @@ function xpPadNav() {
   if (padHit(14) || padHit(12)) xpMove(-1);
   else if (padHit(15) || padHit(13)) xpMove(1);
   else if (padHit(0)) xpConfirm();
-  else if (padHit(3)) xpQuit();   // Y twice: abandon
+  else if (padHit(3)) { if (G.xp) xpQuit(); else xpWeekStart(); }   // Y twice: abandon; with no run, Y starts the weekly route
   else if (padHit(1)) { sfx('ui'); setState('title'); }
 }
 function xpEnd() { saveXp(null); G.xp = null; xpSel = null; sfx('ui'); setState('title'); }
@@ -2112,7 +2116,7 @@ function buildExp() {
   quit.textContent = tx('放弃远征', 'ABANDON'); xpQuitArm = 0;
   // header
   const nc = x ? Math.min(XCOLS - 1, x.at.c + 1) : 0, sec = xSecOf(nc);
-  $('xSub').textContent = x ? `${tx(XSEC[sec].zh, XSEC[sec].en)} · ${D(x.diff)}` : tx('三段航线 · 十二站 · 装甲、强化卡与武器一路继承，机体被击毁即远征结束', 'Three sectors · twelve stops · armour, cards and weapons carry over; lose your mech and the run is over');
+  $('xSub').textContent = x ? `${tx(XSEC[sec].zh, XSEC[sec].en)} · ${x.week ? tx(`本周航线 ${x.week} · `, `Weekly route ${x.week} · `) : ''}${D(x.diff)}` : tx('三段航线 · 十二站 · 装甲、强化卡与武器一路继承，机体被击毁即远征结束', 'Three sectors · twelve stops · armour, cards and weapons carry over; lose your mech and the run is over');
   $('xStat').innerHTML = x ? `<span>${tx('装甲', 'AP')} <i class="xhp"><i style="width:${Math.round(x.hpK * 100)}%"></i></i> <b>${Math.round(x.hpK * 100)}%</b></span><span>${tx('进度', 'Stops')} <b>${x.path.length}/${XCOLS}</b></span><span>${tx('重抽', 'Rerolls')} <b>${x.rerolls}</b></span><span>${tx('本次资金', 'Credits')} <b>${x.cr} C</b></span>` : '';
   $('xSecs').innerHTML = XSEC.map((S, i) => `<div class="${x && i === sec && !x.over ? 'on' : ''}">${tx(S.zh, S.en)}</div>`).join('');
   // map
@@ -2140,18 +2144,19 @@ function buildExp() {
     }
   } else map.innerHTML = `<div class="xempty">${Object.keys(XNODE).map((k) => `<span style="--nc:${XNODE[k].col}"><i>${tx(XNODE[k].g, XNODE[k].ge)}</i>${tx(XNODE[k].zh, XNODE[k].en)}</span>`).join('')}</div>`;
   // info panel + main button
-  go.classList.remove('hidden'); go.disabled = false; quit.classList.toggle('hidden', !x || x.over);
+  go.classList.remove('hidden'); go.disabled = false; quit.classList.toggle('hidden', !x || x.over); $('xWeek').classList.toggle('hidden', !!x);
   const best = save.best['xp.' + (x ? x.diff : cfg.diff)] || 0;
   if (!x) {
     info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('新远征', 'NEW EXPEDITION')} · ${D(cfg.diff)}</div>`
       + `<div class="xd">${tx('从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器，事件站随机遭遇。每段终点是头目任务，最后一站是头目连战。装甲只在任务之间少量恢复；机体被击毁远征即结束，任务目标失败则没有奖励并扣 30% 装甲。',
         'Pick your route across three lanes: battles and elites end with a pick-one-of-three upgrade, repair bays fix your armour, armouries swap weapons, event stops hold a random encounter. Each sector ends in a boss mission and the last stop is the Gauntlet. Armour only recovers a little between missions; if your mech is destroyed the run is over, and a lost objective pays nothing and costs 30% AP.')}</div>`
-      + `<div class="xd">${tx('出发配装：', 'Starting loadout: ')}${xpWName(cfg.R)} · ${xpWName(cfg.L)} · ${xpWName(cfg.S)} · ${tx('难度跟随标题页选择', 'difficulty follows the title screen')} · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}${save.xpWins ? tx(` · 已通关 ${save.xpWins} 次`, ` · cleared ${save.xpWins}×`) : ''}</div>`;
-    go.textContent = tx('开始远征', 'START EXPEDITION');
+      + `<div class="xd">${tx('出发配装：', 'Starting loadout: ')}${xpWName(cfg.R)} · ${xpWName(cfg.L)} · ${xpWName(cfg.S)} · ${tx('难度跟随标题页选择', 'difficulty follows the title screen')} · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}${save.xpWins ? tx(` · 已通关 ${save.xpWins} 次`, ` · cleared ${save.xpWins}×`) : ''}</div>`
+      + `<div class="xd">${tx(`本周航线 ${xWeekId()}：这一周所有人是同一张图、同样的事件，固定正规难度，每周一换。本周最佳 ${xpWeekBest() >= XCOLS ? '通关' : xpWeekBest() + '/' + XCOLS}`, `Weekly route ${xWeekId()}: the same map and events for everyone this week, always on Regular, new every Monday. Best this week ${xpWeekBest() >= XCOLS ? 'cleared' : xpWeekBest() + '/' + XCOLS}`)}</div>`;
+    go.textContent = tx('开始远征', 'START EXPEDITION'); $('xWeek').textContent = tx('本周航线', 'WEEKLY ROUTE');
   } else if (x.over) {
     info.innerHTML = `<div class="xt" style="--nc:${x.won ? '#ffc24a' : '#ff6a5a'}">${x.won ? tx('远征完成', 'EXPEDITION COMPLETE') : x.abandoned ? tx('远征已放弃', 'EXPEDITION ABANDONED') : tx('远征失败', 'EXPEDITION FAILED')}</div>`
       + `<div class="xm">${tx(`推进 ${x.won ? XCOLS : x.path.length}/${XCOLS} 站`, `${x.won ? XCOLS : x.path.length}/${XCOLS} stops`)}${x.lostAt ? ' · ' + tx('倒在 ', 'fell at ') + misName(x.lostAt.m) : ''}</div>`
-      + `<div class="xd">${tx('任务', 'Missions')} ${x.missions}${x.fails ? tx(`（失败 ${x.fails}）`, ` (${x.fails} failed)`) : ''} · ${tx('击毁', 'Kills')} ${x.kills} · ${tx('作战时间', 'Time')} ${fmt(x.t)} · ${tx('资金', 'Credits')} ${x.cr} C · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}</div>`;
+      + `<div class="xd">${tx('任务', 'Missions')} ${x.missions}${x.fails ? tx(`（失败 ${x.fails}）`, ` (${x.fails} failed)`) : ''} · ${tx('击毁', 'Kills')} ${x.kills} · ${tx('作战时间', 'Time')} ${fmt(x.t)} · ${tx('资金', 'Credits')} ${x.cr} C · ${tx('最佳', 'Best')} ${best >= XCOLS ? tx('通关', 'cleared') : best + '/' + XCOLS}${x.week ? tx(` · 本周航线最佳 ${xpWeekBest(x.week) >= XCOLS ? '通关' : xpWeekBest(x.week) + '/' + XCOLS}`, ` · weekly best ${xpWeekBest(x.week) >= XCOLS ? 'cleared' : xpWeekBest(x.week) + '/' + XCOLS}`) : ''}</div>`;
     go.textContent = tx('结束远征', 'END EXPEDITION');
   } else if (x.pend) {
     info.innerHTML = `<div class="xt" style="--nc:#ffc24a">${tx('待领取', 'UNCLAIMED')}</div><div class="xm">${x.pend.ev && XEV[x.pend.ev] ? tx(`${XEV[x.pend.ev].zh}：三选一强化${x.pend.tier === 'elite' ? '（必有史诗）' : ''}`, `${XEV[x.pend.ev].en}: pick one of three${x.pend.tier === 'elite' ? ' (one epic)' : ''}`) : tx('任务奖励：三选一强化', 'Mission reward: pick one of three')}</div>`;
@@ -2180,7 +2185,7 @@ function buildExp() {
   }
   const cards = x ? x.picks.filter((k) => typeof k !== 'object') : [];   // weapon swaps already show in the loadout line
   $('xBuild').innerHTML = x ? `${tx('配装：', 'Loadout: ')}${xpWName(x.lo.R)} · ${xpWName(x.lo.L)} · ${xpWName(x.lo.S)}` + (cards.length ? `<br>${tx('构筑：', 'Build: ')}${buildChips({ picks: cards })}` : '') : '';
-  if (!touch.active) $('xBuild').innerHTML += `<div class="xkeys">${pad.active ? tx('手柄：方向键选择 · A 确认 · B 返回 · Y 两次放弃', 'Pad: d-pad to choose · A to confirm · B back · Y twice to abandon') : tx('键盘：方向键选择 · 回车确认 · 数字键选维修 / 武器 · Esc 返回', 'Keys: arrows to choose · Enter to confirm · 1–4 for repairs / weapons · Esc back')}</div>`;
+  if (!touch.active) $('xBuild').innerHTML += `<div class="xkeys">${pad.active ? (x ? tx('手柄：方向键选择 · A 确认 · B 返回 · Y 两次放弃', 'Pad: d-pad to choose · A to confirm · B back · Y twice to abandon') : tx('手柄：A 开始远征 · Y 本周航线 · B 返回', 'Pad: A to start · Y for the weekly route · B back')) : tx('键盘：方向键选择 · 回车确认 · 数字键选维修 / 武器 · Esc 返回', 'Keys: arrows to choose · Enter to confirm · 1–4 for repairs / weapons · Esc back')}</div>`;
 }
 
 // ------------------------------------------------------------------ ion storm (shrinking safe zone)
@@ -3723,6 +3728,7 @@ $('pAbandon').onclick = () => { if (G.xp && G.xp.node && !run.over) { sfx('ui');
 $('rExp').onclick = () => { sfx('ui'); xpToMap(); };
 $('xGo').onclick = () => xpGo();
 $('xQuit').onclick = () => xpQuit();
+$('xWeek').onclick = () => xpWeekStart();
 $('xBack').onclick = () => { sfx('ui'); setState('title'); };
 $('mBack').onclick = () => { sfx('ui'); setState('title'); };
 $('gGo').onclick = uiSortie;
@@ -5237,7 +5243,7 @@ window.__iv = {
   },
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
-  xp: { start: (seed) => xpStart(seed), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
+  xp: { start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
     take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null })), scale: (n) => xNodeScale(n),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },

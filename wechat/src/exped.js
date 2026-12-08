@@ -49,7 +49,7 @@ export function drawExped() {
   const nc = x ? Math.min(XCOLS - 1, x.at.c + 1) : 0, sec = xSecOf(nc);
   // header
   text('远征', R.back.x + 0.1 * u, 0.62 * u, 0.62 * u, PAL.ink, 'left', 800);
-  text(x ? `${XSEC[sec].zh} · ${DIFF_CN[x.diff] || ''}` : '三段航线 · 十二站 · 机体被击毁即结束', R.back.x + 1.75 * u, 0.66 * u, 0.3 * u, PAL.dim, 'left');
+  text(x ? `${XSEC[sec].zh} · ${x.week ? `本周航线 ${x.week.slice(5)} · ` : ''}${DIFF_CN[x.diff] || ''}` : '三段航线 · 十二站 · 机体被击毁即结束', R.back.x + 1.75 * u, 0.66 * u, 0.3 * u, PAL.dim, 'left');
   if (x) {
     const bw = 2.6 * u, bx = W - 0.6 * u - bw;
     bar(bx, 0.44 * u, bw, 0.36 * u, x.hpK, x.hpK < 0.3 ? PAL.red : PAL.green, '装甲', `${Math.round(x.hpK * 100)}%`);
@@ -65,6 +65,7 @@ export function drawExped() {
   else { drawMap(R, x); drawInfo(R, x); }
   // buttons
   button(R.back, '返回标题', PAL.dim, 0.4);
+  if (!x) button(R.quit, '本周航线', PAL.cyan, 0.4);   // same map for everyone this week, on 正规
   if (x && !x.over) button(R.quit, Date.now() - XS.quitT < 3000 ? '再点一次确认' : '放弃远征', Date.now() - XS.quitT < 3000 ? PAL.red : PAL.dim, 0.4);
   const sel = x && reach(x).find((n) => { const s = I.xp.selected(); return s && s.c === n.c && s.l === n.l; });
   const gl = goLabel(x, sel);
@@ -86,6 +87,9 @@ function drawIntro(R) {
   flat(`新远征 · ${DIFF_CN[c.diff] || ''}难度`, R.info.x + pad, R.info.y + 0.4 * u, 0.3 * u, PAL.amber, 'left', 700);
   const t = '从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器，事件站随机遭遇。每段终点是头目任务，最后一站是头目连战。机体被击毁远征即结束；任务目标失败没有奖励，装甲 −30%。';
   lines(t, R.info.w - 2 * pad, 0.28 * u, 3).forEach((ln, j) => flat(ln, R.info.x + pad, R.info.y + 0.88 * u + j * 0.42 * u, 0.28 * u, PAL.ink, 'left', 500));
+  const wk = I.xp.weekInfo();
+  flat(`本周航线 ${wk.id}：这一周所有人同一张图、同样的事件，固定正规难度，每周一换 · 本周最佳 ${wk.best >= XCOLS ? '通关' : wk.best + '/' + XCOLS}`,
+    R.info.x + pad, R.info.y + R.info.h - 0.85 * u, 0.26 * u, PAL.cyan, 'left', 500, R.info.w - 2 * pad);
   flat(`出发配装：${wn(c.R)} · ${wn(c.L)} · ${wn(c.S)}（可在机库更改）· 最佳 ${best >= XCOLS ? '通关' : best + '/' + XCOLS}${I.save.xpWins ? ` · 已通关 ${I.save.xpWins} 次` : ''}`,
     R.info.x + pad, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, R.info.w - 2 * pad);
 }
@@ -165,6 +169,7 @@ function drawInfo(R, x) {
 export function expedTouch(tx, ty) {
   const I = ctx.iv(), R = rects(), x = st();
   if (inRect(R.back, tx, ty)) { XS.quitT = 0; I.setState('title'); return; }
+  if (!x && inRect(R.quit, tx, ty)) { I.setTouch(true); I.xp.week(); return; }
   if (x && !x.over && inRect(R.quit, tx, ty)) {
     if (Date.now() - XS.quitT > 3000) { XS.quitT = Date.now(); ctx.toast('再点一次「确认」放弃这次远征'); return; }
     XS.quitT = 0; I.xp.quit(); return;
