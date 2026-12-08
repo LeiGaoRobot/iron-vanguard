@@ -31,9 +31,17 @@ export const XEV = {
   overclock: { zh: '实验超频', en: 'Experimental overclock', d: '一名工程师愿意给你装上没测试过的超频模块，但要先拆掉一部分装甲腾出空间。', de: 'An engineer offers an untested overclock module, but some armour has to come off to make room.' },
   crew: { zh: '野战维修队', en: 'Field crew', d: '一支正在撤离的友军维修队，愿意停下来帮你一次。', de: 'A friendly repair crew on its way out. They can stop and help you once.' },
   salvage: { zh: '残骸回收', en: 'Wreck salvage', d: '敌方运输机的残骸里还有能用的部件。', de: 'There are usable parts in the wreck of an enemy transport.' },
+  // not a map stop: the choice every run opens with (pool: false keeps it out of xEventOf)
+  start: { zh: '出发补给', en: 'Departure supplies', d: '出发前，后勤备好了三份补给，只能带走一份。', de: 'Before you set off, logistics has three supply crates ready. You can take one.', pool: false },
 };
+export const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
+export function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
+  const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
+  for (let i = k.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [k[i], k[j]] = [k[j], k[i]]; }
+  return k.slice(0, 3);
+}
 export function xEventOf(seed, c, l) {
-  const ks = Object.keys(XEV), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
+  const ks = Object.keys(XEV).filter((k) => XEV[k].pool !== false), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
   r(); return ks[Math.floor(r() * ks.length)];
 }
 // weekly route: the same seed (so the same map and events) for everyone in an ISO week, Monday to Sunday by local date,

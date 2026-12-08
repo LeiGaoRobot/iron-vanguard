@@ -15,7 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
-import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
+import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -594,7 +594,7 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r184 deprecated PCFSoft and used PCF anyway; asking for it directly drops the console warning
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xc4cfd8);
@@ -1949,6 +1949,7 @@ function xpReplay() {   // the run's cards on a fresh player (one-off heals and 
 function xpStart(seed, week) {
   const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   G.xp = newXp(sd, MISSIONS, week ? XWEEK_DIFF : cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }); if (week) G.xp.week = week;
+  G.xp.visit = { c: -1, l: 1, type: 'event', ev: 'start', offers: null }; xpOpt = 0;   // every run opens with the departure supplies
   xpSel = null; saveXp(G.xp);
   sfx('ui'); buildExp();
 }
@@ -2043,6 +2044,16 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
   const cash = (k) => Math.round(XPR.cash * k * DIFFS[x.diff].cr), give = (c) => { save.cr += c; x.cr += c; writeSave(); };
   const fix = (k) => { x.hpK = Math.min(1, x.hpK + k); }, hurt = (k) => { x.hpK = Math.max(0.1, x.hpK - k); };
   const pick = (tier) => { x.pend = { tier, ev }; };
+  if (ev === 'start') {   // departure supplies: three of five, fixed by the seed; the two cards go straight into the build
+    const B = {
+      epic: { t: tx('史诗补给', 'Epic cache'), d: tx('立刻进行一次必有史诗的三选一', 'pick one of three right away, one of them epic'), col: '#ff8a5a', f: () => pick('elite') },
+      rr: { t: tx('情报包', 'Intel pack'), d: tx('重抽 +3', '+3 rerolls'), f: () => { x.rerolls += 3; } },
+      cash: { t: tx('军费', 'War chest'), d: tx(`资金 +${cash(2)} C`, `+${cash(2)} credits`), f: () => give(cash(2)) },
+      fcs: { t: tx('火控预装', 'Tuned fire control'), d: tx('带着「火控超频」出发：全武器伤害 +8%', 'start with Fire Control OC: all weapon damage +8%'), f: () => { x.picks.push('fcs'); } },
+      plate: { t: tx('加挂装甲', 'Extra plating'), d: tx('带着「附加装甲板」出发：最大装甲 +12%', 'start with Bolt-on Plates: max AP +12%'), f: () => { x.picks.push('plate'); } },
+    };
+    return xBoonsOf(x.seed).map((k) => B[k]);
+  }
   if (ev === 'depot') return [
     { t: tx('撬开主舱', 'Force the hatch'), d: tx('装甲 −10% · 三选一强化', '−10% AP · pick one of three upgrades'), f: () => { hurt(0.1); pick('fight'); } },
     { t: tx('抽走燃料', 'Drain the fuel'), d: tx('修复 20% 装甲', 'repair 20% AP'), f: () => fix(0.2) },
@@ -2065,7 +2076,8 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
 }
 function xpTake(i) {
   const x = G.xp, o = xpOptions()[i]; if (!o) return;
-  o.f(); const v = x.visit; x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); x.visit = null; xpSel = null;
+  o.f(); const v = x.visit; if (v.c >= 0) { x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); }   // c −1: the departure supplies, not a stop
+  x.visit = null; xpSel = null;
   saveXp(x); sfx('repair'); buildExp();
 }
 function xpGo() {

@@ -21172,7 +21172,7 @@ const stackOf = (rl, k) => lv(rl, k);
 return { RAR, TAG, newRun, tuneWeapon, CARDS, rollHand, applyCard, stackOf };
 })();
 // ---------------- expedition.js ----------------
-const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
+const { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf } = (() => {
 // Expedition: a roguelite run across three sectors of campaign missions on a branching map.
 // Armour, draft cards (draft.js) and weapon swaps carry over from node to node. Being destroyed ends the run;
 // a lost objective with the mech still standing pays nothing and costs armour.
@@ -21205,9 +21205,17 @@ const XEV = {
   overclock: { zh: '实验超频', en: 'Experimental overclock', d: '一名工程师愿意给你装上没测试过的超频模块，但要先拆掉一部分装甲腾出空间。', de: 'An engineer offers an untested overclock module, but some armour has to come off to make room.' },
   crew: { zh: '野战维修队', en: 'Field crew', d: '一支正在撤离的友军维修队，愿意停下来帮你一次。', de: 'A friendly repair crew on its way out. They can stop and help you once.' },
   salvage: { zh: '残骸回收', en: 'Wreck salvage', d: '敌方运输机的残骸里还有能用的部件。', de: 'There are usable parts in the wreck of an enemy transport.' },
+  // not a map stop: the choice every run opens with (pool: false keeps it out of xEventOf)
+  start: { zh: '出发补给', en: 'Departure supplies', d: '出发前，后勤备好了三份补给，只能带走一份。', de: 'Before you set off, logistics has three supply crates ready. You can take one.', pool: false },
 };
+const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
+function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
+  const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
+  for (let i = k.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [k[i], k[j]] = [k[j], k[i]]; }
+  return k.slice(0, 3);
+}
 function xEventOf(seed, c, l) {
-  const ks = Object.keys(XEV), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
+  const ks = Object.keys(XEV).filter((k) => XEV[k].pool !== false), r = rng(((seed >>> 0) ^ Math.imul(c + 1, 73856093) ^ Math.imul(l + 1, 19349663)) >>> 0);
   r(); return ks[Math.floor(r() * ks.length)];
 }
 // weekly route: the same seed (so the same map and events) for everyone in an ISO week, Monday to Sunday by local date,
@@ -21274,7 +21282,7 @@ function xNodeScale(n) {   // the final Gauntlet is four bosses already: sector 
 }
 const xStepOf = (x) => x.path.length;   // nodes cleared
 
-return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf };
+return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, xStepOf };
 })();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
@@ -21872,7 +21880,7 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r184 deprecated PCFSoft and used PCF anyway; asking for it directly drops the console warning
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xc4cfd8);
@@ -23227,6 +23235,7 @@ function xpReplay() {   // the run's cards on a fresh player (one-off heals and 
 function xpStart(seed, week) {
   const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   G.xp = newXp(sd, MISSIONS, week ? XWEEK_DIFF : cfg.diff, { R: cfg.R, L: cfg.L, S: cfg.S }); if (week) G.xp.week = week;
+  G.xp.visit = { c: -1, l: 1, type: 'event', ev: 'start', offers: null }; xpOpt = 0;   // every run opens with the departure supplies
   xpSel = null; saveXp(G.xp);
   sfx('ui'); buildExp();
 }
@@ -23321,6 +23330,16 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
   const cash = (k) => Math.round(XPR.cash * k * DIFFS[x.diff].cr), give = (c) => { save.cr += c; x.cr += c; writeSave(); };
   const fix = (k) => { x.hpK = Math.min(1, x.hpK + k); }, hurt = (k) => { x.hpK = Math.max(0.1, x.hpK - k); };
   const pick = (tier) => { x.pend = { tier, ev }; };
+  if (ev === 'start') {   // departure supplies: three of five, fixed by the seed; the two cards go straight into the build
+    const B = {
+      epic: { t: tx('史诗补给', 'Epic cache'), d: tx('立刻进行一次必有史诗的三选一', 'pick one of three right away, one of them epic'), col: '#ff8a5a', f: () => pick('elite') },
+      rr: { t: tx('情报包', 'Intel pack'), d: tx('重抽 +3', '+3 rerolls'), f: () => { x.rerolls += 3; } },
+      cash: { t: tx('军费', 'War chest'), d: tx(`资金 +${cash(2)} C`, `+${cash(2)} credits`), f: () => give(cash(2)) },
+      fcs: { t: tx('火控预装', 'Tuned fire control'), d: tx('带着「火控超频」出发：全武器伤害 +8%', 'start with Fire Control OC: all weapon damage +8%'), f: () => { x.picks.push('fcs'); } },
+      plate: { t: tx('加挂装甲', 'Extra plating'), d: tx('带着「附加装甲板」出发：最大装甲 +12%', 'start with Bolt-on Plates: max AP +12%'), f: () => { x.picks.push('plate'); } },
+    };
+    return xBoonsOf(x.seed).map((k) => B[k]);
+  }
   if (ev === 'depot') return [
     { t: tx('撬开主舱', 'Force the hatch'), d: tx('装甲 −10% · 三选一强化', '−10% AP · pick one of three upgrades'), f: () => { hurt(0.1); pick('fight'); } },
     { t: tx('抽走燃料', 'Drain the fuel'), d: tx('修复 20% 装甲', 'repair 20% AP'), f: () => fix(0.2) },
@@ -23343,7 +23362,8 @@ function xpEventOptions(x, ev) {   // costs never take armour below 10%; a pick 
 }
 function xpTake(i) {
   const x = G.xp, o = xpOptions()[i]; if (!o) return;
-  o.f(); const v = x.visit; x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); x.visit = null; xpSel = null;
+  o.f(); const v = x.visit; if (v.c >= 0) { x.at = { c: v.c, l: v.l }; x.path.push({ c: v.c, l: v.l }); }   // c −1: the departure supplies, not a stop
+  x.visit = null; xpSel = null;
   saveXp(x); sfx('repair'); buildExp();
 }
 function xpGo() {
