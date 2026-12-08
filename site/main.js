@@ -1111,6 +1111,9 @@ for (const b of document.querySelectorAll('#tBtns button')) {
 $('tPause').addEventListener('touchstart', (e) => { e.preventDefault(); if (state === 'play') setState('pause'); }, { passive: false });
 document.addEventListener('pointerlockerror', () => { freeMouse = true; showHint(T_('浏览器不允许锁定鼠标：准星跟随光标，光标靠近屏幕边缘会转动视角'), 4); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setState('pause'); });
+// lost WebGL context (mobile browsers and Android WebViews drop it under memory pressure): three.js prevents the default and rebuilds its GL
+// state on restore (checked with WEBGL_lose_context: the frame comes back), but nothing is drawn meanwhile, so stop the fight instead of playing blind
+if (canvas && canvas.addEventListener) canvas.addEventListener('webglcontextlost', () => { G.ctxLost = (G.ctxLost || 0) + 1; if (state === 'play') setState('pause'); });
 
 // ------------------------------------------------------------------ camera
 const cam = { yaw: 0, pitch: -0.05, dist: 11, fov: 68 };
