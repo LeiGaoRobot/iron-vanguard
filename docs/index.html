@@ -276,6 +276,19 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 .mis small { color: var(--dim); font-size: 12px; line-height: 1.5; }
 .mis small.best { color: var(--amber); }
 #medals .card { padding-top: 8px; padding-bottom: 6px; }
+#cTop { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0 8px; }
+#cTop div { background: rgba(95, 227, 255, 0.06); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#cTop small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cTop b { font-family: var(--num); font-size: 20px; color: var(--cyan); white-space: nowrap; }
+#career .ccols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#career h3 { margin: 4px 0 4px; font-size: 13px; color: var(--amber); letter-spacing: 1px; }
+#career h4 { margin: 6px 0 2px; font-size: 12px; color: var(--dim); font-weight: 600; }
+#career .crow { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid rgba(120, 220, 255, 0.1); }
+#career .crow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#career .crow b { font-family: var(--num); white-space: nowrap; }
+#career .crow small { color: var(--dim); font-weight: 400; }
+#career .crow.dim { color: var(--dim); }
+@media (max-width: 760px) { #cTop { grid-template-columns: repeat(3, 1fr); } #career .ccols { grid-template-columns: 1fr; } }
 #mList { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px 2px; margin-top: 4px; }
 #mList .medal { display: flex; gap: 4px; align-items: center; padding: 0 5px; line-height: 1.15; border: 1px solid rgba(95, 227, 255, 0.18); background: rgba(10, 16, 24, 0.5); opacity: 0.72; }
 #mList .medal.on { opacity: 1; border-color: var(--amber); background: rgba(255, 190, 80, 0.1); }
@@ -494,10 +507,18 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card" style="max-width: 1240px">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px"><span data-en="Earned">勋章 · 已获得</span> <b id="mCount" class="crv">0 / 0</b> <span data-en="· each medal pays out once">· 每枚勋章奖励一次资金</span></span></div>
     <div id="mList"></div>
-    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button></div>
+    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button><button id="mCareer" data-en="CAREER STATS">生涯数据</button></div>
   </div>
 </div>
 
+<div id="career" class="overlay hidden">
+  <div class="card" style="max-width: 1100px">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CAREER</h2><span id="cSince" style="color:var(--dim); font-size:12px"></span></div>
+    <div id="cTop"></div>
+    <div class="ccols"><div><h3 data-en="Most played">最常出击</h3><div id="cMis"></div></div><div><h3 data-en="Weapons">武器</h3><div id="cWpn"></div></div><div><h3 data-en="Kills by type">击毁统计</h3><div id="cKill"></div></div></div>
+    <div class="btns"><button class="primary" id="cBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
 <div id="draft" class="overlay hidden">
   <div class="card">
     <div id="dHead"><h2 id="dTitle">CHOOSE AN UPGRADE</h2><span id="dSub"></span></div>
@@ -22326,6 +22347,8 @@ function pollPad() {
   else if (state === 'title' && padHit(0)) uiSortie();
   else if (state === 'title' && padHit(3)) { initAudio(); setState('garage'); }
   else if (state === 'title' && padHit(2)) { initAudio(); setState('medals'); }
+  else if (state === 'medals' && padHit(2)) setState('career');
+  else if (state === 'career' && (padHit(1) || padHit(0))) setState('medals');
   else if (state === 'medals' && (padHit(1) || padHit(0))) setState('title');
   else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
   else if (state === 'garage' && padHit(0)) uiSortie();
@@ -25236,6 +25259,7 @@ function finish(win) {
   const mm = modMul(); if (mm > 1) { run.cr = Math.round(run.cr * mm); bonus = Math.round(bonus * mm); }
   const earned = run.cr + bonus;
   save.cr += earned; save.earned = (save.earned || 0) + earned;
+  careerNote(win, tm);
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
   const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
   writeSave();
@@ -25257,7 +25281,7 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
@@ -25277,6 +25301,7 @@ function setState(s) {
   if (s === 'exped') buildExp();
   if (s === 'pause') { const xl = !!(G.xp && G.xp.node); $('pRestart').classList.toggle('hidden', xl); $('pGarage').classList.toggle('hidden', xl); $('pAbandon').classList.toggle('hidden', !xl); }
   if (s === 'medals') buildMedals();
+  if (s === 'career') buildCareer();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
   if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
@@ -25297,6 +25322,8 @@ function resume() { setState('play'); if (!freeMouse && !touch.active) requestLo
 $('btnSortie').onclick = uiSortie;
 $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
+$('mCareer').onclick = () => { sfx('ui'); setState('career'); };
+$('cBack').onclick = () => { sfx('ui'); setState('medals'); };
 $('btnExp').onclick = () => { initAudio(); sfx('ui'); setState('exped'); };
 $('pAbandon').onclick = () => { if (G.xp && G.xp.node && !run.over) { sfx('ui'); run.retreat = true; finish(false); } };
 $('rExp').onclick = () => { sfx('ui'); xpToMap(); };
@@ -25664,6 +25691,45 @@ function checkMedals(r) {
     if (ok) { save.medals[m.id] = Date.now(); save.cr += m.cr; got.push(m); }
   }
   return got;
+}
+// ------------------------------------------------------------------ career (v77): lifetime numbers from save.car (runs since v77) and save.tally (kills, older)
+const KIND_NAME = { walker: ['步行机', 'Walker'], drone: ['无人机', 'Drone'], turret: ['炮台', 'Turret'], bulwark: ['护盾坦克', 'Bulwark'], gunship: ['武装直升机', 'Gunship'], raider: ['敌方机甲', 'Enemy mech'], boss: ['头目', 'Boss'], relay: ['中继塔', 'Relay tower'], stalker: ['潜猎者', 'Stalker'], mender: ['维修无人机', 'Mender'], crawler: ['自爆蜘蛛', 'Crawler'], sapper: ['布雷机', 'Sapper'], jammer: ['干扰机', 'Jammer'], dropship: ['运输机', 'Dropship'], howitzer: ['自走炮', 'Howitzer'], warden: ['穹盾发生器', 'Warden'], burrower: ['钻地虫', 'Burrower'], train: ['装甲列车', 'Ironclad'], grappler: ['钩锁机', 'Grappler'], eel: ['雷鳗', 'Eel'], jet: ['攻击机', 'Striker'], splitter: ['分裂球', 'Splitter'], skimmer: ['气垫炮艇', 'Skimmer'], prism: ['棱镜', 'Prism'], fencer: ['栅栏机', 'Fencer'], swarm: ['自爆蜂', 'Swarm drone'], hive: ['蜂巢', 'Hive'], blinker: ['闪影', 'Blinker'], watch: ['瞭望塔', 'Watchtower'], frost: ['寒霜炮', 'Frostcaster'], blimp: ['飞艇', 'Airship'], mirage: ['幻象机', 'Mirage'], deflector: ['偏导机', 'Deflector'], rammer: ['破城锤', 'Rammer'], leaper: ['跃击者', 'Leaper'], herald: ['号令机', 'Herald'], leech: ['寄生体', 'Leech'], disarmer: ['缴械机', 'Disarmer'], snatcher: ['抢夺机', 'Snatcher'], lurker: ['伏击者', 'Lurker'], planter: ['爆破机', 'Planter'], scav: ['拾荒者', 'Scavenger'], hijack: ['劫控机', 'Hijacker'], shade: ['幽影', 'Shade'], citadel: ['要塞', 'Citadel'], tower: ['防御塔', 'Defence tower'], engineer: ['工程车', 'Engineer'], anchor: ['重力锁', 'Grav-Lock'], dish: ['卫星天线', 'Satellite dish'], torcher: ['喷火坦克', 'Torcher'], courier: ['数据信使', 'Courier'], cruise: ['巡航导弹', 'Cruise missile'], launcher: ['导弹车', 'Launcher'], weaver: ['织网者', 'Weaver'], reviver: ['复苏者', 'Reviver'], dazzler: ['眩惑机', 'Dazzler'], marshal: ['指挥官', 'Marshal'], pulsar: ['脉冲塔', 'Pulsar'], fab: ['制造厂', 'Fabricator'], forklift: ['装卸机', 'Forklift'], pump: ['潮汐泵', 'Tide pump'], swapper: ['交换机', 'Swapper'], bionode: ['菌巢', 'Hive node'], tumor: ['菌瘤', 'Tumor'], seeder: ['播种者', 'Seeder'], bloater: ['胀辐球', 'Bloater'], adaptor: ['适应者', 'Adaptor'], sprayer: ['喷涂车', 'Sprayer'], scrambler: ['扰频机', 'Scrambler'], dyad: ['双子机', 'Dyad'], raptor: ['迅猛机', 'Raptor'], injector: ['注入塔', 'Injector'], gyro: ['陀螺机', 'Gyro'], aerogen: ['升力引擎', 'Lift engine'], swatter: ['拍击机', 'Swatter'], nemesis: ['追猎者', 'Nemesis'], furnace: ['太阳能熔炉', 'Solar furnace'], scorch: ['焚风机', 'Scorcher'], chrono: ['时序锚', 'Chrono anchor'], revert: ['回溯者', 'Reverter'], icpt: ['拦截者', 'Interceptor'], jaillock: ['牢笼锁', 'Cage lock'], jailer: ['典狱机', 'Jailer'], designator: ['标定机', 'Designator'], mason: ['筑墙机', 'Mason'], dribbler: ['带球机', 'Dribbler'], shatterer: ['碎裂机', 'Shatterer'], firebug: ['纵火机', 'Firebug'], colossus: ['巨像', 'Colossus'], leviathan: ['沙海巨虫', 'Leviathan'], beast: ['巨龟', 'Behemoth'], echo: ['镜像', 'Echo'], dropFull: ['满载运输机', 'Loaded dropship'] };
+const kindName = (k) => { const n = KIND_NAME[k]; return n ? tx(n[0], n[1]) : k; };
+function careerNote(win, tm) {
+  const s = G.stats, C = save.car || (save.car = { runs: 0, wins: 0, t: 0, kills: 0, dmg: 0, taken: 0, shots: 0, hits: 0, best: 0, w: {}, f: {}, m: {}, since: Date.now() });
+  C.runs++; if (win) C.wins++; C.t += tm; C.kills += s.kills || 0; C.dmg += Math.round(s.dmgDealt || 0); C.taken += Math.round(s.dmgTaken || 0);
+  C.shots += s.shots || 0; C.hits += Math.min(s.hits || 0, s.shots || 0); C.best = Math.max(C.best || 0, s.kills || 0);
+  for (const k of new Set([cfg.R, cfg.L, cfg.S])) { if (!WEAPONS[k]) continue; const w = C.w[k] || (C.w[k] = [0, 0]); w[0]++; if (win) w[1]++; }
+  const fk = myFrame(), f = C.f[fk] || (C.f[fk] = [0, 0]); f[0]++; if (win) f[1]++;
+  const mk = cfg.mission, m = C.m[mk] || (C.m[mk] = [0, 0]); m[0]++; if (win) m[1]++;
+}
+function careerView() {
+  const C = save.car || { runs: 0, wins: 0, t: 0, kills: 0, dmg: 0, taken: 0, shots: 0, hits: 0, best: 0, w: {}, f: {}, m: {} }, T = save.tally || {};
+  const hm = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? tx(`${h} 小时 ${m} 分`, `${h} h ${m} min`) : tx(`${m} 分钟`, `${m} min`); }, pct = (a, b) => (b ? Math.round(a / b * 100) : 0) + '%';
+  const big = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
+  const top = [
+    [tx('出击', 'Sorties'), String(C.runs)], [tx('胜利', 'Wins'), `${C.wins} · ${pct(C.wins, C.runs)}`], [tx('作战时间', 'Time in battle'), hm(C.t)],
+    [tx('击毁（全部）', 'Kills (all time)'), String(T.all || 0)], [tx('单局最多击毁', 'Most kills in a run'), String(C.best || 0)],
+    [tx('造成伤害', 'Damage dealt'), big(C.dmg)], [tx('承受伤害', 'Damage taken'), big(C.taken)], [tx('命中率', 'Accuracy'), pct(C.hits, C.shots)],
+    [tx('累计资金', 'Credits earned'), big(save.earned || 0)], [tx('战役', 'Campaign'), `${campWins()} / ${campTotal()}`],
+    [tx('勋章', 'Medals'), `${MEDALS.filter((m) => save.medals[m.id]).length} / ${MEDALS.length}`], [tx('王牌', 'Aces beaten'), `${Object.keys(ACES).filter(aceWon).length} / ${Object.keys(ACES).length}`],
+  ];
+  const rows = (o, name, n) => Object.entries(o).filter(([k]) => name(k)).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).slice(0, n).map(([k, v]) => [name(k), v[0], v[1]]);
+  const mis = rows(C.m, (k) => (MISSIONS[k] && !MISSIONS[k].range ? misName(k) : ''), 8);
+  const wpn = rows(C.w, (k) => (WEAPONS[k] ? WEAPONS[k].name : ''), 8);
+  const frm = rows(C.f, (k) => (FRAMES[k] ? (EN() ? FRAMES[k].e : FRAMES[k].name) : ''), 3);
+  const kills = Object.entries(T).filter(([k]) => k !== 'all' && k !== 'dropFull').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => [kindName(k), v]);
+  return { top, mis, wpn, frm, kills, since: C.since || 0 };
+}
+function buildCareer() {
+  const V = careerView(), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('cTop').innerHTML = V.top.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
+  const list = (rs, wl) => rs.length ? rs.map((r) => `<div class="crow"><span>${esc(r[0])}</span><b>${wl ? `${r[1]}<small> · ${tx('胜', 'won')} ${r[2]}</small>` : r[1]}</b></div>`).join('') : `<div class="crow dim">${tx('还没有记录', 'Nothing yet')}</div>`;
+  $('cMis').innerHTML = list(V.mis, true);
+  $('cWpn').innerHTML = list(V.wpn, true) + `<h4>${tx('机体', 'Frames')}</h4>` + list(V.frm, true);
+  $('cKill').innerHTML = list(V.kills, false);
+  const d = V.since ? new Date(V.since) : null;
+  $('cSince').textContent = d ? tx(`出击记录自 ${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} 起 · 击毁统计包含更早的存档`, `Sorties recorded since ${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} · kill counts include older saves`) : tx('打完一局后开始记录', 'Recording starts after your next run');
 }
 function buildMedals() {
   const el = $('mList'); el.innerHTML = '';
@@ -26831,6 +26897,7 @@ window.__iv = {
     take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
+  career: () => careerView(),
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave,
   mouse, pad, setPadActive, pollPad, touch, setTouch,

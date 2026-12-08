@@ -279,6 +279,19 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 .mis small { color: var(--dim); font-size: 12px; line-height: 1.5; }
 .mis small.best { color: var(--amber); }
 #medals .card { padding-top: 8px; padding-bottom: 6px; }
+#cTop { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0 8px; }
+#cTop div { background: rgba(95, 227, 255, 0.06); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#cTop small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cTop b { font-family: var(--num); font-size: 20px; color: var(--cyan); white-space: nowrap; }
+#career .ccols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#career h3 { margin: 4px 0 4px; font-size: 13px; color: var(--amber); letter-spacing: 1px; }
+#career h4 { margin: 6px 0 2px; font-size: 12px; color: var(--dim); font-weight: 600; }
+#career .crow { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid rgba(120, 220, 255, 0.1); }
+#career .crow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#career .crow b { font-family: var(--num); white-space: nowrap; }
+#career .crow small { color: var(--dim); font-weight: 400; }
+#career .crow.dim { color: var(--dim); }
+@media (max-width: 760px) { #cTop { grid-template-columns: repeat(3, 1fr); } #career .ccols { grid-template-columns: 1fr; } }
 #mList { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px 2px; margin-top: 4px; }
 #mList .medal { display: flex; gap: 4px; align-items: center; padding: 0 5px; line-height: 1.15; border: 1px solid rgba(95, 227, 255, 0.18); background: rgba(10, 16, 24, 0.5); opacity: 0.72; }
 #mList .medal.on { opacity: 1; border-color: var(--amber); background: rgba(255, 190, 80, 0.1); }
@@ -497,10 +510,18 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card" style="max-width: 1240px">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px"><span data-en="Earned">勋章 · 已获得</span> <b id="mCount" class="crv">0 / 0</b> <span data-en="· each medal pays out once">· 每枚勋章奖励一次资金</span></span></div>
     <div id="mList"></div>
-    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button></div>
+    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button><button id="mCareer" data-en="CAREER STATS">生涯数据</button></div>
   </div>
 </div>
 
+<div id="career" class="overlay hidden">
+  <div class="card" style="max-width: 1100px">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CAREER</h2><span id="cSince" style="color:var(--dim); font-size:12px"></span></div>
+    <div id="cTop"></div>
+    <div class="ccols"><div><h3 data-en="Most played">最常出击</h3><div id="cMis"></div></div><div><h3 data-en="Weapons">武器</h3><div id="cWpn"></div></div><div><h3 data-en="Kills by type">击毁统计</h3><div id="cKill"></div></div></div>
+    <div class="btns"><button class="primary" id="cBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
 <div id="draft" class="overlay hidden">
   <div class="card">
     <div id="dHead"><h2 id="dTitle">CHOOSE AN UPGRADE</h2><span id="dSub"></span></div>

@@ -113,7 +113,11 @@ function items() {
     const met = aces.filter((a) => a.name !== '？？？'), unmet = aces.length - met.length;   // unseen ones fold into one line
     const head = aces.length ? [{ kind: 'head', name: `王牌机师 ${el('gAceN').textContent || ''} · 在任务中随机空降，首次击败解锁同款涂装` }, ...met,
       ...(unmet ? [{ kind: 'note', name: `还有 ${unmet} 名王牌尚未遭遇` }] : []), { kind: 'head', name: '勋章' }] : [];
-    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...head].concat(kids('mList').map(medalItem));
+    const CV = I.career ? I.career() : null, cv = (k) => (CV ? (CV.top.find((r) => r[0] === k) || [])[1] || '' : '');
+    const car = CV ? [{ kind: 'head', name: '生涯数据' }, { kind: 'note', name: `出击 ${cv('出击')} · 胜利 ${cv('胜利')} · 作战时间 ${cv('作战时间')} · 击毁 ${cv('击毁（全部）')} · 命中率 ${cv('命中率')}` },
+      ...(CV.wpn.length ? [{ kind: 'note', name: `最常用武器：${CV.wpn.slice(0, 3).map((r) => `${r[0]}（${r[1]} 局）`).join('、')}` }] : []),
+      ...(CV.kills.length ? [{ kind: 'note', name: `击毁最多：${CV.kills.slice(0, 4).map((r) => `${r[0]} ${r[1]}`).join(' · ')}` }] : [])] : [];
+    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...car, ...head].concat(kids('mList').map(medalItem));
   }
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
