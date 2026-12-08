@@ -84,7 +84,7 @@ function drawIntro(R) {
   const I = ctx.iv(), u = unit(), c = I.cfg, best = I.save.best['xp.' + c.diff] || 0, pad = 0.3 * u;
   box(R.info, 'rgba(10,18,26,0.86)', 'rgba(255,194,74,0.6)', 1.5);
   flat(`新远征 · ${DIFF_CN[c.diff] || ''}难度`, R.info.x + pad, R.info.y + 0.4 * u, 0.3 * u, PAL.amber, 'left', 700);
-  const t = '从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器。每段终点是头目任务，最后一站是头目连战。机体被击毁远征即结束；任务目标失败没有奖励，装甲 −30%。';
+  const t = '从三条航线中挑路线：战斗与精英任务后三选一强化卡，维修站修理装甲，军械库更换武器，事件站随机遭遇。每段终点是头目任务，最后一站是头目连战。机体被击毁远征即结束；任务目标失败没有奖励，装甲 −30%。';
   lines(t, R.info.w - 2 * pad, 0.28 * u, 3).forEach((ln, j) => flat(ln, R.info.x + pad, R.info.y + 0.88 * u + j * 0.42 * u, 0.28 * u, PAL.ink, 'left', 500));
   flat(`出发配装：${wn(c.R)} · ${wn(c.L)} · ${wn(c.S)}（可在机库更改）· 最佳 ${best >= XCOLS ? '通关' : best + '/' + XCOLS}${I.save.xpWins ? ` · 已通关 ${I.save.xpWins} 次` : ''}`,
     R.info.x + pad, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, R.info.w - 2 * pad);
