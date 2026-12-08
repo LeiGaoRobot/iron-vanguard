@@ -345,6 +345,11 @@ The canvas HUD used to work out only ammo / reload / cooldown itself, and everyt
 - Tags under the top bars (`drawStatusTags`): incoming missiles (`#mAlert`), `#flareTag` (the per-mission status line), spotted by a watchtower, ECM jamming; below the training bar while it shows
 - `drawMarkers`: lock boxes from `#locks`, off-screen arrows and objective labels from `#marks` (left / top / `rotate()` / class), since WeChat has no radar
 - RG-9 charge ring around the reticle, hired wingman line under the vitals
+- Overdrive edge glow (`#odFx.on`) and the Mirage Flats sun glare (`#glare`: opacity, plus the centre parsed from its `radial-gradient(circle at x% y%)`, screen blend)
+- Altitude and ground speed beside the energy bar (`#alt` / `#spd`)
+- Mission picker: the briefing from `campaign.js` `MINFO` (two lines between the arrows) and the type tag on the counter line; hud.js imports `MINFO` / `TAGS` directly
+- Pause subtitle names the mission and difficulty (`#pMis`)
+- Result: best time / wave and 新纪录 on the subtitle, medals earned on the 本局完成 line (both parsed from `#rStats`), and the endless / expedition card build as rarity-coloured chips under the buttons (from `G.rl.picks` with `draft.js` `CARDS` / `RAR`, two rows, overflow on a +n chip)
 
 Checked in the sim (screenshots via `shot2` in the worker) and with all 78 WeChat missions run on autopilot with the HUD drawn every few seconds, no exceptions.
 
