@@ -1960,6 +1960,8 @@ function xpBest() {
   if (v > (save.best[k] || 0)) save.best[k] = v;
   if (x.week && v > xpWeekBest(x.week)) save.best['xpw.' + x.week] = v;
   save.xpRuns = (save.xpRuns || 0) + 1; if (x.won) save.xpWins = (save.xpWins || 0) + 1;
+  const now = new Date(), d2 = (n) => String(n).padStart(2, '0');
+  save.xpLog = [{ d: `${d2(now.getMonth() + 1)}-${d2(now.getDate())}`, diff: x.diff, wk: x.week || 0, s: v, w: x.won ? 1 : 0, a: x.abandoned ? 1 : 0, m: x.lostAt ? x.lostAt.m : 0, k: x.kills, n: x.picks.length }, ...(save.xpLog || [])].slice(0, 8);
   writeSave();
 }
 // finish(): a node's mission ended. Returns the line appended to the result subtitle.
@@ -2123,6 +2125,16 @@ function xpPadNav() {
 function xpEnd() { saveXp(null); G.xp = null; xpSel = null; sfx('ui'); setState('title'); }
 function xpTitleBtn() { const x = G.xp || loadXp(); $('btnExp').textContent = x && !x.over ? tx('继续远征', 'CONTINUE EXPEDITION') : tx('远征', 'EXPEDITION'); }
 
+function xpLogLine(r) {   // one finished run from save.xpLog
+  const D = tx(DIFFS[r.diff] ? DIFFS[r.diff].name : r.diff, DIFF_EN[r.diff] || r.diff);
+  const end = r.w ? tx('通关', 'cleared') : r.a ? tx('放弃', 'abandoned') : r.m ? tx(`倒在「${misName(r.m)}」`, `fell at ${misName(r.m)}`) : tx('机体损毁', 'mech lost');
+  return `${r.d} · ${r.wk ? tx('本周航线', 'weekly') + ' · ' : ''}${D} · ${r.w ? XCOLS : r.s}/${XCOLS} · ${end} · ${tx(`击毁 ${r.k} · ${r.n} 张卡`, `${r.k} kills · ${r.n} cards`)}`;
+}
+function xpLogHtml() {
+  const L = (save.xpLog || []).slice(0, 4);
+  if (!L.length) return '';
+  return `<div class="xlog"><b>${tx('最近远征', 'Recent runs')}</b>${L.map((r) => `<div class="${r.w ? 'won' : ''}">${xpLogLine(r)}</div>`).join('')}</div>`;
+}
 function buildExp() {
   if (!G.xp) G.xp = loadXp();
   const x = G.xp; if (x && x.node) x.node = null;   // a reload mid-mission: the node is still there to retry
@@ -2157,7 +2169,7 @@ function buildExp() {
       b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
       map.appendChild(b);
     }
-  } else map.innerHTML = `<div class="xempty">${Object.keys(XNODE).map((k) => `<span style="--nc:${XNODE[k].col}"><i>${tx(XNODE[k].g, XNODE[k].ge)}</i>${tx(XNODE[k].zh, XNODE[k].en)}</span>`).join('')}</div>`;
+  } else map.innerHTML = `<div class="xempty"><div class="xleg">${Object.keys(XNODE).map((k) => `<span style="--nc:${XNODE[k].col}"><i>${tx(XNODE[k].g, XNODE[k].ge)}</i>${tx(XNODE[k].zh, XNODE[k].en)}</span>`).join('')}</div>${xpLogHtml()}</div>`;
   // info panel + main button
   go.classList.remove('hidden'); go.disabled = false; quit.classList.toggle('hidden', !x || x.over); $('xWeek').classList.toggle('hidden', !!x);
   const best = save.best['xp.' + (x ? x.diff : cfg.diff)] || 0;
@@ -5259,7 +5271,7 @@ window.__iv = {
   },
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
-  xp: { start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
+  xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
     take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null })), scale: (n) => xNodeScale(n),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },

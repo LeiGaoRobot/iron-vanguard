@@ -73,8 +73,10 @@ export function drawExped() {
 }
 function drawLegend(R) {
   const u = unit(), ks = Object.keys(XNODE), step = R.map.w / ks.length;
+  const log = ctx.iv().xp.log().slice(0, 3);   // recent runs under the legend
+  log.forEach((ln, j) => flat(j ? ln : '最近远征 · ' + ln, R.map.x + R.map.w / 2, R.map.y + (1.75 + j * 0.3) * u, 0.22 * u, j ? PAL.dim : '#9fb4c4', 'center', 500, R.map.w));
   ks.forEach((k, i) => {
-    const N = XNODE[k], cx = R.map.x + step * (i + 0.5), cy = R.map.y + R.map.h * 0.45;
+    const N = XNODE[k], cx = R.map.x + step * (i + 0.5), cy = log.length ? R.map.y + 0.5 * u : R.map.y + R.map.h * 0.45;
     circle(cx, cy, 0.42 * u, 'rgba(10,16,22,0.95)', N.col, 2);
     text(N.g, cx, cy, 0.36 * u, N.col, 'center', 700);
     text(N.zh, cx, cy + 0.8 * u, 0.28 * u, PAL.dim);
