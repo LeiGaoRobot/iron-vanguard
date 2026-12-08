@@ -527,6 +527,9 @@ const SAVE_KEY = 'ironvanguard.save.v1';
 const save = { cr: 0, up: { armor: 0, gen: 0, thr: 0, fcs: 0 }, best: {}, bestWave: 0, earned: 0, wing: false, medals: {}, tally: {} };
 const WING_COST = 2500, WING_CR = 0.85;
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (o) { Object.assign(save, o); save.up = { armor: 0, gen: 0, thr: 0, fcs: 0, ...(o.up || {}) }; } } catch (e) { /* storage unavailable */ }
+// 制空 (10 jets) used to share the id 'ace' with 王牌驾驶员, so earning either marked both. It is 'jetace' now;
+// a save that already counts 10 jets keeps it (no second payout).
+if (save.medals && save.medals.ace && ((save.tally || {}).jet || 0) >= 10 && !save.medals.jetace) save.medals.jetace = save.medals.ace;
 const partOwned = (slot, id) => id === 'std' || !!(save.parts && save.parts[slot + '.' + id]);
 const patOwned = (k) => k === 'none' || !!(save.pats && save.pats[k]);
 const myPattern = () => (PATTERNS[cfg.pattern] && patOwned(cfg.pattern) ? cfg.pattern : 'none');
@@ -4007,7 +4010,7 @@ const MEDALS = [
   { id: 'ecm', name: T_('电子战'), desc: T_('累计击落 10 台干扰机'), cr: 800, tally: 'jammer', need: 10 },
   { id: 'unhook', name: T_('断索'), desc: T_('累计击落 10 台钩锁机'), cr: 1000, tally: 'grappler', need: 10 },
   { id: 'eelslayer', name: T_('屠鳗'), desc: T_('累计击落 10 条雷鳗'), cr: 1000, tally: 'eel', need: 10 },
-  { id: 'ace', name: T_('制空'), desc: T_('累计击落 10 架攻击机'), cr: 1000, tally: 'jet', need: 10 },
+  { id: 'jetace', name: T_('制空'), desc: T_('累计击落 10 架攻击机'), cr: 1000, tally: 'jet', need: 10 },
   { id: 'sandking', name: T_('驯沙'), desc: T_('击败沙海巨虫'), cr: 1500, tally: 'leviathan', need: 1 },
   { id: 'mirrorbreak', name: T_('裂镜'), desc: T_('累计击毁 20 台棱镜'), cr: 1200, tally: 'prism', need: 20 },
   { id: 'unfence', name: T_('断网'), desc: T_('累计击毁 20 台栅栏机'), cr: 1200, tally: 'fencer', need: 20 },
@@ -4073,6 +4076,7 @@ const MEDALS = [
   { id: 'xpace', name: T_('王牌远征'), desc: T_('以王牌难度完成一次远征'), cr: 6000, test: (r) => r.win && xpLastNode() && G.xp.diff === 'hard' },
   { id: 'xpclean', name: T_('一路凯歌'), desc: T_('完成一次远征且没有一站失败'), cr: 4000, test: (r) => r.win && xpLastNode() && !G.xp.fails },
 ];
+{ const ids = MEDALS.map((m) => m.id), dup = ids.filter((k, i) => ids.indexOf(k) !== i); if (dup.length) console.error('duplicate medal ids (they share one save slot):', dup.join(', ')); }
 function xpLastNode() { const x = G.xp; return !!(x && x.node && x.node.c === x.cols.length - 1); }
 function checkMedals(r) {
   const got = [];
