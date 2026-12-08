@@ -15,7 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
-import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP } from './expedition.js';
+import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf } from './expedition.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1746,6 +1746,7 @@ function aceReset() {
   const M = MISSIONS[cfg.mission];
   run.aceE = null;
   run.aceT = M && !ACE_SKIP.has(cfg.mission) && Math.random() < ACE_CHANCE ? 45 + Math.random() * 75 : Infinity;
+  if (G.xp && G.xp.node && G.xp.node.ax === 'ace' && M && !ACE_SKIP.has(cfg.mission)) run.aceT = 35;   // expedition elite affix
 }
 function aceSpawn(id) {
   const ids = Object.keys(ACES);
@@ -2086,7 +2087,7 @@ function xpReplay() {   // the run's cards on a fresh player (one-off heals and 
   const c = { ...draftCtx(), heal: () => {}, addCr: () => {}, swap: () => {} };
   for (const k of x.picks) applyCard(typeof k === 'object' ? { ...k } : k, c);
   p.hp = Math.max(1, Math.round(p.maxHp * Math.min(1, x.hpK)));
-  if (x.node && G.diff) { const sc = xNodeScale(x.node, x); G.diff.hp *= sc.hp; G.diff.dmg *= sc.dmg; }
+  if (x.node && G.diff) { const sc = xNodeScale(x.node, x); G.diff.hp *= sc.hp; G.diff.dmg *= sc.dmg * (x.node.ax === 'fury' ? 1.2 : 1); }
 }
 function xpStart(seed, week) {
   const sd = seed !== undefined ? seed : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
@@ -2125,7 +2126,7 @@ function xpFinish(win, tm, earned) {
   x.at = { c: n.c, l: n.l }; x.path.push({ c: n.c, l: n.l });
   const A = xAsc(x); x.hpK = Math.min(1, p.hp / p.maxHp + XPR.carry - A.carry + XPR.fixK * (G.rl ? G.rl.fix : 0));
   let extra = '';
-  if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr); save.cr += v; x.cr += v; extra = tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
+  if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (n.ax ? XAFFIX_CR : 1)); save.cr += v; x.cr += v; extra = tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
   if (n.type === 'boss') { x.hpK = Math.min(1, x.hpK + XPR.bossFix * A.fix); x.rerolls++; }
   if (n.c === x.cols.length - 1) {
     const v = Math.round(XPR.winCr * DIFFS[x.diff].cr * A.cr); save.cr += v; x.cr += v; x.over = true; x.won = true; xpBest(); saveXp(x);
@@ -2178,6 +2179,12 @@ function xpArmsOffers() {   // one weapon you are not carrying for each slot
   }
   return out;
 }
+function xpAffix(n) {
+  if (!n || n.type !== 'elite' || !G.xp) return null;
+  const k = xAffixOf(G.xp.seed, n.c, n.l);
+  return k === 'ace' && ACE_SKIP.has(n.m) ? 'fury' : k;
+}
+const xpAffixLine = (k) => { const A = XAFFIX[k]; return tx(`词缀「${A.zh}」：${A.d} · 精英奖金 +${Math.round((XAFFIX_CR - 1) * 100)}%`, `Affix ${A.en}: ${A.de} · elite bonus +${Math.round((XAFFIX_CR - 1) * 100)}%`); };
 function xpShopOffers() {   // two cards you can still stack: one common, one rare (or two commons)
   const x = G.xp, n = (k) => x.picks.filter((p) => p === k).length, ok = XSHOP.cards.filter((k) => CARDS[k] && n(k) < CARDS[k].max);
   const take = (r) => { const ks = ok.filter((k) => (!r || CARDS[k].r === r) && !out.includes(k)); return ks.length ? ks[Math.floor(Math.random() * ks.length)] : null; };
@@ -2255,7 +2262,8 @@ function xpGo() {
   if (x.visit) return;
   const n = xpSel && xReach(x).find((m) => m.c === xpSel.c && m.l === xpSel.l); if (!n) return;
   if (n.type === 'repair' || n.type === 'arms' || n.type === 'event' || n.type === 'shop') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : n.type === 'shop' ? xpShopOffers() : null, ev: n.type === 'event' ? xEventOf(x.seed, n.c, n.l) : null }; xpOpt = 0; saveXp(x); sfx('ui'); buildExp(); return; }
-  x.node = { c: n.c, l: n.l, type: n.type, m: n.m }; xpStash(n.m);
+  x.node = { c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n) }; xpStash(n.m);
+  if (x.node.ax && XAFFIX[x.node.ax].mod) cfg.mods = { [XAFFIX[x.node.ax].mod]: true };
   sortie();
 }
 function xpQuit() {
@@ -2331,7 +2339,7 @@ function buildExp() {
       const N = XNODE[n.type], b = document.createElement('button'), here = x.at.c === n.c && x.at.l === n.l, sel = xpSel && xpSel.c === n.c && xpSel.l === n.l;
       b.type = 'button'; b.className = 'xn' + (n.type === 'boss' ? ' boss' : '') + (done(n) ? ' done' : '') + (x.path.some((q) => q.f && q.c === n.c && q.l === n.l) ? ' fail' : '') + (isGo(n) ? ' go' : '') + (sel && isGo(n) ? ' sel' : '') + (here ? ' here' : '') + (x.lostAt && x.lostAt.c === n.c && x.lostAt.l === n.l ? ' lost' : '');
       b.style.setProperty('--nc', N.col); b.style.left = X(n.c) + '%'; b.style.top = Y(n.l) + '%';
-      b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '');
+      b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '') + (xpAffix(n) ? ' · ' + tx(XAFFIX[xpAffix(n)].zh, XAFFIX[xpAffix(n)].en) : '');
       b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
       map.appendChild(b);
     }
@@ -2373,7 +2381,8 @@ function buildExp() {
       if (n.m) {
         const M = MISSIONS[n.m], sc = xNodeScale(n, x), I = MINFO[n.m] || {};
         h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
-        h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr)} C`) : tx('三选一强化', 'pick one of three')}</div>`;
+        h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll') : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`) : tx('三选一强化', 'pick one of three')}</div>`;
+        const ax = xpAffix(n); if (ax) h += `<div class="xd xax">${xpAffixLine(ax)}</div>`;
         if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
       } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : n.type === 'shop' ? tx(`用机库资金买一张强化卡或整备装甲（现有 ${save.cr} C），也可以什么都不买。`, `Spend hangar credits on an upgrade card or an overhaul (you have ${save.cr} C), or buy nothing.`) : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
       info.innerHTML = h; go.textContent = n.m ? tx('出击', 'SORTIE') : tx('进入', 'ENTER');
@@ -5452,7 +5461,7 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m })) : []),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },

@@ -37,6 +37,19 @@ export const XEV = {
 };
 // shop stops: two cards from this list (one common, one rare if any are left) bought with hangar credits, a paid repair, or leave
 export const XSHOP = { cards: ['fcs', 'crit', 'plate', 'comp', 'thrust', 'speed', 'reclaim', 'boom', 'aerial', 'hunt', 'nanite', 'aegis', 'odgain'], c: 700, r: 1300, fix: 0.3, fixCr: 600 };
+// elite affixes: every elite stop carries one, fixed by the run seed and the stop (so saved runs and the weekly route agree).
+// mod: the challenge modifier main.js switches on for that sortie (it also raises the mission pay as usual).
+export const XAFFIX = {
+  elite: { zh: '重装', en: 'Armoured', d: '敌方耐久 ×1.3', de: 'enemy AP ×1.3', mod: 'elite' },
+  nofix: { zh: '断粮', en: 'Cut off', d: '敌人不掉修理包，波间不修复装甲', de: 'no repair drops, no repairs between waves', mod: 'nofix' },
+  fury: { zh: '狂暴', en: 'Frenzied', d: '敌方伤害 ×1.2', de: 'enemy damage ×1.2' },
+  ace: { zh: '王牌坐镇', en: 'Ace on site', d: '35 秒后必有一名王牌机师空降（另有王牌赏金）', de: 'an ace pilot drops in at 0:35 (with the usual ace bounty)' },
+};
+export const XAFFIX_CR = 1.5;   // elite bonus multiplier for an elite with an affix
+export function xAffixOf(seed, c, l) {
+  const ks = Object.keys(XAFFIX), r = rng(((seed >>> 0) ^ 0x2545f491 ^ Math.imul(c + 1, 2654435761) ^ Math.imul(l + 1, 40503)) >>> 0);
+  r(); return ks[Math.floor(r() * ks.length)];
+}
 export const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
 export function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
   const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
