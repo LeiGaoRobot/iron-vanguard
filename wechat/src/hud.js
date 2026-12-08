@@ -399,6 +399,7 @@ function drawPlay() {
   const wt = wl.filter(Boolean).join('  ·  '), wL = u * 3.3, wR = W - u * 7.9;
   g.font = `600 ${Math.round(u * 0.3)}px ${FONT}`; const ww = g.measureText(wt).width;
   text(wt, (wL + wR) / 2, H - u * 0.4, ww > wR - wL ? Math.max(u * 0.2, u * 0.3 * (wR - wL) / ww) : u * 0.3, PAL.dim);
+  drawMarkers(u);   // lock boxes, off-screen arrows, objective labels
   // reticle
   circle(W / 2, H / 2, u * 0.22, null, 'rgba(255,255,255,0.75)', 1.5);
   g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, H / 2 - 1, 2, 2);
@@ -451,6 +452,36 @@ function drawTitle() {
   if (club) { const c = clubPos(); circle(c.x, c.y, 19, 'rgba(10,20,28,0.6)', PAL.line); text('游戏圈', c.x, c.y + 30, u * 0.24, PAL.dim); }   // the native icon sits on the ring
   if (UI.age) drawAgePanel();
 }
+// lock boxes, off-screen arrows and objective labels: main.js keeps them as pooled DOM nodes (#locks .lock / .primary,
+// #marks .mark [.boss .obj .core] with left / top / rotate(), #marks .objm text labels), positioned in innerWidth / innerHeight
+// pixels, which are this canvas's own units in this build; hidden ones have style.display 'none'
+const px = (v) => parseFloat(v) || 0;
+const MARK_COL = { boss: '#ff8a1a', obj: '#ffd23a', core: '#5fe3ff' };
+function drawMarkers(u) {
+  for (const d of (el('locks') || {}).children || []) {
+    if (d.style.display === 'none') continue;
+    const pr = d.classList.contains('primary'), r = (pr ? 23 : 17) * Math.max(0.8, u / 60), x = px(d.style.left), y = px(d.style.top);
+    g.strokeStyle = pr ? PAL.red : PAL.amber; g.lineWidth = pr ? 2 : 1.5; g.globalAlpha = 0.85;
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke();
+  }
+  g.globalAlpha = 1;
+  for (const d of (el('marks') || {}).children || []) {
+    if (d.style.display === 'none') continue;
+    const x = px(d.style.left), y = px(d.style.top);
+    if (d.classList.contains('objm')) {   // objective label (beacon, zone, terminal...): main.js's own text, Chinese in this build
+      const t = zh(d.textContent || ''); if (!t) continue;
+      const fs = u * 0.26; g.font = `600 ${Math.round(fs)}px ${FONT}`; const w = g.measureText(t).width + u * 0.3;
+      box({ x: x - w / 2, y: y - u * 0.2, w, h: u * 0.4 }, 'rgba(20,14,4,0.55)', PAL.amber, 1);
+      flat(t, x, y, fs, PAL.amber, 'center', 600);
+      continue;
+    }
+    if (!d.classList.contains('mark')) continue;
+    const k = d.classList.contains('boss') ? 'boss' : d.classList.contains('obj') ? 'obj' : d.classList.contains('core') ? 'core' : '';
+    const m = /rotate\(([-\d.e]+)rad\)/.exec(d.style.transform || ''), a = m ? +m[1] : 0, s = (k ? 1.25 : 1) * Math.max(0.8, u / 60);
+    g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = k ? 1 : 0.8; g.fillStyle = MARK_COL[k] || PAL.red;
+    g.beginPath(); g.moveTo(0, -7 * s); g.lineTo(7 * s, 6 * s); g.lineTo(-7 * s, 6 * s); g.closePath(); g.fill(); g.restore();
+  }
+}
 // status layers main.js drives as DOM overlays (index.html #hurt / #frostVig / #acidVig / #stormVig / #scram / #dazzle):
 // it writes their style.opacity every frame, so the canvas draws the same vignettes from those numbers
 const VIGS = [['hurt', 0.5, 'rgba(255,30,10,0.55)', null], ['frostVig', 0.38, 'rgba(150,210,255,0.4)', 'rgba(225,245,255,0.7)'],
@@ -472,7 +503,8 @@ function drawStatusFx(W, H) {
 // the status tags under the top bars: #flareTag (one line per mission: solar flare, blinded, cloaked, webbed, ball, wanted level,
 // sabotage charges...), the watchtower's spotted tag and the Jammer's ECM warning (those two are static HTML, so their text is here)
 function drawStatusTags(G, W, u, y) {
-  const tags = [], ft = el('flareTag');
+  const tags = [], ft = el('flareTag'), ma = el('mAlert');
+  if (ma && !ma.classList.contains('hidden')) { const n = /×(\d+)/.exec(ma.textContent || ''); tags.push([`导弹来袭 ×${n ? n[1] : 1} · 推进急闪`, PAL.red]); }   // incoming enemy missiles (main.js counts them)
   if (ft && ft.style.display === 'block') { const t = zh(ft.textContent || ''); if (t) tags.push([t, ft.classList.contains('safe') ? PAL.cyan : PAL.amber]); }
   if (G.spotT > 0 && G.player.alive) tags.push(['已被发现 · 炮击来袭', PAL.red]);
   if (G.jammed && G.player.alive) tags.push(['ECM 干扰 · 锁定失效', PAL.red]);
