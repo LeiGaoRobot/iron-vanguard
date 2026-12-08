@@ -96,14 +96,29 @@ export function xReach(x) {
   return x.cols[c].filter((n) => Math.abs(n.l - x.at.l) <= 1);
 }
 export const xLinked = (a, b) => b.c === a.c + 1 && (xIsBossCol(a.c) || xIsBossCol(b.c) || Math.abs(a.l - b.l) <= 1);
-export function newXp(seed, missions, diff, lo) {
-  return { v: 1, seed, diff, lo: { ...lo }, picks: [], rerolls: XPR.rerolls0, hpK: 1, cols: xGenMap(seed, missions), at: { c: -1, l: 1 }, path: [],
+// ascension (远征等级 Lv 0-5): clearing a run at level L unlocks L+1; each level keeps every rule below it.
+// The weekly route is always Lv 0. save.xpAsc = highest level unlocked.
+export const XASC_MAX = 5;
+export const XASC = [
+  { zh: '标准规则', en: 'standard rules' },
+  { zh: '敌方耐久与伤害 +10%', en: 'enemy AP and damage +10%' },
+  { zh: '任务之间少恢复 10% 装甲', en: '10% less armour back between missions' },
+  { zh: '维修站与头目战后的修复 −25%', en: 'repair bays and post-boss repairs −25%' },
+  { zh: '以 85% 装甲出发，重抽少一次', en: 'start at 85% AP with one reroll fewer' },
+  { zh: '敌方耐久与伤害再 +10%', en: 'enemy AP and damage another +10%' },
+];
+export function xAsc(x) {   // the rules in force for a run (x may be null: Lv 0)
+  const a = (x && x.asc) || 0;
+  return { lv: a, sc: 1 + 0.1 * (a >= 1) + 0.1 * (a >= 5), carry: a >= 2 ? 0.1 : 0, fix: a >= 3 ? 0.75 : 1, cr: 1 + 0.15 * a };
+}
+export function newXp(seed, missions, diff, lo, asc = 0) {
+  return { v: 1, seed, diff, asc, lo: { ...lo }, picks: [], rerolls: XPR.rerolls0 - (asc >= 4 ? 1 : 0), hpK: asc >= 4 ? 0.85 : 1, cols: xGenMap(seed, missions), at: { c: -1, l: 1 }, path: [],
     pend: null, visit: null, over: false, won: false, kills: 0, t: 0, cr: 0, missions: 0, startedAt: Date.now() };
 }
 export function loadXp() { try { const x = JSON.parse(localStorage.getItem(XP_KEY) || 'null'); return x && x.v === 1 && Array.isArray(x.cols) ? x : null; } catch (e) { return null; } }
 export function saveXp(x) { try { if (x) localStorage.setItem(XP_KEY, JSON.stringify(x)); else localStorage.removeItem(XP_KEY); } catch (e) { /* storage unavailable */ } }
 // enemy scaling for a node: sector x node type
-export function xNodeScale(n) {   // the final Gauntlet is four bosses already: sector scaling only
-  const S = XSEC[xSecOf(n.c)], N = n.m === S.final ? {} : XNODE[n.type]; return { hp: S.hp * (N.hp || 1), dmg: S.dmg * (N.dmg || 1) };
+export function xNodeScale(n, x) {   // the final Gauntlet is four bosses already: sector scaling only; x: the run (ascension)
+  const S = XSEC[xSecOf(n.c)], N = n.m === S.final ? {} : XNODE[n.type], k = xAsc(x).sc; return { hp: S.hp * (N.hp || 1) * k, dmg: S.dmg * (N.dmg || 1) * k };
 }
 export const xStepOf = (x) => x.path.length;   // nodes cleared
