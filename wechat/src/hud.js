@@ -607,7 +607,7 @@ function splashLoop() {
   requestAnimationFrame(splashLoop);
 }
 function drawPause() {
-  panel('已暂停', '点击空白处继续');
+  { const pm = zh((el('pMis') || {}).textContent || ''); panel('已暂停', pm ? `${pm} · 点击空白处继续` : '点击空白处继续'); }   // main.js #pMis: mission · difficulty (· weekly op)
   const VR = volRects(), IR = impRects(), u = unit(), a = VR[0], z = IR[0];
   box({ x: a.lx - 1.3 * u, y: a.y - 0.42 * u, w: a.x + a.w - a.lx + 3.5 * u, h: z.y + z.h - a.y + 0.84 * u }, 'rgba(8,14,20,0.82)', PAL.line);
   const ie = el('impactSel'), iv0 = String((ie && ie.value) || '2');
