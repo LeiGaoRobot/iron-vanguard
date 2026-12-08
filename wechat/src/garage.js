@@ -122,7 +122,13 @@ function items() {
       ...CT.L.map((c, i) => ({ kind: 'medal', name: c.desc, desc: c.done ? `已完成 · 获得 ${c.cr} 资金` : CT.rr ? '今天已经换过一个委托' : '点击换一个（每天可换一次）', on: c.done,
         label: c.done ? '已完成' : `+${c.cr}`, pk: c.done ? -1 : Math.min(1, c.p / c.n), prog: `${c.p} / ${c.n}`,
         go: c.done || CT.rr ? null : () => I.contracts.swap(i) }))] : [];
-    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...car, ...head].concat(kids('mList').map(medalItem));
+    const CX = I.codex ? I.codex.list() : null, cxCur = I.codex && I.codex.cur() ? I.codex.cur().kind : null;   // enemy codex (v80): tap a row to put that model in the hangar
+    const cxSeen = CX ? CX.filter((c) => c.seen) : [];
+    const cxr = CX ? [{ kind: 'head', name: `敌机图鉴 ${cxSeen.length}/${CX.length} · 点一行在机库里查看模型${cxCur ? '，再点一次换回机甲' : ''}` },
+      ...cxSeen.map((c) => ({ kind: 'medal', name: c.name, desc: `${c.desc}${c.where.length ? ` 出现于：${c.where.slice(0, 3).join('、')}${c.where.length > 3 ? ' 等' : ''}` : ''}`, on: c.kind === cxCur,
+        label: `×${c.kills}`, pk: -1, prog: '', go: () => I.codex.preview(c.kind === cxCur ? null : c.kind) })),
+      ...(CX.length > cxSeen.length ? [{ kind: 'note', name: `还有 ${CX.length - cxSeen.length} 种敌机尚未击毁 · 击毁一次后解锁资料` }] : [])] : [];
+    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...car, ...cxr, ...head].concat(kids('mList').map(medalItem));
   }
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
@@ -175,7 +181,7 @@ export function drawGarage() {
     const r = { x: x0 + i * tw + 2, y: top, w: tw - 4, h: tabH }, on = GS.tab === k;
     box(r, on ? 'rgba(95,227,255,0.22)' : 'rgba(10,20,28,0.8)', on ? PAL.cyan : PAL.line, on ? 2 : 1);
     text(n, r.x + r.w / 2, r.y + r.h / 2, 0.36 * u, on ? PAL.ink : PAL.dim, 'center', 700);
-    hit(r, () => { GS.tab = k; if (k === 'medal') refreshMedals(); });
+    hit(r, () => { GS.tab = k; if (k === 'medal') refreshMedals(); else if (I.codex) I.codex.preview(null); });
   });
   if (GS.tab === 'arm') {
     const sw = (x1 - x0) / 3, y = top + tabH + 0.2 * u;

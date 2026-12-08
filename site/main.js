@@ -17,7 +17,8 @@ import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
 import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer } from './expedition.js';
 import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
-import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
+import { CODEX, CODEX_CAT } from './codex.js';
+import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug, makeFirebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
 // rail loop for the train mission: a 118 x 82 m oval, closed (last point == first)
@@ -960,14 +961,14 @@ canvas.addEventListener('mousedown', (e) => {
   if (state === 'play') {
     if (!pointerLocked && !freeMouse) requestLock();
     if (e.button === 0) mouse.b0 = true; if (e.button === 2) mouse.b2 = true;
-  } else if (state === 'garage' || state === 'title') { gDrag = true; }
+  } else if (state === 'garage' || state === 'title' || state === 'codex') { gDrag = true; }
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouse.b0 = false; if (e.button === 2) mouse.b2 = false; gDrag = false; });
 addEventListener('mousemove', (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   if (pad.active) { pad.moveAcc += Math.abs(e.movementX) + Math.abs(e.movementY); if (pad.moveAcc > 40) { pad.moveAcc = 0; setPadActive(false); } }
   if (pointerLocked) { mouse.dx += e.movementX; mouse.dy += e.movementY; }
-  if (gDrag && (state === 'garage' || state === 'title')) gYaw -= e.movementX * 0.008;
+  if (gDrag && (state === 'garage' || state === 'title' || state === 'codex')) gYaw -= e.movementX * 0.008;
 });
 function requestLock() {
   try {
@@ -1012,6 +1013,10 @@ function pollPad() {
   else if (state === 'title' && padHit(4)) { initAudio(); sfx('ui'); setState('contract'); }
   else if (state === 'contract' && (padHit(0) || padHit(1))) { sfx('ui'); setState('title'); }
   else if (state === 'medals' && padHit(2)) setState('career');
+  else if ((state === 'medals' || state === 'career') && padHit(3)) { sfx('ui'); setState('codex'); }
+  else if (state === 'codex' && (padHit(4) || padHit(14))) cxStep(-1);
+  else if (state === 'codex' && (padHit(5) || padHit(15))) cxStep(1);
+  else if (state === 'codex' && padHit(1)) cxBack();
   else if (state === 'custom' && padHit(0)) { sfx('ui'); sortie(); }
   else if (state === 'custom' && padHit(1)) custBack();
   else if (state === 'custom' && padHit(2)) $('cuRand').onclick();
@@ -3969,12 +3974,14 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract', 'codex'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
   // (kit front is -Z), where the twin-pod backpack reads as a second head, and the WeChat hangar has no drag-to-rotate
   if (s === 'garage' && state !== 'garage' && !gDrag) gYaw = Math.PI - 0.55;
+  if (s !== 'codex' && G.cx) cxClear();
+  if (s === 'codex' && state !== 'codex') G.cxFrom = state === 'career' ? 'career' : 'medals';
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
   $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || (s === 'draft' && !xpMenu())));
@@ -3991,12 +3998,13 @@ function setState(s) {
   if (s === 'medals') buildMedals();
   if (s === 'career') buildCareer();
   if (s === 'contract') buildContracts();
+  if (s === 'codex') buildCodex();
   if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
   if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
   applyLang();
-  if (s === 'garage' || s === 'title') camera.setViewOffset(innerWidth, innerHeight, s === 'garage' && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
+  if (s === 'garage' || s === 'title' || s === 'codex') camera.setViewOffset(innerWidth, innerHeight, (s === 'garage' || s === 'codex') && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
 // menu sortie: refuses a locked mission (or a peeked-at locked card); the test hook and WeChat call sortie() directly
@@ -4014,6 +4022,10 @@ $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
 $('mCareer').onclick = () => { sfx('ui'); setState('career'); };
 $('cBack').onclick = () => { sfx('ui'); setState('medals'); };
+$('mCodex').onclick = () => { sfx('ui'); setState('codex'); };
+$('cCodex').onclick = () => { sfx('ui'); setState('codex'); };
+$('cxBack').onclick = cxBack; $('cxPrev').onclick = () => cxStep(-1); $('cxNext').onclick = () => cxStep(1);
+addEventListener('keydown', (e) => { if (state !== 'codex') return; if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') { cxStep(-1); e.preventDefault(); } else if (e.code === 'ArrowRight' || e.code === 'ArrowDown') { cxStep(1); e.preventDefault(); } else if (e.code === 'Escape' || e.code === 'Backspace') cxBack(); });
 $('btnCt').onclick = () => { initAudio(); sfx('ui'); setState('contract'); };
 $('ctBack').onclick = () => { sfx('ui'); setState('title'); };
 $('cuGo').onclick = () => { sfx('ui'); sortie(); };
@@ -4569,6 +4581,96 @@ function buildCustom() {
   $('cuDesc').textContent = `${M.desc} · ${tx('难度', 'Difficulty')} ${D.name} · ${tx('报酬', 'Reward')} ${Math.round(M.reward * D.cr * modMul())} C`;
   $('cuFoes').textContent = tx('敌军构成：', 'Enemy force: ') + Object.entries(foes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${kindName(k)} ×${n}`).join(tx('、', ', '));
 }
+// ------------------------------------------------------------------ enemy codex (v80): every kind, its model, your kill count and where it shows up
+const CX = { sel: 'turret', cat: 'all', where: null };
+const cxSeen = (k) => (save.tally[k] || 0) > 0 || !!cfg.unlockAll;
+function cxWhere() {   // kind -> mission keys: wave spawns, plus the hand-listed ones for kinds a mission spawns in code
+  if (CX.where) return CX.where;
+  const W = CX.where = {}, add = (k, m) => { (W[k] = W[k] || []).includes(m) || W[k].push(m); };
+  for (const [mk, M] of Object.entries(MISSIONS)) {
+    if (!M || M.range || mk === 'custom' || !M.waves) continue;
+    for (const w of M.waves) for (const k in (w.spawn || {})) {
+      const n = w.spawn[k]; if (!n) continue;
+      const kk = k === 'lancer' ? 'raider' : k === 'boss' && n === 'echo' ? 'echo' : k;
+      if (CODEX.some((c) => c[0] === kk)) add(kk, mk);
+    }
+  }
+  for (const c of CODEX) for (const m of (c[5] || '').split(',')) if (m && MISSIONS[m]) add(c[0], m);
+  return W;
+}
+function cxList() { return CODEX.filter((c) => CX.cat === 'all' || c[2] === CX.cat); }
+function cxClear() {
+  if (G.cx) { if (G.cx.mech) G.cx.mech.dispose(); else if (G.cx.obj.parent) G.cx.obj.parent.remove(G.cx.obj); G.cx = null; }
+  if (G.player) G.player.root.visible = true;
+}
+const CX_SIL = new THREE.MeshBasicMaterial({ color: 0x05080b });
+function cxShow(kind, size = 6.5) {
+  cxClear();
+  const c = CODEX.find((x) => x[0] === kind), p = G.player; if (!c || !p) return;
+  let obj, mech = null;
+  try {
+    if (c[1] === 'Mech') {
+      const B = kind === 'raider' ? RAIDERS.raider : kind === 'echo' ? (BOSSES.echo || BOSSES.phantom) : BOSSES.tyrant;
+      mech = new Mech(G.scene, mctx, { palette: B.palette, pattern: B.pattern, frame: B.frame, parts: B.parts, cosmetic: true, scale: 1, isBoss: true, loadout: B.phases[0], yaw: Math.PI });
+      obj = mech.root;
+    } else { obj = c[1] === '@firebug' ? makeFirebug() : cloneKit(c[1]); G.scene.add(obj); }
+  } catch (e) { return; }
+  if (!cxSeen(kind)) obj.traverse((o) => { if (o.isMesh) { o.material = CX_SIL; o.castShadow = false; } });
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new V3());
+  const k = size / Math.max(0.5, sz.y, sz.x * 0.72, sz.z * 0.72);
+  if (!mech) obj.scale.multiplyScalar(k); else { mech.root.scale.multiplyScalar(k); }
+  obj.updateMatrixWorld(true);
+  box.setFromObject(obj);
+  const lift = c[2] === 'a' ? 1.6 : 0, gy = p.pos.y;
+  obj.position.x += p.pos.x - (box.min.x + box.max.x) / 2;
+  obj.position.z += p.pos.z - (box.min.z + box.max.z) / 2;
+  obj.position.y += gy + lift - box.min.y;
+  obj.updateMatrixWorld(true); box.setFromObject(obj);
+  G.cx = { kind, obj, mech, c: box.getCenter(new V3()), r: box.getSize(new V3()).length() * 0.5 };
+  p.root.visible = false;
+}
+function codexCamera(dt) {
+  const X = G.cx; if (!X) { garageCamera(dt, true); return; }
+  if (!gDrag) gYaw += dt * 0.25;
+  const r = 2.5 + X.r * 1.75;
+  camera.position.set(X.c.x + Math.sin(gYaw) * r, X.c.y + X.r * 0.55 + 1.2, X.c.z + Math.cos(gYaw) * r);
+  camera.lookAt(X.c);
+  if (camera.fov !== 50) { camera.fov = 50; cam.fov = 68; camera.updateProjectionMatrix(); }
+  if (X.mech) X.mech.update(dt, { mx: 0, mz: 0, aimYaw: X.mech.aimYaw, aimPitch: 0 });
+}
+function cxPick(kind) { CX.sel = kind; sfx('ui'); buildCodex(); }
+function cxStep(d) { const L = cxList(); if (!L.length) return; let i = L.findIndex((c) => c[0] === CX.sel); i = (i + d + L.length) % L.length; cxPick(L[i][0]); }
+function buildCodex() {
+  const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  const W = cxWhere(), seen = CODEX.filter((c) => cxSeen(c[0])).length;
+  $('cxCount').textContent = tx(`已击毁 ${seen} / ${CODEX.length} 种`, `${seen} / ${CODEX.length} types destroyed`);
+  const tabs = $('cxTabs'); tabs.innerHTML = '';
+  for (const [k, nm] of [['all', [tx('全部', 'All')]], ...Object.entries(CODEX_CAT).map(([k, v]) => [k, [tx(v[0], v[1])]])]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nm[0]; if (CX.cat === k) b.className = 'on';
+    b.onclick = () => { sfx('ui'); CX.cat = k; const L = cxList(); if (L.length && !L.some((c) => c[0] === CX.sel)) CX.sel = L[0][0]; buildCodex(); };
+    tabs.appendChild(b);
+  }
+  const L = cxList(); if (!L.some((c) => c[0] === CX.sel) && L.length) CX.sel = L[0][0];
+  const grid = $('cxGrid'); grid.innerHTML = '';
+  for (const c of L) {
+    const on = cxSeen(c[0]), b = document.createElement('button'); b.type = 'button';
+    b.className = (on ? '' : 'unk') + (c[0] === CX.sel ? ' on' : '');
+    b.innerHTML = `<span>${on ? esc(kindName(c[0])) : '???'}</span><small>${on ? '×' + (save.tally[c[0]] || 0) : ''}</small>`;
+    b.onclick = () => cxPick(c[0]);
+    grid.appendChild(b);
+    if (c[0] === CX.sel) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' }));
+  }
+  const c = CODEX.find((x) => x[0] === CX.sel); if (!c) return;
+  const on = cxSeen(c[0]), ms = W[c[0]] || [];
+  $('cxName').textContent = on ? kindName(c[0]) : tx('未知敌机', 'Unknown contact');
+  $('cxMeta').innerHTML = `<b>${esc(tx(CODEX_CAT[c[2]][0], CODEX_CAT[c[2]][1]))}</b> · ${on ? tx(`已击毁 ${save.tally[c[0]] || 0}`, `Destroyed ${save.tally[c[0]] || 0}`) : tx('尚未击毁', 'Not destroyed yet')}`;
+  $('cxDesc').textContent = on ? tx(c[3], c[4]) : tx('击毁一次后解锁资料。', 'Destroy one to unlock its file.');
+  const names = ms.map((m) => misName(m)), more = names.length > 5 ? tx(` 等 ${names.length} 处`, ` and ${names.length - 5} more`) : '';
+  $('cxWhere').textContent = ms.length ? tx('出现于：', 'Appears in: ') + names.slice(0, 5).join(tx('、', ', ')) + more : tx('出现于：随机出现（无尽防线 / 每日挑战）', 'Appears in: random pools (Endless / Daily)');
+  if (!G.cx || G.cx.kind !== c[0] || G.cx.seen !== on) { cxShow(c[0]); if (G.cx) G.cx.seen = on; }
+}
+function cxBack() { sfx('ui'); setState(G.cxFrom || 'medals'); }
 function buildCareer() {
   const V = careerView(), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   $('cTop').innerHTML = V.top.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
@@ -5558,6 +5660,7 @@ let lastShift = false, lastSpace = false, simTime = 0;
 function step(dt) {
   const p = G.player;
   if (state === 'photo') { photoCamera(dt); return; }   // the battle stays frozen; only the camera moves
+  if (state === 'codex') { fx.update(dt, camera); codexCamera(dt); return; }
   if (state === 'garage' || state === 'title') {
     p.update(dt, { mx: 0, mz: 0, aimYaw: p.aimYaw, aimPitch: 0 });
     fx.update(dt, camera);
@@ -5746,6 +5849,9 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  codex: { list: () => CODEX.map((c) => ({ kind: c[0], cat: c[2], seen: cxSeen(c[0]), kills: save.tally[c[0]] || 0, name: kindName(c[0]), desc: tx(c[3], c[4]), where: (cxWhere()[c[0]] || []).map((m) => misName(m)) })), show: (k) => { CX.sel = k; setState('codex'); }, cur: () => G.cx && { kind: G.cx.kind, r: G.cx.r },
+    preview: (k) => { if (!k) { cxClear(); return; } cxShow(k, 3.6 * (G.player ? G.player.scale : 1)); if (G.cx) G.cx.seen = cxSeen(k); } },   // WeChat hangar: model in place of your mech, state unchanged
+
   contracts: { view: () => { const C = ctToday(); return { d: C.d, rr: C.rr, bonus: C.bonus, total: C.total || 0, need: CT_BONUS, L: C.L.map((c) => ({ desc: ctDesc(c), p: c.p, n: c.n, cr: c.cr, done: !!c.done })) }; }, swap: (i) => ctReroll(i) },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),

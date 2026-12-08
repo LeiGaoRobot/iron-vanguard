@@ -14726,7 +14726,7 @@ export function fireStatus() {
 // ring on the roof, and sets it alight (or feeds a fire that is already going). Hit it for 170 during the drop and it
 // aborts. Within 34 m it lobs two fireballs at you every 2.6 s. A wet firebug's fuel fizzles: it cannot ignite anything
 export const FBUG = { hp: 520, r: 2.2, speed: 15, alt: 6, drop: 1.6, abort: 170, cool: [6, 9], maxBurn: 5, gunR: 34, gunCd: 2.6, gunDmg: 13, wetT: 3 };
-function makeFirebug() {
+export function makeFirebug() {
   const g = new THREE.Group();
   const hull = new THREE.MeshStandardMaterial({ color: 0x5a1a14, roughness: 0.5, metalness: 0.45 }), dark = new THREE.MeshStandardMaterial({ color: 0x1e1a1a, roughness: 0.6, metalness: 0.5 });
   const tank = new THREE.MeshStandardMaterial({ color: 0xd86a18, roughness: 0.4, metalness: 0.3, emissive: 0x401000, emissiveIntensity: 0.6 });

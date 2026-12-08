@@ -309,6 +309,19 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 #ctBonus { color: var(--dim); font-size: 13px; }
 #ctBonus.on { color: var(--amber); }
 #ctSub { color: var(--dim); font-size: 12px; }
+#codex .card { max-width: 430px; margin: 0 0 0 auto; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+#codex.overlay { background: linear-gradient(90deg, transparent 40%, rgba(6, 9, 12, 0.6)); justify-content: flex-end; }
+#cxInfo { margin: 8px 0 6px; min-height: 128px; }
+#cxInfo h3 { margin: 0 0 2px; font-size: 20px; }
+#cxMeta { font-size: 12px; color: var(--dim); } #cxMeta b { color: var(--amber, #ffb347); font-weight: 600; }
+#cxDesc { margin: 6px 0 4px; font-size: 13px; line-height: 1.45; }
+#cxWhere { font-size: 11.5px; color: var(--dim); line-height: 1.4; }
+#cxTabs { display: flex; gap: 4px; margin: 4px 0 6px; } #cxTabs button { flex: 1; padding: 4px 0; font-size: 12px; }
+#cxTabs button.on { border-color: var(--cyan, #5ae8ff); color: var(--cyan, #5ae8ff); }
+#cxGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; overflow-y: auto; min-height: 120px; flex: 1 1 auto; padding-right: 2px; }
+#cxGrid button { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; padding: 5px 7px; font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; }
+#cxGrid button span { overflow: hidden; text-overflow: ellipsis; } #cxGrid button small { color: var(--dim); font-size: 10.5px; }
+#cxGrid button.unk { color: var(--dim); opacity: 0.6; } #cxGrid button.on { border-color: var(--cyan, #5ae8ff); color: var(--cyan, #5ae8ff); opacity: 1; }
 #career .ccols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 #career h3 { margin: 4px 0 4px; font-size: 13px; color: var(--amber); letter-spacing: 1px; }
 #career h4 { margin: 6px 0 2px; font-size: 12px; color: var(--dim); font-weight: 600; }
@@ -536,10 +549,19 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card" style="max-width: 1240px">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px"><span data-en="Earned">勋章 · 已获得</span> <b id="mCount" class="crv">0 / 0</b> <span data-en="· each medal pays out once">· 每枚勋章奖励一次资金</span></span></div>
     <div id="mList"></div>
-    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button><button id="mCareer" data-en="CAREER STATS">生涯数据</button></div>
+    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button><button id="mCareer" data-en="CAREER STATS">生涯数据</button><button id="mCodex" data-en="CODEX">敌机图鉴</button></div>
   </div>
 </div>
 
+<div id="codex" class="overlay hidden">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CODEX</h2><span id="cxCount" style="color:var(--dim); font-size:12px"></span></div>
+    <div id="cxInfo"><h3 id="cxName"></h3><div id="cxMeta"></div><p id="cxDesc"></p><div id="cxWhere"></div></div>
+    <div id="cxTabs"></div>
+    <div id="cxGrid"></div>
+    <div class="btns"><button class="primary" id="cxBack" data-en="BACK">返回</button><button id="cxPrev">&#9664;</button><button id="cxNext">&#9654;</button></div>
+  </div>
+</div>
 <div id="custom" class="overlay hidden">
   <div class="card" style="max-width: 1000px">
     <h2 style="margin:0 0 6px; font-family: var(--num); letter-spacing: 4px">CUSTOM BATTLE</h2>
@@ -562,7 +584,7 @@ body.touchmode #mAlert { top: 30%; }
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CAREER</h2><span id="cSince" style="color:var(--dim); font-size:12px"></span></div>
     <div id="cTop"></div>
     <div class="ccols"><div><h3 data-en="Most played">最常出击</h3><div id="cMis"></div></div><div><h3 data-en="Weapons">武器</h3><div id="cWpn"></div></div><div><h3 data-en="Kills by type">击毁统计</h3><div id="cKill"></div></div></div>
-    <div class="btns"><button class="primary" id="cBack" data-en="BACK">返回</button></div>
+    <div class="btns"><button class="primary" id="cBack" data-en="BACK">返回</button><button id="cCodex" data-en="CODEX">敌机图鉴</button></div>
   </div>
 </div>
 <div id="draft" class="overlay hidden">
@@ -5364,7 +5386,7 @@ class Mech {
 return { PALETTES, FRAMES, PART_SLOTS, SLOT_NAMES, PARTS, BUILDS, PATTERNS, partStats, partsReady, partsV2, partAvail, PHYS, angDiff, MECHS, Mech };
 })();
 // ---------------- combat.js ----------------
-const { G, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, rayEnts, enemyEnts, OD, MECHX, hurtPlayer, explodeAt, spawnShot, weaponTick, Decoy, Sentry, smokeBlocks, clearSmokes, clearHooks, clearDiscs, clearStrikes, clearAG, clearWells, updateDecoys, clearDecoys, spawnPackDrone, thermalScan, swarmSalvo, clearMinis, shieldBlock, pickTarget, Turret, Drone, Dummy, Walker, PRISM, Prism, Bulwark, Gunship, Relay, BOSSES, RAIDERS, ACES, setEcho, Boss, Colossus, TRAIN, Train, Stalker, Mender, Crawler, clearChill, Burrower, Sapper, clearMines, JAM_R, GRAP, Grappler, EEL, Eel, JET, Jet, SPLIT, Splitter, METEOR, clearMeteors, Skimmer, LEV, Leviathan, Jammer, Howitzer, domeAt, Warden, Dropship, FENCE, Fencer, stasisK, clearStasis, ACID, clearAcid, startAcid, HIVE, Hive, Swarm, GRIDZ, clearGrid, TWIST, clearTwisters, startTwisters, BLINK, Blinker, WATCH, Watchtower, clearBarrage, ICE, FROST, startIce, clearIce, addPChill, Frostcaster, WIND, startWind, clearWind, BLIMP, Airship, clearStickies, MIRAGE, HoloDrone, Mirage, MAGNET, clearCranes, startCranes, DEFL, Deflector, RAM, Rammer, QUAKE, startQuakes, clearQuakes, fissureDist, RICO, LEAP, Leaper, RAPT, CTF_LANE_X, Raptor, CTF, startCTF, clearCTF, NEM, nemPylons, Nemesis, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Furnace, SCORCH, Scorcher, clearTrips, clearSeismic, ICPT, Interceptor, BEAST, BEH_PATH, behAboard, Behemoth, TLOOP, tlSites, clearParks, ChronoCore, startTLoop, clearTLoop, REVERT, Reverter, AER, aerPads, AeroGen, startAerie, clearAerie, SWAT, Swatter, BH, Injector, startBH, clearBH, GYRO, Gyro, FLARE, startFlares, clearFlares, inShade, THUNDER, RODS_AT, startThunder, clearThunder, rodCover, Rod, clearRods, HERALD, Herald, TRAFFIC, startTraffic, clearTraffic, laneOf, truckAhead, LEECH, Leech, CORR, SUPPLY, startSupply, clearSupply, empower, nearestCrate, SNATCH, Snatcher, RIFT, startRifts, clearRifts, nearestRift, DEPOT, startDepots, clearDepots, depotTarget, plantCharge, nearestCharge, PLANT, Planter, SALV, FORT, FORT_PADS, HIJACK, startFort, clearFort, padAction, fortGoal, Bastion, Hijacker, clearRefl, LANE, SHADE, startLane, clearLane, laneEscorted, laneObjective, Shade, Tower, Citadel, Trooper, clearRBeam, startSalvage, clearSalvage, dropCores, nearestCore, takeCore, SCAV, Scav, FOG, startFog, clearFog, fogFar, fogSeen, LURK, Lurker, resetRewind, DISARM, jamPlayer, Disarmer, NEEDLE, resetNeedles, clearPMines, dropRepair, updateBurn, clearBurn, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, updateBeacon, ENG, Engineer, LANCE, Dish, startLance, clearLance, updateLance, ANCHOR, Anchor, updateGrav, SKY, Launcher, Cruise, startSky, clearSky, WEAVE, HACK, webAt, clearWebs, Weaver, hackable, clearHacks, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, COURIER, COURIER_PATH, Courier, startPursuit, clearPursuit, TORCH, Torcher, clearFires, clearNets, CAMO, camoHidden, clearCamo, REVIVE, noteWreck, clearWrecks, Reviver, SABOT, startSabot, clearSabot, sabTarget, DAZZ, Dazzler, DECAP, Marshal, startDecap, clearDecap, clearLinkB, MAZE, startMaze, clearMaze, PULSE, clearRings, Pulsar, clearBWalls, FACT, Fabricator, startFactory, clearFactory, TSU, TidePump, startTsunami, clearTsunami, tsuEta, inWave, SWAP, Swapper, clearNano, BIO, inCreep, BioNode, Tumor, startBio, clearBio, seedSpot, SEED, Seeder, clearPlOrbs, ATOM, radAt, startAtom, clearAtom, atomPuddle, BLOAT, Bloater, DECAY, decaySpread, FORK, Forklift, clearTBeams, updateCombat, GLAD, startGlad, clearGlad, gladGate, gladKill, gladVentAt, adaptCat, ADAPT, Adaptor, castSaws, clearSaws, TURF, startTurf, clearTurf, turfShare, turfAt, paintAt, turfKill, updateTurf, SPRAY, Sprayer, FUSE, startFuse, clearFuse, fuseNear, fuseDrives, updateFuse, BUB, clearBubbles, SCRAM, Scrambler, POL, startPolar, clearPolar, setPol, togglePol, updatePolar, polThreat, DYAD, spawnDyads, Dyad, JAIL, jailSites, makeCell, startJail, clearJail, JailLock, JailCell, jailBreak, JAILER, Jailer, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, updateHill, MASON, hitMasonWall, clearMasonWalls, Mason, clearAirstrikes, WANTED, inHideout, startWanted, clearWanted, wantedKill, wantedBonus, addSiren, wantedExtract, DESIG, Designator, clearShrink, KNOCK, knockable, knockE, clearKnocks, BALL, startBall, clearBall, ballTouchSide, updateBall, DRIB, Dribbler, SHAT, startShatter, clearShatter, crackAt, updateShatter, Shatterer, clearPads, FIRE, startFire, clearFire, bldAt, igniteBld, updateFire, fireStatus, FBUG, Firebug } = (() => {
+const { G, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, rayEnts, enemyEnts, OD, MECHX, hurtPlayer, explodeAt, spawnShot, weaponTick, Decoy, Sentry, smokeBlocks, clearSmokes, clearHooks, clearDiscs, clearStrikes, clearAG, clearWells, updateDecoys, clearDecoys, spawnPackDrone, thermalScan, swarmSalvo, clearMinis, shieldBlock, pickTarget, Turret, Drone, Dummy, Walker, PRISM, Prism, Bulwark, Gunship, Relay, BOSSES, RAIDERS, ACES, setEcho, Boss, Colossus, TRAIN, Train, Stalker, Mender, Crawler, clearChill, Burrower, Sapper, clearMines, JAM_R, GRAP, Grappler, EEL, Eel, JET, Jet, SPLIT, Splitter, METEOR, clearMeteors, Skimmer, LEV, Leviathan, Jammer, Howitzer, domeAt, Warden, Dropship, FENCE, Fencer, stasisK, clearStasis, ACID, clearAcid, startAcid, HIVE, Hive, Swarm, GRIDZ, clearGrid, TWIST, clearTwisters, startTwisters, BLINK, Blinker, WATCH, Watchtower, clearBarrage, ICE, FROST, startIce, clearIce, addPChill, Frostcaster, WIND, startWind, clearWind, BLIMP, Airship, clearStickies, MIRAGE, HoloDrone, Mirage, MAGNET, clearCranes, startCranes, DEFL, Deflector, RAM, Rammer, QUAKE, startQuakes, clearQuakes, fissureDist, RICO, LEAP, Leaper, RAPT, CTF_LANE_X, Raptor, CTF, startCTF, clearCTF, NEM, nemPylons, Nemesis, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Furnace, SCORCH, Scorcher, clearTrips, clearSeismic, ICPT, Interceptor, BEAST, BEH_PATH, behAboard, Behemoth, TLOOP, tlSites, clearParks, ChronoCore, startTLoop, clearTLoop, REVERT, Reverter, AER, aerPads, AeroGen, startAerie, clearAerie, SWAT, Swatter, BH, Injector, startBH, clearBH, GYRO, Gyro, FLARE, startFlares, clearFlares, inShade, THUNDER, RODS_AT, startThunder, clearThunder, rodCover, Rod, clearRods, HERALD, Herald, TRAFFIC, startTraffic, clearTraffic, laneOf, truckAhead, LEECH, Leech, CORR, SUPPLY, startSupply, clearSupply, empower, nearestCrate, SNATCH, Snatcher, RIFT, startRifts, clearRifts, nearestRift, DEPOT, startDepots, clearDepots, depotTarget, plantCharge, nearestCharge, PLANT, Planter, SALV, FORT, FORT_PADS, HIJACK, startFort, clearFort, padAction, fortGoal, Bastion, Hijacker, clearRefl, LANE, SHADE, startLane, clearLane, laneEscorted, laneObjective, Shade, Tower, Citadel, Trooper, clearRBeam, startSalvage, clearSalvage, dropCores, nearestCore, takeCore, SCAV, Scav, FOG, startFog, clearFog, fogFar, fogSeen, LURK, Lurker, resetRewind, DISARM, jamPlayer, Disarmer, NEEDLE, resetNeedles, clearPMines, dropRepair, updateBurn, clearBurn, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, updateBeacon, ENG, Engineer, LANCE, Dish, startLance, clearLance, updateLance, ANCHOR, Anchor, updateGrav, SKY, Launcher, Cruise, startSky, clearSky, WEAVE, HACK, webAt, clearWebs, Weaver, hackable, clearHacks, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, COURIER, COURIER_PATH, Courier, startPursuit, clearPursuit, TORCH, Torcher, clearFires, clearNets, CAMO, camoHidden, clearCamo, REVIVE, noteWreck, clearWrecks, Reviver, SABOT, startSabot, clearSabot, sabTarget, DAZZ, Dazzler, DECAP, Marshal, startDecap, clearDecap, clearLinkB, MAZE, startMaze, clearMaze, PULSE, clearRings, Pulsar, clearBWalls, FACT, Fabricator, startFactory, clearFactory, TSU, TidePump, startTsunami, clearTsunami, tsuEta, inWave, SWAP, Swapper, clearNano, BIO, inCreep, BioNode, Tumor, startBio, clearBio, seedSpot, SEED, Seeder, clearPlOrbs, ATOM, radAt, startAtom, clearAtom, atomPuddle, BLOAT, Bloater, DECAY, decaySpread, FORK, Forklift, clearTBeams, updateCombat, GLAD, startGlad, clearGlad, gladGate, gladKill, gladVentAt, adaptCat, ADAPT, Adaptor, castSaws, clearSaws, TURF, startTurf, clearTurf, turfShare, turfAt, paintAt, turfKill, updateTurf, SPRAY, Sprayer, FUSE, startFuse, clearFuse, fuseNear, fuseDrives, updateFuse, BUB, clearBubbles, SCRAM, Scrambler, POL, startPolar, clearPolar, setPol, togglePol, updatePolar, polThreat, DYAD, spawnDyads, Dyad, JAIL, jailSites, makeCell, startJail, clearJail, JailLock, JailCell, jailBreak, JAILER, Jailer, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, updateHill, MASON, hitMasonWall, clearMasonWalls, Mason, clearAirstrikes, WANTED, inHideout, startWanted, clearWanted, wantedKill, wantedBonus, addSiren, wantedExtract, DESIG, Designator, clearShrink, KNOCK, knockable, knockE, clearKnocks, BALL, startBall, clearBall, ballTouchSide, updateBall, DRIB, Dribbler, SHAT, startShatter, clearShatter, crackAt, updateShatter, Shatterer, clearPads, FIRE, startFire, clearFire, bldAt, igniteBld, updateFire, fireStatus, FBUG, makeFirebug, Firebug } = (() => {
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 
 
@@ -20188,7 +20210,7 @@ class Firebug extends Enemy {
   }
 }
 
-return { G, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, rayEnts, enemyEnts, OD, MECHX, hurtPlayer, explodeAt, spawnShot, weaponTick, Decoy, Sentry, smokeBlocks, clearSmokes, clearHooks, clearDiscs, clearStrikes, clearAG, clearWells, updateDecoys, clearDecoys, spawnPackDrone, thermalScan, swarmSalvo, clearMinis, shieldBlock, pickTarget, Turret, Drone, Dummy, Walker, PRISM, Prism, Bulwark, Gunship, Relay, BOSSES, RAIDERS, ACES, setEcho, Boss, Colossus, TRAIN, Train, Stalker, Mender, Crawler, clearChill, Burrower, Sapper, clearMines, JAM_R, GRAP, Grappler, EEL, Eel, JET, Jet, SPLIT, Splitter, METEOR, clearMeteors, Skimmer, LEV, Leviathan, Jammer, Howitzer, domeAt, Warden, Dropship, FENCE, Fencer, stasisK, clearStasis, ACID, clearAcid, startAcid, HIVE, Hive, Swarm, GRIDZ, clearGrid, TWIST, clearTwisters, startTwisters, BLINK, Blinker, WATCH, Watchtower, clearBarrage, ICE, FROST, startIce, clearIce, addPChill, Frostcaster, WIND, startWind, clearWind, BLIMP, Airship, clearStickies, MIRAGE, HoloDrone, Mirage, MAGNET, clearCranes, startCranes, DEFL, Deflector, RAM, Rammer, QUAKE, startQuakes, clearQuakes, fissureDist, RICO, LEAP, Leaper, RAPT, CTF_LANE_X, Raptor, CTF, startCTF, clearCTF, NEM, nemPylons, Nemesis, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Furnace, SCORCH, Scorcher, clearTrips, clearSeismic, ICPT, Interceptor, BEAST, BEH_PATH, behAboard, Behemoth, TLOOP, tlSites, clearParks, ChronoCore, startTLoop, clearTLoop, REVERT, Reverter, AER, aerPads, AeroGen, startAerie, clearAerie, SWAT, Swatter, BH, Injector, startBH, clearBH, GYRO, Gyro, FLARE, startFlares, clearFlares, inShade, THUNDER, RODS_AT, startThunder, clearThunder, rodCover, Rod, clearRods, HERALD, Herald, TRAFFIC, startTraffic, clearTraffic, laneOf, truckAhead, LEECH, Leech, CORR, SUPPLY, startSupply, clearSupply, empower, nearestCrate, SNATCH, Snatcher, RIFT, startRifts, clearRifts, nearestRift, DEPOT, startDepots, clearDepots, depotTarget, plantCharge, nearestCharge, PLANT, Planter, SALV, FORT, FORT_PADS, HIJACK, startFort, clearFort, padAction, fortGoal, Bastion, Hijacker, clearRefl, LANE, SHADE, startLane, clearLane, laneEscorted, laneObjective, Shade, Tower, Citadel, Trooper, clearRBeam, startSalvage, clearSalvage, dropCores, nearestCore, takeCore, SCAV, Scav, FOG, startFog, clearFog, fogFar, fogSeen, LURK, Lurker, resetRewind, DISARM, jamPlayer, Disarmer, NEEDLE, resetNeedles, clearPMines, dropRepair, updateBurn, clearBurn, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, updateBeacon, ENG, Engineer, LANCE, Dish, startLance, clearLance, updateLance, ANCHOR, Anchor, updateGrav, SKY, Launcher, Cruise, startSky, clearSky, WEAVE, HACK, webAt, clearWebs, Weaver, hackable, clearHacks, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, COURIER, COURIER_PATH, Courier, startPursuit, clearPursuit, TORCH, Torcher, clearFires, clearNets, CAMO, camoHidden, clearCamo, REVIVE, noteWreck, clearWrecks, Reviver, SABOT, startSabot, clearSabot, sabTarget, DAZZ, Dazzler, DECAP, Marshal, startDecap, clearDecap, clearLinkB, MAZE, startMaze, clearMaze, PULSE, clearRings, Pulsar, clearBWalls, FACT, Fabricator, startFactory, clearFactory, TSU, TidePump, startTsunami, clearTsunami, tsuEta, inWave, SWAP, Swapper, clearNano, BIO, inCreep, BioNode, Tumor, startBio, clearBio, seedSpot, SEED, Seeder, clearPlOrbs, ATOM, radAt, startAtom, clearAtom, atomPuddle, BLOAT, Bloater, DECAY, decaySpread, FORK, Forklift, clearTBeams, updateCombat, GLAD, startGlad, clearGlad, gladGate, gladKill, gladVentAt, adaptCat, ADAPT, Adaptor, castSaws, clearSaws, TURF, startTurf, clearTurf, turfShare, turfAt, paintAt, turfKill, updateTurf, SPRAY, Sprayer, FUSE, startFuse, clearFuse, fuseNear, fuseDrives, updateFuse, BUB, clearBubbles, SCRAM, Scrambler, POL, startPolar, clearPolar, setPol, togglePol, updatePolar, polThreat, DYAD, spawnDyads, Dyad, JAIL, jailSites, makeCell, startJail, clearJail, JailLock, JailCell, jailBreak, JAILER, Jailer, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, updateHill, MASON, hitMasonWall, clearMasonWalls, Mason, clearAirstrikes, WANTED, inHideout, startWanted, clearWanted, wantedKill, wantedBonus, addSiren, wantedExtract, DESIG, Designator, clearShrink, KNOCK, knockable, knockE, clearKnocks, BALL, startBall, clearBall, ballTouchSide, updateBall, DRIB, Dribbler, SHAT, startShatter, clearShatter, crackAt, updateShatter, Shatterer, clearPads, FIRE, startFire, clearFire, bldAt, igniteBld, updateFire, fireStatus, FBUG, Firebug };
+return { G, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, rayEnts, enemyEnts, OD, MECHX, hurtPlayer, explodeAt, spawnShot, weaponTick, Decoy, Sentry, smokeBlocks, clearSmokes, clearHooks, clearDiscs, clearStrikes, clearAG, clearWells, updateDecoys, clearDecoys, spawnPackDrone, thermalScan, swarmSalvo, clearMinis, shieldBlock, pickTarget, Turret, Drone, Dummy, Walker, PRISM, Prism, Bulwark, Gunship, Relay, BOSSES, RAIDERS, ACES, setEcho, Boss, Colossus, TRAIN, Train, Stalker, Mender, Crawler, clearChill, Burrower, Sapper, clearMines, JAM_R, GRAP, Grappler, EEL, Eel, JET, Jet, SPLIT, Splitter, METEOR, clearMeteors, Skimmer, LEV, Leviathan, Jammer, Howitzer, domeAt, Warden, Dropship, FENCE, Fencer, stasisK, clearStasis, ACID, clearAcid, startAcid, HIVE, Hive, Swarm, GRIDZ, clearGrid, TWIST, clearTwisters, startTwisters, BLINK, Blinker, WATCH, Watchtower, clearBarrage, ICE, FROST, startIce, clearIce, addPChill, Frostcaster, WIND, startWind, clearWind, BLIMP, Airship, clearStickies, MIRAGE, HoloDrone, Mirage, MAGNET, clearCranes, startCranes, DEFL, Deflector, RAM, Rammer, QUAKE, startQuakes, clearQuakes, fissureDist, RICO, LEAP, Leaper, RAPT, CTF_LANE_X, Raptor, CTF, startCTF, clearCTF, NEM, nemPylons, Nemesis, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Furnace, SCORCH, Scorcher, clearTrips, clearSeismic, ICPT, Interceptor, BEAST, BEH_PATH, behAboard, Behemoth, TLOOP, tlSites, clearParks, ChronoCore, startTLoop, clearTLoop, REVERT, Reverter, AER, aerPads, AeroGen, startAerie, clearAerie, SWAT, Swatter, BH, Injector, startBH, clearBH, GYRO, Gyro, FLARE, startFlares, clearFlares, inShade, THUNDER, RODS_AT, startThunder, clearThunder, rodCover, Rod, clearRods, HERALD, Herald, TRAFFIC, startTraffic, clearTraffic, laneOf, truckAhead, LEECH, Leech, CORR, SUPPLY, startSupply, clearSupply, empower, nearestCrate, SNATCH, Snatcher, RIFT, startRifts, clearRifts, nearestRift, DEPOT, startDepots, clearDepots, depotTarget, plantCharge, nearestCharge, PLANT, Planter, SALV, FORT, FORT_PADS, HIJACK, startFort, clearFort, padAction, fortGoal, Bastion, Hijacker, clearRefl, LANE, SHADE, startLane, clearLane, laneEscorted, laneObjective, Shade, Tower, Citadel, Trooper, clearRBeam, startSalvage, clearSalvage, dropCores, nearestCore, takeCore, SCAV, Scav, FOG, startFog, clearFog, fogFar, fogSeen, LURK, Lurker, resetRewind, DISARM, jamPlayer, Disarmer, NEEDLE, resetNeedles, clearPMines, dropRepair, updateBurn, clearBurn, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, updateBeacon, ENG, Engineer, LANCE, Dish, startLance, clearLance, updateLance, ANCHOR, Anchor, updateGrav, SKY, Launcher, Cruise, startSky, clearSky, WEAVE, HACK, webAt, clearWebs, Weaver, hackable, clearHacks, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, COURIER, COURIER_PATH, Courier, startPursuit, clearPursuit, TORCH, Torcher, clearFires, clearNets, CAMO, camoHidden, clearCamo, REVIVE, noteWreck, clearWrecks, Reviver, SABOT, startSabot, clearSabot, sabTarget, DAZZ, Dazzler, DECAP, Marshal, startDecap, clearDecap, clearLinkB, MAZE, startMaze, clearMaze, PULSE, clearRings, Pulsar, clearBWalls, FACT, Fabricator, startFactory, clearFactory, TSU, TidePump, startTsunami, clearTsunami, tsuEta, inWave, SWAP, Swapper, clearNano, BIO, inCreep, BioNode, Tumor, startBio, clearBio, seedSpot, SEED, Seeder, clearPlOrbs, ATOM, radAt, startAtom, clearAtom, atomPuddle, BLOAT, Bloater, DECAY, decaySpread, FORK, Forklift, clearTBeams, updateCombat, GLAD, startGlad, clearGlad, gladGate, gladKill, gladVentAt, adaptCat, ADAPT, Adaptor, castSaws, clearSaws, TURF, startTurf, clearTurf, turfShare, turfAt, paintAt, turfKill, updateTurf, SPRAY, Sprayer, FUSE, startFuse, clearFuse, fuseNear, fuseDrives, updateFuse, BUB, clearBubbles, SCRAM, Scrambler, POL, startPolar, clearPolar, setPol, togglePol, updatePolar, polThreat, DYAD, spawnDyads, Dyad, JAIL, jailSites, makeCell, startJail, clearJail, JailLock, JailCell, jailBreak, JAILER, Jailer, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, updateHill, MASON, hitMasonWall, clearMasonWalls, Mason, clearAirstrikes, WANTED, inHideout, startWanted, clearWanted, wantedKill, wantedBonus, addSiren, wantedExtract, DESIG, Designator, clearShrink, KNOCK, knockable, knockE, clearKnocks, BALL, startBall, clearBall, ballTouchSide, updateBall, DRIB, Dribbler, SHAT, startShatter, clearShatter, crackAt, updateShatter, Shatterer, clearPads, FIRE, startFire, clearFire, bldAt, igniteBld, updateFire, fireStatus, FBUG, makeFirebug, Firebug };
 })();
 // ---------------- ally.js ----------------
 const { WING, Wingman, FREED, Freed, Convoy, Reactor } = (() => {
@@ -21720,8 +21742,112 @@ function lbDemo(time = 150 + Math.random() * 120) {
 
 return { lbAvailable, lbOn, lbInit, lbSettings, lbBadge, lbTitle, lbAfterRun };
 })();
+// ---------------- codex.js ----------------
+const { CODEX, CODEX_CAT } = (() => {
+// Enemy codex (v80): one entry per enemy kind, in roughly the order you meet them.
+// [kind, kit model, category, Chinese note, English note, extra missions (comma-separated keys; wave spawns are found automatically)]
+// categories: g ground, a air, s structure / objective, b boss / enemy mech
+const CODEX = [
+  ['turret', 'E_Turret', 's', '固定炮台，三连发点射。没有移动能力，绕到掩体后面再打。', 'Fixed gun emplacement that fires three-round bursts. It cannot move: get behind cover and pick it off.', ''],
+  ['drone', 'E_Drone', 'a', '轻型无人机，成群出现，血少但难瞄。导弹和加特林最省事。', 'Light drone that comes in flocks. Fragile but hard to hit; missiles and the gatling make short work of it.', ''],
+  ['walker', 'E_Walker', 'g', '四足步行机，主力炮兵，炮弹连发威力大。保持横移，别站桩对射。', 'Four-legged line walker with a heavy cannon burst. Keep strafing instead of trading shots standing still.', ''],
+  ['bulwark', 'E_Bulwark', 'g', '护盾坦克，正面护盾吸收子弹并发射迫击炮。从侧面、背后或上方攻击，光束剑能斩开护盾。', 'Shield tank: the front shield soaks bullets while it lobs mortars. Hit it from the side, behind or above, or cut the shield with the beam sword.', ''],
+  ['gunship', 'E_Gunship', 'a', '武装直升机，慢速追踪导弹会响警报。听到警报就急闪。', 'Attack helicopter with slow homing missiles and a lock-on warning. Dash when the alarm sounds.', ''],
+  ['raider', 'Mech', 'b', '敌方机甲小队「掠夺者」「枪骑兵」，会喷射、闪避，和你用同样的武器。', 'Enemy mech squads (Raider, Lancer). They boost, dodge and carry the same weapons you do.', 'storm'],
+  ['boss', 'Mech', 'b', '头目机甲「暴君」「幻影」，两阶段，二阶段会叫无人机。王牌机师也算在这里。', 'Boss mechs (Tyrant, Phantom) with two phases; the second calls in drones. Aces count here too.', ''],
+  ['relay', 'E_Relay', 's', '中继塔，呼叫无人机增援，贴近会放电磁脉冲。打塔顶核心。', 'Relay tower that calls drone reinforcements and pulses EMP up close. Shoot the core on top.', 'snow'],
+  ['colossus', 'E_Colossus', 'b', '四足攻城巨像，先打掉导弹舱和炮舱，腹部核心才会全额受伤。', 'Four-legged siege colossus. Break the missile pod and gun pod first; only then does the belly core take full damage.', 'ash,gauntlet'],
+  ['stalker', 'E_Stalker', 'g', '隐形狙击机，红色激光瞄准后瞬发磁轨狙击。看到激光就变向，打它能打断。', 'Cloaked sniper: a red laser, then an instant rail shot. Change direction when you see the laser; hitting it interrupts the shot.', ''],
+  ['mender', 'E_Mender', 'a', '维修无人机，躲在残血敌机背后回血补盾。优先打掉。', 'Repair drone that hides behind damaged enemies and heals them. Kill it first.', ''],
+  ['crawler', 'E_Crawler', 'g', '自爆蜘蛛，成群冲锋，被击落时的小爆炸会连锁炸到同伴。', 'Suicide crawler that rushes in packs. Its small death blast chains into its neighbours.', 'extract'],
+  ['sapper', 'E_Sapper', 'a', '布雷机，绕着你撒近炸地雷。地雷在雷达上是橙点，可以射爆。', 'Mine layer that circles you dropping proximity mines. Mines show orange on radar and can be shot.', ''],
+  ['jammer', 'E_Jammer', 'a', '干扰机，50 米内清空你的锁定、让导弹失去追踪、雷达变雪花。电磁脉冲能让它停摆。', 'Jammer: within 50 m it clears your locks, breaks missile homing and scrambles the radar. EMP shuts it down.', 'gauntlet'],
+  ['dropship', 'E_Dropship', 'a', '运输机，地面红圈标出落点。投放前击落，货物一起报废。', 'Dropship: a red ring marks its drop point. Shoot it down before it unloads and the cargo dies with it.', 'airborne'],
+  ['howitzer', 'E_Howitzer', 'g', '自走炮，不需要视线的徐进弹幕。站着不动最危险。', 'Self-propelled gun firing creeping barrages that need no line of sight. Standing still is the worst thing you can do.', 'canyon'],
+  ['warden', 'E_Warden', 's', '穹盾发生器，罩外打进去的伤害全被吸收。冲进罩里打，或用电磁脉冲、重力井破盾。', 'Dome generator: damage from outside the dome is absorbed. Fight inside it, or break it with EMP or a gravity well.', 'lunar'],
+  ['burrower', 'E_Burrower', 'g', '钻地虫，地下潜行留尘土轨迹，红圈后破土击飞。露头时才能打。', 'Burrower: travels underground leaving a dust trail, then erupts under a red ring. Only hittable once surfaced.', 'forge'],
+  ['train', 'E_TrainLoco', 'b', '装甲列车，三节武装车厢全毁前车头只吃少量伤害；跑满三圈就逃脱。别站在铁轨上。', 'Armoured train: the engine shrugs off damage until all three armed cars are wrecked, and it escapes after three laps. Stay off the rails.', 'rail'],
+  ['echo', 'Mech', 'b', '镜像，复制你出击时的配装，二阶段分裂成两台碎片。', 'Echo copies your loadout, then splits into two shards in its second phase.', 'mirror'],
+  ['grappler', 'E_Grappler', 'a', '钩锁机，鱼叉命中后把你往它身边拖。急闪、跃迁或打它都能断索。', 'Grappler: its harpoon reels you in. Dash, blink or shoot it to cut the line.', 'ion'],
+  ['eel', 'E_EelHead', 'g', '雷鳗，蛇形游动，蓝线蓄力后直线冲刺撕咬，碰到身体会放电。', 'Electric eel: weaves about, telegraphs a blue line, then lunges. Touching its body shocks you.', 'abyss'],
+  ['jet', 'E_Jet', 'a', '攻击机，高空放追踪导弹，再沿地面红线俯冲扫射。横移离开红线。', 'Striker: fires homing missiles from high up, then strafes along a red ground line. Step off the line.', 'elevator'],
+  ['leviathan', 'E_LevHead', 'b', '沙海巨虫，地下潜行，红圈后破土腾空。只有露出沙面的部位能打，头部伤害最高。', 'Sand leviathan: dives, then bursts out under a red ring. Only the parts above the sand can be hit; the head takes the most.', 'dune'],
+  ['splitter', 'E_Split', 'g', '分裂球，大球分两个中球、中球再各分两个小球。小球贴身放电。', 'Splitter: the large ball breaks into two mediums, each of those into two smalls that shock you up close.', 'meteor'],
+  ['skimmer', 'E_Skimmer', 'g', '气垫炮艇，贴水面高速盘旋，五连短点射加一对慢速鱼雷。', 'Hover skimmer: circles fast over the water firing short bursts and a pair of slow torpedoes.', 'surge'],
+  ['prism', 'E_Prism', 'g', '棱镜，镜面会把打来的子弹以四成伤害弹回给你。等它开火散热、镜面放下时再打，或绕到侧面。', 'Prism: its mirror bounces your shots back at 40%. Hit it after it fires and lowers the mirror, or from the side.', 'jungle'],
+  ['fencer', 'E_Fencer', 'a', '栅栏机，两台一组拉激光栅栏扫过地面。打掉一台就断网。', 'Fencers work in pairs and sweep a laser fence across the ground. Kill one to break the link.', 'toxic'],
+  ['hive', 'E_Hive', 'a', '蜂巢母舰，每隔几秒放一群自爆蜂。底部琥珀核心是弱点。', 'Hive carrier that releases a swarm every few seconds. The amber core underneath is its weak spot.', 'grid'],
+  ['swarm', 'E_Swarm', 'a', '自爆蜂，两发就能打掉，但一群一起扑上来很疼。', 'Swarm drone: two shots each, but a whole cloud diving in at once hurts.', 'grid'],
+  ['blinker', 'E_Blinker', 'g', '闪影，紫色光柱标出位置后瞬移到你侧后方放霰弹，之后停顿受伤加重。', 'Blinker: a purple pillar marks where it teleports, beside and behind you, for a shotgun blast. It is vulnerable just after.', 'twister'],
+  ['watch', 'E_Watch', 's', '瞭望塔，探照灯照到你就呼叫炮击。打灯头，或用干扰弹致盲。', 'Watchtower: if the searchlight finds you, artillery follows. Shoot the lamp head or blind it with flares.', 'lockdown'],
+  ['frost', 'E_Frost', 'g', '寒霜炮，四连冰弹叠寒冷，叠满冻结一秒多。急推进能甩开轻追踪。', 'Frostcaster: four-round ice volleys build up chill until you freeze. A hard boost shakes off the light homing.', 'icelake'],
+  ['blimp', 'E_Blimp', 'a', '飞艇，停在上风处顺风飘过来，投一串近炸炸弹。血很厚。', 'Airship: parks upwind, drifts over you and drops a string of proximity bombs. Very tough.', 'gale'],
+  ['mirage', 'E_Mirage', 'a', '幻象机，背对太阳，带镜像分身并投放全息无人机。声呐能照出真身。', 'Mirage: keeps the sun behind it, with mirror decoys and holographic drones. Sonar reveals the real one.', 'salt'],
+  ['deflector', 'E_Deflector', 'a', '偏导机，磁场把你的实弹推偏。偏转太多会过载，或者冲进磁场里开火。', 'Deflector: its field pushes your bullets aside. Overload it with volume, or fire from inside the field.', 'scrap'],
+  ['rammer', 'E_Rammer', 'g', '破城锤，正面只吃两成伤害，红色双线后冲锋。引它撞墙，从背后打。', 'Rammer: the front takes only 20%. It charges along a red double line; lure it into a wall and hit the back.', 'quake'],
+  ['leaper', 'E_Leaper', 'g', '跃击者，蹲下后跳到你的预判落点砸地。空中受伤加重，打掉四分之一血会摔下来。', 'Leaper: crouches, then jumps onto where you will be. It takes extra damage in the air and falls if you knock off a quarter of its armour.', 'flare'],
+  ['herald', 'E_Herald', 'g', '号令机，红圈内的敌机更快更狠，吹号时几乎不受伤。躲在后面，先找到它。', 'Herald: enemies in its red ring move faster and hit harder, and its horn makes them nearly invulnerable. It hangs back; find it first.', 'thunder'],
+  ['leech', 'E_Leech', 'g', '寄生体，扑到你背上吸能量。急闪全部甩掉。', 'Leech: latches onto your back and drains energy. A dash throws them all off.', 'highway'],
+  ['disarmer', 'E_Disarmer', 'a', '缴械机，紫色光球命中会锁死你一个武器槽四秒。侧向急闪能甩开。', 'Disarmer: its purple orb locks one of your weapon slots for four seconds. A sideways dash shakes it.', 'rift'],
+  ['snatcher', 'E_Snatcher', 'g', '抢夺机，悬浮摩托抢补给箱送给同伴强化。打爆它箱子会掉下来。', 'Snatcher: a hoverbike that grabs supply crates for its allies. Destroy it and the crate drops.', 'supply'],
+  ['lurker', 'E_Lurker', 'g', '伏击者，伪装成货箱，红眼偶尔一闪。靠近或打它就会翻开。', 'Lurker: disguised as a cargo crate, with a red eye that flickers now and then. It opens when you get close or shoot it.', 'fog'],
+  ['planter', 'E_Planter', 'g', '爆破机，把炸药贴到油罐上。贴炸药时打死它就装不上。', 'Planter: sticks charges onto fuel tanks. Kill it while it is planting and the charge never goes on.', 'refinery'],
+  ['scav', 'E_Scav', 'a', '拾荒者，抓走地上的回收核心传送离场，还会偷你身上的。', 'Scavenger: grabs salvage cores off the ground and teleports away, and will steal the ones you carry.', 'salvage'],
+  ['hijack', 'E_Hijack', 'a', '劫控机，炮台看不见它；引导入侵会让你的炮台倒戈。入侵时打它打断。', 'Hijacker: invisible to your turrets, it hacks them to fight for the enemy. Shoot it during the hack to stop it.', 'fortify'],
+  ['shade', 'E_Shade', 'g', '幽影，地环内的同伴隐身，不能锁定。同伴开火、靠近或被声呐标记时现形。', 'Shade: allies inside its ring are cloaked and cannot be locked. They show when firing, up close or under sonar.', 'lane'],
+  ['tower', 'E_Tower', 's', '防御塔，没有友军坦克护送时只吃三成伤害。', 'Defence tower: takes only 30% damage unless your tanks are escorting you.', 'lane'],
+  ['citadel', 'E_Citadel', 's', '敌方要塞，两座防御塔倒下前有红色护罩。', 'Enemy citadel, shielded in red until both defence towers fall.', 'lane'],
+  ['engineer', 'E_Engineer', 'g', '工程车，在赛道信标门旁焊出轻炮台。', 'Engineer: welds light turrets beside the race gates.', 'beacon'],
+  ['dish', 'E_Dish', 's', '卫星天线，给轨道激光供能，每毁一座光柱变慢变细。', 'Satellite dish powering the orbital lance; each one destroyed slows and narrows the beam.', 'lance'],
+  ['anchor', 'E_Anchor', 'g', '重力锁，紫色力场里重力加倍、悬停往下沉。离开力场或打瘫它。', 'Grav-Lock: inside its purple field gravity is much heavier and hovering sinks. Leave the field or stun it.', 'lance'],
+  ['courier', 'E_Courier', 'b', '数据信使，装甲车沿环城路上传数据。靠近能干扰上传，车尾是弱点。', 'Data courier: an armoured car uploading data around the ring road. Get close to jam the upload; the rear is weak.', 'pursuit'],
+  ['torcher', 'E_Torcher', 'g', '喷火坦克，近距离火焰锥，地上留燃烧区。背后油罐受伤加重，死时会爆炸。', 'Torcher: a close-range flame cone that leaves burning ground. The rear tank takes extra damage and explodes on death.', 'pursuit'],
+  ['launcher', 'E_Launcher', 'g', '导弹车，竖起发射架后齐射巡航导弹。竖架前打掉它。', 'Launcher truck: raises its rack and fires cruise missiles. Kill it before the rack goes up.', 'sky'],
+  ['cruise', 'E_Cruise', 'a', '巡航导弹，俯冲砸向避难所。血很少，雷达上是橙点。', 'Cruise missile that dives onto the shelters. Very little armour; orange on radar.', 'sky'],
+  ['weaver', 'E_Weaver', 'g', '织网者，抛蛛网弹，地上的蛛网让你减速、悬停下沉。急闪挣脱，火能烧网。', 'Weaver: throws web shells; webs slow you and drag you down. Dash to break free; fire burns webs.', 'rescue'],
+  ['reviver', 'E_Reviver', 'a', '复苏者，把敌机残骸重新拉起来。倾注纳米时打断它，或先射爆残骸。', 'Reviver: raises enemy wrecks back into the fight. Interrupt it while it works, or blow up the wrecks first.', 'sabot'],
+  ['marshal', 'E_Marshal', 'g', '指挥官，一真三假。站在圈旁扫描识破，识破后会逃向撤离点。', 'Marshal: one real, three decoys. Scan from inside the ring to unmask it; the real one then runs for extraction.', 'decap'],
+  ['dazzler', 'E_Dazzler', 'a', '眩惑机，张开花瓣蓄力后强光致盲。转开视角或躲到掩体后。', 'Dazzler: opens its petals and flashes. Look away or get behind cover to avoid being blinded.', 'decap'],
+  ['pulsar', 'E_Pulsar', 's', '脉冲塔，放扩散环：低环跳过，高环落地躲。核心颜色预告下一环。', 'Pulsar: fires expanding rings. Jump the low ones, land under the high ones; the core colour tells you which is next.', 'maze'],
+  ['fab', 'E_Fab', 's', '制造厂，在传送带起点不停造兵。打屋顶的反应堆。', 'Fabricator: keeps building enemies at the head of the conveyor. Shoot the reactor on its roof.', 'factory'],
+  ['forklift', 'E_Fork', 'g', '装卸机，举叉抛油桶。叉子上有桶时打它，油桶会在它身上炸开。', 'Forklift: hurls fuel drums. Hit it while a drum is on the forks and the drum explodes on it.', 'factory'],
+  ['pump', 'E_Pump', 's', '潮汐泵，掀起巨浪的源头，每毁一台浪就矮一截。', 'Tide pump driving the tsunami; each one destroyed lowers the waves.', 'tsunami'],
+  ['swapper', 'E_Swap', 'a', '交换机，紫色连线锁定后和你互换位置。断视线或打它打断。', 'Swapper: links to you with a purple line, then trades places with you. Break line of sight or shoot it to stop it.', 'tsunami'],
+  ['bionode', 'E_BioNode', 's', '菌巢，向外蔓延菌毯。菌毯上你会减速掉血，敌人会回血。', 'Hive node spreading creep. On creep you slow down and lose armour while enemies heal.', 'creep'],
+  ['tumor', 'E_Tumor', 's', '菌瘤，播种者种下的小菌毯源，会抛孢子。', 'Tumor planted by Seeders; it spreads its own creep and spits spores.', 'creep'],
+  ['seeder', 'E_Seeder', 'g', '播种者，挖坑种菌瘤。挖的时候打它就打断。', 'Seeder: digs in to plant tumors. Damage it while it digs to stop it.', 'creep'],
+  ['bloater', 'E_Bloater', 'a', '胀辐球，吸满辐射后冲向你自爆。没吸满前打爆它只是爆掉。', 'Bloater: soaks up radiation, then rams you and bursts. Pop it before it is full and it just pops.', 'meltdown'],
+  ['adaptor', 'E_Adaptor', 'g', '适应者，调谐成抗你最常用的伤害类型。换着武器打。', 'Adaptor: tunes itself against the damage type you use most. Switch weapons to keep it guessing.', 'coliseum'],
+  ['sprayer', 'E_Sprayer', 'g', '喷涂车，把地面涂成洋红。被靠近就逃，背后油漆罐是弱点。', 'Sprayer: paints the ground magenta and runs when you close in. The paint tank on its back is weak.', 'turf'],
+  ['scrambler', 'E_Scrambler', 'a', '扰频机，蓄力后让你的方向键反转几秒。蓄力时打它打断。', 'Scrambler: after a charge-up it reverses your movement controls for a few seconds. Hit it during the charge.', 'hotfuse'],
+  ['dyad', 'E_Dyad', 'a', '双子机，一红一蓝两台连光索横扫。打掉一台，另一台会重建同伴。', 'Dyad: a red and a blue unit joined by a sweeping light tether. Kill one and the other rebuilds it once.', 'polar'],
+  ['raptor', 'E_Raptor', 'g', '迅猛机，跑去偷你的旗，准星扫到它会横跳躲开。电弧枪专克。', 'Raptor: runs to steal your flag and dodges when your reticle sweeps over it. The arc gun counters it.', 'ctf'],
+  ['injector', 'E_Injector', 's', '注入塔，给黑洞供能。四座全毁黑洞坍缩。', 'Injector feeding the black hole; destroy all four and it collapses.', 'singularity'],
+  ['gyro', 'E_Gyro', 'g', '陀螺机，蓄转后直线冲出、撞墙反弹。转完会晃一会儿，那时受伤加重。', 'Gyro: spins up, shoots off in a line and bounces off walls. It wobbles afterwards and takes extra damage.', 'singularity'],
+  ['aerogen', 'E_AeroGen', 's', '升力引擎，托着浮空甲板。打爆后甲板坠落砸地。', 'Lift engine holding up a floating deck; destroy it and the deck crashes down.', 'aerie'],
+  ['swatter', 'E_Swatter', 'a', '拍击机，飞在你头顶把你拍回地面，短时间不能推进。', 'Swatter: flies above you and slams you back to the ground, cutting your boost for a moment.', 'aerie'],
+  ['nemesis', 'E_Nemesis', 'b', '追猎者，打不死的猎手，护盾期间只吃 3% 伤害。收齐能量电池，引它踩进陷阱。', 'Nemesis: a hunter you cannot kill while its shield holds (3% damage). Charge the snare with the power cells and lure it in.', 'hunted'],
+  ['furnace', 'E_Furnace', 's', '太阳能熔炉，让附近的你更快过热。', 'Solar furnace that makes you overheat faster nearby.', 'heatwave'],
+  ['scorch', 'E_Scorcher', 'a', '焚风机，热射线慢慢扫过来，碰到会快速升温。开火时散热片受伤加重。', 'Scorcher: a slow-sweeping heat ray that piles on heat. Its open fins take extra damage while it fires.', 'heatwave'],
+  ['chrono', 'E_Chrono', 's', '时序锚，时间回卷时恢复本轮大部分损伤，要在一个循环里打掉。', 'Chrono anchor: each time loop restores most of the damage it took. Destroy it within one loop.', 'tloop'],
+  ['revert', 'E_Reverter', 'a', '回溯者，每五秒回到三秒前的位置和血量。淡青影子就是它会回去的地方。', 'Reverter: every five seconds it jumps back to where (and how healthy) it was three seconds ago. The pale ghost shows where.', 'tloop'],
+  ['beast', 'E_Behemoth', 'b', '巨龟，移动堡垒。先打掉四个排气口，再登上龟背打核心。', 'Behemoth: a walking fortress. Knock out the four vents, then climb onto the shell and hit the core.', 'beh'],
+  ['icpt', 'E_Interceptor', 'g', '拦截者，击落你的导弹和慢速弹，拦太多会过热。高速子弹它拦不住。', 'Interceptor: shoots down your missiles and slow shells, and overheats if it intercepts too many. Fast bullets get through.', 'beh'],
+  ['jaillock', 'P_JailCage', 's', '牢笼锁，打开牢笼放出被俘友军。', 'Cage lock: break it to free the captured mech inside.', 'liberate'],
+  ['jailer', 'E_Jailer', 'a', '典狱机，用牢笼弹把你关住、把友军押走。急闪挣脱，打碎能量牢笼救人。', 'Jailer: cages you with its orbs and carries freed allies off. Dash out, and break the energy cage to save them.', 'liberate'],
+  ['mason', 'E_Mason', 'g', '筑墙机，在你和目标之间立能量墙，墙能打掉。', 'Mason: raises energy walls between you and the objective. The walls can be shot down.', 'hill'],
+  ['designator', 'E_Designator', 'a', '标定机，红色激光照到你时受到的伤害都会加重。断视线或打它打断。', 'Designator: while its red laser is on you, every hit you take does more. Break line of sight or shoot it.', 'wanted'],
+  ['dribbler', 'E_Dribbler', 'g', '带球机，用铲子兜着球冲向你的球门。打它或撞它就丢球。', 'Dribbler: scoops the ball and drives at your goal. Shoot or ram it to knock the ball loose.', 'ball'],
+  ['shatterer', 'E_Shatter', 'a', '碎裂机，钻头俯冲砸碎地面石板。', 'Shatterer: dives drill-first and smashes the floor tiles.', 'collapse'],
+  ['firebug', '@firebug', 'a', '纵火机，悬停在楼顶点火。打断它，或先把楼浇湿。', 'Firebug: hovers on rooftops setting fires. Interrupt it, or soak the building first.', 'inferno'],
+];
+const CODEX_CAT = { g: ['地面', 'Ground'], a: ['空中', 'Air'], s: ['设施', 'Structure'], b: ['头目', 'Boss'] };
+
+return { CODEX, CODEX_CAT };
+})();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
+
 
 
 
@@ -22682,14 +22808,14 @@ canvas.addEventListener('mousedown', (e) => {
   if (state === 'play') {
     if (!pointerLocked && !freeMouse) requestLock();
     if (e.button === 0) mouse.b0 = true; if (e.button === 2) mouse.b2 = true;
-  } else if (state === 'garage' || state === 'title') { gDrag = true; }
+  } else if (state === 'garage' || state === 'title' || state === 'codex') { gDrag = true; }
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouse.b0 = false; if (e.button === 2) mouse.b2 = false; gDrag = false; });
 addEventListener('mousemove', (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   if (pad.active) { pad.moveAcc += Math.abs(e.movementX) + Math.abs(e.movementY); if (pad.moveAcc > 40) { pad.moveAcc = 0; setPadActive(false); } }
   if (pointerLocked) { mouse.dx += e.movementX; mouse.dy += e.movementY; }
-  if (gDrag && (state === 'garage' || state === 'title')) gYaw -= e.movementX * 0.008;
+  if (gDrag && (state === 'garage' || state === 'title' || state === 'codex')) gYaw -= e.movementX * 0.008;
 });
 function requestLock() {
   try {
@@ -22734,6 +22860,10 @@ function pollPad() {
   else if (state === 'title' && padHit(4)) { initAudio(); sfx('ui'); setState('contract'); }
   else if (state === 'contract' && (padHit(0) || padHit(1))) { sfx('ui'); setState('title'); }
   else if (state === 'medals' && padHit(2)) setState('career');
+  else if ((state === 'medals' || state === 'career') && padHit(3)) { sfx('ui'); setState('codex'); }
+  else if (state === 'codex' && (padHit(4) || padHit(14))) cxStep(-1);
+  else if (state === 'codex' && (padHit(5) || padHit(15))) cxStep(1);
+  else if (state === 'codex' && padHit(1)) cxBack();
   else if (state === 'custom' && padHit(0)) { sfx('ui'); sortie(); }
   else if (state === 'custom' && padHit(1)) custBack();
   else if (state === 'custom' && padHit(2)) $('cuRand').onclick();
@@ -25691,12 +25821,14 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract', 'codex'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
   // (kit front is -Z), where the twin-pod backpack reads as a second head, and the WeChat hangar has no drag-to-rotate
   if (s === 'garage' && state !== 'garage' && !gDrag) gYaw = Math.PI - 0.55;
+  if (s !== 'codex' && G.cx) cxClear();
+  if (s === 'codex' && state !== 'codex') G.cxFrom = state === 'career' ? 'career' : 'medals';
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
   $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || (s === 'draft' && !xpMenu())));
@@ -25713,12 +25845,13 @@ function setState(s) {
   if (s === 'medals') buildMedals();
   if (s === 'career') buildCareer();
   if (s === 'contract') buildContracts();
+  if (s === 'codex') buildCodex();
   if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
   if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
   applyLang();
-  if (s === 'garage' || s === 'title') camera.setViewOffset(innerWidth, innerHeight, s === 'garage' && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
+  if (s === 'garage' || s === 'title' || s === 'codex') camera.setViewOffset(innerWidth, innerHeight, (s === 'garage' || s === 'codex') && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
 // menu sortie: refuses a locked mission (or a peeked-at locked card); the test hook and WeChat call sortie() directly
@@ -25736,6 +25869,10 @@ $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
 $('mCareer').onclick = () => { sfx('ui'); setState('career'); };
 $('cBack').onclick = () => { sfx('ui'); setState('medals'); };
+$('mCodex').onclick = () => { sfx('ui'); setState('codex'); };
+$('cCodex').onclick = () => { sfx('ui'); setState('codex'); };
+$('cxBack').onclick = cxBack; $('cxPrev').onclick = () => cxStep(-1); $('cxNext').onclick = () => cxStep(1);
+addEventListener('keydown', (e) => { if (state !== 'codex') return; if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') { cxStep(-1); e.preventDefault(); } else if (e.code === 'ArrowRight' || e.code === 'ArrowDown') { cxStep(1); e.preventDefault(); } else if (e.code === 'Escape' || e.code === 'Backspace') cxBack(); });
 $('btnCt').onclick = () => { initAudio(); sfx('ui'); setState('contract'); };
 $('ctBack').onclick = () => { sfx('ui'); setState('title'); };
 $('cuGo').onclick = () => { sfx('ui'); sortie(); };
@@ -26291,6 +26428,96 @@ function buildCustom() {
   $('cuDesc').textContent = `${M.desc} · ${tx('难度', 'Difficulty')} ${D.name} · ${tx('报酬', 'Reward')} ${Math.round(M.reward * D.cr * modMul())} C`;
   $('cuFoes').textContent = tx('敌军构成：', 'Enemy force: ') + Object.entries(foes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${kindName(k)} ×${n}`).join(tx('、', ', '));
 }
+// ------------------------------------------------------------------ enemy codex (v80): every kind, its model, your kill count and where it shows up
+const CX = { sel: 'turret', cat: 'all', where: null };
+const cxSeen = (k) => (save.tally[k] || 0) > 0 || !!cfg.unlockAll;
+function cxWhere() {   // kind -> mission keys: wave spawns, plus the hand-listed ones for kinds a mission spawns in code
+  if (CX.where) return CX.where;
+  const W = CX.where = {}, add = (k, m) => { (W[k] = W[k] || []).includes(m) || W[k].push(m); };
+  for (const [mk, M] of Object.entries(MISSIONS)) {
+    if (!M || M.range || mk === 'custom' || !M.waves) continue;
+    for (const w of M.waves) for (const k in (w.spawn || {})) {
+      const n = w.spawn[k]; if (!n) continue;
+      const kk = k === 'lancer' ? 'raider' : k === 'boss' && n === 'echo' ? 'echo' : k;
+      if (CODEX.some((c) => c[0] === kk)) add(kk, mk);
+    }
+  }
+  for (const c of CODEX) for (const m of (c[5] || '').split(',')) if (m && MISSIONS[m]) add(c[0], m);
+  return W;
+}
+function cxList() { return CODEX.filter((c) => CX.cat === 'all' || c[2] === CX.cat); }
+function cxClear() {
+  if (G.cx) { if (G.cx.mech) G.cx.mech.dispose(); else if (G.cx.obj.parent) G.cx.obj.parent.remove(G.cx.obj); G.cx = null; }
+  if (G.player) G.player.root.visible = true;
+}
+const CX_SIL = new THREE.MeshBasicMaterial({ color: 0x05080b });
+function cxShow(kind, size = 6.5) {
+  cxClear();
+  const c = CODEX.find((x) => x[0] === kind), p = G.player; if (!c || !p) return;
+  let obj, mech = null;
+  try {
+    if (c[1] === 'Mech') {
+      const B = kind === 'raider' ? RAIDERS.raider : kind === 'echo' ? (BOSSES.echo || BOSSES.phantom) : BOSSES.tyrant;
+      mech = new Mech(G.scene, mctx, { palette: B.palette, pattern: B.pattern, frame: B.frame, parts: B.parts, cosmetic: true, scale: 1, isBoss: true, loadout: B.phases[0], yaw: Math.PI });
+      obj = mech.root;
+    } else { obj = c[1] === '@firebug' ? makeFirebug() : cloneKit(c[1]); G.scene.add(obj); }
+  } catch (e) { return; }
+  if (!cxSeen(kind)) obj.traverse((o) => { if (o.isMesh) { o.material = CX_SIL; o.castShadow = false; } });
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new V3());
+  const k = size / Math.max(0.5, sz.y, sz.x * 0.72, sz.z * 0.72);
+  if (!mech) obj.scale.multiplyScalar(k); else { mech.root.scale.multiplyScalar(k); }
+  obj.updateMatrixWorld(true);
+  box.setFromObject(obj);
+  const lift = c[2] === 'a' ? 1.6 : 0, gy = p.pos.y;
+  obj.position.x += p.pos.x - (box.min.x + box.max.x) / 2;
+  obj.position.z += p.pos.z - (box.min.z + box.max.z) / 2;
+  obj.position.y += gy + lift - box.min.y;
+  obj.updateMatrixWorld(true); box.setFromObject(obj);
+  G.cx = { kind, obj, mech, c: box.getCenter(new V3()), r: box.getSize(new V3()).length() * 0.5 };
+  p.root.visible = false;
+}
+function codexCamera(dt) {
+  const X = G.cx; if (!X) { garageCamera(dt, true); return; }
+  if (!gDrag) gYaw += dt * 0.25;
+  const r = 2.5 + X.r * 1.75;
+  camera.position.set(X.c.x + Math.sin(gYaw) * r, X.c.y + X.r * 0.55 + 1.2, X.c.z + Math.cos(gYaw) * r);
+  camera.lookAt(X.c);
+  if (camera.fov !== 50) { camera.fov = 50; cam.fov = 68; camera.updateProjectionMatrix(); }
+  if (X.mech) X.mech.update(dt, { mx: 0, mz: 0, aimYaw: X.mech.aimYaw, aimPitch: 0 });
+}
+function cxPick(kind) { CX.sel = kind; sfx('ui'); buildCodex(); }
+function cxStep(d) { const L = cxList(); if (!L.length) return; let i = L.findIndex((c) => c[0] === CX.sel); i = (i + d + L.length) % L.length; cxPick(L[i][0]); }
+function buildCodex() {
+  const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  const W = cxWhere(), seen = CODEX.filter((c) => cxSeen(c[0])).length;
+  $('cxCount').textContent = tx(`已击毁 ${seen} / ${CODEX.length} 种`, `${seen} / ${CODEX.length} types destroyed`);
+  const tabs = $('cxTabs'); tabs.innerHTML = '';
+  for (const [k, nm] of [['all', [tx('全部', 'All')]], ...Object.entries(CODEX_CAT).map(([k, v]) => [k, [tx(v[0], v[1])]])]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nm[0]; if (CX.cat === k) b.className = 'on';
+    b.onclick = () => { sfx('ui'); CX.cat = k; const L = cxList(); if (L.length && !L.some((c) => c[0] === CX.sel)) CX.sel = L[0][0]; buildCodex(); };
+    tabs.appendChild(b);
+  }
+  const L = cxList(); if (!L.some((c) => c[0] === CX.sel) && L.length) CX.sel = L[0][0];
+  const grid = $('cxGrid'); grid.innerHTML = '';
+  for (const c of L) {
+    const on = cxSeen(c[0]), b = document.createElement('button'); b.type = 'button';
+    b.className = (on ? '' : 'unk') + (c[0] === CX.sel ? ' on' : '');
+    b.innerHTML = `<span>${on ? esc(kindName(c[0])) : '???'}</span><small>${on ? '×' + (save.tally[c[0]] || 0) : ''}</small>`;
+    b.onclick = () => cxPick(c[0]);
+    grid.appendChild(b);
+    if (c[0] === CX.sel) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' }));
+  }
+  const c = CODEX.find((x) => x[0] === CX.sel); if (!c) return;
+  const on = cxSeen(c[0]), ms = W[c[0]] || [];
+  $('cxName').textContent = on ? kindName(c[0]) : tx('未知敌机', 'Unknown contact');
+  $('cxMeta').innerHTML = `<b>${esc(tx(CODEX_CAT[c[2]][0], CODEX_CAT[c[2]][1]))}</b> · ${on ? tx(`已击毁 ${save.tally[c[0]] || 0}`, `Destroyed ${save.tally[c[0]] || 0}`) : tx('尚未击毁', 'Not destroyed yet')}`;
+  $('cxDesc').textContent = on ? tx(c[3], c[4]) : tx('击毁一次后解锁资料。', 'Destroy one to unlock its file.');
+  const names = ms.map((m) => misName(m)), more = names.length > 5 ? tx(` 等 ${names.length} 处`, ` and ${names.length - 5} more`) : '';
+  $('cxWhere').textContent = ms.length ? tx('出现于：', 'Appears in: ') + names.slice(0, 5).join(tx('、', ', ')) + more : tx('出现于：随机出现（无尽防线 / 每日挑战）', 'Appears in: random pools (Endless / Daily)');
+  if (!G.cx || G.cx.kind !== c[0] || G.cx.seen !== on) { cxShow(c[0]); if (G.cx) G.cx.seen = on; }
+}
+function cxBack() { sfx('ui'); setState(G.cxFrom || 'medals'); }
 function buildCareer() {
   const V = careerView(), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   $('cTop').innerHTML = V.top.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
@@ -27280,6 +27507,7 @@ let lastShift = false, lastSpace = false, simTime = 0;
 function step(dt) {
   const p = G.player;
   if (state === 'photo') { photoCamera(dt); return; }   // the battle stays frozen; only the camera moves
+  if (state === 'codex') { fx.update(dt, camera); codexCamera(dt); return; }
   if (state === 'garage' || state === 'title') {
     p.update(dt, { mx: 0, mz: 0, aimYaw: p.aimYaw, aimPitch: 0 });
     fx.update(dt, camera);
@@ -27468,6 +27696,9 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  codex: { list: () => CODEX.map((c) => ({ kind: c[0], cat: c[2], seen: cxSeen(c[0]), kills: save.tally[c[0]] || 0, name: kindName(c[0]), desc: tx(c[3], c[4]), where: (cxWhere()[c[0]] || []).map((m) => misName(m)) })), show: (k) => { CX.sel = k; setState('codex'); }, cur: () => G.cx && { kind: G.cx.kind, r: G.cx.r },
+    preview: (k) => { if (!k) { cxClear(); return; } cxShow(k, 3.6 * (G.player ? G.player.scale : 1)); if (G.cx) G.cx.seen = cxSeen(k); } },   // WeChat hangar: model in place of your mech, state unchanged
+
   contracts: { view: () => { const C = ctToday(); return { d: C.d, rr: C.rr, bonus: C.bonus, total: C.total || 0, need: CT_BONUS, L: C.L.map((c) => ({ desc: ctDesc(c), p: c.p, n: c.n, cr: c.cr, done: !!c.done })) }; }, swap: (i) => ctReroll(i) },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),
