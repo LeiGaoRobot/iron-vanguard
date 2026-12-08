@@ -500,6 +500,13 @@ function drawStatusFx(W, H) {
     g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, W, H);
     if (id === 'scram') { g.fillStyle = 'rgba(124,255,42,0.12)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); }   // controls reversed: green scan lines
   }
+  { const od = el('odFx'); if (od && od.classList.contains('on')) {   // overdrive: orange glow round the edges (#odFx.on)
+    const gr = g.createRadialGradient(W / 2, H / 2, R * 0.62, W / 2, H / 2, R); gr.addColorStop(0, 'rgba(255,130,30,0)'); gr.addColorStop(1, 'rgba(255,130,30,0.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
+  { const a = layerOp('glare'), m = a && /at ([-\d.]+)% ([-\d.]+)%/.exec(el('glare').style.background || ''); if (m) {   // Mirage Flats: looking into the low sun (#glare, centred where main.js projects it)
+    const cx = W * +m[1] / 100, cy = H * +m[2] / 100, r = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy));
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,252,240,0.98)'); gr.addColorStop(0.16, 'rgba(255,246,222,0.6)'); gr.addColorStop(0.45, 'rgba(255,240,210,0.12)'); gr.addColorStop(0.7, 'rgba(255,240,210,0)');
+    g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore(); } }
   const dz = layerOp('dazzle'); if (dz) { g.globalAlpha = dz; g.fillStyle = '#f6f9ff'; g.fillRect(0, 0, W, H); }   // Dazzler flash: white-out under the HUD
   g.globalAlpha = 1;
 }
