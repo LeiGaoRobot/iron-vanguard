@@ -15,6 +15,11 @@ An original third-person mech action game, inspired by the gameplay in x.com/Bey
 | Single-file build | `python build_dist.py` → `dist/index.html` (inline import map, 2.4 MB) + `dist/artifact.html` (body-only, jsDelivr `+esm`, 1.3 MB) |
 | Test the single-file build | launch.json `mech-arena-dist` → http://localhost:8213 |
 | Screenshot receiver | `python shot_server.py` (8212), writes to `shots/`; `python sheet.py` combines them into a contact sheet |
+| Crash / NaN sweep | dev page console: `const S = await import('/smoke.js'); S.smoke({ from: 0, n: 7, secs: 120 })`, see below |
+
+### Smoke sweep (`site/smoke.js`, dev server only)
+
+Runs missions back to back with the autopilot (`__iv.start` + 15 s chunks of `__iv.sim`, armour topped up so a run reaches its boss) and returns only the failures: an exception (first stack lines), dropped non-finite hits (`G.nanHits`, with the label and stack of the first one), or a non-finite player position. Weapons rotate through `ARM_KEYS` / `SHOULDER_KEYS` by mission index plus `rot`; `wing: true` hires the wingman, `kit: true` owns every frame and part and rotates them per mission; `only: ['tloop', ...]` picks missions; `S.restore()` puts back the save fields those options changed. About 7 missions x 120 s fit in one `javascript_tool` call; give the window a real size first (a 0-wide viewport makes every aim point NaN). It is not in `build_dist.py`'s module list, so it never ships. Found so far: the Colossus body without `hit()` (expedition day), the RG-9 array damage NaN (v78.2) and the RB-3 repair beam writing a getter-only `hp` on wingmen, freed allies and Time Loop echoes (2026-12-08).
 
 ## Controls
 
