@@ -414,7 +414,9 @@ function drawTitle() {
   text(`${M.name}${done ? ' ✓' : ''}`, W / 2, H * 0.48, u * 0.6, open ? PAL.amber : PAL.dim, 'center', 700);
   circle(R.prev.x, R.prev.y, R.prev.r, 'rgba(10,20,28,0.8)', PAL.line); text('‹', R.prev.x, R.prev.y - 2, R.prev.r * 1.3);
   circle(R.next.x, R.next.y, R.next.r, 'rgba(10,20,28,0.8)', PAL.line); text('›', R.next.x, R.next.y - 2, R.next.r * 1.3);
-  const sub = !open ? `再通关 ${clearsToOpen(i)} 场前面的任务解锁` : k === INTRO_KEY ? '新手先打这一关' : `难度 ${DIFF_CN[I.cfg.diff] || ''} · 可在机库更改`;
+  // challenge modifiers switched on in the hangar (main.js's #tMods chips): say so, they make every sortie harder
+  const mods = Array.from(el('tMods').children || []).filter((c) => c.classList && c.classList.contains('on') && !c.classList.contains('forced')).length;
+  const sub = !open ? `再通关 ${clearsToOpen(i)} 场前面的任务解锁` : k === INTRO_KEY ? '新手先打这一关' : `难度 ${DIFF_CN[I.cfg.diff] || ''}${mods ? ` · 挑战词条 ${mods} 个` : ''} · 可在机库更改`;
   text(`${i + 1} / ${ks.length} · ${sub}`, W / 2, H * 0.6, u * 0.28, open ? PAL.dim : PAL.red);
   button(R.garage, '机库', PAL.amber);
   button(R.go, open ? '出击' : '未解锁', open ? PAL.cyan : PAL.off);
