@@ -203,6 +203,7 @@ function dealDamage(ent, dmg, team, at, label) {
     }
   }
   if (G.tl && team === 'P' && (label || G.curLabel || '').startsWith('ally-ghost')) G.tl.gdmg += dmg;
+  if (!Number.isFinite(dmg)) { nanHit(ent, dmg, label || G.curLabel); return; }   // a NaN hit would leave hp NaN: the enemy can never die and the wave never ends
   ent.hit(dmg, at, label || G.curLabel);
   if (dmg >= 4) hitFlash(ent.kind === 'cpart' ? ent.owner : ent);
   if (team === 'P' && !ent.isBarrel && G.lgroups.length && (label || G.curLabel) !== 'link') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.linkG && h.linkG.t > 0 && !isAlly(label || G.curLabel)) linkShare(h, dmg, h.linkG); }
@@ -1916,6 +1917,11 @@ function lead(from, speed, out, p = G.player) {
   return out.copy(playerC).addScaledVector(p.vel, t * 0.7);
 }
 
+// non-finite damage: dropped, counted in G.nanHits, and the first one per page logged with its label and stack
+function nanHit(ent, dmg, label) {
+  G.nanHits = (G.nanHits || 0) + 1;
+  if (!G.nanLogged) { G.nanLogged = true; console.error('[iv] non-finite damage dropped', { dmg, label, kind: ent && ent.kind, stack: new Error().stack }); }
+}
 class Enemy {
   constructor(kind, kit, pos, hp, r) {
     this.kind = kind; this.obj = typeof kit === 'string' ? cloneKit(kit) : kit; this.obj.position.copy(pos); G.scene.add(this.obj);
@@ -1925,6 +1931,7 @@ class Enemy {
   }
   hit(dmg) {
     if (!this.alive || this.dying) return;
+    if (!Number.isFinite(dmg)) { nanHit(this, dmg, G.curLabel); return; }
     this.hp -= dmg; this.flash = 0.08;
     if (this.hp <= 0) this.die();
   }
@@ -12203,6 +12210,7 @@ export function updateCombat(dt) {
   if (G.desigT > 0) G.desigT = Math.max(0, G.desigT - dt);
   for (const e of G.enemies) {
     G.curLabel = e.kind; if (e.pingT > 0) e.pingT -= dt;
+    if (e.alive && !e.dying && e.hp !== e.hp && typeof e.die === 'function') { nanHit(e, e.hp, 'hp'); e.hp = 0; e.die(); }   // hp went NaN by a direct write: kill it rather than stall the wave
     e.rally = false; if (hers.length && e.kind !== 'herald' && e.pos && e.alive && !e.dying) for (const h of hers) if (Math.hypot(h.pos.x - e.pos.x, h.pos.z - e.pos.z) < HERALD.R) { e.rally = true; break; }
     if (e.decT > 0) decayTick(e, dt);
     if (e.corrT > 0) { e.corrT -= dt; if (e.corrT <= 0) e.corr = 0; else if (e.c && Math.random() < 0.05 * e.corr) G.fx.emit('add', { x: e.c.x + (Math.random() - 0.5) * 2, y: e.c.y + (Math.random() - 0.5) * 2, z: e.c.z + (Math.random() - 0.5) * 2, vy: -2, life: 0.4, s0: 0.6, s1: 0.2, c0: 0xa0ff40, c1: 0x306010 }); }
