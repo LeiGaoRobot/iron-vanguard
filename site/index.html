@@ -198,6 +198,9 @@ button.primary:hover { background: #9af0ff; }
 #garage .card { max-width: 430px; margin: 0 0 0 auto; max-height: calc(100vh - 32px); overflow-y: auto; }
 #garage.overlay { background: linear-gradient(90deg, transparent 40%, rgba(6, 9, 12, 0.6)); justify-content: flex-end; }
 .gsec { margin-top: 10px; }
+#gSlots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.opt.slot { display: flex; flex-direction: column; gap: 2px; min-height: 64px; } .opt.slot small { flex: 1; line-height: 1.3; }
+.opt.slot .slotsave { font-size: 11px; padding: 2px 4px; margin-top: 3px; }
 .gsec h3 { font-size: 13px; color: var(--dim); letter-spacing: 3px; margin: 0 0 6px; font-weight: 400; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .opt { font-size: 13px; padding: 7px 10px; border: 1px solid var(--line); cursor: pointer; background: rgba(255,255,255,0.03); }
@@ -534,6 +537,7 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">HANGAR</h2><span style="color:var(--dim); font-size:13px" data-en="Drag to rotate the mech">机库 · 拖动画面旋转</span></div>
     <div class="gsec"><h3><span data-en="Upgrades · funds">强化 · 持有资金</span> <b id="gCr" class="crv">0 C</b></h3><div id="gUp"></div></div>
+    <div class="gsec"><h3 data-en="LOADOUTS · click to equip">配装方案 · 点击换上</h3><div class="opts slots" id="gSlots"></div></div>
     <div class="gsec"><h3 data-en="Paint">涂装</h3><div class="opts" id="gPaint"></div><div class="opts" id="gCamo" style="margin-top:6px"></div></div>
     <div class="gsec"><h3><span data-en="ACES">王牌名录 ACES</span> <small id="gAceN"></small></h3><div class="opts" id="gAces"></div></div>
     <div class="gsec"><h3 data-en="Frame">机体框架</h3><div class="opts" id="gFrame"></div></div>

@@ -195,6 +195,9 @@ button.primary:hover { background: #9af0ff; }
 #garage .card { max-width: 430px; margin: 0 0 0 auto; max-height: calc(100vh - 32px); overflow-y: auto; }
 #garage.overlay { background: linear-gradient(90deg, transparent 40%, rgba(6, 9, 12, 0.6)); justify-content: flex-end; }
 .gsec { margin-top: 10px; }
+#gSlots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.opt.slot { display: flex; flex-direction: column; gap: 2px; min-height: 64px; } .opt.slot small { flex: 1; line-height: 1.3; }
+.opt.slot .slotsave { font-size: 11px; padding: 2px 4px; margin-top: 3px; }
 .gsec h3 { font-size: 13px; color: var(--dim); letter-spacing: 3px; margin: 0 0 6px; font-weight: 400; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .opt { font-size: 13px; padding: 7px 10px; border: 1px solid var(--line); cursor: pointer; background: rgba(255,255,255,0.03); }
@@ -531,6 +534,7 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">HANGAR</h2><span style="color:var(--dim); font-size:13px" data-en="Drag to rotate the mech">机库 · 拖动画面旋转</span></div>
     <div class="gsec"><h3><span data-en="Upgrades · funds">强化 · 持有资金</span> <b id="gCr" class="crv">0 C</b></h3><div id="gUp"></div></div>
+    <div class="gsec"><h3 data-en="LOADOUTS · click to equip">配装方案 · 点击换上</h3><div class="opts slots" id="gSlots"></div></div>
     <div class="gsec"><h3 data-en="Paint">涂装</h3><div class="opts" id="gPaint"></div><div class="opts" id="gCamo" style="margin-top:6px"></div></div>
     <div class="gsec"><h3><span data-en="ACES">王牌名录 ACES</span> <small id="gAceN"></small></h3><div class="opts" id="gAces"></div></div>
     <div class="gsec"><h3 data-en="Frame">机体框架</h3><div class="opts" id="gFrame"></div></div>
@@ -1845,6 +1849,8 @@ const EN_DICT = {
 "累计摧毁 12 门自走炮": "Destroy 12 howitzers in total",
 "防空专家": "Air Defence Expert",
 "累计在投放前击落 10 架运输机": "Down 10 dropships before they unload",
+"博物学家": "Naturalist",
+"击毁 50 种不同的敌机（敌机图鉴）": "Destroy 50 different enemy types (see the Codex)",
 "满改机体": "Fully Upgraded",
 "四项机库强化全部升满": "Max out all four hangar upgrades",
 "已获得": "Earned",
@@ -26235,6 +26241,7 @@ const MEDALS = [
   { id: 'breaker', name: T_('破穹者'), desc: T_('累计摧毁 8 台穹盾发生器'), cr: 1000, tally: 'warden', need: 8 },
   { id: 'counter', name: T_('反炮兵'), desc: T_('累计摧毁 12 门自走炮'), cr: 1000, tally: 'howitzer', need: 12 },
   { id: 'intercept', name: T_('防空专家'), desc: T_('累计在投放前击落 10 架运输机'), cr: 1000, tally: 'dropFull', need: 10 },
+  { id: 'codex', name: T_('博物学家'), desc: T_('击毁 50 种不同的敌机（敌机图鉴）'), cr: 2500, test: () => CODEX.filter((c) => (save.tally[c[0]] || 0) > 0).length >= 50, prog: () => [Math.min(50, CODEX.filter((c) => (save.tally[c[0]] || 0) > 0).length), 50] },
   { id: 'maxed', name: T_('满改机体'), desc: T_('四项机库强化全部升满'), cr: 1000, test: () => Object.values(save.up).every((v) => v >= 5), prog: () => [Object.values(save.up).reduce((a, v) => a + v, 0), 20] },
   // expedition: checkMedals runs before xpFinish, so "the run is won" is "this node is the last column and it was won"
   { id: 'xpdone', name: T_('远征归来'), desc: T_('完成一次远征（任意难度）'), cr: 3000, test: (r) => r.win && xpLastNode() },
@@ -26560,7 +26567,7 @@ function buildUpgrades() {
   }
 }
 function buildGarage() {
-  buildUpgrades();
+  buildUpgrades(); buildSlots();
   const opt = (html, on, fn, cls = '') => { const d = document.createElement('div'); d.className = 'opt ' + cls + (on ? ' on' : ''); d.innerHTML = html; d.onclick = () => { sfx('ui'); fn(); saveCfg(); buildGarage(); }; return d; };
   const fill = (id, items) => { const el = $(id); el.innerHTML = ''; items.forEach((i) => el.appendChild(i)); };
   fill('gPaint', Object.entries(PALETTES).filter(([k, p]) => k !== 'tyrant' && !p.enemy && (!p.ace || aceWon(p.ace))).map(([k, p]) =>
@@ -26625,6 +26632,44 @@ function buildGarage() {
   fill('gDiff', Object.entries(DIFFS).map(([k, d]) => opt(`${d.name}<small>${d.desc}</small>`, cfg.diff === k, () => { cfg.diff = k; })));
 }
 function rebuildPreview() { makePlayer(); }
+// ------------------------------------------------------------------ loadout slots (v81): three saved set-ups (frame, parts, weapons, chips, paint) in save.slots
+const SLOT_N = 3, SLOT_KEYS = ['frame', 'R', 'L', 'S', 'palette', 'pattern'];
+function slotGet(i) { const L = save.slots; return Array.isArray(L) && L[i] && typeof L[i] === 'object' ? L[i] : null; }
+function slotSave(i) {
+  if (!Array.isArray(save.slots)) save.slots = [];
+  const o = {}; for (const k of SLOT_KEYS) o[k] = cfg[k];
+  o.frame = myFrame(); o.pattern = myPattern(); o.parts = { ...myParts() }; o.chips = cfg.chips.slice(0, chipSlots());
+  save.slots[i] = o; writeSave(); sfx('coin');
+}
+function slotLoad(i) {   // only what you still own goes on; anything else falls back the same way the hangar does
+  const o = slotGet(i); if (!o) return false;
+  if (o.frame && FRAMES[o.frame]) cfg.frame = o.frame;
+  for (const k of ['R', 'L']) if (WEAPONS[o[k]] && ARM_KEYS.includes(o[k])) cfg[k] = o[k];
+  if (WEAPONS[o.S] && SHOULDER_KEYS.includes(o.S)) cfg.S = o.S;
+  if (o.palette && PALETTES[o.palette]) cfg.palette = o.palette;
+  if (o.pattern && PATTERNS[o.pattern]) cfg.pattern = o.pattern;
+  cfg.parts = { ...(o.parts || {}) };
+  if (Array.isArray(o.chips)) cfg.chips = o.chips.filter((k) => CHIPS[k]);
+  saveCfg(); rebuildPreview(); return true;
+}
+function slotSummary(o) {
+  const F = FRAMES[o.frame] || FRAMES.std, w = (k) => (WEAPONS[k] ? WEAPONS[k].name.split(' ')[0] : '—');
+  const np = Object.values(o.parts || {}).filter((v) => v && v !== 'std').length;
+  return `${EN() ? F.e : F.name} · ${w(o.R)} / ${w(o.L)} / ${w(o.S)}${np ? tx(` · 部件 ${np}`, ` · ${np} parts`) : ''}`;
+}
+function slotMatch(o) { return !!o && o.frame === myFrame() && o.R === cfg.R && o.L === cfg.L && o.S === cfg.S && JSON.stringify(o.parts || {}) === JSON.stringify(myParts()); }
+function buildSlots() {
+  const el = $('gSlots'); if (!el) return; el.innerHTML = '';
+  for (let i = 0; i < SLOT_N; i++) {
+    const o = slotGet(i), d = document.createElement('div');
+    d.className = 'opt slot' + (slotMatch(o) ? ' on' : '');
+    d.innerHTML = `<b>${tx('方案', 'Set')} ${i + 1}</b><small>${o ? slotSummary(o) : tx('空', 'empty')}</small>`;
+    if (o) d.onclick = () => { sfx('ui'); slotLoad(i); buildGarage(); };
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'slotsave'; b.textContent = o ? tx('覆盖', 'Overwrite') : tx('保存当前', 'Save current');
+    b.onclick = (e) => { e.stopPropagation(); slotSave(i); buildGarage(); };
+    d.appendChild(b); el.appendChild(d);
+  }
+}
 // parts: four named builds (buy whatever is missing in one go, then equip) and one row per slot; an unowned part
 // shows its price and is bought + equipped on click
 function buildParts(opt, fill) {
@@ -27696,6 +27741,7 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  slots: { get: (i) => slotGet(i), save: (i) => slotSave(i), load: (i) => slotLoad(i), summary: (i) => (slotGet(i) ? slotSummary(slotGet(i)) : '') },
   codex: { list: () => CODEX.map((c) => ({ kind: c[0], cat: c[2], seen: cxSeen(c[0]), kills: save.tally[c[0]] || 0, name: kindName(c[0]), desc: tx(c[3], c[4]), where: (cxWhere()[c[0]] || []).map((m) => misName(m)) })), show: (k) => { CX.sel = k; setState('codex'); }, cur: () => G.cx && { kind: G.cx.kind, r: G.cx.r },
     preview: (k) => { if (!k) { cxClear(); return; } cxShow(k, 3.6 * (G.player ? G.player.scale : 1)); if (G.cx) G.cx.seen = cxSeen(k); } },   // WeChat hangar: model in place of your mech, state unchanged
 

@@ -1198,6 +1198,8 @@ export const EN_DICT = {
 "累计摧毁 12 门自走炮": "Destroy 12 howitzers in total",
 "防空专家": "Air Defence Expert",
 "累计在投放前击落 10 架运输机": "Down 10 dropships before they unload",
+"博物学家": "Naturalist",
+"击毁 50 种不同的敌机（敌机图鉴）": "Destroy 50 different enemy types (see the Codex)",
 "满改机体": "Fully Upgraded",
 "四项机库强化全部升满": "Max out all four hangar upgrades",
 "已获得": "Earned",

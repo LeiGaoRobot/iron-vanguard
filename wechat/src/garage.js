@@ -46,6 +46,13 @@ function items() {
   }
   if (GS.tab === 'arm') return [{ kind: 'opt', name: '▶ 试射场', desc: '带着现在的配装打不会还手的靶机 · 不会受伤 · 显示每秒伤害', on: false, go: () => ctx.startMission('range') }].concat(kids(SLOTS[GS.slot][0]).map(optItem));
   if (GS.tab === 'frame') {
+    // loadout slots (v81, main.js save.slots): tap a saved one to equip it, the 存入 row stores what you have on now
+    const slotRows = I.slots ? [{ kind: 'head', name: '配装方案 · 机体、部件、武器、芯片、涂装一起保存' }, ...[0, 1, 2].flatMap((i) => {
+      const sm = I.slots.summary(i);
+      return [{ kind: 'opt', name: `方案 ${i + 1}${sm ? '' : '（空）'}`, desc: sm || '点下面一行把当前配装存进来', on: false,
+        go: () => { if (!sm) { ctx.toast('这个方案还是空的'); return; } I.slots.load(i); ctx.regarage(); ctx.toast(`已换上方案 ${i + 1}`); } },
+        { kind: 'opt', name: `　↳ 存入方案 ${i + 1}${sm ? '（覆盖）' : ''}`, desc: '保存现在的机体、部件、武器、芯片和涂装', on: false, go: () => { I.slots.save(i); ctx.regarage(); ctx.toast(`已存入方案 ${i + 1}`); } }];
+    })] : [];
     const fr = Object.values(FRAMES);   // the DOM option only carries the English name as its subtitle
     // a frame not owned yet: main.js writes '<cost> C · …' in its <small> and marks it 'buy' or 'nocr' (zh() would drop the price)
     const out = kids('gFrame').map((c) => {
@@ -55,6 +62,7 @@ function items() {
       const poor = c.classList.contains('nocr');
       return { ...it, desc: `${m[1]} 资金 · ${stats}`, buy: poor ? '资金不足' : '购买', poor, go: poor ? () => ctx.toast(`还差 ${m[1] - (ctx.iv().save.cr || 0)} 资金`) : it.go };
     });
+    out.unshift(...slotRows);
     out.push({ kind: 'paint', name: '涂装', sw: kids('gPaint').map(optItem) });
     // camouflage (main.js #gCamo): bought once, then free to switch; '<cost> C' in the <small> means not owned yet
     const camo = kids('gCamo');
