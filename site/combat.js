@@ -1,7 +1,7 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
-import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT } from './world.js';
+import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole } from './world.js';
 import { cloneKit, nodes, find, recolor } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
@@ -22,6 +22,7 @@ export const G = {
 };
 
 export const WEAPONS = {
+  jpad: { slot: 'shoulder', name: T_('JP-1 弹射板'), en: 'JP-1 Launch Pad', desc: T_('在准星落点（28 m 内的地面）展开一块 4.5 m 弹射板 12 秒 · 你踩上去会被弹上高空 · 踩上去的轻型地面敌机被抛上天，摔下来受 90 伤害 · 放下时重型敌机 / 头目受 60 伤害 · 在碎裂平台上它能架在空洞上当桥 · 同时最多 2 块 · 冷却 10 秒'), type: 'jpad', cd: 10, R: 4.5, dur: 12, range: 28, up: 30, fwd: 9, toss: 22, dmg: 90, bigDmg: 60, max: 2 },
   seismic: { slot: 'shoulder', name: T_('SQ-2 震地波'), en: 'SQ-2 Quake Driver', desc: T_('向前方地面砸出三道沿地面推进的震波（30 m/s、48 m）· 碰到地面上的敌机 110 伤害并瘫痪 1 秒（重型 / 头目 55%、不瘫痪）· 沿着脚下的地面走：在龟背上打就沿甲板扫过去 · 打不到空中目标，拦截者也拦不住 · 冷却 8 秒'), type: 'seismic', cd: 8, n: 3, fan: 0.2, speed: 30, len: 48, w: 2.8, dmg: 110, big: 0.55, stun: 1.0, hgt: 4.5 },
   halt: { slot: 'arm', name: T_('CR-9 停滞步枪'), en: 'CR-9 Halt Rifle', desc: T_('按住开火：子弹停在机体前方排成一排（最多 9 发）· 松开或停满时一齐射向准星 · 一次齐射的弹数越多每发越痛（9 发 +36%）· 打不中移动目标就松早一点'), type: 'park', rate: 0.11, dmg: 18, max: 9, bonus: 0.04, speed: 200, spread: 0.004, mag: 36, reload: 2.2, color: 0x7af0ff, sfx: 'coil', recoil: 0.3 },
   siphon: { slot: 'arm', name: T_('VB-1 汲能枪'), en: 'VB-1 Siphon Gun', desc: T_('高速红色能量弹 · 每发命中敌机为你回复 12% 伤害量的装甲 · 持续输出也是持续回血'), type: 'bullet', siphon: 0.12, rate: 0.12, dmg: 13, speed: 210, spread: 0.014, mag: 36, reload: 2.2, color: 0xff3050, w: 0.28, len: 4, life: 0.6, sfx: 'rifle', recoil: 0.1 },
@@ -96,7 +97,7 @@ export const WEAPONS = {
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
 export const ARM_KEYS = ['concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
-export const SHOULDER_KEYS = ['strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
+export const SHOULDER_KEYS = ['jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
   const d = WEAPONS[key];
@@ -941,6 +942,8 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
     if (pressed && ws.cd <= 0 && isP) { ws.cd = d.cd; new Decoy(owner, slot, d, dmgMul); sfx('decoy', dist); if (me) G.stats.shots++; }
   } else if (d.type === 'seismic') {
     if (pressed && ws.cd <= 0 && isP && owner.alive) { ws.cd = d.cd; launchSeismic(owner, d, dmgMul, aim); sfx('pile', dist); if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.25); } mslot.recoil = 0.6; }
+  } else if (d.type === 'jpad') {
+    if (pressed && ws.cd <= 0 && isP && owner.alive && dropPad(owner, d, dmgMul, aim)) { ws.cd = d.cd; sfx('sentry', dist); if (me) G.stats.shots++; }
   } else if (d.type === 'trip') {
     if (pressed && ws.cd <= 0 && isP && owner.alive && castTrip(owner, d, dmgMul, aim)) { ws.cd = d.cd; sfx('sentry', dist); if (me) G.stats.shots++; }
   } else if (d.type === 'xswap') {
@@ -12204,6 +12207,8 @@ export function updateCombat(dt) {
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
   updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt);
+  if (HEX.on) updateShatter(dt);
+  if ((G.jpads && G.jpads.length) || (G.padsT && G.padsT.length)) updatePads(dt);   // tossed enemies still need to come down after their pad expires
   updateShots(dt); RAYF.skipIce = false;
   for (let i = G.pickups.length - 1; i >= 0; i--) {
     const k = G.pickups[i]; k.t += dt;
@@ -14264,4 +14269,264 @@ export class Dribbler extends Enemy {
       } });
     }
   }
+}
+
+// ---- v72 collapse deck ("碎裂穹顶"): the deck is hex tiles over an abyss (world.js HEX). Quakes crack a cluster of tiles
+// near you every 12-16 s (red glowing cracks for 2.2 s), cracked tiles drop away, and every fallen tile grows back 20 s
+// later. Tiles under the pillars and the spawn tile never fall. Fall in and you lose 10 % armour (at least 80) and are put
+// back on the nearest whole tile; a ground enemy that stands on a hole falls to its death; boss mechs climb back out
+// minus 5 %. Shatterers slam their drill into the deck and crack the tiles around the hit
+export const SHAT = { hp: 1250, r: 3.0, speed: 13, alt: 13, orbit: 30, cd: [5, 7], seek: 2.6, seekV: 22, wind: 0.9, dive: 38, dmg: 38, R: 7, knock: 14, crackR: 10, warn: 1.3, stuck: 1.8, stuckMul: 1.6,
+  gunCd: 2.6, gunN: 2, gunDmg: 9, regrow: 20, qT: [12, 16], qR: 12, qWarn: 2.2, cap: 0.33, capSlam: 0.45, fall: 0.1, fallMin: 80, bossFall: 0.04, depth: -10 };
+const _sh1 = new V3(), _sh2 = new V3(), _shM = new THREE.Matrix4(), _shQ = new THREE.Quaternion(), _shE = new THREE.Euler(), _shS = new V3(1, 1, 1), _shC = new THREE.Color();
+export function startShatter() { G.shat = { quakeT: 9, qMul: 1, falls: 0, dropped: 0, quakes: 0, slams: 0, cracked: 0, safe: new V3(0, 0, 70) }; }
+export function clearShatter() {
+  G.shat = null;
+  if (HEX.on && HEX.st) { HEX.st.fill(0); HEX.y.fill(0); HEX.t.fill(0); HEX.dirty = true; }
+}
+// crack the intact tiles within R of (x, z); they fall after `warn` s. Returns how many started cracking
+export function crackAt(x, z, R, warn, cap = SHAT.cap) {
+  if (!HEX.on || !HEX.st) return 0;
+  let busy = 0; for (let i = 0; i < HEX.n; i++) if (HEX.st[i]) busy++;
+  let n = 0;
+  for (let i = 0; i < HEX.n; i++) {
+    if (HEX.st[i] || HEX.perm[i] || Math.hypot(HEX.x[i] - x, HEX.z[i] - z) > R) continue;
+    if (busy + n >= HEX.n * cap) break;
+    HEX.st[i] = 1; HEX.t[i] = warn + Math.random() * 0.35; n++;
+  }
+  if (G.shat) G.shat.cracked += n;
+  HEX.dirty = true;
+  return n;
+}
+// nearest whole tile centre to p (perm tiles slightly preferred)
+function safeTile(p, out) {
+  let best = 1e9, bi = -1;
+  for (let i = 0; i < HEX.n; i++) { if (HEX.st[i] !== 0) continue; const d = Math.hypot(HEX.x[i] - p.x, HEX.z[i] - p.z) - (HEX.perm[i] ? 6 : 0); if (d < best) { best = d; bi = i; } }
+  return bi < 0 ? out.set(0, 0, 0) : out.set(HEX.x[bi], 0, HEX.z[bi]);
+}
+function climbOut(m, label) {   // a mech-based unit that fell: back on the nearest tile
+  safeTile(m.pos, _sh1); m.pos.set(_sh1.x, 3, _sh1.z); if (m.vel) m.vel.set(0, 0, 0); if (m.mech && m.mech.vel) m.mech.vel.set(0, 0, 0);
+  G.fx.ring(_sh2.set(_sh1.x, 0.4, _sh1.z), new V3(0, 1, 0), 1, 7, 0.4, 0x9fd8ff);
+}
+export function updateShatter(dt) {
+  const S = G.shat, P = G.player, fx = G.fx, T = G.time || 0;
+  // tiles
+  let any = false;
+  for (let i = 0; i < HEX.n; i++) {
+    const st = HEX.st[i]; if (st === 0) continue;
+    any = true;
+    if (st === 1) { HEX.t[i] -= dt; if (HEX.t[i] <= 0) { HEX.st[i] = 2; HEX.t[i] = 0; HEX.y[i] = 0; if (Math.random() < 0.5) for (let k = 0; k < 3; k++) fx.emit('add', { x: HEX.x[i] + (Math.random() - 0.5) * 8, y: 0.3, z: HEX.z[i] + (Math.random() - 0.5) * 8, vy: 4 + Math.random() * 4, life: 0.5, s0: 1.2, s1: 0.3, c0: 0xff5a30 }); } }
+    else if (st === 2) { HEX.t[i] += 26 * dt; HEX.y[i] -= HEX.t[i] * dt; if (HEX.y[i] < -70) { HEX.st[i] = 3; HEX.t[i] = SHAT.regrow + Math.random() * 3; } }
+    else if (st === 3) { HEX.t[i] -= dt; if (HEX.t[i] <= 0) { HEX.st[i] = 4; HEX.y[i] = -14; } }
+    else if (st === 4) { HEX.y[i] += 12 * dt; if (HEX.y[i] >= 0) { HEX.y[i] = 0; HEX.st[i] = 0; } }
+  }
+  if (any || HEX.dirty) {
+    const M = HEX.mesh, R = HEX.rock;
+    for (let i = 0; i < HEX.n; i++) {
+      const st = HEX.st[i], y = HEX.y[i];
+      let jx = 0, jz = 0, tilt = 0;
+      if (st === 1) { jx = (Math.random() - 0.5) * 0.08; jz = (Math.random() - 0.5) * 0.08; }
+      if (st === 2) tilt = Math.min(0.5, -y * 0.012);
+      _shE.set(tilt * Math.sin(i * 1.7), 0, tilt * Math.cos(i * 2.3)); _shQ.setFromEuler(_shE);
+      _shM.compose(_sh1.set(HEX.x[i] + jx, st === 3 ? -500 : y, HEX.z[i] + jz), _shQ, _shS);
+      M.setMatrixAt(i, _shM); R.setMatrixAt(i, _shM);
+      if (st === 0) _shC.setRGB(HEX.perm[i] ? 0.5 : 0.5, HEX.perm[i] ? 0.58 : 0.47, HEX.perm[i] ? 1.2 : 0.55);
+      else if (st === 1) { const k = 1 - Math.max(0, HEX.t[i]) / SHAT.qWarn, pl = 0.6 + 0.4 * Math.sin(T * (14 + 16 * k)); _shC.setRGB(1.15 + 1.6 * Math.max(0.2, k) * pl, 0.42, 0.3); }
+      else if (st === 2) _shC.setRGB(1.6, 0.45, 0.3);
+      else if (st === 4) _shC.setRGB(0.5, 1.05 + (1 + y / 14) * 0.5, 1.35);
+      M.setColorAt(i, _shC);
+    }
+    M.instanceMatrix.needsUpdate = true; R.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true;
+    HEX.dirty = false;
+  }
+  if (!S) return;
+  // quakes near you
+  S.quakeT -= dt;
+  if (S.quakeT <= 0 && P && P.alive) {
+    S.quakeT = (SHAT.qT[0] + Math.random() * (SHAT.qT[1] - SHAT.qT[0])) * S.qMul;
+    const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 14, vx = P.vel ? P.vel.x : 0, vz = P.vel ? P.vel.z : 0;
+    const n = crackAt(P.pos.x + vx * 1.2 + Math.cos(a) * r, P.pos.z + vz * 1.2 + Math.sin(a) * r, SHAT.qR, SHAT.qWarn);
+    if (n) { S.quakes++; fx.trauma = Math.min(1, fx.trauma + 0.22); sfx('rumble', 0); G.onShatter && G.onShatter('quake', n); }
+  }
+  // you: track the last safe spot, fall back onto it
+  if (P && P.alive) {
+    if (P.grounded && P.pos.y > -0.2 && !hexHole(P.pos.x, P.pos.z)) { const i = hexIdx(P.pos.x, P.pos.z); if (i >= 0 && HEX.st[i] === 0) S.safe.copy(P.pos); }
+    if (P.pos.y < SHAT.depth) {
+      S.falls++; G.blinkInv = 0;
+      hurtPlayer(Math.max(SHAT.fallMin, P.maxHp * SHAT.fall), 'abyss');
+      if (P.alive) {
+        safeTile(S.safe, _sh1); P.pos.set(_sh1.x, 2, _sh1.z); P.vel.set(0, 0, 0); G.blinkInv = 1.5;
+        fx.ring(_sh2.set(_sh1.x, 0.4, _sh1.z), new V3(0, 1, 0), 1, 8, 0.5, 0x9fd8ff); fx.flash(_sh2, 0x9fd8ff, 20, 14, 0.25);
+        G.onShatter && G.onShatter('fall', S.falls);
+      }
+    }
+  }
+  if (G.wing && G.wing.mech && G.wing.mech.pos.y < SHAT.depth) climbOut(G.wing.mech);
+  // enemies: ground units on a hole fall to their death; mech-based ones climb back out
+  for (const e of G.enemies) {
+    if (!e.alive || e.dying || !e.pos) continue;
+    if (e.mech) { if (e.pos.y < SHAT.depth) { climbOut(e); G.shatBossFalls = (G.shatBossFalls || 0) + 1; if (e.c) e.c.copy(e.pos).setY(e.pos.y + 3); dealDamage(e, e.maxHp * SHAT.bossFall, 'X', e.c || e.pos, 'abyss'); } continue; }
+    if (e.hexF) {
+      const f = e.hexF; f.v += 26 * dt; e.pos.y -= f.v * dt; if (e.c) e.c.y = e.pos.y + f.off;
+      if (e.obj) { e.obj.rotation.x += f.spin * dt; e.obj.rotation.z += f.spin * 0.6 * dt; }
+      e.stunT = 99;
+      if (e.pos.y < -26) { S.dropped++; G.shatDropped = (G.shatDropped || 0) + 1; dealDamage(e, 1e9, 'X', e.c || e.pos, 'abyss'); }
+      continue;
+    }
+    if (e.flying || e.padF || e.isObjective || e.isBeast || e.isTrain || e.isColossus || e.pos.y > 1.5) continue;
+    if (hexHole(e.pos.x, e.pos.z)) { e.hexF = { v: 0, off: e.c ? e.c.y - e.pos.y : 1, spin: (Math.random() - 0.5) * 3 }; e.stunT = 99; if (e.burst) e.burst = 0; }
+  }
+}
+
+export class Shatterer extends Enemy {
+  constructor(pos) {
+    super('shatterer', 'E_Shatter', pos, SHAT.hp, SHAT.r); this.boom = 1.4; this.flying = true;
+    this.pos.y = Math.max(this.pos.y, SHAT.alt); this.st = 'hunt'; this.slamT = 1.5 + Math.random() * 1.5; this.gunT = 1.5; this.burst = 0; this.burstT = 0; this.ph = Math.random() * 6; this.orbit = Math.random() < 0.5 ? 1 : -1;
+    this.spot = new V3(); this.stT = 0;
+    this.mark = new THREE.Mesh(new THREE.RingGeometry(SHAT.R - 0.6, SHAT.R, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a60, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    this.mark.visible = false; G.scene.add(this.mark);
+    this.c.set(this.pos.x, this.pos.y, this.pos.z);
+  }
+  hit(dmg) { super.hit(this.st === 'stuck' ? dmg * SHAT.stuckMul : dmg); }
+  remove() { this.mark.parent && this.mark.parent.remove(this.mark); super.remove(); }
+  die() { this.mark.visible = false; super.die(); }
+  drill(k) { if (this.n.SH_Drill) this.n.SH_Drill.position.y = -0.5 - 1.6 * k; }
+  update(dt) {
+    const tg = this.tg(), P = G.player, fx = G.fx, dist = P ? P.pos.distanceTo(this.pos) : 50;
+    this.ph += dt; this.slamT -= dt; this.stT -= dt;
+    const gy = (x, z) => groundAt(x, z, 99, 1);
+    if (this.st === 'hunt') {
+      this.mark.visible = false; this.drill(0);
+      const a = Math.atan2(this.pos.z - tg.pos.z, this.pos.x - tg.pos.x) + this.orbit * dt * 0.5;
+      const tx = tg.pos.x + Math.cos(a) * SHAT.orbit, tz = tg.pos.z + Math.sin(a) * SHAT.orbit, ty = Math.max(gy(this.pos.x, this.pos.z), tg.pos.y) + SHAT.alt + Math.sin(this.ph * 1.2);
+      this.fly(tx, ty, tz, SHAT.speed, dt);
+      this.gunT -= dt;
+      if (this.gunT <= 0 && this.checkLos(dt)) { this.gunT = SHAT.gunCd; this.burst = SHAT.gunN; this.burstT = 0; }
+      if (this.burst > 0) { this.burstT -= dt; if (this.burstT <= 0) { this.burst--; this.burstT = 0.14;
+        const mp = _sh1.copy(this.pos).setY(this.pos.y - 0.2).clone(), aim = lead(mp, 120, _sh2, tg); _d.subVectors(aim, mp).normalize(); _d.x += (Math.random() - 0.5) * 0.04; _d.z += (Math.random() - 0.5) * 0.04;
+        spawnShot({ p: mp, v: _d.normalize().multiplyScalar(120), dmg: SHAT.gunDmg, team: 'E', kind: 'ebullet', color: 0xff4aa0, w: 0.34, len: 5 }); fx.muzzle(mp, _d, 0xff60b0, 1.1); sfx('eshot', dist); } }
+      if (this.slamT <= 0 && tg.pos.y - gy(tg.pos.x, tg.pos.z) < 10) { this.st = 'seek'; this.stT = SHAT.seek; }
+    } else if (this.st === 'seek') {   // fly over the target, then hold
+      const vx = tg.vel ? tg.vel.x : 0, vz = tg.vel ? tg.vel.z : 0;
+      this.spot.set(tg.pos.x + vx * 0.5, 0, tg.pos.z + vz * 0.5);
+      this.fly(this.spot.x, Math.max(gy(this.spot.x, this.spot.z), 0) + SHAT.alt, this.spot.z, SHAT.seekV, dt);
+      if (Math.hypot(this.spot.x - this.pos.x, this.spot.z - this.pos.z) < 2.5 || this.stT <= 0) {
+        this.st = 'wind'; this.stT = SHAT.wind; this.spot.set(this.pos.x, Math.max(0, gy(this.pos.x, this.pos.z)), this.pos.z); this.dodge = Math.random(); sfx('warn', dist);
+      }
+    } else if (this.st === 'wind') {
+      const k = 1 - Math.max(0, this.stT) / SHAT.wind;
+      if (this.stT > 0.35) {   // keep the ring on the target (with a little lead) until 0.35 s before the dive
+        const vx = tg.vel ? tg.vel.x : 0, vz = tg.vel ? tg.vel.z : 0, f = Math.min(1, dt * 7);
+        this.spot.x += (tg.pos.x + vx * 0.45 - this.spot.x) * f; this.spot.z += (tg.pos.z + vz * 0.45 - this.spot.z) * f; this.spot.y = Math.max(0, gy(this.spot.x, this.spot.z));
+        const mx = this.spot.x - this.pos.x, mz = this.spot.z - this.pos.z, ml = Math.hypot(mx, mz); if (ml > 0.05) { const v = Math.min(26, ml * 9) * dt; this.pos.x += mx / ml * Math.min(ml, v); this.pos.z += mz / ml * Math.min(ml, v); }
+      }
+      this.drill(k); this.mark.visible = true; this.mark.position.set(this.spot.x, this.spot.y + 0.15, this.spot.z); this.mark.material.opacity = 0.35 + 0.45 * k * (0.6 + 0.4 * Math.sin(this.ph * 30));
+      if (Math.random() < 0.5) fx.emit('add', { x: this.pos.x, y: this.pos.y - 3.2, z: this.pos.z, vy: -6, life: 0.2, s0: 0.8, s1: 0.2, c0: 0xff4aa0 });
+      if (this.stT <= 0) { this.st = 'dive'; G.shatSlams = (G.shatSlams || 0) + 1; }
+    } else if (this.st === 'dive') {
+      this.drill(1); this.pos.y -= SHAT.dive * dt; this.mark.material.opacity = 0.9;
+      if (this.pos.y <= this.spot.y + 3.4) { this.pos.y = this.spot.y + 3.4; this.slam(dist); }
+    } else if (this.st === 'stuck') {
+      this.drill(1); if (Math.random() < 0.15) fx.sparks(_sh1.copy(this.pos).setY(this.spot.y + 0.4), null, 2, 0xff70b0, 8, 0.8, 0.3, 0.2);
+      if (this.stT <= 0) { this.st = 'rise'; this.mark.visible = false; }
+    } else {   // rise
+      this.drill(Math.max(0, this.pos.y - this.spot.y - 3.4 < 4 ? 1 : 0));
+      this.pos.y += 9 * dt;
+      if (this.pos.y > this.spot.y + SHAT.alt) { this.st = 'hunt'; this.slamT = SHAT.cd[0] + Math.random() * (SHAT.cd[1] - SHAT.cd[0]); }
+    }
+    collideCyl(this.pos, 3, 1.6);
+    const dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z;
+    this.obj.rotation.y += angDiff(Math.atan2(-dx, -dz), this.obj.rotation.y) * Math.min(1, dt * 2.5);
+    this.obj.rotation.z = this.st === 'stuck' ? Math.sin(this.ph * 30) * 0.03 : Math.sin(this.ph * 1.5) * 0.05;
+    this.c.set(this.pos.x, this.pos.y + 0.4, this.pos.z);
+  }
+  fly(tx, ty, tz, spd, dt) {
+    const mx = tx - this.pos.x, mz = tz - this.pos.z, ml = Math.hypot(mx, mz);
+    if (ml > 0.4) { const v = Math.min(spd, ml * 2); this.pos.x += mx / ml * v * dt; this.pos.z += mz / ml * v * dt; }
+    this.pos.y += (ty - this.pos.y) * Math.min(1, dt * 1.6);
+  }
+  slam(dist) {
+    const fx = G.fx, P = G.player, sx = this.spot.x, sy = this.spot.y, sz = this.spot.z;
+    this.st = 'stuck'; this.stT = SHAT.stuck;
+    fx.ring(_sh1.set(sx, sy + 0.3, sz), new V3(0, 1, 0), 2, SHAT.R * 1.6, 0.45, 0xff4a80); fx.flash(_sh1, 0xff70a0, 30, 18, 0.2);
+    for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28; fx.emit('add', { x: sx + Math.cos(a) * 2, y: sy + 0.5, z: sz + Math.sin(a) * 2, vx: Math.cos(a) * 14, vy: 6 + Math.random() * 8, vz: Math.sin(a) * 14, life: 0.6, s0: 1.4, s1: 0.4, c0: 0xff8a60 }); }
+    fx.trauma = Math.min(1, fx.trauma + (dist < 30 ? 0.45 : 0.15)); sfx('pilehit', dist);
+    for (const f of [P, ...G.friends]) {
+      if (!f || !f.alive || !f.pos) continue;
+      const d = Math.hypot(f.pos.x - sx, f.pos.z - sz); if (d > SHAT.R || f.pos.y > sy + 8) continue;
+      if (f === P) { damagePlayer(SHAT.dmg, this, 'shatterer'); G.shatHits = (G.shatHits || 0) + 1; if (P.vel) { const k = SHAT.knock / Math.max(1, d); P.vel.x += (f.pos.x - sx) * k * 0.5; P.vel.z += (f.pos.z - sz) * k * 0.5; P.vel.y = Math.max(P.vel.y, 9); P.grounded = false; } }
+      else if (f._ent) f._ent.hit(SHAT.dmg, this, 'shatterer');
+    }
+    if (crackAt(sx, sz, SHAT.crackR, SHAT.warn, SHAT.capSlam) && G.shat) G.shat.slams++;
+  }
+}
+
+// ---- v72 JP-1 launch pad (shoulder): a 4.5 m hex pad at the aim point for 12 s. You get thrown 30 m/s up (+9 forward)
+// when you step on it; a light ground enemy that steps on it is tossed up and takes 90 when it lands (heavier ones take
+// 60 when the pad goes down). On the collapse deck the pad bridges a hole (HEX.pads). Two at a time
+const jpadGeo = new THREE.CylinderGeometry(1, 1, 0.35, 6).translate(0, 0.17, 0), jpadRingGeo = new THREE.TorusGeometry(1, 0.06, 6, 6).rotateX(Math.PI / 2);
+function dropPad(owner, d, dmgMul, aim) {
+  if (!G.jpads) G.jpads = [];
+  const o = owner.pos, dx = aim.x - o.x, dz = aim.z - o.z, L = Math.hypot(dx, dz) || 1, k = Math.min(1, d.range / L);
+  const x = o.x + dx * k, z = o.z + dz * k;
+  if (Math.abs(x) > ARENA - 4 || Math.abs(z) > ARENA - 4 || (PLAT.R && Math.hypot(x, z) > PLAT.R - 3) || pointInSolid(new V3(x, 1, z), 1.5)) return false;
+  while (G.jpads.filter((q) => q.owner === owner).length >= d.max) { const old = G.jpads.find((q) => q.owner === owner); old.t = 0; updatePads(0); }
+  const y = HEX.on ? 0 : Math.max(0, groundAt(x, z, o.y + 2, 1));
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  const disc = new THREE.Mesh(jpadGeo, new THREE.MeshStandardMaterial({ color: 0x2a3a34, roughness: 0.5, metalness: 0.5, emissive: 0x30ff80, emissiveIntensity: 0.35 })); disc.scale.set(d.R, 1, d.R); g.add(disc);
+  const ring = new THREE.Mesh(jpadRingGeo, new THREE.MeshBasicMaterial({ color: 0x60ffa0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); ring.scale.setScalar(d.R); ring.position.y = 0.4; g.add(ring);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(d.R * 0.9, d.R, 6, 6, 1, true).translate(0, 3, 0), new THREE.MeshBasicMaterial({ color: 0x40ff90, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); g.add(col);
+  G.scene.add(g);
+  const pd = { owner, d, mul: dmgMul, x, y, z, t: d.dur, g, ring, col, cdP: 0, hit: new Set(), hx: { x, z, r: d.R } };
+  G.jpads.push(pd); if (HEX.on) HEX.pads.push(pd.hx);
+  G.fx.ring(_sh1.set(x, y + 0.4, z), new V3(0, 1, 0), 1, d.R * 1.4, 0.35, 0x60ffa0);
+  for (const e of G.enemies) {   // heavy units under the pad as it lands
+    if (!e.alive || e.dying || !e.pos || !e.c || e.pos.y - y > 2) continue;
+    if (Math.hypot(e.pos.x - x, e.pos.z - z) > d.R + (e.r || 1) * 0.5) continue;
+    if (!knockable(e) || e.mech || e.maxHp >= 3000) { pd.hit.add(e); dealDamage(e, d.bigDmg * dmgMul, 'P', e.c, 'jpad'); }
+  }
+  return true;
+}
+function updatePads(dt) {
+  const P = G.player, fx = G.fx;
+  for (let i = G.jpads.length - 1; i >= 0; i--) {
+    const pd = G.jpads[i]; pd.t -= dt; pd.cdP -= dt;
+    if (pd.t <= 0) {
+      pd.g.parent && pd.g.parent.remove(pd.g); G.jpads.splice(i, 1);
+      const h = HEX.pads.indexOf(pd.hx); if (h >= 0) HEX.pads.splice(h, 1);
+      continue;
+    }
+    const k = Math.min(1, pd.t / 1.5), pul = 0.7 + 0.3 * Math.sin((G.time || 0) * 6 + i);
+    pd.ring.material.opacity = 0.9 * k * pul; pd.col.material.opacity = 0.1 * k; pd.ring.position.y = 0.4 + ((G.time || 0) * 2 % 1) * 1.5;
+    if (P && P.alive && pd.cdP <= 0 && P.pos.y < pd.y + 0.8 && P.pos.y > pd.y - 1 && Math.hypot(P.pos.x - pd.x, P.pos.z - pd.z) < pd.d.R) {
+      pd.cdP = 0.7; P.vel.y = pd.d.up; P.grounded = false;
+      const a = P.aimYaw !== undefined ? P.aimYaw : 0; P.vel.x += -Math.sin(a) * pd.d.fwd; P.vel.z += -Math.cos(a) * pd.d.fwd;
+      G.padJumps = (G.padJumps || 0) + 1; sfx('qboost', 0); fx.ring(_sh1.set(pd.x, pd.y + 0.5, pd.z), new V3(0, 1, 0), 1, pd.d.R * 1.5, 0.3, 0x80ffb0);
+      for (let q = 0; q < 10; q++) fx.emit('add', { x: pd.x + (Math.random() - 0.5) * 5, y: pd.y + 0.5, z: pd.z + (Math.random() - 0.5) * 5, vy: 18 + Math.random() * 10, life: 0.5, s0: 0.8, s1: 0.2, c0: 0x60ffa0 });
+    }
+    for (const e of G.enemies) {
+      if (!e.alive || e.dying || !e.pos || pd.hit.has(e) || e.padF || e.hexF || e.flying || Math.abs(e.pos.y - pd.y) > 1.6) continue;
+      if (Math.hypot(e.pos.x - pd.x, e.pos.z - pd.z) > pd.d.R + (e.r || 1) * 0.4) continue;
+      pd.hit.add(e);
+      if (knockable(e) && !e.mech && e.maxHp < 3000) { e.padF = { v: pd.d.toss, off: e.c ? e.c.y - e.pos.y : 1, dmg: pd.d.dmg * pd.mul, spin: (Math.random() - 0.5) * 6 }; e.stunT = 99; G.padTossed = (G.padTossed || 0) + 1; if (!G.padsT) G.padsT = []; G.padsT.push(e); fx.ring(_sh1.copy(e.pos).setY(pd.y + 0.5), new V3(0, 1, 0), 1, 4, 0.3, 0x80ffb0); }
+    }
+  }
+  // tossed enemies: up, spin, come down hard
+  if (G.padsT) for (let i = G.padsT.length - 1; i >= 0; i--) {
+    const e = G.padsT[i], f = e.padF;
+    if (!f || !e.alive || e.dying) { G.padsT.splice(i, 1); continue; }
+    f.v -= 30 * dt; e.pos.y += f.v * dt; if (e.c) e.c.y = e.pos.y + f.off; if (e.obj) e.obj.rotation.x += f.spin * dt;
+    e.stunT = 99;
+    const g = HEX.on ? (hexHole(e.pos.x, e.pos.z) ? -1e4 : 0) : groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5, 1);
+    if (f.v < 0 && e.pos.y <= g) {
+      e.pos.y = Math.max(g, e.pos.y); if (e.obj) { e.obj.rotation.x = 0; e.obj.rotation.z = 0; } if (e.c) e.c.y = e.pos.y + f.off;
+      e.padF = null; e.stunT = 0.6; G.padsT.splice(i, 1);
+      fx.ring(_sh1.copy(e.pos).setY(e.pos.y + 0.3), new V3(0, 1, 0), 1, 5, 0.3, 0xffc080); sfx('crush', P ? P.pos.distanceTo(e.pos) : 40);
+      dealDamage(e, f.dmg, 'P', e.c || e.pos, 'jpad'); G.padSlams = (G.padSlams || 0) + 1;
+    } else if (e.pos.y < -24) { e.padF = null; G.padsT.splice(i, 1); }   // tossed into the abyss: the collapse logic takes it from here
+  }
+}
+export function clearPads() {
+  if (G.jpads) for (const pd of G.jpads) pd.g.parent && pd.g.parent.remove(pd.g);
+  G.jpads = []; G.padsT = []; HEX.pads.length = 0;
 }

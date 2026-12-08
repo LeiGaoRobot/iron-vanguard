@@ -6,6 +6,78 @@ import { cloneKit, bakeStatic } from './kit.js';
 export const RAYF = { skipIce: false };   // ice walls stop enemy fire only: rays traced for the player's side skip them
 export const WATER = { on: false, y: -50 };   // storm surge: flat water plane at height y (mechs wade slower below it)
 export const PLAT = { R: 0 };   // sky elevator: round deck of radius R, void beyond (0 = normal square arena)
+// v72 collapse: the deck is a grid of pointy-top hex tiles (size s = centre to corner, points along z) over an abyss.
+// st: 0 intact, 1 cracking, 2 falling, 3 gone, 4 rising; perm tiles (under pillars, the spawn) never fall.
+// Tiles that are falling (once they have dropped a little), gone or still rising are holes: mechs fall through them
+// (mech.js), floor rays pass through them; combat.js runs the timers and drops ground enemies that stand on one.
+export const HEX = { on: false, s: 7, n: 0, x: null, z: null, st: null, t: null, y: null, perm: null, look: null, mesh: null, rock: null, pads: [], dirty: true };
+const HX_OFF = 64, HX_W = 128;
+export function hexIdx(x, z) {
+  if (!HEX.on) return -1;
+  const s = HEX.s, rf = (2 / 3 * z) / s, qf = (x / Math.sqrt(3) - z / 3) / s, sf = -qf - rf;
+  let q = Math.round(qf), r = Math.round(rf); const c = Math.round(sf);
+  const dq = Math.abs(q - qf), dr = Math.abs(r - rf), dc = Math.abs(c - sf);
+  if (dq > dr && dq > dc) q = -r - c; else if (dr > dc) r = -q - c;
+  const a = q + HX_OFF, b = r + HX_OFF;
+  if (a < 0 || b < 0 || a >= HX_W || b >= HX_W) return -1;
+  return HEX.look[a * HX_W + b];
+}
+export function hexHole(x, z) {
+  if (!HEX.on) return false;
+  const i = hexIdx(x, z); if (i < 0) return false;
+  const st = HEX.st[i];
+  if (!(st === 3 || (st === 2 && HEX.y[i] < -1.2) || (st === 4 && HEX.y[i] < -0.6))) return false;
+  for (const pd of HEX.pads) if (Math.hypot(x - pd.x, z - pd.z) < pd.r) return false;   // a JP-1 launch pad bridges the hole
+  return true;
+}
+function buildHexDeck(group, PR) {
+  const s = HEX.s, pts = [];
+  for (let q = -30; q <= 30; q++) for (let r = -30; r <= 30; r++) {
+    const x = s * Math.sqrt(3) * (q + r / 2), z = s * 1.5 * r;
+    if (Math.hypot(x, z) > PR - s * 0.95) continue;
+    pts.push([q, r, x, z]);
+  }
+  const n = HEX.n = pts.length;
+  HEX.x = new Float32Array(n); HEX.z = new Float32Array(n); HEX.st = new Uint8Array(n); HEX.t = new Float32Array(n); HEX.y = new Float32Array(n); HEX.perm = new Uint8Array(n);
+  HEX.look = new Int16Array(HX_W * HX_W).fill(-1);
+  pts.forEach(([q, r, x, z], i) => { HEX.x[i] = x; HEX.z[i] = z; HEX.look[(q + HX_OFF) * HX_W + (r + HX_OFF)] = i; });
+  // slab with a hex groove on top; instanceColor carries the state: >1 in a channel glows (cracking red, anchor blue)
+  const geo = new THREE.CylinderGeometry(s * 0.985, s * 0.9, 2.6, 6, 1).translate(0, -1.3, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.18 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 hIc = diffuseColor.rgb; diffuseColor.rgb = min(hIc, vec3(1.0)) * 0.55;
+      float hTop = step(-0.05, vLp.y), hd = max(abs(vLp.x), 0.5 * abs(vLp.x) + 0.866 * abs(vLp.z)) / ${(s * 0.985 * 0.866).toFixed(3)};
+      float hEdge = smoothstep(0.86, 0.95, hd) * hTop;
+      float hN = sin(vLp.x * 0.9 + 1.7 * sin(vLp.z * 0.7)) * sin(vLp.z * 1.1 + 1.3 * sin(vLp.x * 0.6));
+      diffuseColor.rgb *= (1.0 - 0.45 * hEdge) * (0.88 + 0.12 * hN);
+      float hCrack = (1.0 - smoothstep(0.0, 0.09, abs(sin(vLp.x * 1.6 + 2.2 * sin(vLp.z * 0.9))))) + (1.0 - smoothstep(0.0, 0.08, abs(sin(vLp.z * 1.4 - 1.8 * sin(vLp.x * 0.8)))));
+      vec3 hGlow = max(hIc - 1.0, vec3(0.0));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += hGlow * (hEdge * 1.4 + hCrack * hTop * 0.9 + 0.08);`);
+  };
+  const mesh = new THREE.InstancedMesh(geo, mat, n); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false;
+  const rock = new THREE.InstancedMesh(new THREE.ConeGeometry(s * 0.8, 9, 6, 1).rotateX(Math.PI).translate(0, -2.6 - 4.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2530, roughness: 0.95, metalness: 0.05, flatShading: true }), n);
+  rock.frustumCulled = false;
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  for (let i = 0; i < n; i++) { m4.makeTranslation(HEX.x[i], 0, HEX.z[i]); mesh.setMatrixAt(i, m4); rock.setMatrixAt(i, m4); mesh.setColorAt(i, col.setRGB(0.5, 0.5, 0.56)); }
+  group.add(mesh); group.add(rock);
+  HEX.mesh = mesh; HEX.rock = rock; HEX.dirty = true;
+  // the abyss: a crimson glow far below and a few drifting rocks
+  const glowMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vU; void main(){ float d = length(vU - 0.5) * 2.0; float k = pow(max(0.0, 1.0 - d), 1.6); gl_FragColor = vec4(vec3(1.0, 0.22, 0.12) * k * 0.9 + vec3(0.6, 0.1, 0.5) * k * k * 0.4, 1.0); }' });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), glowMat); glow.position.y = -220; group.add(glow);
+  const rocks = [], rr = mulberry32(72);
+  for (let i = 0; i < 26; i++) { const a = rr() * Math.PI * 2, d = PR + 30 + rr() * 220, sc = 4 + rr() * 14; rocks.push(new THREE.IcosahedronGeometry(sc, 0).translate(Math.cos(a) * d, -40 - rr() * 120, Math.sin(a) * d)); }
+  group.add(new THREE.Mesh(BufferGeometryUtils.mergeGeometries(rocks), new THREE.MeshStandardMaterial({ color: 0x3a3040, roughness: 1, flatShading: true })));
+}
+// anchor pillars of the collapse deck: [x, z, w, d, h]; the tiles under them (and the spawn tile) never fall
+export const HEX_PILLARS = [[0, 0, 10, 10, 2.6]];
+for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; HEX_PILLARS.push([Math.round(Math.cos(a) * 52), Math.round(Math.sin(a) * 52), 5, 5, 11]); }
+for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; HEX_PILLARS.push([Math.round(Math.cos(a) * 84), Math.round(Math.sin(a) * 84), 7, 3, 3.6]); }
 export const ARENA = 170;          // playable half-size (m)
 export const STORM_RODS = [];     // thunderhead lightning towers {x, z, top}
 export const solids = [];          // {min: V3, max: V3, kind, ref}
@@ -238,7 +310,7 @@ function panelMaterial(color, opts) {
 }
 
 export function buildArena(scene, seed = 3, env = 'day', road = null, sites = null) {
-  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted' || env === 'stadium', stadium = env === 'stadium', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint';
+  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted' || env === 'stadium', stadium = env === 'stadium', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint', collapse = env === 'collapse';
   LAVA.on = forge; GRID.on = grid; CREEP.on = creep; for (const v of CREEP.uC.value) v.set(0, 0, 0, 0); RADZ.on = atom; for (const v of RADZ.uR.value) v.set(0, 0, 0, 0); PAINT.on = paint; PAINT.data.fill(0); PAINT.tex.needsUpdate = true; const PR = PLAT.R;
   const roadD = (x, z) => {   // distance to the escort road polyline
     let best = 1e9;
@@ -446,7 +518,9 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
   });
   const floor = new THREE.Mesh(PR ? new THREE.CircleGeometry(PR, 180).rotateX(-Math.PI / 2) : new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), floorMat);
   floor.receiveShadow = true; group.add(floor);
-  if (PR && !glad) {
+  HEX.on = collapse; HEX.pads.length = 0;
+  if (collapse) { floor.visible = false; buildHexDeck(group, PR); }
+  if (PR && !glad && !collapse) {
     const skirtM = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.6, metalness: 0.6 });
     group.add(new THREE.Mesh(new THREE.CylinderGeometry(PR, PR * 0.9, 9, 120, 1, true).translate(0, -4.5, 0), skirtM));
     group.add(new THREE.Mesh(new THREE.CylinderGeometry(PR * 0.9, PR * 0.35, 26, 120, 1, true).translate(0, -22, 0), skirtM));
@@ -521,6 +595,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
   });
   const boxes = [];
   const free = (x, z, r) => {
+    if (collapse) return false;   // the collapse deck keeps only its anchor pillars: anything else would hang over a hole
     if (PR && Math.hypot(x, z) > PR - 16 - r) return false;
     if (Math.hypot(x, z - 120) < 28 || Math.hypot(x, z) < 26) return false;   // spawn + centre plaza
     if (stadium && Math.abs(x) < 128 + r && Math.abs(z) < 92 + r) return false;   // the pitch, its stands and floodlights
@@ -539,8 +614,15 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
     buildStands(group, PR);
   }
   if (stadium) buildPitch(group);
+  if (collapse) {   // anchor pillars and low walls; every tile they stand on is permanent, so is the spawn tile
+    for (const [x, z, w, d, h] of HEX_PILLARS) { boxes.push([x, z, w, d, h]); addSolid(x, z, w, d, h, 0, 'building'); }
+    for (let i = 0; i < HEX.n; i++) {
+      const x = HEX.x[i], z = HEX.z[i];
+      if (HEX_PILLARS.some(([px, pz, w, d]) => Math.abs(x - px) < w / 2 + 3 && Math.abs(z - pz) < d / 2 + 3) || Math.hypot(x, z - 70) < 8) HEX.perm[i] = 1;
+    }
+  }
   let tries = 0;
-  while (boxes.length < (glad ? 0 : 30) && tries++ < 2000) {
+  while (boxes.length < (glad || collapse ? 0 : 30) && tries++ < 2000) {
     const w = 10 + Math.floor(rnd() * 4) * 4, d = 10 + Math.floor(rnd() * 4) * 4;
     const h = 7 + Math.floor(rnd() * 6) * 3.5;
     const x = Math.round(((rnd() * 2 - 1) * (ARENA - 25)) / 4) * 4, z = Math.round(((rnd() * 2 - 1) * (ARENA - 25)) / 4) * 4;
@@ -724,7 +806,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
     scatter(70, 1.5, (x, z) => { place.push({ kit: 'P_Fern', matrix: M4(x, 0, z, rnd() * 6.28, 0.8 + rnd() * 0.8) }); });
   }
   // a few set pieces round the centre plaza (the original's yellow-striped blocks)
-  for (let i = 0; i < (glad || stadium ? 0 : 6); i++) {   // not in the coliseum: it has its own stone cover
+  for (let i = 0; i < (glad || stadium || collapse ? 0 : 6); i++) {   // not in the coliseum: it has its own stone cover
     const a = i / 6 * Math.PI * 2 + 0.3;
     const x = Math.cos(a) * 34, z = Math.sin(a) * 34;
     place.push({ kit: 'P_Pillar', matrix: M4(x, 0, z, a) }); addSolid(x, z, 2.4, 2.4, 8, 0, 'pillar');
@@ -843,7 +925,7 @@ export function pointInSolid(p, pad = 0) {
 // ray vs solids + floor; returns {t, solid}
 export function raySolids(o, d, maxT, noFloor = false) {
   let best = maxT, bs = null;
-  if (!noFloor && d.y < -1e-6) { const t = -o.y / d.y; if (t > 0 && t < best && (!PLAT.R || Math.hypot(o.x + d.x * t, o.z + d.z * t) < PLAT.R)) { best = t; bs = 'floor'; } }
+  if (!noFloor && d.y < -1e-6) { const t = -o.y / d.y; if (t > 0 && t < best && (!PLAT.R || Math.hypot(o.x + d.x * t, o.z + d.z * t) < PLAT.R) && !(HEX.on && hexHole(o.x + d.x * t, o.z + d.z * t))) { best = t; bs = 'floor'; } }
   for (const s of solids) {
     if (RAYF.skipIce && s.kind === 'icewall') continue;
     let t0 = 0, t1 = best;

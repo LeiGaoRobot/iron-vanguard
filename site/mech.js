@@ -2,7 +2,7 @@
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { KIT, cloneKit, recolor, nodes, find } from './kit.js';
-import { groundAt, collideCyl, ARENA, PLAT, WATER } from './world.js';
+import { groundAt, collideCyl, ARENA, PLAT, WATER, HEX, hexHole } from './world.js';
 import { TEX } from './fx.js';
 
 export const PALETTES = {
@@ -259,7 +259,7 @@ export class Mech {
     for (const s of Object.values(this.slots)) for (const m of s.models) m.parent && m.parent.remove(m);
     this.slots = {};
     this.loadout = { ...loadout };
-    const kitOf = { concuss: 'W_Concuss', shrink: 'W_Shrink', strike: 'S_Strike', whip: 'W_Whip', rifle: 'W_Rifle', gatling: 'W_Gatling', coil: 'W_Coil', rail: 'W_Rail', missile: 'S_Missile', cannon: 'S_Cannon', laser: 'S_Laser', blade: 'W_Blade', shotgun: 'W_Shotgun', grenade: 'W_Grenade', pile: 'W_Pile', flamer: 'W_Flamer', cryo: 'W_Cryo', shield: 'S_Shield', drones: 'S_Drones', emp: 'S_Emp', decoy: 'S_Decoy', grav: 'S_Grav', orbital: 'S_Orbital', disc: 'W_Disc', blink: 'S_Blink', sonar: 'S_Sonar', sentry: 'S_Sentry', hook: 'W_Hook', smoke: 'S_Smoke', sonic: 'W_Sonic', stasis: 'S_Stasis', flak: 'W_Flak', cluster: 'S_Cluster', chaff: 'S_Chaff', icewall: 'S_IceWall', rockets: 'S_Rockets', sticky: 'W_Sticky', pmines: 'S_Mines', ricochet: 'W_Ricochet', needler: 'W_Needler', rod: 'S_Rod', acid: 'W_Acid', siphon: 'W_Siphon', pound: 'S_Pound', rewind: 'S_Rewind', melter: 'W_Melter', frag: 'W_Frag', reflect: 'S_Reflect', repair: 'S_Repair', bwall: 'S_Barrier', chainb: 'S_Link', camo: 'S_Camo', hack: 'S_Hack', ciws: 'S_CIWS', net: 'S_Net', burner: 'S_Burner', drill: 'W_Drill', tractor: 'W_Tractor', nanocloud: 'S_NanoCloud', plorb: 'W_PlOrb', splat: 'W_Splat', bubble: 'W_Bubble', javelin: 'W_Javelin', arc: 'W_Arc', ecan: 'W_Charge', antigrav: 'S_AntiGrav', xswap: 'S_XSwap', trip: 'S_Trip', halt: 'W_Halt', seismic: 'S_Quake', isotope: 'W_Isotope', saws: 'S_Saws' };
+    const kitOf = { jpad: 'S_JumpPad', concuss: 'W_Concuss', shrink: 'W_Shrink', strike: 'S_Strike', whip: 'W_Whip', rifle: 'W_Rifle', gatling: 'W_Gatling', coil: 'W_Coil', rail: 'W_Rail', missile: 'S_Missile', cannon: 'S_Cannon', laser: 'S_Laser', blade: 'W_Blade', shotgun: 'W_Shotgun', grenade: 'W_Grenade', pile: 'W_Pile', flamer: 'W_Flamer', cryo: 'W_Cryo', shield: 'S_Shield', drones: 'S_Drones', emp: 'S_Emp', decoy: 'S_Decoy', grav: 'S_Grav', orbital: 'S_Orbital', disc: 'W_Disc', blink: 'S_Blink', sonar: 'S_Sonar', sentry: 'S_Sentry', hook: 'W_Hook', smoke: 'S_Smoke', sonic: 'W_Sonic', stasis: 'S_Stasis', flak: 'W_Flak', cluster: 'S_Cluster', chaff: 'S_Chaff', icewall: 'S_IceWall', rockets: 'S_Rockets', sticky: 'W_Sticky', pmines: 'S_Mines', ricochet: 'W_Ricochet', needler: 'W_Needler', rod: 'S_Rod', acid: 'W_Acid', siphon: 'W_Siphon', pound: 'S_Pound', rewind: 'S_Rewind', melter: 'W_Melter', frag: 'W_Frag', reflect: 'S_Reflect', repair: 'S_Repair', bwall: 'S_Barrier', chainb: 'S_Link', camo: 'S_Camo', hack: 'S_Hack', ciws: 'S_CIWS', net: 'S_Net', burner: 'S_Burner', drill: 'W_Drill', tractor: 'W_Tractor', nanocloud: 'S_NanoCloud', plorb: 'W_PlOrb', splat: 'W_Splat', bubble: 'W_Bubble', javelin: 'W_Javelin', arc: 'W_Arc', ecan: 'W_Charge', antigrav: 'S_AntiGrav', xswap: 'S_XSwap', trip: 'S_Trip', halt: 'W_Halt', seismic: 'S_Quake', isotope: 'W_Isotope', saws: 'S_Saws' };
     const mk = (slot, key, mounts) => {
       const models = [], muzzles = [];
       for (const mt of mounts) {
@@ -351,7 +351,9 @@ export class Mech {
     const lim = ARENA - 2;
     p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
     if (PLAT.R) { const pr = Math.hypot(p.x, p.z), pl = PLAT.R - 2.5; if (pr > pl) { p.x *= pl / pr; p.z *= pl / pr; const vr = (this.vel.x * p.x + this.vel.z * p.z) / pl; if (vr > 0) { this.vel.x -= p.x / pl * vr; this.vel.z -= p.z / pl * vr; } } }
-    const g = groundAt(p.x, p.z, Math.max(prevY, p.y), this.radius);
+    let g = groundAt(p.x, p.z, Math.max(prevY, p.y), this.radius);
+    // collapse deck: no floor over a hole; once you are 1.5 m down you can no longer scramble back onto a tile edge
+    if (HEX.on && g < 0.5 && (p.y < -1.5 || hexHole(p.x, p.z))) g = -1e4;
     if (p.y <= g + 0.001) {
       if (!this.grounded) {
         const impact = -this.vel.y;

@@ -1729,5 +1729,20 @@ export const EN_DICT = {
 "运输车": "Transport",
 "全城通缉 · 击毁追兵赚赏金，星级越高赏金越多、追兵越凶 · 标定机的激光让你受伤 +25% · 甩开视线或躲进蓝色停车棚降温 · 攒满 140 赏金后登上撤离穿梭机": "City-wide manhunt · destroy pursuers for bounty; more stars mean more bounty and fiercer pursuers · Marker lasers make you take +25% damage · break line of sight or hide under a blue carport to cool down · bank 140 bounty, then board the extraction shuttle",
 "攒满 140 赏金 · 然后登上撤离穿梭机": "Bank 140 bounty · then board the extraction shuttle",
-"「暴君」亲自来抓你了，其余追兵后撤 · 击破它赏金 +{0}": "The Tyrant is coming for you in person and the other pursuers fall back · defeat it for +{0} bounty"
+"「暴君」亲自来抓你了，其余追兵后撤 · 击破它赏金 +{0}": "The Tyrant is coming for you in person and the other pursuers fall back · defeat it for +{0} bounty",
+"碎裂穹顶 · 坍塌": "Collapse",
+"悬在深渊上的六角石板平台 · 地震会让你附近的石板发红开裂，随后坠入深渊，20 秒后重新升起 · 掉下去损失一成装甲并被送回最近的石板 · 站在空洞上的地面敌机直接坠亡 · 碎裂机俯冲砸地会砸碎周围的石板 · 蓝色石板永不坠落": "A deck of hex slabs over an abyss · quakes crack the tiles near you (they glow red) and drop them into the abyss; they rise again after 20 s · falling in costs 10 % armour and puts you back on the nearest tile · ground enemies standing on a hole fall to their death · shatterers slam their drills into the deck and break the tiles around the hit · blue tiles never fall",
+"石板在晃 · 看到红光立刻离开": "The slabs are shaking · move as soon as you see red",
+"碎裂机俯冲时地上有红圈 · 别站在里面": "A diving shatterer marks its target with a red ring · stay out of it",
+"把地面敌机引到空洞上 · 掉下去就回不来了": "Lure ground units over the holes · they do not come back up",
+"击破「暴君」 · 它掉下去还会爬回来": "Defeat the Tyrant · it climbs back out if it falls",
+"脚下的石板会塌 · 发红光的马上坠落 · 蓝色石板永不坠落": "The slabs under you can fall · red ones are about to go · blue ones never fall",
+"剩余敌机 {0} · 坠落 {1}": "Enemies left {0} · Falls {1}",
+"地震！发红光的石板马上会塌 · 离开红光，或者飞起来": "Quake! The glowing red slabs are about to fall · get off them or take to the air",
+"掉进深渊损失一成装甲 · 蓝色石板永不坠落，可以当落脚点": "A fall costs 10 % armour · blue slabs never fall, use them as footholds",
+"第 {0} 次坠落": "Fall #{0}",
+"步步为营": "Sure-Footed",
+"赢得「碎裂穹顶 · 坍塌」且坠落不超过 2 次": "Win Collapse with no more than 2 falls",
+"JP-1 弹射板": "JP-1 Launch Pad",
+"在准星落点（28 m 内的地面）展开一块 4.5 m 弹射板 12 秒 · 你踩上去会被弹上高空 · 踩上去的轻型地面敌机被抛上天，摔下来受 90 伤害 · 放下时重型敌机 / 头目受 60 伤害 · 在碎裂平台上它能架在空洞上当桥 · 同时最多 2 块 · 冷却 10 秒": "Deploys a 4.5 m launch pad at the aim point (ground within 28 m) for 12 s · stepping on it throws you high into the air · light ground enemies that step on it are tossed up and take 90 when they land · heavy enemies and bosses take 60 when it lands on them · on the collapse deck it bridges a hole · 2 at a time · 10 s cooldown"
 };
