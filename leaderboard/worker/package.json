@@ -1,0 +1,12 @@
+{
+  "name": "iron-vanguard-leaderboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8217",
+    "db:local": "wrangler d1 migrations apply ivlb --local",
+    "db:remote": "wrangler d1 migrations apply ivlb --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "4.171.1" }
+}

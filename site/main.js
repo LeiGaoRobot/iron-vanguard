@@ -16,6 +16,7 @@ import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
 import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf } from './expedition.js';
+import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -518,7 +519,7 @@ function dailyMission() {
     : { title: 'FINAL WAVE', sub: T_`今日头目：${BOSSES[boss].name.split(' ')[0]}`, spawn: { boss, drone: 3, stalker: rnd() < 0.5 ? 1 : 0 } });
   const mods = forceMods.map((k) => MODS[k].name).join(' / ');
   return { name: T_('每日挑战'), en: 'DAILY ' + ds.slice(5), desc: T_`${ds} · ${ENV_CN[env]} · 强制词条：${mods} · 头目 ${boss === 'colossus' ? T_('巨像') : BOSSES[boss].name.split(' ')[0]} · 每天一套新地图与敌军`,
-    seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, bestKey: 'daily@' + ds, date: ds };
+    seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, boss, bestKey: 'daily@' + ds, date: ds };
 }
 MISSIONS.daily = dailyMission();
 // v78 custom battle: lighting, enemy theme, wave count, density, boss and map seed come from cfg.cust (set in the 自定义战斗 panel)
@@ -3940,6 +3941,8 @@ function finish(win) {
   if (got.length) setTimeout(() => sfx('medal'), 400);
   xpResultUi(xpL);
   setState('result');
+  lbAfterRun({ win, mk: cfg.mission, diff: cfg.diff, time: tm, kills: s.kills, shots: s.shots, hits: s.hits, dmgDealt: s.dmgDealt, dmgTaken: s.dmgTaken,   // online leaderboard (opt-in prototype)
+    hpK: p.hp / p.maxHp, rank, mods: Object.keys(MODS).filter(modOn), endless: !!run.endless, frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S });
 }
 
 function manualReload() {
@@ -4051,7 +4054,7 @@ function buildKeyBinds() {
 }
 function buildSettings() {
   $('langSel').value = cfg.lang; $('shake').value = cfg.shake ?? 1; $('cvd').checked = !!cfg.cvd; $('unlockAll').checked = !!cfg.unlockAll;
-  buildKeyBinds(); applyLang();
+  buildKeyBinds(); lbSettings(); applyLang();
 }
 function buildHelp() {
   const rows = [
@@ -4234,7 +4237,7 @@ function buildTitle() {
     const M = MISSIONS[k], open = misOpen(k), dn = wonM(k);
     const d = document.createElement('button'); d.type = 'button'; d.className = 'mis' + (sel === k ? ' on' : '') + (open ? '' : ' locked');
     const pips = M.endless ? '' : Object.keys(DIFFS).map((dk) => (save.best[(M.bestKey || k) + '.' + dk] ? '●' : '○')).join('');
-    d.innerHTML = `${k === nx ? `<span class="rec">${tx('推荐', 'NEXT')}</span>` : ''}<b>${misName(k)}</b>${dn ? '<em class="done">✓</em>' : ''}${EN() ? '' : `<span class="en">${M.en}</span>`}<span class="mt"><span>${tagName(tagsOf(k)[0])}</span><span class="dp" title="${tx('新兵 / 正规 / 王牌', 'Rookie / Regular / Ace')}">${pips}</span></span>`;
+    d.innerHTML = `${k === nx ? `<span class="rec">${tx('推荐', 'NEXT')}</span>` : ''}<b>${misName(k)}</b>${dn ? '<em class="done">✓</em>' : ''}${EN() ? '' : `<span class="en">${M.en}</span>`}<span class="mt"><span>${tagName(tagsOf(k)[0])}</span><span class="dp" title="${tx('新兵 / 正规 / 王牌', 'Rookie / Regular / Ace')}">${pips}</span></span>${lbBadge(k)}`;
     d.title = misDesc(k);
     d.onclick = () => {
       initAudio(); sfx('ui');
@@ -4250,6 +4253,7 @@ function buildTitle() {
   const I = MINFO[sel] || {}, SM = MISSIONS[sel];
   $('tBrief').innerHTML = `<div class="bn">${misName(sel)}${EN() ? '' : `<span class="en">${SM.en}</span>`}${tagsOf(sel).map((t) => `<span class="tg">${tagName(t)}</span>`).join('')}</div>`
     + (I.b ? `<div class="bt">${tx(I.b, I.be)}</div>` : '') + (tPeek ? `<div class="lk">${lockLine(sel)}</div>` : '');
+  if (!tPeek) lbTitle(sel);
   const bs = bestLine(sel); $('tMisDesc').innerHTML = misDesc(sel) + (bs ? ` <span class="best">· ${tx('最佳', 'Best')} ${bs}</span>` : '');
   $('btnSortie').disabled = !!tPeek;
   const me = $('tMods'); me.innerHTML = `<span class="lbl">${tx('挑战', 'Modifiers')}</span>`;
@@ -5603,9 +5607,11 @@ window.__iv = {
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
-  save, MISSIONS, ensureArena, applyEnv, writeSave,
+  save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),
   mouse, pad, setPadActive, pollPad, touch, setTouch,
 };
+
+lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name, DIFF_EN[k]), misName, loadout: () => ({ frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S }) });
 
 // ------------------------------------------------------------------ boot
 (async () => {

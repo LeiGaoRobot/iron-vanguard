@@ -1,0 +1,25 @@
+# Iron Vanguard leaderboard: Cloudflare Worker + D1 (design in ../../LEADERBOARD.md)
+#   npm run db:local && npm run dev      local only: workerd + a local SQLite D1, no account needed
+#   npx wrangler login                    (the account owner, once)
+#   npx wrangler d1 create ivlb           then paste the printed database_id below
+#   npm run db:remote && npm run deploy   publishes to https://iron-vanguard-lb.<account>.workers.dev
+#   npx wrangler secret put IP_SALT       random string, hashes IPs for rate limits (IPs are never stored)
+#   npx wrangler secret put ADMIN_TOKEN   random string, for /v1/admin/delete
+name = "iron-vanguard-lb"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ivlb"
+database_id = "00000000-0000-0000-0000-000000000000"   # placeholder: works for --local, replace before deploy
+migrations_dir = "migrations"
+
+[vars]
+IP_LIMIT = "60"   # submissions per salted IP per 10 min (players behind one NAT share it)
+ALLOW_ORIGINS = "https://leigaorobot.github.io,http://localhost:8211,http://127.0.0.1:8211,http://localhost:8213,http://127.0.0.1:8213"
+
+# daily housekeeping: drop rate-limit rows older than a day
+[triggers]
+crons = ["17 3 * * *"]
