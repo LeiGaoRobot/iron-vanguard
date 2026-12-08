@@ -1852,5 +1852,9 @@ export const EN_DICT = {
 "剩余敌机 {0} · 钩住船体 {1}": "Enemies left {0} · On the hull {1}",
 "登舰钩爆破了船体": "A boarding pod breached the hull",
 "天穹守望": "Sky Warden",
-"赢得「空护 · 飞艇护航」，飞艇装甲不低于 60% 且没有被爆破过": "Win Skyship Escort with the skyship at 60% or more and no breaches"
+"赢得「空护 · 飞艇护航」，飞艇装甲不低于 60% 且没有被爆破过": "Win Skyship Escort with the skyship at 60% or more and no breaches",
+"KC-1 动能电容": "KC-1 Kinetic Capacitor",
+"展开 3 秒动能电容，期间受到的伤害减半，挡下的那一半存进电容 · 时间到或再按一次，存量以 15 m 冲击波放出：50 + 存量 ×2.6（上限 650），震开轻型敌机，清掉范围内的敌方弹药 · 冷却 12 秒": "Opens a 3 s kinetic capacitor: damage you take is halved and the half it stops is stored · when time runs out, or on a second press, the store comes out as a 15 m shockwave: 50 + store ×2.6 (650 max), throwing light enemies and wiping enemy shots in range · 12 s cooldown",
+"满载放电": "Full Discharge",
+"用 KC-1 动能电容放出一次至少 450 伤害的冲击波": "Release a KC-1 Kinetic Capacitor shockwave of 450 damage or more"
 };

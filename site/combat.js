@@ -23,6 +23,7 @@ export const G = {
 
 export const WEAPONS = {
   hose: { slot: 'arm', name: T_('WC-2 高压水炮'), en: 'WC-2 Water Cannon', desc: T_('按住喷出约 38 m 的高压水柱 · 每股 4 伤害并把轻型敌机往后推 · 被浇湿的敌机 3 秒内受电弧 / 等离子球 / 避雷针 / 能量炮 / 电磁脉冲伤害 +40% · 能扑灭燃烧的楼房、地面火焰和敌机身上的火 · 水箱 160 股'), type: 'hose', rate: 0.045, dmg: 4, speed: 64, spread: 0.035, life: 0.62, mag: 160, reload: 1.8, push: 0.45, douse: 0.024, wet: 3 },
+  kcap: { slot: 'shoulder', name: T_('KC-1 动能电容'), en: 'KC-1 Kinetic Capacitor', desc: T_('展开 3 秒动能电容，期间受到的伤害减半，挡下的那一半存进电容 · 时间到或再按一次，存量以 15 m 冲击波放出：50 + 存量 ×2.6（上限 650），震开轻型敌机，清掉范围内的敌方弹药 · 冷却 12 秒'), type: 'kcap', dur: 3, cut: 0.5, base: 50, k: 2.6, cap: 650, R: 15, knock: 16, cd: 12, sfx: 'shield' },
   jpad: { slot: 'shoulder', name: T_('JP-1 弹射板'), en: 'JP-1 Launch Pad', desc: T_('在准星落点（28 m 内的地面）展开一块 4.5 m 弹射板 12 秒 · 你踩上去会被弹上高空 · 踩上去的轻型地面敌机被抛上天，摔下来受 90 伤害 · 放下时重型敌机 / 头目受 60 伤害 · 在碎裂平台上它能架在空洞上当桥 · 同时最多 2 块 · 冷却 10 秒'), type: 'jpad', cd: 10, R: 4.5, dur: 12, range: 28, up: 30, fwd: 9, toss: 22, dmg: 90, bigDmg: 60, max: 2 },
   seismic: { slot: 'shoulder', name: T_('SQ-2 震地波'), en: 'SQ-2 Quake Driver', desc: T_('向前方地面砸出三道沿地面推进的震波（30 m/s、48 m）· 碰到地面上的敌机 110 伤害并瘫痪 1 秒（重型 / 头目 55%、不瘫痪）· 沿着脚下的地面走：在龟背上打就沿甲板扫过去 · 打不到空中目标，拦截者也拦不住 · 冷却 8 秒'), type: 'seismic', cd: 8, n: 3, fan: 0.2, speed: 30, len: 48, w: 2.8, dmg: 110, big: 0.55, stun: 1.0, hgt: 4.5 },
   halt: { slot: 'arm', name: T_('CR-9 停滞步枪'), en: 'CR-9 Halt Rifle', desc: T_('按住开火：子弹停在机体前方排成一排（最多 9 发）· 松开或停满时一齐射向准星 · 一次齐射的弹数越多每发越痛（9 发 +36%）· 打不中移动目标就松早一点'), type: 'park', rate: 0.11, dmg: 18, max: 9, bonus: 0.04, speed: 200, spread: 0.004, mag: 36, reload: 2.2, color: 0x7af0ff, sfx: 'coil', recoil: 0.3 },
@@ -99,7 +100,7 @@ export const WEAPONS = {
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
 export const ARM_KEYS = ['reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
-export const SHOULDER_KEYS = ['jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
+export const SHOULDER_KEYS = ['kcap', 'jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
   const d = WEAPONS[key];
@@ -241,6 +242,7 @@ function damagePlayer(dmg, src, label) {
   if (G.heat && G.heat.h > HEATW.hot) { G.heatBonus = (G.heatBonus || 0) + dmg * (HEATW.hotMul - 1); dmg *= HEATW.hotMul; }   // overheating armour
   if (G.atom && G.atom.dose > 0) { const k = Math.min(G.atom.dose, ATOM.vulnCap) / ATOM.vulnK; G.atomBonus = (G.atomBonus || 0) + dmg * k; dmg *= 1 + k; }   // irradiated armour
   if (G.refl && G.refl.t > 0) dmg *= 1 - G.refl.d.cut;
+  if (G.kcap && G.kcap.t > 0) { const a = dmg * G.kcap.d.cut; G.kcap.stored += a; dmg -= a; G.kcap.hitT = 0.08; }   // KC-1: half of the hit goes into the capacitor
   if (G.burn && G.burn.t > 0) dmg *= 1 - G.burn.d.cut;   // afterburner   // reflector: what it can't bounce, it softens
   if (G.curShooter && G.curShooter.burnT > 0) dmg *= BURN_WEAK;   // direct hits (melee, beams) from a burning enemy
   let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1) * (G.rl ? G.rl.taken : 1);   // rl: endless draft cards
@@ -1037,6 +1039,11 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
   } else if (d.type === 'repair') {
     if (pressed && ws.cd <= 0 && me && owner.alive) { ws.cd = d.cd; G.rbeam = { t: d.dur, d, mul: dmgMul, slot, tgt: null, sw: 0, aim: aim.clone() }; sfx('repair', 0); G.stats.shots++; }
     if (me && G.rbeam && G.rbeam.t > 0) G.rbeam.aim.copy(aim);
+  } else if (d.type === 'kcap') {
+    if (pressed && me && owner.alive) {
+      if (G.kcap && d.dur - G.kcap.t > 0.4) kcapRelease();   // second press: let it out early
+      else if (!G.kcap && ws.cd <= 0) { ws.cd = d.cd; G.kcap = { t: d.dur, d, mul: dmgMul, stored: 0, hitT: 0 }; sfx('shield', 0); G.stats.shots++; fx.ring(owner.center(new V3()), null, 0.8, 5, 0.3, 0xffb040); }
+    }
   } else if (d.type === 'reflect') {
     if (pressed && ws.cd <= 0 && me && owner.alive) { ws.cd = d.cd; G.refl = { t: d.dur, d, hitT: 0 }; sfx('shield', 0); G.stats.shots++; fx.ring(owner.center(new V3()), null, 1, d.R, 0.3, 0x80f0ff); }
   } else if (d.type === 'shield') {
@@ -2426,7 +2433,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { kcap: 'missile', reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12249,7 +12256,7 @@ export function updateCombat(dt) {
   G.curLabel = null;
   LAVA.uT.value = G.time;
   if (G.blinkInv > 0) G.blinkInv -= dt;
-  recordRewind(dt); updateFog(dt); updateDepots(dt); updateSalvage(dt); updateFort(dt); updateReflect(dt); updateLane(dt); updateVeil(dt); updateRBeam(dt); updateBurn(dt); updateBeacon(dt); updateLance(dt); updateGrav(dt); updatePursuit(dt); updateFires(dt); updateNets(dt); updateSky(dt); updateCiws(dt); updateWebs(dt); updateHacks(dt); updateEvac(dt); updateCamo(dt); updateWrecks(dt); updateSabot(dt); updateDecap(dt); updateLinkB(dt); if (G.dazzleT > 0) G.dazzleT -= dt;
+  recordRewind(dt); updateFog(dt); updateDepots(dt); updateSalvage(dt); updateFort(dt); updateReflect(dt); updateKcap(dt); updateLane(dt); updateVeil(dt); updateRBeam(dt); updateBurn(dt); updateBeacon(dt); updateLance(dt); updateGrav(dt); updatePursuit(dt); updateFires(dt); updateNets(dt); updateSky(dt); updateCiws(dt); updateWebs(dt); updateHacks(dt); updateEvac(dt); updateCamo(dt); updateWrecks(dt); updateSabot(dt); updateDecap(dt); updateLinkB(dt); if (G.dazzleT > 0) G.dazzleT -= dt;
   updateMarks(dt);
   updateBurning(dt);
   updateChill(dt);
@@ -15117,3 +15124,47 @@ export class Boarder extends Enemy {
   }
 }
 export function boardersOn() { return G.enemies.filter((e) => e.kind === 'boarder' && e.alive && !e.dying && e.st === 'drill').length; }
+
+// ---- v87 KC-1 Kinetic Capacitor: a 3 s soak window. Half of every hit is stored instead of taken; when the window ends (or on a
+// second press) the store comes out as a 15 m shockwave that scales with what you soaked, throws light enemies and wipes enemy shots.
+let kcapMesh = null;
+const _kc = new V3();
+export function kcapRelease() {
+  const K = G.kcap, P = G.player; if (!K) return;
+  G.kcap = null;
+  if (!P || !P.alive) return;
+  const d = K.d, c = P.center(_kc).clone();
+  const dmg = Math.min(d.cap, d.base + K.stored * d.k) * K.mul;
+  G.kcapN = (G.kcapN || 0) + 1; G.kcapStored = (G.kcapStored || 0) + K.stored; G.kcapBest = Math.max(G.kcapBest || 0, dmg);
+  const lb = G.curLabel; G.curLabel = 'p-kcap';
+  explodeAt(c, d.R, dmg, 'P', 1.1 + Math.min(1, K.stored / 200) * 0.8, 0xffc060);
+  G.curLabel = lb;
+  for (let i = G.shots.length - 1; i >= 0; i--) { const s = G.shots[i]; if (s.team !== 'E') continue; if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 + (s.z - c.z) ** 2 < d.R * d.R) { G.shots.splice(i, 1); G.kcapEat = (G.kcapEat || 0) + 1; } }
+  for (const e of G.enemies) { if (!knockable(e) || !e.c) continue; const dx = e.c.x - c.x, dz = e.c.z - c.z, L = Math.hypot(dx, dz); if (L < d.R && L > 0.01) knockE(e, dx / L * d.knock * (1 - L / d.R * 0.5), dz / L * d.knock * (1 - L / d.R * 0.5)); }
+  G.fx.ring(c.clone(), null, 0.8, d.R * 1.4, 0.4, 0xffd080); G.fx.ring(c.clone().setY(P.pos.y + 0.3), null, 0.5, d.R, 0.3, 0xffa040);
+  G.fx.sparks(c, null, 24, 0xffe0a0, 22, 1.2, 0.5, 0.3);
+  G.fx.trauma = Math.min(1, G.fx.trauma + 0.35 + Math.min(0.4, K.stored / 400));
+  sfx('od', 0); sfx('bigboom', 0);
+}
+function updateKcap(dt) {
+  const K = G.kcap, P = G.player;
+  if (K && (!P || !P.alive)) { G.kcap = null; }
+  else if (K) { K.t -= dt; if (K.hitT > 0) K.hitT -= dt; if (K.t <= 0) kcapRelease(); }
+  const on = !!G.kcap;
+  if (!kcapMesh && on) {
+    kcapMesh = new THREE.Group();
+    kcapMesh.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb040).multiplyScalar(1.3), transparent: true, opacity: 0.3, wireframe: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })));
+    kcapMesh.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.97, 3), new THREE.MeshBasicMaterial({ color: 0xc06818, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })));
+    G.scene.add(kcapMesh);
+  }
+  if (!kcapMesh) return;
+  kcapMesh.visible = on;
+  if (!on) return;
+  const k = G.kcap, f = Math.min(1, k.stored / 220), pulse = 0.5 + 0.5 * Math.sin(G.time * (8 + f * 18));
+  P.center(kcapMesh.position); kcapMesh.scale.setScalar(4.2 + f * 1.6 + pulse * 0.25);
+  kcapMesh.rotation.y -= dt * (1.2 + f * 4); kcapMesh.rotation.z += dt * 0.6;
+  kcapMesh.children[0].material.opacity = 0.25 + f * 0.45 + (k.hitT > 0 ? 0.3 : 0);
+  kcapMesh.children[0].material.color.setHex(f > 0.7 ? 0xffc870 : 0xffa030).multiplyScalar(1.05 + f * 0.5);
+  kcapMesh.children[1].material.opacity = 0.08 + f * 0.14;
+}
+export function clearKcap() { G.kcap = null; G.kcapN = 0; G.kcapStored = 0; G.kcapBest = 0; G.kcapEat = 0; if (kcapMesh) kcapMesh.visible = false; }
