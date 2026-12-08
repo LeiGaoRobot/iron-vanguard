@@ -4045,7 +4045,9 @@ function setState(s) {
   if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
-  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}${wkOp() ? tx(' · 本周作战', ' · weekly op') : ''}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
+  if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}${wkOp() ? tx(' · 本周作战', ' · weekly op') : ''}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : '';
+    // what this mission asks, again, mid-fight: the title page's briefing plus the rules line (expedition / daily / custom have only the rules)
+    { const pb = $('pBrief'), I = MINFO[cfg.mission], d = M ? misDesc(cfg.mission) : '', b = I && I.b ? tx(I.b, I.be) : ''; pb.textContent = b; if (d) { const f = document.createElement('small'); f.textContent = d; pb.appendChild(f); } } }
   applyLang();
   if (s === 'garage' || s === 'title' || s === 'codex') camera.setViewOffset(innerWidth, innerHeight, (s === 'garage' || s === 'codex') && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
