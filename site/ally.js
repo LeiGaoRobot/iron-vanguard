@@ -35,6 +35,7 @@ export class Wingman {
   }
   get alive() { return !!this.mech && this.mech.alive && this.downT <= 0; }
   get hp() { return this.mech ? this.mech.hp : 0; }
+  set hp(v) { if (this.mech && Number.isFinite(v)) this.mech.hp = Math.max(0, Math.min(this.mech.maxHp, v)); }   // RB-3 repair beam heals friends through f.hp (a getter-only hp threw and stopped the frame loop)
   get maxHp() { return this.mech ? this.mech.maxHp : 1; }
   center(out) { return this.mech.center(out); }
   damage(d) {

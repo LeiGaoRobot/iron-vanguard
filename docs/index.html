@@ -12172,6 +12172,7 @@ class LoopGhost {
   get alive() { return !!this.mech && this.mech.alive && !this.gone; }
   center(out) { return this.mech.center(out); }
   get hp() { return this.mech ? this.mech.hp : 0; }
+  set hp(v) { if (this.mech && Number.isFinite(v)) this.mech.hp = Math.max(0, Math.min(this.mech.maxHp, v)); }   // RB-3 repair beam heals friends through f.hp (a getter-only hp threw and stopped the frame loop)
   get maxHp() { return this.mech ? this.mech.maxHp : 1; }
   repair(k) { if (this.alive) this.mech.hp = Math.min(this.mech.maxHp, this.mech.hp + this.mech.maxHp * k); }
   place() { const f = this.rec[0]; this.t = 0; this.pos.set(f.x, f.y, f.z); this.vel.set(0, 0, 0); this.mech.aimYaw = f.yaw; G.fx.ring(new V3(f.x, f.y + 0.3, f.z), null, 0.5, 5, 0.35, 0x40d8ff); G.fx.sparks(this.mech.center(_tlc), null, 14, 0x9ff0ff, 10, 1, 0.4, 0.2); }
@@ -20651,6 +20652,7 @@ class Wingman {
   }
   get alive() { return !!this.mech && this.mech.alive && this.downT <= 0; }
   get hp() { return this.mech ? this.mech.hp : 0; }
+  set hp(v) { if (this.mech && Number.isFinite(v)) this.mech.hp = Math.max(0, Math.min(this.mech.maxHp, v)); }   // RB-3 repair beam heals friends through f.hp (a getter-only hp threw and stopped the frame loop)
   get maxHp() { return this.mech ? this.mech.maxHp : 1; }
   center(out) { return this.mech.center(out); }
   damage(d) {
