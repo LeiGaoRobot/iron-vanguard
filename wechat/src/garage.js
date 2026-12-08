@@ -125,6 +125,10 @@ function items() {
     const car = CV ? [{ kind: 'head', name: '生涯数据' }, { kind: 'note', name: `出击 ${cv('出击')} · 胜利 ${cv('胜利')} · 作战时间 ${cv('作战时间')} · 击毁 ${cv('击毁（全部）')} · 命中率 ${cv('命中率')}` },
       ...(CV.wpn.length ? [{ kind: 'note', name: `最常用武器：${CV.wpn.slice(0, 3).map((r) => `${r[0]}（${r[1]} 局）`).join('、')}` }] : []),
       ...(CV.kills.length ? [{ kind: 'note', name: `击毁最多：${CV.kills.slice(0, 4).map((r) => `${r[0]} ${r[1]}`).join(' · ')}` }] : [])] : [];
+    const HS = I.history ? I.history(8) : [];   // recent runs (v83): the last eight scored runs, newest first
+    const hst = CV ? [{ kind: 'head', name: '最近战绩' }, ...(HS.length ? HS.map((h) => ({ kind: 'medal', name: `${h.name} · ${h.diff}`,
+      desc: `${h.when} · 用时 ${h.time} · 击毁 ${h.kills} · +${h.cr} 资金 · ${h.build}`, on: h.win, label: h.res, pk: -1, prog: '' }))
+      : [{ kind: 'note', name: '打完一局后开始记录' }])] : [];
     const CT = I.contracts ? I.contracts.view() : null;   // daily contracts (v79): one swap per day, tap an unfinished one to swap it
     const cts = CT ? [{ kind: 'head', name: `每日委托 ${CT.L.filter((c) => c.done).length}/3 · 零点刷新 · ${CT.bonus ? `全部完成奖励 +${CT.need} 已领取` : `全部完成再得 +${CT.need}`}` },
       ...CT.L.map((c, i) => ({ kind: 'medal', name: c.desc, desc: c.done ? `已完成 · 获得 ${c.cr} 资金` : CT.rr ? '今天已经换过一个委托' : '点击换一个（每天可换一次）', on: c.done,
@@ -140,7 +144,7 @@ function items() {
     const wks = WK && WK.L.length ? [{ kind: 'head', name: `本周作战 ${WK.L.filter((o) => o.done).length}/${WK.L.length} · 还剩 ${WK.left} 天 · ${WK.bonus ? '本周已全胜' : `三场全胜再得 +${WK.need}`}` },
       ...WK.L.map((o, i) => ({ kind: 'medal', name: o.name, desc: `强制词条：${o.mods.join(' / ')}${o.done ? ' · 已完成' : ' · 点击出击'}`, on: o.done,
         label: o.done ? '已完成' : `+${WK.cr}`, pk: -1, prog: '', go: o.done ? null : () => { const k = I.weekly.arm(i); if (k) ctx.startMission(k); } }))] : [];
-    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...wks, ...car, ...cxr, ...head].concat(kids('mList').map(medalItem));
+    return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...wks, ...car, ...hst, ...cxr, ...head].concat(kids('mList').map(medalItem));
   }
   // settings: quality tiers (this build's own) + replay the tutorial
   const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
