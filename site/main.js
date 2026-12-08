@@ -3585,6 +3585,9 @@ function manualReload() {
 const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped'];
 let panelFrom = 'title';
 function setState(s) {
+  // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
+  // (kit front is -Z), where the twin-pod backpack reads as a second head, and the WeChat hangar has no drag-to-rotate
+  if (s === 'garage' && state !== 'garage' && !gDrag) gYaw = Math.PI - 0.55;
   state = s;
   for (const o of overlays) $(o).classList.toggle('hidden', o !== s);
   $('hud').classList.toggle('hidden', !(s === 'play' || s === 'pause' || (s === 'draft' && !xpMenu())));

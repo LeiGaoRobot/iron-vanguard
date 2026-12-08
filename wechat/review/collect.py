@@ -47,6 +47,7 @@ GROUPS = {
         ('rv_sys_pause.jpg', '系统2_暂停菜单.jpg'),
         ('rv_sys_up.jpg', '系统3_机库强化.jpg'),
         ('rv_sys_arm.jpg', '系统3_机库武器.jpg'),
+        ('rv_sys_parts.jpg', '系统3_机库部件.jpg'),
         ('rv_sys_result.jpg', '系统4_结算与进度.jpg'),
         ('rv_sys_revive.jpg', '系统4_复活.jpg'),
         ('rv_sys_medals.jpg', '系统4_勋章.jpg'),

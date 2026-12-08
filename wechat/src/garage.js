@@ -47,7 +47,14 @@ function items() {
   if (GS.tab === 'arm') return kids(SLOTS[GS.slot][0]).map(optItem);
   if (GS.tab === 'frame') {
     const fr = Object.values(FRAMES);   // the DOM option only carries the English name as its subtitle
-    const out = kids('gFrame').map(optItem).map((it) => { const f = fr.find((x) => x.name === it.name); return f ? { ...it, desc: `装甲 ${f.hp} · 速度 ×${f.speed} · 能量 ${f.en} · 推进 ×${f.boost} · 受伤 ×${f.armor}` } : it; });
+    // a frame not owned yet: main.js writes '<cost> C · …' in its <small> and marks it 'buy' or 'nocr' (zh() would drop the price)
+    const out = kids('gFrame').map((c) => {
+      const it = optItem(c), f = fr.find((x) => x.name === it.name); if (!f) return it;
+      const m = (stripTags(c.innerHTML).split('\n')[1] || '').match(/^\s*(\d+) C\b/), stats = `装甲 ${f.hp} · 速度 ×${f.speed} · 能量 ${f.en} · 推进 ×${f.boost} · 受伤 ×${f.armor}`;
+      if (!m || it.on) return { ...it, desc: stats };
+      const poor = c.classList.contains('nocr');
+      return { ...it, desc: `${m[1]} 资金 · ${stats}`, buy: poor ? '资金不足' : '购买', poor, go: poor ? () => ctx.toast(`还差 ${m[1] - (ctx.iv().save.cr || 0)} 资金`) : it.go };
+    });
     out.push({ kind: 'paint', name: '涂装', sw: kids('gPaint').map(optItem) });
     out.push({ kind: 'note', name: zh(stripTags(el('gStats').innerHTML).replace(/ · /g, ' · ')) });
     return out;
@@ -180,7 +187,7 @@ export function drawGarage() {
     }
     const on = it.kind === 'opt' && it.on;
     box(r, on ? 'rgba(95,227,255,0.16)' : 'rgba(12,22,30,0.85)', on ? PAL.cyan : 'rgba(95,227,255,0.18)', on ? 2 : 1);
-    const rw = it.kind === 'row' ? 3.0 * u : on ? 1.6 * u : 0;
+    const rw = it.kind === 'row' ? 3.0 * u : on || it.buy ? 1.6 * u : 0;
     flat(it.name, r.x + 0.3 * u, r.y + hh * 0.34, 0.36 * u, PAL.ink, 'left', 700, r.w - rw - 0.5 * u);
     flat(it.desc, r.x + 0.3 * u, r.y + hh * 0.72, 0.26 * u, PAL.dim, 'left', 500, r.w - rw - 0.5 * u);
     if (it.kind === 'row') {
@@ -190,6 +197,7 @@ export function drawGarage() {
       if (it.can) hit(vis(b), it.go);
     } else {
       if (on) text(GS.tab === 'set' || GS.tab === 'diff' ? '已选' : '已装备', r.x + r.w - 0.3 * u, r.y + hh / 2, 0.3 * u, PAL.cyan, 'right');
+      else if (it.buy) text(it.buy, r.x + r.w - 0.3 * u, r.y + hh / 2, 0.3 * u, it.poor ? PAL.dim : PAL.amber, 'right');
       hit(vis(r), it.go);
     }
   });
