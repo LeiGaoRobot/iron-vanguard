@@ -386,7 +386,11 @@ function drawPlay() {
   const hn = el('hint'), ht = zh(hn.textContent);
   if (!hn.classList.contains('hidden') && ht && !TU.on && !busy) text(ht, W / 2, H * 0.78, u * 0.32, PAL.amber);
   // weapons
-  const wl = ['R', 'L', 'S'].map((k) => { const w = G.pw[k]; if (!w) return ''; const am = w.reloadT > 0 ? '装填中' : w.d.mag ? `${w.ammo}/${w.d.mag}` : w.cd > 0 ? `${w.cd.toFixed(1)} 秒` : '就绪'; return `${wName(w.d.name)} ${am}`; });
+  // each slot's status is the one main.js writes into #weapons (.am, per frame: ammo, RELOAD, READY ×n, LOCKED, CHARGE, REPAIR...),
+  // put into Chinese by slotZh(); anything it does not know falls back to ammo / reload / cooldown worked out here
+  const wrow = (el('weapons') || {}).children || [];
+  const wl = ['R', 'L', 'S'].map((k, i) => { const w = G.pw[k]; if (!w) return ''; const own = w.reloadT > 0 ? '装填中' : w.d.mag ? `${w.ammo}/${w.d.mag}` : w.cd > 0 ? `${w.cd.toFixed(1)} 秒` : '就绪';
+    const am = wrow[i] ? slotZh(wrow[i].querySelector('.am').textContent, w) : null; return `${wName(w.d.name)} ${am || own}`; });
   // between the move stick and the leftmost button (推进 at W - 7.7u), shrunk to fit
   const wt = wl.filter(Boolean).join('  ·  '), wL = u * 3.3, wR = W - u * 7.9;
   g.font = `600 ${Math.round(u * 0.3)}px ${FONT}`; const ww = g.measureText(wt).width;
@@ -442,6 +446,17 @@ function drawTitle() {
   drawAgeBadge(R.age);
   if (club) { const c = clubPos(); circle(c.x, c.y, 19, 'rgba(10,20,28,0.6)', PAL.line); text('游戏圈', c.x, c.y + 30, u * 0.24, PAL.dim); }   // the native icon sits on the ring
   if (UI.age) drawAgePanel();
+}
+// weapon slot status from main.js's English HUD text; null when it is something this table does not know
+const SLOT_ZH = { RELOAD: '装填中', READY: '就绪', FIRE: '发射中', ACTIVE: '启动中', HOOKED: '已钩住', STASIS: '时滞', SMOKE: '烟幕', REPAIR: '维修', DRAIN: '汲取',
+  BURN: '加力', CHARGE: '蓄能', REFLECT: '偏转', SENTRY: '炮塔', DECOY: '诱饵', LOCKED: '锁死', EN: '能量' };
+function slotZh(t, w) {
+  t = String(t == null ? '' : t).trim(); if (!t) return null;
+  if (/^\d+$/.test(t)) return w.d.mag ? `${t}/${w.d.mag}` : t;   // rounds left
+  if (/^\d+\.\d$/.test(t)) return `${t} 秒`;   // cooldown
+  const m = t.match(/^([A-Z]+)(.*)$/); if (!m || !SLOT_ZH[m[1]]) return null;
+  const rest = m[2].trim();
+  return SLOT_ZH[m[1]] + (rest ? ' ' + rest : '') + (m[1] === 'LOCKED' ? ' 秒' : '');
 }
 // a button whose label shrinks to fit (the title's bottom row holds three)
 function fitButton(r, label, col, size) {
