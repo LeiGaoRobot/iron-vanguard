@@ -2,7 +2,7 @@
 // its buildExp() writes into the fake DOM, which nothing shows here. This screen draws the map from G.xp and calls
 // the __iv.xp hooks (sel / go / take / quit / end), so the rules stay main.js's own.
 import { PAL, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
-import { XNODE, XSEC, XCOLS, XEV, xSecOf, xLinked } from '../../site/expedition.js';
+import { XNODE, XSEC, XCOLS, XEV, XAFFIX, xSecOf, xLinked } from '../../site/expedition.js';
 import { WEAPONS } from '../../site/combat.js';
 import { CARDS } from '../../site/draft.js';
 
@@ -122,6 +122,8 @@ function drawMap(R, x) {
     if (go || vis) circle(p.x, p.y, r * (isSel || vis ? 1.45 : 1.18 + 0.1 * pulse), isSel || vis ? 'rgba(255,255,255,0.12)' : null, N.col, isSel || vis ? 3 : 1.5);
     circle(p.x, p.y, r, fail ? 'rgba(90,20,16,0.95)' : done(n) ? N.col : 'rgba(10,16,22,0.95)', lost ? PAL.red : N.col, 2);
     text(N.g, p.x, p.y, r * 0.95, done(n) && !fail ? '#0b1116' : fail ? '#ff8a7a' : N.col, 'center', 700);
+    const ax = n.type === 'elite' && !done(n) && I.xp.affix(n.c, n.l);   // affix badge on elites still ahead
+    if (ax && XAFFIX[ax]) { const ga = g.globalAlpha; g.globalAlpha = Math.max(ga, 0.9); circle(p.x + r * 0.85, p.y - r * 0.85, r * 0.55, '#ff8a5a', '#10161c', 1.5); text(XAFFIX[ax].g, p.x + r * 0.85, p.y - r * 0.85, r * 0.68, '#10161c', 'center', 700); g.globalAlpha = ga; }
     if (here) { g.setLineDash([3, 3]); circle(p.x, p.y, r * 1.35, null, 'rgba(255,255,255,0.8)', 1.5); g.setLineDash([]); }
     g.globalAlpha = 1;
   }

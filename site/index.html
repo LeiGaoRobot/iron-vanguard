@@ -134,6 +134,7 @@ body.polarmode #tBtns .pol { display: block; }
 #xMap line.w { stroke: #ffc24a; stroke-width: 3; } #xMap line.g { stroke: rgba(230, 245, 255, 0.7); stroke-dasharray: 5 4; }
 .xn { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--nc); background: rgba(10, 16, 22, 0.95); color: var(--nc); font: 700 16px var(--cn); padding: 0; cursor: default; opacity: 0.32; }
 .xn.boss { width: 52px; height: 52px; font-size: 21px; }
+.xn.ax::after { content: attr(data-ax); position: absolute; top: -7px; right: -9px; min-width: 15px; height: 15px; line-height: 15px; padding: 0 2px; border-radius: 8px; background: #ff8a5a; color: #10161c; font: 700 10px var(--cn); text-align: center; }
 .xn.done { opacity: 0.6; background: var(--nc); color: #0b1116; }
 .xn.go { opacity: 1; cursor: pointer; box-shadow: 0 0 14px -2px var(--nc); animation: xpulse 1.6s ease-in-out infinite; }
 .xn.sel { box-shadow: 0 0 0 3px var(--nc), 0 0 22px var(--nc); animation: none; }

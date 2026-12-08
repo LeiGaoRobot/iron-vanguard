@@ -131,6 +131,7 @@ body.polarmode #tBtns .pol { display: block; }
 #xMap line.w { stroke: #ffc24a; stroke-width: 3; } #xMap line.g { stroke: rgba(230, 245, 255, 0.7); stroke-dasharray: 5 4; }
 .xn { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--nc); background: rgba(10, 16, 22, 0.95); color: var(--nc); font: 700 16px var(--cn); padding: 0; cursor: default; opacity: 0.32; }
 .xn.boss { width: 52px; height: 52px; font-size: 21px; }
+.xn.ax::after { content: attr(data-ax); position: absolute; top: -7px; right: -9px; min-width: 15px; height: 15px; line-height: 15px; padding: 0 2px; border-radius: 8px; background: #ff8a5a; color: #10161c; font: 700 10px var(--cn); text-align: center; }
 .xn.done { opacity: 0.6; background: var(--nc); color: #0b1116; }
 .xn.go { opacity: 1; cursor: pointer; box-shadow: 0 0 14px -2px var(--nc); animation: xpulse 1.6s ease-in-out infinite; }
 .xn.sel { box-shadow: 0 0 0 3px var(--nc), 0 0 22px var(--nc); animation: none; }
@@ -21314,10 +21315,10 @@ const XSHOP = { cards: ['fcs', 'crit', 'plate', 'comp', 'thrust', 'speed', 'recl
 // elite affixes: every elite stop carries one, fixed by the run seed and the stop (so saved runs and the weekly route agree).
 // mod: the challenge modifier main.js switches on for that sortie (it also raises the mission pay as usual).
 const XAFFIX = {
-  elite: { zh: '重装', en: 'Armoured', d: '敌方耐久 ×1.3', de: 'enemy AP ×1.3', mod: 'elite' },
-  nofix: { zh: '断粮', en: 'Cut off', d: '敌人不掉修理包，波间不修复装甲', de: 'no repair drops, no repairs between waves', mod: 'nofix' },
-  fury: { zh: '狂暴', en: 'Frenzied', d: '敌方伤害 ×1.2', de: 'enemy damage ×1.2' },
-  ace: { zh: '王牌坐镇', en: 'Ace on site', d: '35 秒后必有一名王牌机师空降（另有王牌赏金）', de: 'an ace pilot drops in at 0:35 (with the usual ace bounty)' },
+  elite: { g: '甲', ge: 'H', zh: '重装', en: 'Armoured', d: '敌方耐久 ×1.3', de: 'enemy AP ×1.3', mod: 'elite' },
+  nofix: { g: '粮', ge: 'N', zh: '断粮', en: 'Cut off', d: '敌人不掉修理包，波间不修复装甲', de: 'no repair drops, no repairs between waves', mod: 'nofix' },
+  fury: { g: '狂', ge: 'F', zh: '狂暴', en: 'Frenzied', d: '敌方伤害 ×1.2', de: 'enemy damage ×1.2' },
+  ace: { g: '王', ge: 'A', zh: '王牌坐镇', en: 'Ace on site', d: '35 秒后必有一名王牌机师空降（另有王牌赏金）', de: 'an ace pilot drops in at 0:35 (with the usual ace bounty)' },
 };
 const XAFFIX_CR = 1.5;   // elite bonus multiplier for an elite with an affix
 function xAffixOf(seed, c, l) {
@@ -23811,6 +23812,7 @@ function buildExp() {
       const N = XNODE[n.type], b = document.createElement('button'), here = x.at.c === n.c && x.at.l === n.l, sel = xpSel && xpSel.c === n.c && xpSel.l === n.l;
       b.type = 'button'; b.className = 'xn' + (n.type === 'boss' ? ' boss' : '') + (done(n) ? ' done' : '') + (x.path.some((q) => q.f && q.c === n.c && q.l === n.l) ? ' fail' : '') + (isGo(n) ? ' go' : '') + (sel && isGo(n) ? ' sel' : '') + (here ? ' here' : '') + (x.lostAt && x.lostAt.c === n.c && x.lostAt.l === n.l ? ' lost' : '');
       b.style.setProperty('--nc', N.col); b.style.left = X(n.c) + '%'; b.style.top = Y(n.l) + '%';
+      { const ax = !done(n) && xpAffix(n); if (ax) { b.classList.add('ax'); b.dataset.ax = tx(XAFFIX[ax].g, XAFFIX[ax].ge); } }   // affix badge on elites still ahead
       b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '') + (xpAffix(n) ? ' · ' + tx(XAFFIX[xpAffix(n)].zh, XAFFIX[xpAffix(n)].en) : '');
       b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
       map.appendChild(b);
@@ -27014,7 +27016,7 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),

@@ -2394,6 +2394,7 @@ function buildExp() {
       const N = XNODE[n.type], b = document.createElement('button'), here = x.at.c === n.c && x.at.l === n.l, sel = xpSel && xpSel.c === n.c && xpSel.l === n.l;
       b.type = 'button'; b.className = 'xn' + (n.type === 'boss' ? ' boss' : '') + (done(n) ? ' done' : '') + (x.path.some((q) => q.f && q.c === n.c && q.l === n.l) ? ' fail' : '') + (isGo(n) ? ' go' : '') + (sel && isGo(n) ? ' sel' : '') + (here ? ' here' : '') + (x.lostAt && x.lostAt.c === n.c && x.lostAt.l === n.l ? ' lost' : '');
       b.style.setProperty('--nc', N.col); b.style.left = X(n.c) + '%'; b.style.top = Y(n.l) + '%';
+      { const ax = !done(n) && xpAffix(n); if (ax) { b.classList.add('ax'); b.dataset.ax = tx(XAFFIX[ax].g, XAFFIX[ax].ge); } }   // affix badge on elites still ahead
       b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '') + (xpAffix(n) ? ' · ' + tx(XAFFIX[xpAffix(n)].zh, XAFFIX[xpAffix(n)].en) : '');
       b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
       map.appendChild(b);
@@ -5597,7 +5598,7 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
