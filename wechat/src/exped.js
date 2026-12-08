@@ -174,8 +174,9 @@ function drawInfo(R, x) {
     const M = I.MISSIONS[n.m], sc = I.xp.scale(n);
     flat(M.name, ix, R.info.y + 0.95 * u, 0.42 * u, PAL.ink, 'left', 800, iw);
     if (n.axLine) flat(n.axLine, ix, R.info.y + 1.48 * u, 0.26 * u, '#ff8a5a', 'left', 600, iw);   // elite affix replaces the description line
+    else if (n.bqLine) flat(n.bqLine.replace(/(\d+) C\b/g, '$1 资金'), ix, R.info.y + 1.48 * u, 0.26 * u, '#ffe07a', 'left', 600, iw);   // so does a bounty condition
     else lines(zh(M.desc) || M.desc, iw, 0.26 * u, 1).forEach((ln) => flat(ln, ix, R.info.y + 1.48 * u, 0.26 * u, PAL.dim, 'left', 500, iw));
-    const rw = n.type === 'boss' ? '史诗 + 换装 · 修复 30% · 重抽 +1' : n.type === 'elite' ? '必有史诗的三选一 · 额外资金' : '三选一强化';
+    const rw = n.type === 'boss' ? '史诗 + 换装 · 修复 30% · 重抽 +1' : n.type === 'elite' ? '必有史诗的三选一 · 额外资金' : n.type === 'bounty' ? '三选一强化（达成悬赏升为精英级）' : '三选一强化';
     flat(`敌方耐久 ×${sc.hp.toFixed(2)} · 敌方伤害 ×${sc.dmg.toFixed(2)} · 奖励：${rw}`, ix, R.info.y + 1.95 * u, 0.26 * u, PAL.amber, 'left', 500, iw);
   } else flat(n.type === 'event' ? '未知遭遇：补给、交易或冒险，进去才知道。不用作战。' : n.type === 'repair' ? '修理装甲、换取重抽，或者出售零件换资金。' : n.type === 'shop' ? `用机库资金买强化卡或整备装甲（现有 ${I.save.cr} C），也可以不买。` : '三把你没有的武器任选其一换上，也可以不换。', ix, R.info.y + 0.98 * u, 0.32 * u, PAL.ink, 'left', 500, iw);
   flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw);

@@ -10,6 +10,7 @@ export const XROWS = 3;   // per sector: three rows of three lanes, then a boss 
 
 export const XNODE = {
   fight: { zh: '战斗', en: 'BATTLE', g: '战', ge: 'B', col: '#9fc3e0', hp: 1, dmg: 1 },
+  bounty: { zh: '悬赏', en: 'BOUNTY', g: '赏', ge: 'Q', col: '#ffe07a', hp: 1, dmg: 1 },
   elite: { zh: '精英', en: 'ELITE', g: '精', ge: 'E', col: '#ff8a5a', hp: 1.25, dmg: 1.1 },
   repair: { zh: '维修站', en: 'REPAIR BAY', g: '修', ge: 'R', col: '#6fe0a0' },
   arms: { zh: '军械库', en: 'ARMOURY', g: '械', ge: 'A', col: '#d58cff' },
@@ -65,6 +66,16 @@ export function xAffixOf(seed, c, l) {
   const ks = Object.keys(XAFFIX), r = rng(((seed >>> 0) ^ 0x2545f491 ^ Math.imul(c + 1, 2654435761) ^ Math.imul(l + 1, 40503)) >>> 0);
   r(); return ks[Math.floor(r() * ks.length)];
 }
+// bounty stops: an ordinary battle with an optional condition, fixed by the run seed and the stop. Meeting it turns the
+// reward into an elite-grade pick plus credits; missing it still pays the ordinary pick. r: { tm, dmgK, rank } from finish()
+export const XBOUNTY = {
+  guard: { zh: '受到的伤害不超过最大装甲的 40%', en: 'take no more than 40% of your max AP in damage', test: (r) => r.dmgK <= 0.4 },
+  swift: { zh: '4 分 30 秒内完成', en: 'finish within 4:30', test: (r) => r.tm <= 270 },
+  rank: { zh: '评级达到 S', en: 'finish with an S rank', test: (r) => r.rank === 'S' },
+};
+export const XBOUNTY_CR = 600, XBOUNTY_P = 0.3;   // credits (x difficulty pay) and the share of ordinary battles (not the first row) that become bounties
+const bountyRoll = (seed, c, l) => { const r = rng(((seed >>> 0) ^ 0x7f4a7c15 ^ Math.imul(c + 1, 2246822519) ^ Math.imul(l + 1, 3266489917)) >>> 0); r(); return r(); };
+export function xBountyOf(seed, c, l) { const ks = Object.keys(XBOUNTY), r = rng(((seed >>> 0) ^ 0x1b873593 ^ Math.imul(c + 1, 668265263) ^ Math.imul(l + 1, 374761393)) >>> 0); r(); return ks[Math.floor(r() * ks.length)]; }
 export const XBOONS = ['epic', 'rr', 'cash', 'fcs', 'plate'];
 export function xBoonsOf(seed) {   // three of XBOONS, fixed by the run seed (so the weekly route offers everyone the same three)
   const r = rng(((seed >>> 0) ^ 0x5bd1e995) >>> 0), k = XBOONS.slice();
@@ -111,7 +122,7 @@ export function xGenMap(seed, missions) {
   XSEC.forEach((S, s) => {
     for (let r = 0; r < XROWS; r++) {
       const ts = rowTypes(s, r, rnd), c = cols.length;
-      cols.push(ts.map((type, l) => ({ c, l, type, m: type === 'fight' || type === 'elite' ? take(s) : null })));
+      cols.push(ts.map((type, l) => ({ c, l, type: type === 'fight' && (s > 0 || r > 0) && bountyRoll(seed, c, l) < XBOUNTY_P ? 'bounty' : type, m: type === 'fight' || type === 'elite' ? take(s) : null })));
     }
     const c = cols.length;
     cols.push([{ c, l: 1, type: 'boss', m: S.final && missions[S.final] ? S.final : take(s) }]);

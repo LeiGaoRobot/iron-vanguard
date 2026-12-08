@@ -15,7 +15,7 @@ import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_N
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
-import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer } from './expedition.js';
+import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer, XBOUNTY, XBOUNTY_CR, xBountyOf } from './expedition.js';
 import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
 import { CODEX, CODEX_CAT } from './codex.js';
 import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug, makeFirebug } from './combat.js';
@@ -2185,7 +2185,7 @@ function xpBest() {
   writeSave();
 }
 // finish(): a node's mission ended. Returns the line appended to the result subtitle.
-function xpFinish(win, tm, earned) {
+function xpFinish(win, tm, earned, res = {}) {   // res: { rank, dmgK } for bounty stops
   const x = G.xp, n = x.node, p = G.player; x.node = null;
   x.kills += G.stats.kills; x.t += tm; x.cr += earned; x.missions++;
   if (!win) {   // destroyed: the run is over. Objective failed (or retreated) with the mech standing: no reward, armour penalty, carry on
@@ -2202,11 +2202,17 @@ function xpFinish(win, tm, earned) {
   if (xpHas('bounty') && earned > 0) { const v = Math.round(earned * 0.3); save.cr += v; x.cr += v; extra += tx(` · 赏金 +${v} C`, ` · bounty +${v} C`); }
   if (n.type === 'elite') { const v = Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (n.ax ? XAFFIX_CR : 1) * (xpHas('insure') ? 0.5 : 1)); save.cr += v; x.cr += v; extra += tx(` · 精英奖金 +${v} C`, ` · elite bonus +${v} C`); }
   if (n.type === 'boss') { x.hpK = Math.min(1, x.hpK + XPR.bossFix * A.fix); x.rerolls++; }
+  let bqMet = false;
+  if (n.type === 'bounty' && n.bq && XBOUNTY[n.bq]) {
+    bqMet = !!XBOUNTY[n.bq].test({ tm, dmgK: res.dmgK || 0, rank: res.rank || 'B' });
+    if (bqMet) { const v = xpBountyCr(); save.cr += v; x.cr += v; x.bounties = (x.bounties || 0) + 1; extra += tx(` · 悬赏达成 +${v} C · 精英级三选一`, ` · bounty met +${v} C · elite-grade pick`); }
+    else extra += tx(' · 悬赏未达成', ' · bounty missed');
+  }
   if (n.c === x.cols.length - 1) {
     const v = Math.round(XPR.winCr * DIFFS[x.diff].cr * A.cr); save.cr += v; x.cr += v; x.over = true; x.won = true; xpBest(); saveXp(x);
     return tx(`远征完成 · 奖金 +${v} C`, `Expedition complete · bonus +${v} C`) + (x.ascUp ? tx(` · 解锁远征等级 Lv ${x.ascUp}`, ` · ascension Lv ${x.ascUp} unlocked`) : '');
   }
-  x.pend = { tier: n.type }; saveXp(x);
+  x.pend = { tier: n.type === 'bounty' ? (bqMet ? 'elite' : 'fight') : n.type }; saveXp(x);
   return tx(`远征第 ${x.path.length}/${XCOLS} 站完成`, `Stop ${x.path.length}/${XCOLS} cleared`) + extra;
 }
 function xpResultUi(line) {
@@ -2260,6 +2266,9 @@ function xpAffix(n) {
   const k = xAffixOf(G.xp.seed, n.c, n.l);
   return k === 'ace' && ACE_SKIP.has(n.m) ? 'fury' : k;
 }
+const xpBounty = (n) => (n && n.type === 'bounty' && G.xp ? xBountyOf(G.xp.seed, n.c, n.l) : null);
+const xpBountyCr = () => Math.round(XBOUNTY_CR * DIFFS[(G.xp && G.xp.diff) || cfg.diff].cr);
+const xpBountyLine = (k) => { const B = XBOUNTY[k]; return tx(`悬赏条件：${B.zh} · 达成后奖励升为精英级三选一，另得 ${xpBountyCr()} C`, `Bounty: ${B.en} · meet it for an elite-grade pick and ${xpBountyCr()} C`); };
 const xpAffixLine = (k) => { const A = XAFFIX[k]; return tx(`词缀「${A.zh}」：${A.d} · 精英奖金 +${Math.round((XAFFIX_CR - 1) * 100)}%`, `Affix ${A.en}: ${A.de} · elite bonus +${Math.round((XAFFIX_CR - 1) * 100)}%`); };
 function xpShopOffers() {   // two cards you can still stack: one common, one rare (or two commons)
   const x = G.xp, n = (k) => x.picks.filter((p) => p === k).length, ok = XSHOP.cards.filter((k) => CARDS[k] && n(k) < CARDS[k].max);
@@ -2340,9 +2349,10 @@ function xpGo() {
   if (x.visit) return;
   const n = xpSel && xReach(x).find((m) => m.c === xpSel.c && m.l === xpSel.l); if (!n) return;
   if (n.type === 'repair' || n.type === 'arms' || n.type === 'event' || n.type === 'shop') { x.visit = { c: n.c, l: n.l, type: n.type, offers: n.type === 'arms' ? xpArmsOffers() : n.type === 'shop' ? xpShopOffers() : null, ev: n.type === 'event' ? xEventOf(x.seed, n.c, n.l) : null }; xpOpt = 0; saveXp(x); sfx('ui'); buildExp(); return; }
-  x.node = { c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n) }; xpStash(n.m);
+  x.node = { c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), bq: xpBounty(n) }; xpStash(n.m);
   if (x.node.ax && XAFFIX[x.node.ax].mod) cfg.mods = { [XAFFIX[x.node.ax].mod]: true };
   sortie();
+  if (x.node.bq) showHint(tx(`悬赏：${XBOUNTY[x.node.bq].zh}`, `Bounty: ${XBOUNTY[x.node.bq].en}`), 6);
 }
 function xpQuit() {
   const x = G.xp; if (!x || x.over) return;
@@ -2418,7 +2428,7 @@ function buildExp() {
       b.type = 'button'; b.className = 'xn' + (n.type === 'boss' ? ' boss' : '') + (done(n) ? ' done' : '') + (x.path.some((q) => q.f && q.c === n.c && q.l === n.l) ? ' fail' : '') + (isGo(n) ? ' go' : '') + (sel && isGo(n) ? ' sel' : '') + (here ? ' here' : '') + (x.lostAt && x.lostAt.c === n.c && x.lostAt.l === n.l ? ' lost' : '');
       b.style.setProperty('--nc', N.col); b.style.left = X(n.c) + '%'; b.style.top = Y(n.l) + '%';
       { const ax = !done(n) && xpAffix(n); if (ax) { b.classList.add('ax'); b.dataset.ax = tx(XAFFIX[ax].g, XAFFIX[ax].ge); } }   // affix badge on elites still ahead
-      b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '') + (xpAffix(n) ? ' · ' + tx(XAFFIX[xpAffix(n)].zh, XAFFIX[xpAffix(n)].en) : '');
+      b.textContent = tx(N.g, N.ge); b.title = xpNodeName(n) + (n.m ? ' · ' + misName(n.m) : '') + (xpAffix(n) ? ' · ' + tx(XAFFIX[xpAffix(n)].zh, XAFFIX[xpAffix(n)].en) : '') + (xpBounty(n) ? ' · ' + tx(XBOUNTY[xpBounty(n)].zh, XBOUNTY[xpBounty(n)].en) : '');
       b.onclick = () => { if (!isGo(n)) return; xpSel = { c: n.c, l: n.l }; sfx('ui'); buildExp(); };
       map.appendChild(b);
     }
@@ -2462,6 +2472,7 @@ function buildExp() {
         h += `<div class="xm">${misName(n.m)}</div><div class="xd">${M.desc}</div>`;
         h += `<div class="xd">${tx('敌方耐久', 'Enemy AP')} ×${sc.hp.toFixed(2)} · ${tx('敌方伤害', 'enemy damage')} ×${sc.dmg.toFixed(2)} · ${tx('奖励：', 'Reward: ')}${n.type === 'boss' ? (n.c < x.cols.length - 1 ? tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1 · 遗物三选一', 'epic + weapon pick · repair 30% · +1 reroll · one of three relics') : tx('史诗 + 换装三选一 · 修复 30% · 重抽 +1', 'epic + weapon pick · repair 30% · +1 reroll')) : n.type === 'elite' ? tx(`必有史诗的三选一 · 资金 +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`, `a pick with one epic · +${Math.round(XPR.eliteCr * DIFFS[x.diff].cr * (xpAffix(n) ? XAFFIX_CR : 1))} C`) : tx('三选一强化', 'pick one of three')}</div>`;
         const ax = xpAffix(n); if (ax) h += `<div class="xd xax">${xpAffixLine(ax)}</div>`;
+        const bq = xpBounty(n); if (bq) h += `<div class="xd xbq">${xpBountyLine(bq)}</div>`;
         if (I.b) h += `<div class="xd dim">${tx(I.b, I.be)}</div>`;
       } else h += `<div class="xd">${n.type === 'event' ? tx('未知遭遇：补给、交易或冒险，进去才知道。不用作战，每个选项都有代价或收获。', 'An unknown encounter: supplies, a trade or a gamble, revealed when you enter. No fighting; every choice has a price or a payoff.') : n.type === 'repair' ? tx('修理装甲、换取重抽，或者出售零件换资金。', 'Repair armour, buy a reroll, or sell spares for credits.') : n.type === 'shop' ? tx(`用机库资金买一张强化卡或整备装甲（现有 ${save.cr} C），也可以什么都不买。`, `Spend hangar credits on an upgrade card or an overhaul (you have ${save.cr} C), or buy nothing.`) : tx('三把你没有的武器任选其一换上，也可以不换。', 'Three weapons you are not carrying: swap one in, or keep yours.')}</div>`;
       info.innerHTML = h; go.textContent = n.m ? tx('出击', 'SORTIE') : tx('进入', 'ENTER');
@@ -3951,7 +3962,7 @@ function finish(win) {
   careerNote(win, tm); histNote(win, rank, tm, earned);
   const ctGot = ctFinish(win, rank, p.hp / p.maxHp), wkGot = wkFinish(win);
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
-  const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
+  const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned, { rank, dmgK: s.dmgTaken / p.maxHp }) : '';
   writeSave();
   $('rRank').textContent = rank;
   $('rTitle').textContent = run.endless ? 'LINE BROKEN' : win ? 'MISSION COMPLETE' : 'MISSION FAILED';
@@ -5967,7 +5978,7 @@ window.__iv = {
   setState,
   wave: (i) => { clearWorld(); run.breakT = 0; startWave(i); },
   xp: { log: () => (save.xpLog || []).map(xpLogLine), start: (seed) => xpStart(seed), week: () => xpWeekStart(), weekInfo: () => ({ id: xWeekId(), best: xpWeekBest() }), state: () => G.xp, load: () => { G.xp = loadXp(); return G.xp; }, sel: (c, l) => { xpSel = { c, l }; buildExp(); }, go: () => xpGo(), map: () => xpToMap(),
-    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), relics: () => (G.xp ? [...(G.xp.relics || [])] : []), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '' })) : []),
+    take: (i) => xpTake(i), win: () => { if (G.xp && G.xp.node && !run.over) { run.won = true; finish(true); } }, lose: () => { if (G.xp && G.xp.node && !run.over) finish(false); }, quit: () => { xpQuitArm = Date.now(); xpQuit(); }, end: () => xpEnd(), relics: () => (G.xp ? [...(G.xp.relics || [])] : []), affix: (c, l) => { const n = G.xp && (G.xp.cols[c] || []).find((q) => q.l === l); return n ? xpAffix(n) : null; }, reach: () => (G.xp ? xReach(G.xp).map((n) => ({ c: n.c, l: n.l, type: n.type, m: n.m, ax: xpAffix(n), axLine: xpAffix(n) ? xpAffixLine(xpAffix(n)) : '', bq: xpBounty(n), bqLine: xpBounty(n) ? xpBountyLine(xpBounty(n)) : '' })) : []),
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
