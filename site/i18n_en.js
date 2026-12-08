@@ -1009,7 +1009,7 @@ export const EN_DICT = {
 "超载：伤害积攒，满后发动 10 秒（伤害 ×1.4 · 受伤 −35% · 能量无限）": "Overdrive: charges as you deal damage; when full it lasts 10 s (damage x1.4 · damage taken -35% · unlimited energy)",
 "手动换弹 · 暂停": "Reload · pause",
 "切换极性（极性任务）": "Switch polarity (Polarity mission)",
-"左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库）": "Left stick move · right stick look · RT/LT arms · RB shoulder · A jump · B boost · X reload · Y overdrive · Start pause (on the title screen A sorties, Y opens the hangar)",
+"左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库，LB 每日委托）": "Left stick move · right stick look · RT/LT arms · RB shoulder · A jump · B boost · X reload · Y overdrive · Start pause (on the title screen A sorties, Y opens the hangar, LB the daily contracts)",
 "左侧拖动移动 · 右侧拖动转视角 · 右下按钮射击 / 跳跃 / 推进 · 准星靠近敌人会自动吸附": "Drag on the left to move · drag on the right to look · bottom-right buttons fire / jump / boost · the reticle snaps to nearby enemies",
 "初次胜利": "First Victory",
 "赢得任意一场任务": "Win any mission",

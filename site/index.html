@@ -294,6 +294,24 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 #cTop div { background: rgba(95, 227, 255, 0.06); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #cTop small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cTop b { font-family: var(--num); font-size: 20px; color: var(--cyan); white-space: nowrap; }
+#btnCt.ctnew::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--amber); vertical-align: middle; }
+#contract .card { max-width: 720px; }
+#ctList { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 8px; }
+.ctc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); background: rgba(95, 227, 255, 0.05); }
+.ctc.on { border-color: rgba(255, 196, 80, 0.55); background: rgba(255, 196, 80, 0.07); }
+.ctc > i { font-style: normal; font-family: var(--num); font-size: 20px; width: 26px; text-align: center; color: var(--cyan); }
+.ctc.on > i { color: var(--amber); }
+.ctc .ctm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ctc .ctm b { font-size: 14px; font-weight: 600; }
+.ctc .ctm small { color: var(--dim); font-size: 11px; font-family: var(--num); }
+.ctc .mp { display: block; height: 4px; background: rgba(120, 220, 255, 0.15); }
+.ctc .mp span { display: block; height: 100%; background: var(--cyan); }
+.ctc.on .mp span { background: var(--amber); }
+.ctc > em { font-style: normal; font-family: var(--num); color: var(--amber); white-space: nowrap; }
+.ctc > button { padding: 4px 10px; font-size: 12px; }
+#ctBonus { color: var(--dim); font-size: 13px; }
+#ctBonus.on { color: var(--amber); }
+#ctSub { color: var(--dim); font-size: 12px; }
 #career .ccols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 #career h3 { margin: 4px 0 4px; font-size: 13px; color: var(--amber); letter-spacing: 1px; }
 #career h4 { margin: 6px 0 2px; font-size: 12px; color: var(--dim); font-weight: 600; }
@@ -440,7 +458,7 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card">
     <div class="thead">
       <div><h1>IRON <span>VANGUARD</span></h1><div class="sub" data-en="STEELWING VANGUARD · MECH COMBAT">钢翼先锋 · 机甲作战</div></div>
-      <div class="tside"><button type="button" id="btnHelp" data-en="CONTROLS">操作说明</button><button type="button" id="btnSettings" data-en="SETTINGS">设置</button></div>
+      <div class="tside"><button type="button" id="btnCt">每日委托</button><button type="button" id="btnHelp" data-en="CONTROLS">操作说明</button><button type="button" id="btnSettings" data-en="SETTINGS">设置</button></div>
     </div>
     <div class="gsec"><h3><span data-en="CAMPAIGN">战役</span> <small id="tMisN"></small></h3>
       <div id="tChap"></div>
@@ -532,6 +550,14 @@ body.touchmode #mAlert { top: 30%; }
     <div id="cuDesc"></div>
     <div id="cuFoes"></div>
     <div class="btns"><button class="primary" id="cuGo" data-en="SORTIE">出击</button><button id="cuRand" data-en="RANDOMIZE">全部随机</button><button id="cuBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
+<div id="contract" class="overlay hidden">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">DAILY CONTRACTS</h2><span id="ctSub"></span></div>
+    <div id="ctList"></div>
+    <div id="ctBonus"></div>
+    <div class="btns"><button class="primary" id="ctBack" data-en="BACK">返回</button></div>
   </div>
 </div>
 <div id="career" class="overlay hidden">

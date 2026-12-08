@@ -1009,6 +1009,8 @@ function pollPad() {
   else if (state === 'title' && padHit(0)) uiSortie();
   else if (state === 'title' && padHit(3)) { initAudio(); setState('garage'); }
   else if (state === 'title' && padHit(2)) { initAudio(); setState('medals'); }
+  else if (state === 'title' && padHit(4)) { initAudio(); sfx('ui'); setState('contract'); }
+  else if (state === 'contract' && (padHit(0) || padHit(1))) { sfx('ui'); setState('title'); }
   else if (state === 'medals' && padHit(2)) setState('career');
   else if (state === 'custom' && padHit(0)) { sfx('ui'); sortie(); }
   else if (state === 'custom' && padHit(1)) custBack();
@@ -1335,6 +1337,7 @@ function newGame() {
   makePlayer();
   if (modOn('glass')) { G.player.maxHp = Math.round(G.player.maxHp * 0.6); G.player.hp = G.player.maxHp; }
   Object.assign(G.stats, { shots: 0, hits: 0, kills: 0, dmgTaken: 0, dmgDealt: 0, blocked: 0, fb: null, braced: 0, braces: 0, reclaim: 0, djumps: 0, dodged: 0, bulked: 0, aegis: 0, nanite: 0, react: 0, reactCut: 0, anchored: 0, anchors: 0, thermal: 0, swarm: 0, cmdSaved: 0 });   // frame / part tallies too
+  G.ctRun = { k: {}, all: 0, boss: 0 };   // daily contract progress for this run
   const M = MISSIONS[cfg.mission];
   G.echoLo = setEcho({ R: cfg.R, L: cfg.L, S: cfg.S, frame: myFrame(), parts: myParts(), pattern: myPattern() });
   PHYS.g = M.grav || 1; PHYS.grip = M.grip || 1; if (M.ice) startIce(); if (M.wind) startWind(); G.glare = !!M.glare; if (M.cranes) startCranes(M.cranes); if (M.quake) startQuakes(); if (M.flare) startFlares(); if (M.thunder) startThunder(STORM_RODS); if (M.highway) startTraffic(); if (M.rift) startRifts(); if (M.supply) startSupply(); if (M.fog) startFog(); if (M.depot) startDepots(); if (M.salvage) startSalvage(); if (M.fortify) startFort(); if (M.lane) startLane(); G.meteorOn = !!M.meteors; if (M.acid) startAcid(M.acid); if (M.twisters) startTwisters(M.twisters); G.acidSaid = false; G.fenceSaid = false; G.linkSaid = false; if (tide) { tide.y = tide.yT = M.tide[0]; WATER.y = tide.y; } if (M.ascend) setStage(0, true); clearWells(); G.eruptT = 8; G.freezes = 0; G.lavaT = 0; G.eruptions = 0; G.burrowUps = 0;
@@ -1651,6 +1654,7 @@ G.onKill = (e) => {
     if (G.rl.odKill && G.od && G.od.t > 0) G.od.t += G.rl.odKill;
   }
   const T = save.tally; T.all = (T.all || 0) + 1; T[e.kind] = (T[e.kind] || 0) + 1;
+  if (G.ctRun) { G.ctRun.all++; G.ctRun.k[e.kind] = (G.ctRun.k[e.kind] || 0) + 1; if (ctBig(e)) G.ctRun.boss++; }
   if (e.isColossus) T.colossus = (T.colossus || 0) + 1;
   if (e.isLev) T.leviathan = (T.leviathan || 0) + 1;
   if (e.isTrain) T.train = (T.train || 0) + 1;
@@ -3940,6 +3944,7 @@ function finish(win) {
   const earned = run.cr + bonus;
   save.cr += earned; save.earned = (save.earned || 0) + earned;
   careerNote(win, tm);
+  const ctGot = ctFinish(win, rank, p.hp / p.maxHp);
   const got = checkMedals({ win, rank, hpK: p.hp / p.maxHp, cleared: run.endless ? Math.max(0, run.wave) : 0, M });
   const xpL = G.xp && G.xp.node ? xpFinish(win, tm, earned) : '';
   writeSave();
@@ -3950,8 +3955,9 @@ function finish(win) {
   $('rBuild').innerHTML = G.rl && G.rl.picks.length ? tx('本局构筑：', 'Build: ') + buildChips(G.rl) : '';
   $('rStats').innerHTML = T_`<span>用时</span><b>${fmt(tm)}</b><span>击毁</span><b>${s.kills}</b><span>命中率</span><b>${acc}%</b><span>造成伤害</span><b>${Math.round(s.dmgDealt)}</b><span>承受伤害</span><b>${Math.round(s.dmgTaken)}</b><span>${run.endless ? T_('最佳波数') : T_('最佳用时')}</span><b>${bestTxt}${newBest ? ' <em>NEW</em>' : ''}</b>`
     + T_`<span class="cr">击毁报酬</span><b class="cr">${run.cr} C</b>` + (bonus ? T_`<span class="cr">任务报酬 · 评级 ${rank}</span><b class="cr">${bonus} C</b>` : '') + T_`<span class="cr">持有资金</span><b class="cr">${save.cr} C</b>`
-    + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('');
-  if (got.length) setTimeout(() => sfx('medal'), 400);
+    + got.map((m) => T_`<span class="medal">新勋章 · ${m.name}</span><b class="medal">+${m.cr} C</b>`).join('')
+    + ctGot.map((c) => `<span class="medal ct">${tx('委托完成', 'Contract')} · ${c.name}</span><b class="medal">+${c.cr} C</b>`).join('');
+  if (got.length || ctGot.length) setTimeout(() => sfx('medal'), 400);
   xpResultUi(xpL);
   setState('result');
   lbAfterRun({ win, mk: cfg.mission, diff: cfg.diff, time: tm, kills: s.kills, shots: s.shots, hits: s.hits, dmgDealt: s.dmgDealt, dmgTaken: s.dmgTaken,   // online leaderboard (opt-in prototype)
@@ -3963,7 +3969,7 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
@@ -3979,11 +3985,12 @@ function setState(s) {
   if (s === 'garage' || s === 'title' || s === 'exped') clearMinis();   // no escort drone left hovering over the hangar
   if ((s === 'title' || s === 'garage' || s === 'exped') && (G.rangeBack || G.rangeMk)) rangeExit();   // any way out of the range gives your mission back
   if (s === 'garage') { buildGarage(); $('gRange').classList.toggle('hidden', !!G.xpStash); }
-  if (s === 'title') { buildTitle(); xpTitleBtn(); }
+  if (s === 'title') { buildTitle(); xpTitleBtn(); ctBadge(); }
   if (s === 'exped') buildExp();
   if (s === 'pause') { const xl = !!(G.xp && G.xp.node); $('pRestart').classList.toggle('hidden', xl); $('pGarage').classList.toggle('hidden', xl); $('pAbandon').classList.toggle('hidden', !xl); }
   if (s === 'medals') buildMedals();
   if (s === 'career') buildCareer();
+  if (s === 'contract') buildContracts();
   if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
@@ -4007,6 +4014,8 @@ $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
 $('mCareer').onclick = () => { sfx('ui'); setState('career'); };
 $('cBack').onclick = () => { sfx('ui'); setState('medals'); };
+$('btnCt').onclick = () => { initAudio(); sfx('ui'); setState('contract'); };
+$('ctBack').onclick = () => { sfx('ui'); setState('title'); };
 $('cuGo').onclick = () => { sfx('ui'); sortie(); };
 $('cuBack').onclick = custBack;
 $('cuRand').onclick = () => {
@@ -4081,7 +4090,7 @@ function buildHelp() {
     [`${kl('reload')} · ESC`, T_('手动换弹 · 暂停'), 'Reload · pause'],
     [kl('pol'), T_('切换极性（极性任务）'), 'Switch polarity (Polarity mission)'],
     [tx('更多', 'MORE'), '暂停 → 拍照：冻结战斗自由取景，P / 回车保存高清截图 · 机库 → 试射场（手柄 X）：用当前配装打靶测每秒伤害 · 勋章 → 生涯数据 · 特别行动 → 自定义战斗：自己挑光照、敌军、波数和头目', 'Pause -> Photo: freeze the fight and frame a shot, P / Enter saves a high-res screenshot · Hangar -> Firing Range (pad X): check the DPS of your loadout on target dummies · Medals -> Career stats · Special Ops -> Custom Battle: pick the lighting, enemies, waves and boss'],
-    [tx('手柄', 'GAMEPAD'), T_('左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库）'), 'Left stick move · right stick look · RT/LT arms · RB shoulder · A jump · B boost · X reload · Y overdrive · Start pause (title: A sortie, Y hangar)'],
+    [tx('手柄', 'GAMEPAD'), T_('左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填 · Y 超载 · Start 暂停（标题页按 A 出击，Y 进机库，LB 每日委托）'), 'Left stick move · right stick look · RT/LT arms · RB shoulder · A jump · B boost · X reload · Y overdrive · Start pause (title: A sortie, Y hangar, LB contracts)'],
     [tx('触屏', 'TOUCH'), T_('左侧拖动移动 · 右侧拖动转视角 · 右下按钮射击 / 跳跃 / 推进 · 准星靠近敌人会自动吸附'), 'Drag left side to move · drag right side to look · buttons bottom right fire / jump / boost · the reticle snaps to nearby enemies'],
   ];
   $('hKeys').innerHTML = rows.map(([k, z, e]) => `<b>${k}</b><span>${tx(z, e)}</span>`).join('');
@@ -4383,6 +4392,124 @@ function checkMedals(r) {
     if (ok) { save.medals[m.id] = Date.now(); save.cr += m.cr; got.push(m); }
   }
   return got;
+}
+// ------------------------------------------------------------------ daily contracts (v79): three tasks per local day, paid in credits
+// progress is counted per run in G.ctRun and booked in finish(), so a run you quit from the pause menu counts for nothing
+const CT_BONUS = 1000;
+const CT_KILL = [['drone', 18, 700], ['turret', 10, 600], ['walker', 8, 800], ['bulwark', 4, 800], ['gunship', 3, 900]];
+const CT_TYPES = ['kill', 'kill', 'all', 'win', 'hard', 'rank', 'clean', 'tag', 'wpn', 'dmg', 'endless', 'boss'];
+const ctDay = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+function ctHash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function ctMake(ty, rnd) {
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  if (ty === 'kill') { const [k, n, cr] = pick(CT_KILL); return { ty, a: k, n, cr }; }
+  if (ty === 'all') { const n = pick([60, 90, 120]); return { ty, n, cr: 500 + n * 5 }; }
+  if (ty === 'win') return { ty, n: 2, cr: 800 };
+  if (ty === 'hard') return { ty, n: 1, cr: 1200 };
+  if (ty === 'rank') return { ty, n: 1, cr: 1000 };
+  if (ty === 'clean') return { ty, n: 1, cr: 900 };
+  if (ty === 'tag') {
+    const tags = Object.keys(TAGS).filter((t) => t !== 'hunt' && Object.keys(MISSIONS).some((k) => !MISSIONS[k].range && !MISSIONS[k].custom && k !== 'daily' && misOpen(k) && tagsOf(k).includes(t)));
+    return tags.length ? { ty, a: pick(tags), n: 1, cr: 900 } : null;
+  }
+  if (ty === 'wpn') { const ks = Object.keys(WEAPONS).filter((k) => WEAPONS[k].slot === 'arm'); return { ty, a: pick(ks), n: 1, cr: 800 }; }
+  if (ty === 'dmg') { const n = pick([20000, 30000, 40000]); return { ty, n, cr: 400 + n / 50 }; }
+  if (ty === 'endless') return misOpen('endless') ? { ty, n: 6, cr: 1000 } : null;
+  if (ty === 'boss') return { ty, n: 1, cr: 900 };
+  return null;
+}
+function ctRoll(rnd, have) {   // one new contract whose type (and kill kind) is not already on the board
+  for (let i = 0; i < 40; i++) {
+    const c = ctMake(CT_TYPES[Math.floor(rnd() * CT_TYPES.length)], rnd);
+    if (!c || have.some((h) => h.ty === c.ty)) continue;
+    return { ...c, p: 0, done: 0 };
+  }
+  return { ty: 'all', n: 60, cr: 800, p: 0, done: 0 };
+}
+function ctToday() {   // the board for today, made on first look from a hash of the date (mission-type contracts only pick types you have unlocked)
+  const d = ctDay();
+  if (!save.ct || save.ct.d !== d || !Array.isArray(save.ct.L)) {
+    const rnd = mulberry32(ctHash('iv-ct-' + d)), L = [];
+    while (L.length < 3) L.push(ctRoll(rnd, L));
+    save.ct = { d, L, rr: 0, bonus: 0, total: (save.ct && save.ct.total) || 0 };
+    writeSave();
+  }
+  return save.ct;
+}
+function ctDesc(c) {
+  const n = c.n.toLocaleString();
+  switch (c.ty) {
+    case 'kill': return tx(`击毁 ${n} 个${kindName(c.a)}`, `Destroy ${kindName(c.a)} × ${n}`);
+    case 'all': return tx(`击毁 ${n} 个敌人`, `Destroy ${n} enemies`);
+    case 'win': return tx(`赢下 ${n} 场任务`, `Win ${n} missions`);
+    case 'hard': return tx('在王牌难度下赢下一场任务', 'Win a mission on Ace difficulty');
+    case 'rank': return tx('以 S 评级完成一场任务', 'Finish a mission with an S rank');
+    case 'clean': return tx('赢下一场任务且装甲剩余 60% 以上', 'Win a mission with at least 60% armour left');
+    case 'tag': return tx(`赢下一场「${tagName(c.a)}」类任务`, `Win a ${tagName(c.a)} mission`);
+    case 'wpn': return tx(`手臂装备 ${WEAPONS[c.a] ? WEAPONS[c.a].name : c.a} 赢下一场任务`, `Win a mission with the ${WEAPONS[c.a] ? WEAPONS[c.a].en || WEAPONS[c.a].name : c.a} on an arm`);
+    case 'dmg': return tx(`累计造成 ${n} 伤害`, `Deal ${n} damage in total`);
+    case 'endless': return tx(`在无尽防线中一局坚守 ${n} 波`, `Hold ${n} waves in one Endless Defense run`);
+    case 'boss': return tx('击破一名头目', 'Destroy a boss');
+  }
+  return c.ty;
+}
+const ctBig = (e) => e.kind === 'boss' || e.isColossus || e.isLev || e.isTrain || e.isBeast;
+function ctFinish(win, rank, hpK) {   // book this run's progress; returns the contracts finished by it
+  const C = ctToday(), R = G.ctRun || { k: {}, all: 0, boss: 0 }, s = G.stats, got = [];
+  G.ctRun = null;
+  for (const c of C.L) {
+    if (c.done) continue;
+    switch (c.ty) {
+      case 'kill': c.p += R.k[c.a] || 0; break;
+      case 'all': c.p += R.all; break;
+      case 'win': if (win) c.p++; break;
+      case 'hard': if (win && cfg.diff === 'hard') c.p++; break;
+      case 'rank': if (win && rank === 'S' && !run.endless) c.p++; break;
+      case 'clean': if (win && hpK >= 0.6) c.p++; break;
+      case 'tag': if (win && tagsOf(cfg.mission).includes(c.a)) c.p++; break;
+      case 'wpn': if (win && (cfg.R === c.a || cfg.L === c.a)) c.p++; break;
+      case 'dmg': c.p += Math.round(s.dmgDealt || 0); break;
+      case 'endless': if (run.endless) c.p = Math.max(c.p, Math.max(0, run.wave)); break;
+      case 'boss': c.p += R.boss; break;
+    }
+    c.p = Math.min(c.n, c.p);
+    if (c.p >= c.n) { c.done = 1; save.cr += c.cr; save.earned = (save.earned || 0) + c.cr; C.total = (C.total || 0) + 1; got.push({ name: ctDesc(c), cr: c.cr }); }
+  }
+  if (!C.bonus && C.L.every((c) => c.done)) { C.bonus = 1; save.cr += CT_BONUS; save.earned = (save.earned || 0) + CT_BONUS; got.push({ name: tx('今日委托全部完成', 'All of today’s contracts'), cr: CT_BONUS }); }
+  return got;
+}
+function ctReroll(i) {
+  const C = ctToday(), c = C.L[i];
+  if (!c || c.done || C.rr) return;
+  const rnd = mulberry32(ctHash('iv-ct-rr-' + C.d + '-' + i));
+  C.L[i] = ctRoll(rnd, C.L.filter((x, j) => j !== i).concat([c]));
+  C.rr = 1; writeSave();
+}
+function ctBadge() {
+  const C = ctToday(), n = C.L.filter((c) => c.done).length;
+  $('btnCt').textContent = tx(`每日委托 ${n}/3`, `CONTRACTS ${n}/3`);
+  $('btnCt').classList.toggle('ctnew', n < 3);
+}
+function buildContracts() {
+  const C = ctToday(), el = $('ctList'); el.innerHTML = '';
+  C.L.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'ctc' + (c.done ? ' on' : '');
+    const pct = Math.min(100, c.p / c.n * 100).toFixed(0);
+    d.innerHTML = `<i>${c.done ? '✓' : i + 1}</i><div class="ctm"><b></b><span class="mp"><span style="width:${pct}%"></span></span><small>${c.p.toLocaleString()} / ${c.n.toLocaleString()}</small></div><em>${c.done ? tx('已完成', 'Done') : '+' + c.cr + ' C'}</em>`;
+    d.querySelector('b').textContent = ctDesc(c);
+    if (!c.done && !C.rr) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = tx('换一个', 'Swap');
+      b.title = tx('每天可以换掉一个未完成的委托', 'You can swap one unfinished contract per day');
+      b.onclick = () => { sfx('ui'); ctReroll(i); buildContracts(); };
+      d.appendChild(b);
+    }
+    el.appendChild(d);
+  });
+  const all = C.L.every((c) => c.done);
+  $('ctBonus').textContent = C.bonus ? tx(`全部完成奖励 +${CT_BONUS} C 已领取`, `All-done bonus +${CT_BONUS} C collected`) : tx(`三个委托全部完成再得 +${CT_BONUS} C`, `Finish all three for another +${CT_BONUS} C`);
+  $('ctBonus').classList.toggle('on', !!C.bonus || all);
+  $('ctSub').textContent = tx(`${C.d} · 本地时间零点刷新 · ${C.rr ? '今天已经换过一个' : '每天可以换掉一个'} · 累计完成 ${C.total || 0} 个`, `${C.d} · resets at local midnight · ${C.rr ? 'swap used today' : 'one swap per day'} · ${C.total || 0} completed so far`);
+  ctBadge();
 }
 // ------------------------------------------------------------------ career (v77): lifetime numbers from save.car (runs since v77) and save.tally (kills, older)
 const KIND_NAME = { walker: ['步行机', 'Walker'], drone: ['无人机', 'Drone'], turret: ['炮台', 'Turret'], bulwark: ['护盾坦克', 'Bulwark'], gunship: ['武装直升机', 'Gunship'], raider: ['敌方机甲', 'Enemy mech'], boss: ['头目', 'Boss'], relay: ['中继塔', 'Relay tower'], stalker: ['潜猎者', 'Stalker'], mender: ['维修无人机', 'Mender'], crawler: ['自爆蜘蛛', 'Crawler'], sapper: ['布雷机', 'Sapper'], jammer: ['干扰机', 'Jammer'], dropship: ['运输机', 'Dropship'], howitzer: ['自走炮', 'Howitzer'], warden: ['穹盾发生器', 'Warden'], burrower: ['钻地虫', 'Burrower'], train: ['装甲列车', 'Ironclad'], grappler: ['钩锁机', 'Grappler'], eel: ['雷鳗', 'Eel'], jet: ['攻击机', 'Striker'], splitter: ['分裂球', 'Splitter'], skimmer: ['气垫炮艇', 'Skimmer'], prism: ['棱镜', 'Prism'], fencer: ['栅栏机', 'Fencer'], swarm: ['自爆蜂', 'Swarm drone'], hive: ['蜂巢', 'Hive'], blinker: ['闪影', 'Blinker'], watch: ['瞭望塔', 'Watchtower'], frost: ['寒霜炮', 'Frostcaster'], blimp: ['飞艇', 'Airship'], mirage: ['幻象机', 'Mirage'], deflector: ['偏导机', 'Deflector'], rammer: ['破城锤', 'Rammer'], leaper: ['跃击者', 'Leaper'], herald: ['号令机', 'Herald'], leech: ['寄生体', 'Leech'], disarmer: ['缴械机', 'Disarmer'], snatcher: ['抢夺机', 'Snatcher'], lurker: ['伏击者', 'Lurker'], planter: ['爆破机', 'Planter'], scav: ['拾荒者', 'Scavenger'], hijack: ['劫控机', 'Hijacker'], shade: ['幽影', 'Shade'], citadel: ['要塞', 'Citadel'], tower: ['防御塔', 'Defence tower'], engineer: ['工程车', 'Engineer'], anchor: ['重力锁', 'Grav-Lock'], dish: ['卫星天线', 'Satellite dish'], torcher: ['喷火坦克', 'Torcher'], courier: ['数据信使', 'Courier'], cruise: ['巡航导弹', 'Cruise missile'], launcher: ['导弹车', 'Launcher'], weaver: ['织网者', 'Weaver'], reviver: ['复苏者', 'Reviver'], dazzler: ['眩惑机', 'Dazzler'], marshal: ['指挥官', 'Marshal'], pulsar: ['脉冲塔', 'Pulsar'], fab: ['制造厂', 'Fabricator'], forklift: ['装卸机', 'Forklift'], pump: ['潮汐泵', 'Tide pump'], swapper: ['交换机', 'Swapper'], bionode: ['菌巢', 'Hive node'], tumor: ['菌瘤', 'Tumor'], seeder: ['播种者', 'Seeder'], bloater: ['胀辐球', 'Bloater'], adaptor: ['适应者', 'Adaptor'], sprayer: ['喷涂车', 'Sprayer'], scrambler: ['扰频机', 'Scrambler'], dyad: ['双子机', 'Dyad'], raptor: ['迅猛机', 'Raptor'], injector: ['注入塔', 'Injector'], gyro: ['陀螺机', 'Gyro'], aerogen: ['升力引擎', 'Lift engine'], swatter: ['拍击机', 'Swatter'], nemesis: ['追猎者', 'Nemesis'], furnace: ['太阳能熔炉', 'Solar furnace'], scorch: ['焚风机', 'Scorcher'], chrono: ['时序锚', 'Chrono anchor'], revert: ['回溯者', 'Reverter'], icpt: ['拦截者', 'Interceptor'], jaillock: ['牢笼锁', 'Cage lock'], jailer: ['典狱机', 'Jailer'], designator: ['标定机', 'Designator'], mason: ['筑墙机', 'Mason'], dribbler: ['带球机', 'Dribbler'], shatterer: ['碎裂机', 'Shatterer'], firebug: ['纵火机', 'Firebug'], colossus: ['巨像', 'Colossus'], leviathan: ['沙海巨虫', 'Leviathan'], beast: ['巨龟', 'Behemoth'], echo: ['镜像', 'Echo'], dropFull: ['满载运输机', 'Loaded dropship'] };
@@ -5619,6 +5746,7 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  contracts: { view: () => { const C = ctToday(); return { d: C.d, rr: C.rr, bonus: C.bonus, total: C.total || 0, need: CT_BONUS, L: C.L.map((c) => ({ desc: ctDesc(c), p: c.p, n: c.n, cr: c.cr, done: !!c.done })) }; }, swap: (i) => ctReroll(i) },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
   save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),
   mouse, pad, setPadActive, pollPad, touch, setTouch,
