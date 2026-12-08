@@ -12,7 +12,7 @@ const NAMES = {
   nem: '追猎者', beh: '巨龟', fork: '装卸机油桶', aer: '甲板坠落', abyss: '坠入深渊', bh: '黑洞', blackhole: '黑洞', bolt: '闪电', burn: '灼烧',
   canopy: '激光天幕', creep: '菌毯', crowd: '观众投掷物', fire: '火焰', fissure: '地裂', flare: '太阳耀斑', fuse: '定时炸弹', lance: '轨道激光',
   mazewall: '升降墙', napalm: '燃烧弹', paint: '敌方涂料', paradox: '时间悖论', press: '液压机', radiation: '辐射', truck: '高速卡车', tsunami: '巨浪',
-  vent: '火焰喷口', depot: '油罐爆炸', sabot: '炸药', scrap: '废铁', holo: '全息幻象', ebullet: '敌方子弹', hack: '被入侵的敌机', inj: '注入塔', furn: '太阳能熔炉',
+  vent: '火焰喷口', depot: '油罐爆炸', sabot: '炸药', scrap: '废铁', holo: '全息幻象', ebullet: '敌方子弹', hack: '被入侵的敌机', inj: '注入塔', furn: '太阳能熔炉', quake: '地震落石',
 };
 export const kindOf = (label) => String(label).replace(/^(core|truck|ship)<-/, '').split('-')[0];
 export const nameOf = (kind) => {
