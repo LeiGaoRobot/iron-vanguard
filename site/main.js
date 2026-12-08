@@ -3901,7 +3901,7 @@ function buildTitle() {
     b.onclick = () => { initAudio(); sfx('ui'); cfg.mods[k] = !modOn(k); saveCfg(); buildTitle(); };
     me.appendChild(b);
   }
-  $('btnMedals').textContent = `${tx('勋章', 'Medals')} ${Object.keys(save.medals).length}/${MEDALS.length}`;
+  $('btnMedals').textContent = `${tx('勋章', 'MEDALS')} ${Object.keys(save.medals).length}/${MEDALS.length}`;
   $('bestTxt').textContent = tx(`资金 ${save.cr} C`, `Credits ${save.cr} C`) + (Object.values(save.up).some((v) => v) ? tx(' · 机库强化 ', ' · Upgrades ') + Object.entries(save.up).filter(([, v]) => v).map(([k, v]) => `${tx(UPGRADES[k].name, UPGRADES[k].en || UPGRADES[k].name)} ${v}`).join(' / ') : '');
 }
 

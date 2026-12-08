@@ -66,4 +66,4 @@ D:\AI\tools\android-sdk\platform-tools\adb.exe logcat -s IronVanguard
 
 - 菜单是缩放后的桌面布局,文字偏小,没有微信版那样专门的手机界面
 - 最低要求 Android System WebView 89 + WebGL2:Android 8 出厂自带的 WebView 更老,但 WebView 可以通过应用商店单独更新,没更新过的设备会看到启动检查的提示;没有 Google Play 的设备上"去应用商店更新"可能打不开,只会弹 Toast
-- 目前只在桌面 Chromium 里模拟手机横屏(740×360)验证过页面(启动检查用 `?ivcheck=` + 模拟的 `IVShell` 验过两种提示和两个按钮),外壳代码(资源拦截、返回键、JS 桥)还没有在真机或模拟器上跑过
+- 还没上过真机。外壳在 Android 15 模拟器(WebView 124)上跑过:2026-12-05 验过标题页、出击、音频(1.1.0),2026-12-08 用远征版构建复查了标题页、远征地图、返回键(战斗中暂停、远征地图回标题);启动检查的两种提示和两个按钮是在桌面 Chromium 里用 `?ivcheck=` + 模拟的 `IVShell` 验的

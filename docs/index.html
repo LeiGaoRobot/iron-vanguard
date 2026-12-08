@@ -410,7 +410,7 @@ body.touchmode #mAlert { top: 30%; }
       <div id="tBrief"></div>
       <div class="mrow"><div id="tMisDesc"></div><div id="tMods"><span data-en="Challenges">挑战</span></div></div>
     </div>
-    <div class="btns"><button class="primary" id="btnSortie" data-en="SORTIE">出击</button><button id="btnExp">远征</button><button id="btnGarage" data-en="HANGAR">机库 · 改装</button><button id="btnMedals" data-en="Medals">勋章</button></div>
+    <div class="btns"><button class="primary" id="btnSortie" data-en="SORTIE">出击</button><button id="btnExp">远征</button><button id="btnGarage" data-en="HANGAR">机库 · 改装</button><button id="btnMedals" data-en="MEDALS">勋章</button></div>
     <div class="stats" id="bestTxt"></div>
   </div>
 </div>
@@ -473,7 +473,7 @@ body.touchmode #mAlert { top: 30%; }
     <div class="gsec"><h3><span data-en="CHIPS">芯片 CHIPS</span> <small id="gChipN"></small></h3><div class="opts" id="gChip"></div><div id="gChip2"></div></div>
     <div class="gsec"><h3 data-en="WINGMAN">僚机 WINGMAN</h3><div id="gWing"></div></div>
     <div class="gsec"><h3 data-en="Difficulty">难度</h3><div class="opts" id="gDiff"></div></div>
-    <div class="btns"><button class="primary" id="gGo" data-en="Sortie">出击</button><button id="gBack" data-en="Back">返回</button></div>
+    <div class="btns"><button class="primary" id="gGo" data-en="SORTIE">出击</button><button id="gBack" data-en="BACK">返回</button></div>
   </div>
 </div>
 
@@ -481,7 +481,7 @@ body.touchmode #mAlert { top: 30%; }
   <div class="card" style="max-width: 1240px">
     <div style="display:flex; justify-content:space-between; align-items:baseline"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">MEDALS</h2><span style="color:var(--dim); font-size:13px"><span data-en="Earned">勋章 · 已获得</span> <b id="mCount" class="crv">0 / 0</b> <span data-en="· each medal pays out once">· 每枚勋章奖励一次资金</span></span></div>
     <div id="mList"></div>
-    <div class="btns"><button class="primary" id="mBack" data-en="Back">返回</button></div>
+    <div class="btns"><button class="primary" id="mBack" data-en="BACK">返回</button></div>
   </div>
 </div>
 
@@ -519,7 +519,7 @@ body.touchmode #mAlert { top: 30%; }
     <h2 style="margin: 0; font-family: var(--num); letter-spacing: 4px" id="rTitle">MISSION COMPLETE</h2>
     <div class="sub" id="rSub" data-en="Drill complete">演习完成</div>
     <div class="res" id="rStats"></div><div id="rBuild"></div>
-    <div class="btns"><button class="primary" id="rAgain" data-en="Play again">再来一局</button><button id="rGarage" data-en="Hangar">机库</button><button class="primary hidden" id="rExp">返回远征</button></div>
+    <div class="btns"><button class="primary" id="rAgain" data-en="PLAY AGAIN">再来一局</button><button id="rGarage" data-en="HANGAR">机库</button><button class="primary hidden" id="rExp">返回远征</button></div>
   </div>
 </div>
 
@@ -24510,7 +24510,7 @@ function buildTitle() {
     b.onclick = () => { initAudio(); sfx('ui'); cfg.mods[k] = !modOn(k); saveCfg(); buildTitle(); };
     me.appendChild(b);
   }
-  $('btnMedals').textContent = `${tx('勋章', 'Medals')} ${Object.keys(save.medals).length}/${MEDALS.length}`;
+  $('btnMedals').textContent = `${tx('勋章', 'MEDALS')} ${Object.keys(save.medals).length}/${MEDALS.length}`;
   $('bestTxt').textContent = tx(`资金 ${save.cr} C`, `Credits ${save.cr} C`) + (Object.values(save.up).some((v) => v) ? tx(' · 机库强化 ', ' · Upgrades ') + Object.entries(save.up).filter(([, v]) => v).map(([k, v]) => `${tx(UPGRADES[k].name, UPGRADES[k].en || UPGRADES[k].name)} ${v}`).join(' / ') : '');
 }
 
