@@ -17453,7 +17453,7 @@ function updateCombat(dt) {
     if (e.hornT > 0) { e.hornT -= dt; if (e.c && Math.random() < 0.15) G.fx.sparks(_a.copy(e.c).add(_b.set((Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3)), null, 1, 0xffb040, 5, 0.8, 0.3, 0.2); }
     else if (e.rally && e.c && Math.random() < 0.05) G.fx.sparks(_a.copy(e.c).setY(e.c.y + 1.5), null, 1, 0xff4030, 4, 0.8, 0.3, 0.2);
     if (e.stunT > 0 && e.alive && !e.dying) {
-      e.stunT -= dt; if (e.snap) e.snap(true);
+      e.stunT -= dt; if (typeof e.snap === 'function') e.snap(true);   // grapplers drop their tow line; chrono cores keep an HP number in .snap
       if (Math.random() < 0.3) G.fx.sparks(_a.copy(e.c).add(_b.set((Math.random() - 0.5) * 3, (Math.random() - 0.3) * 3, (Math.random() - 0.5) * 3)), null, 2, 0x9fe0ff, 7, 0.9, 0.3, 0.18);
       if (e.flash > 0) e.flash -= dt;
       continue;
