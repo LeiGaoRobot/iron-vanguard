@@ -539,7 +539,7 @@ const CUST = {
   dens: { light: ['轻', 'Light', 0.7], normal: ['标准', 'Normal', 1], heavy: ['重', 'Heavy', 1.35] },
   bosses: { none: ['无', 'None'], tyrant: ['暴君', 'Tyrant'], phantom: ['幻影', 'Phantom'], colossus: ['巨像', 'Colossus'] },
 };
-const cuTx = (z, e) => (cfg.lang === 'en' ? e : z);   // tx() is defined further down; this runs while cfg loads
+const cuTx = (z, e) => (LANG === 'en' ? e : z);   // tx() is defined further down and cfg.lang is only set from LANG after cfg loads (a first English visit used to get the Chinese card)
 function custCfg() {
   const d = { env: 'day', theme: 'mix', waves: 5, dens: 'normal', boss: 'tyrant', seed: 321 };
   const c = cfg.cust && typeof cfg.cust === 'object' ? cfg.cust : (cfg.cust = { ...d });
@@ -4394,6 +4394,8 @@ const MEDALS = [
   { id: 'xpdone', name: T_('远征归来'), desc: T_('完成一次远征（任意难度）'), cr: 3000, test: (r) => r.win && xpLastNode() },
   { id: 'xpace', name: T_('王牌远征'), desc: T_('以王牌难度完成一次远征'), cr: 6000, test: (r) => r.win && xpLastNode() && G.xp.diff === 'hard' },
   { id: 'xpclean', name: T_('一路凯歌'), desc: T_('完成一次远征且没有一站失败'), cr: 4000, test: (r) => r.win && xpLastNode() && !G.xp.fails },
+  { id: 'xpmax', name: T_('巅峰远征'), desc: T_('以远征等级 Lv 5 完成一次远征'), cr: 6000, test: (r) => r.win && xpLastNode() && (G.xp.asc || 0) >= XASC_MAX },
+  { id: 'xpweek', name: T_('每周领航'), desc: T_('完成一次本周航线远征'), cr: 2500, test: (r) => r.win && xpLastNode() && !!G.xp.week },
 ];
 { const ids = MEDALS.map((m) => m.id), dup = ids.filter((k, i) => ids.indexOf(k) !== i); if (dup.length) console.error('duplicate medal ids (they share one save slot):', dup.join(', ')); }
 function xpLastNode() { const x = G.xp; return !!(x && x.node && x.node.c === x.cols.length - 1); }
