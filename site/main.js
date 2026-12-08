@@ -3541,7 +3541,7 @@ function extractLogic(dt) {
 function finish(win) {
   run.over = true; stinger(win ? 'win' : 'lose');
   const p = G.player, s = G.stats;
-  const acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
+  const acc = s.shots ? Math.min(100, Math.round((s.hits / s.shots) * 100)) : 0;   // flame / disc / beam ticks count per hit
   const tm = run.t;
   const M = MISSIONS[cfg.mission], D = DIFFS[cfg.diff], bk = (M.bestKey || cfg.mission) + '.' + cfg.diff;
   let rank = 'C', bonus = 0, newBest = false;
@@ -3959,7 +3959,12 @@ const MEDALS = [
   { id: 'counter', name: T_('反炮兵'), desc: T_('累计摧毁 12 门自走炮'), cr: 1000, tally: 'howitzer', need: 12 },
   { id: 'intercept', name: T_('防空专家'), desc: T_('累计在投放前击落 10 架运输机'), cr: 1000, tally: 'dropFull', need: 10 },
   { id: 'maxed', name: T_('满改机体'), desc: T_('四项机库强化全部升满'), cr: 1000, test: () => Object.values(save.up).every((v) => v >= 5), prog: () => [Object.values(save.up).reduce((a, v) => a + v, 0), 20] },
+  // expedition: checkMedals runs before xpFinish, so "the run is won" is "this node is the last column and it was won"
+  { id: 'xpdone', name: T_('远征归来'), desc: T_('完成一次远征（任意难度）'), cr: 3000, test: (r) => r.win && xpLastNode() },
+  { id: 'xpace', name: T_('王牌远征'), desc: T_('以王牌难度完成一次远征'), cr: 6000, test: (r) => r.win && xpLastNode() && G.xp.diff === 'hard' },
+  { id: 'xpclean', name: T_('一路凯歌'), desc: T_('完成一次远征且没有一站失败'), cr: 4000, test: (r) => r.win && xpLastNode() && !G.xp.fails },
 ];
+function xpLastNode() { const x = G.xp; return !!(x && x.node && x.node.c === x.cols.length - 1); }
 function checkMedals(r) {
   const got = [];
   for (const m of MEDALS) {
