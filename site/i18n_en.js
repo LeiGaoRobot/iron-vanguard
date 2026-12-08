@@ -1762,5 +1762,13 @@ export const EN_DICT = {
 "消防队长": "Fire Chief",
 "赢得「火海 · 救火」且烧毁的建筑不超过 2 座": "Win Inferno losing no more than 2 buildings",
 "WC-2 高压水炮": "WC-2 Water Cannon",
-"按住喷出约 38 m 的高压水柱 · 每股 4 伤害并把轻型敌机往后推 · 被浇湿的敌机 3 秒内受电弧 / 等离子球 / 避雷针 / 能量炮 / 电磁脉冲伤害 +40% · 能扑灭燃烧的楼房、地面火焰和敌机身上的火 · 水箱 160 股": "Hold to spray a high-pressure jet about 38 m long · each burst does 4 damage and pushes light enemies back · wet enemies take +40 % from the arc gun, plasma orb, lightning rod, energy cannon and EMP for 3 s · puts out burning buildings, ground fires and burning enemies · 160-burst tank"
+"按住喷出约 38 m 的高压水柱 · 每股 4 伤害并把轻型敌机往后推 · 被浇湿的敌机 3 秒内受电弧 / 等离子球 / 避雷针 / 能量炮 / 电磁脉冲伤害 +40% · 能扑灭燃烧的楼房、地面火焰和敌机身上的火 · 水箱 160 股": "Hold to spray a high-pressure jet about 38 m long · each burst does 4 damage and pushes light enemies back · wet enemies take +40 % from the arc gun, plasma orb, lightning rod, energy cannon and EMP for 3 s · puts out burning buildings, ground fires and burning enemies · 160-burst tank",
+"王牌 · 车轮战": "Ace Duel",
+"黑曜联合体的王牌机师轮番上阵 · 每轮只有一名王牌，没有援军 · 赢下一轮修复一半装甲 · 最后一轮两名王牌同时出击 · 每击败一名王牌都有赏金，第一次击败还会解锁它的涂装": "The Combine's ace pilots come out one after another · one ace per round, no support · winning a round repairs half your armour · the final round sends two aces at once · every ace pays a bounty, and beating one for the first time unlocks its paint",
+"第一名王牌入场 · 一对一，没有援军": "The first ace enters · one on one, no support",
+"第二名王牌 · 比上一名更耐打": "The second ace · tougher than the last",
+"第三名王牌 · 撑住": "The third ace · hold on",
+"两名王牌同时出击": "Two aces at once",
+"决斗者": "Duelist",
+"赢得「王牌 · 车轮战」且结束时装甲不低于一半": "Win Ace Duel with at least half your armour left"
 };

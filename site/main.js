@@ -186,6 +186,12 @@ const MISSIONS = {
     { title: 'WAVE 3', sub: T_('火势在蔓延 · 别让大火连成一片'), spawn: { firebug: 2, bulwark: 1, raider: 1, torcher: 1, walker: 2 } },
     { title: 'FINAL WAVE', sub: T_('击破「暴君」 · 纵火机还在点火'), spawn: { boss: 'tyrant', bossHp: 1.0, firebug: 2 } },
   ] },
+  duel: { name: T_('王牌 · 车轮战'), en: 'ACE DUEL', desc: T_('黑曜联合体的王牌机师轮番上阵 · 每轮只有一名王牌，没有援军 · 赢下一轮修复一半装甲 · 最后一轮两名王牌同时出击 · 每击败一名王牌都有赏金，第一次击败还会解锁它的涂装'), seed: 574, env: 'duel', reward: 9000, duel: true, waves: [
+    { title: 'DUEL 1', sub: T_('第一名王牌入场 · 一对一，没有援军'), spawn: { duel: 1, duelHp: 1.5, duelDmg: 1.1 } },
+    { title: 'DUEL 2', sub: T_('第二名王牌 · 比上一名更耐打'), spawn: { duel: 1, duelHp: 1.7, duelDmg: 1.15 } },
+    { title: 'DUEL 3', sub: T_('第三名王牌 · 撑住'), spawn: { duel: 1, duelHp: 1.9, duelDmg: 1.2 } },
+    { title: 'FINAL DUEL', sub: T_('两名王牌同时出击'), spawn: { duel: 2, duelHp: 1.0, duelDmg: 0.9 } },
+  ] },
   tloop: { name: T_('时环 · 循环'), en: 'TIME LOOP', desc: T_('每 36 秒时间回卷：时序锚恢复本轮 75% 的损伤，上一轮的你化作回声重演路线和射击 · 回声被毁会引发悖论 · 摧毁 3 座时序锚后「镜像」出场'), seed: 566, env: 'tloop', reward: 10600, tloop: true, bossHp: 1.2, sites: [...tlSites(), [0, -10]], waves: [
     { title: 'TIME LOOP', sub: T_('摧毁 3 座时序锚 · 每个循环集中打同一座'), spawn: {} },
   ] },
@@ -419,6 +425,7 @@ const ENVS = {
   sky4: { top: 0x000002, hor: 0x0c1c40, fog: [500, 3200], hemi: [0xa8b4cc, 0x101420, 0.3], sun: [0xffffff, 2.6], env: 0.2, exp: 0.95, dir: [0.5, 0.42, -0.5], disc: 0.2, stars: 1, earth: [0, -1, 0] },
   dune: { top: 0x8a6e58, hor: 0xe0b890, fog: [50, 340], hemi: [0xffe4c4, 0x6a5038, 0.6], sun: [0xffd4a4, 2.0], env: 0.32, exp: 0.9, dir: [-0.4, 0.45, 0.45], disc: 0.7, sand: true },
   factory: { top: 0x46444c, hor: 0xd0b494, fog: [80, 450], hemi: [0xe8d8c0, 0x2c2a28, 0.55], sun: [0xffd8a8, 1.7], env: 0.26, exp: 0.95, dir: [0.55, 0.42, -0.4], disc: 0.75, cl: 0.4 },
+  duel: { top: 0x1c1020, hor: 0xe0965a, fog: [130, 640], hemi: [0xffdcb4, 0x2c1c2c, 0.55], sun: [0xffb070, 2.3], env: 0.24, exp: 0.97, dir: [-0.62, 0.2, -0.5], disc: 1.3, cl: 0.38 },
   collapse: { top: 0x140c2a, hor: 0xc8786c, fog: [110, 640], hemi: [0xd8c4ff, 0x3a2030, 0.52], sun: [0xffc49a, 2.0], env: 0.26, exp: 0.95, dir: [-0.5, 0.32, -0.6], disc: 1.1, stars: 0.35, earth: [0, -1, 0], cl: 0.3 },
   inferno: { top: 0x140806, hor: 0x8a3818, fog: [60, 400], hemi: [0xffb488, 0x2a1410, 0.44], sun: [0xff9a5a, 1.15], env: 0.18, exp: 1.04, dir: [0.4, 0.36, -0.55], disc: 0.5, cl: 0.85, ash: true, ember: true },
   stadium: { top: 0x060a16, hor: 0x1c2644, fog: [80, 400], hemi: [0xb4c4e4, 0x26341f, 0.55], sun: [0xf6f4ff, 1.45], env: 0.24, exp: 1.0, dir: [0.3, 0.9, 0.3], disc: 0 },
@@ -1149,6 +1156,9 @@ function mixWave(n, rnd) {
   if (n >= 2) pool.push(['disarmer', 1, 1]);
   if (n >= 1) pool.push(['snatcher', 2, 1]);
   if (n >= 2) pool.push(['lurker', 2, 1]);
+  if (n >= 3) pool.push(['raptor', 2.5, 2], ['gyro', 3, 2], ['dazzler', 3, 1], ['swapper', 3, 1], ['scrambler', 3, 1]);
+  if (n >= 4) pool.push(['pulsar', 3.5, 1], ['swatter', 3, 1], ['weaver', 3.5, 1], ['torcher', 3.5, 1], ['reviver', 3.5, 1]);
+  if (n >= 5) pool.push(['adaptor', 4, 1], ['anchor', 4, 1], ['shatterer', 4, 1]);
   const sp = {}; let budget = 5 + n * 2.6, total = 0;
   while (budget > 0.9 && total < 24) {
     const [k, c, max] = pool[Math.floor(rnd() * pool.length)];
@@ -1240,7 +1250,7 @@ function newGame() {
   if (G.xp && G.xp.node) xpReplay();
   $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
-  aceReset(); run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.ball = !!M.ball; run.collapse = !!M.collapse; run.inferno = !!M.inferno; run.fireLost = false; run.bsT = 16; run.blSq = 0; run.blBoss = false; run.blBossDown = false; run.ballLost = false; run.blDrT = 6; run.blGrabSaid = false; run.blFumSaid = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
+  aceReset(); run.duel = !!M.duel; run.duelQ = M.duel ? duelOrder() : []; run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.ball = !!M.ball; run.collapse = !!M.collapse; run.inferno = !!M.inferno; run.fireLost = false; run.bsT = 16; run.blSq = 0; run.blBoss = false; run.blBossDown = false; run.ballLost = false; run.blDrT = 6; run.blGrabSaid = false; run.blFumSaid = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
   run.ring = M.storm ? { x: 0, z: 0, r: STORM.r0, x0: 0, z0: 0, r0: STORM.r0, x1: 0, z1: 0, r1: STORM.r0, t: 0, T: 1, wait: 0, outT: 0, said: false } : null; G.ring = run.ring; G.tether = null; G.blinkInv = 0; G.grapHits = 0; G.snaps = 0; G.blinks = 0; G.stormT = 0; run.tetherSaid = false;
   stormWall.visible = !!M.storm; stormNext.visible = false;
   run.extract = !!M.extract; run.dlN = 0; run.got = 0; run.evac = null; run.lateBoss = null;
@@ -1323,6 +1333,22 @@ function startWave(i) {
     run.boss2 = S.boss2 ? { type: S.boss2, hp: S.bossHp || 1, t: 0 } : null;   // the second boss drops in mid-fight
     $('bossName').textContent = BOSSES[S.boss].name;
     $('bossBox').classList.remove('hidden');
+  }
+  if (S.duel) {
+    const names = [];
+    for (let k = 0; k < S.duel; k++) {
+      const id = run.duelQ.length ? run.duelQ.shift() : duelOrder()[0], A = ACES[id];
+      const e = new Boss(spot(80, 110), mctx, id, S.duelHp || 1);
+      e.dmgK = S.duelDmg || 1; G.bosses.push(e); if (!G.boss) G.boss = e;
+      if (!save.aceSeen) save.aceSeen = {};
+      save.aceSeen[id] = true; names.push(A.short);
+      fx.ring(e.mech.pos.clone(), null, 2, 14, 0.6, 0xffd040);
+      if (k === 0) banner(T_('王牌出击 · ') + names.join(' · '), A.trait, true);
+    }
+    writeSave();
+    if (names.length > 1) banner(T_('王牌出击 · ') + names.join(' · '), T_('两名王牌同时出击'), true);
+    $('bossName').textContent = names.join(' · '); $('bossBox').classList.remove('hidden');
+    sfx('alarm');
   }
 }
 
@@ -1564,8 +1590,14 @@ function updateOD(dt) {
 
 // ---- v63.2 ace pilots (combat.js ACES): in 35% of runs one named ace drops in 45-120 s after the sortie (it waits
 // while a boss is up). Unbeaten aces are picked first. Kill: +1500 C (difficulty-scaled) and, the first time, its paint.
-const ACE_CHANCE = 0.35, ACE_BONUS = 1500, ACE_SKIP = new Set(['mirror', 'gauntlet', 'coliseum']);
+const ACE_CHANCE = 0.35, ACE_BONUS = 1500, ACE_SKIP = new Set(['mirror', 'gauntlet', 'coliseum', 'duel']);
 function aceWon(id) { return !!(save.aces && save.aces[id]); }
+// Ace Duel order: aces you have not beaten yet first, each group shuffled
+function duelOrder() {
+  const sh = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ids = Object.keys(ACES);
+  return sh(ids.filter((k) => !aceWon(k))).concat(sh(ids.filter((k) => aceWon(k))));
+}
 function aceReset() {
   const M = MISSIONS[cfg.mission];
   run.aceE = null;
@@ -1792,11 +1824,11 @@ function waveLogic(dt) {
     if (!run.endless && !run.escort && run.wave >= run.waves.length - 1) { if (!run.won) { run.won = true; banner('MISSION COMPLETE', T_('头目已击破'), false); run.deathT = 3.5; } run.deathT -= dt; if (run.deathT <= 0) finish(true); return; }
     if (run.endless) { const b = Math.round(150 * (run.wave + 1) * DIFFS[cfg.diff].cr); run.cr += b; }
     G.boss = null; G.bosses = [];
-    banner(run.gauntlet ? 'ROUND CLEAR' : run.waves[run.wave].spawn.relay ? 'OBJECTIVE CLEAR' : run.escort && run.wave >= run.waves.length - 1 ? 'AREA CLEAR' : 'WAVE CLEAR', run.endless ? T_`第 ${run.wave + 1} 波完成 · 弹药补满 · 修复 25% 装甲` : (G.noRepair ? T_('短暂整备 · 弹药补满') : T_('短暂整备 · 弹药补满 · 修复 25% 装甲')), false);
+    banner(run.gauntlet || run.duel ? 'ROUND CLEAR' : run.waves[run.wave].spawn.relay ? 'OBJECTIVE CLEAR' : run.escort && run.wave >= run.waves.length - 1 ? 'AREA CLEAR' : 'WAVE CLEAR', run.endless ? T_`第 ${run.wave + 1} 波完成 · 弹药补满 · 修复 25% 装甲` : (G.noRepair ? T_('短暂整备 · 弹药补满') : T_('短暂整备 · 弹药补满 · 修复 25% 装甲')), false);
     sfx('repair');
     if (G.fort) { G.fort.pts += FORT.clear; showHint(T_`整备时间 · 工事点 +${FORT.clear} · 站上基座建造或升级炮台`, 4); }
     for (const k of ['R', 'L', 'S']) { const w = G.pw[k]; w.ammo = w.d.mag || 0; w.reloadT = 0; w.cd = 0; }
-    const nx = run.waves[run.wave + 1], big = nx && (nx.spawn.boss2 || run.gauntlet);
+    const nx = run.waves[run.wave + 1], big = nx && (nx.spawn.boss2 || run.gauntlet || run.duel);
     if (!G.noRepair) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (big ? 0.5 : 0.25));
     if (big) showHint(nx.spawn.boss2 ? T_('下一波是双头目 · 已额外修复装甲') : T_('连战整备 · 修复 50% 装甲'), 3);
     if (G.wing) G.wing.repair(0.4);
@@ -3973,6 +4005,7 @@ const MEDALS = [
   { id: 'sandking', name: T_('驯沙'), desc: T_('击败沙海巨虫'), cr: 1500, tally: 'leviathan', need: 1 },
   { id: 'mirrorbreak', name: T_('裂镜'), desc: T_('累计击毁 20 台棱镜'), cr: 1200, tally: 'prism', need: 20 },
   { id: 'unfence', name: T_('断网'), desc: T_('累计击毁 20 台栅栏机'), cr: 1200, tally: 'fencer', need: 20 },
+  { id: 'duelist', name: T_('决斗者'), desc: T_('赢得「王牌 · 车轮战」且结束时装甲不低于一半'), cr: 1500, test: (r) => r.win && cfg.mission === 'duel' && G.player && G.player.hp >= G.player.maxHp * 0.5 },
   { id: 'firechief', name: T_('消防队长'), desc: T_('赢得「火海 · 救火」且烧毁的建筑不超过 2 座'), cr: 1300, test: (r) => r.win && cfg.mission === 'inferno' && G.fire && G.fire.lost <= 2 },
   { id: 'hexfoot', name: T_('步步为营'), desc: T_('赢得「碎裂穹顶 · 坍塌」且坠落不超过 2 次'), cr: 1300, test: (r) => r.win && cfg.mission === 'collapse' && G.shat && G.shat.falls <= 2 },
   { id: 'ball', name: T_('零封'), desc: T_('赢得「球场 · 机甲足球」且一球未失'), cr: 1300, test: (r) => r.win && cfg.mission === 'ball' && G.ball && G.ball.score[1] === 0 },

@@ -2465,7 +2465,7 @@ export class Boss {
     };
     for (const k of ['R', 'L', 'S']) {
       G.curLabel = (this.kind === 'raider' ? this.B.palette + '-' : 'boss-') + this.ws[k].key;
-      weaponTick(dt, m, k, this.ws[k], trig(k), aim, ent, 'E', ent ? [ent] : null, B.mul[this.ws[k].key] ?? 0.4);
+      weaponTick(dt, m, k, this.ws[k], trig(k), aim, ent, 'E', ent ? [ent] : null, (B.mul[this.ws[k].key] ?? 0.4) * (this.dmgK || 1));
     }
   }
   remove() { this.mech.dispose(); this.gone = true; }
