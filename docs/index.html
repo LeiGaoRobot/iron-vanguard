@@ -28277,6 +28277,7 @@ function render(dt) {
 // ------------------------------------------------------------------ test hooks
 window.__iv = {
   G, cam, cfg, auto, run, fx,
+  kindNames: KIND_NAME,   // [zh, en] per enemy kind (the WeChat death recap names damage sources with it)
   ace: (id) => aceSpawn(id),
   state: () => state,
   start: (o = {}) => { if (o.mission === 'range' && cfg.mission !== 'range' && !G.rangeBack) G.rangeBack = cfg.mission; Object.assign(cfg, o); sortie(); if (!pointerLocked) freeMouse = true; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; },
