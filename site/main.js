@@ -589,6 +589,7 @@ const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(sa
 const playerMods = () => { const u = save.up, th = chipOn('thrust'); return { hp: 1 + 0.08 * u.armor, en: 1 + 0.08 * u.gen, regen: (1 + 0.08 * u.gen) * (th ? 1.25 : 1), boost: (1 + 0.04 * u.thr) * (th ? 1.1 : 1), speed: 1 + 0.02 * u.thr }; };
 const chipSlots = () => (save.chip2 ? 2 : 1);
 const chipOn = (k) => Array.isArray(cfg.chips) && cfg.chips.slice(0, chipSlots()).includes(k);
+const scaleDmg = (v, k) => (Array.isArray(v) ? v.map((x) => x * k) : v * k);   // the rail gun's dmg is [min, max]
 function playerWeapon(key) {   // weapon state with chip modifiers applied to a private copy of the weapon data
   const ws = weaponState(key), d = { ...ws.d };
   if (chipOn('mag') && d.slot === 'arm' && d.mag) { d.mag = Math.round(d.mag * 1.4); d.reload *= 0.8; }
@@ -596,11 +597,11 @@ function playerWeapon(key) {   // weapon state with chip modifiers applied to a 
   if (d.slot === 'arm' && d.reload) d.reload *= PSm.reload;   // brace / brawler arms
   if (d.slot === 'arm' && d.spread) d.spread *= PSm.spread;   // stabiliser / rapid arms
   if (d.slot === 'arm' && d.rate) d.rate *= PSm.rate;   // rapid / coil arms
-  if (d.slot === 'arm' && d.dmg && d.type !== 'blade' && d.type !== 'pile') d.dmg *= PSm.adm;   // coil arms
+  if (d.slot === 'arm' && d.dmg && d.type !== 'blade' && d.type !== 'pile') d.dmg = scaleDmg(d.dmg, PSm.adm);   // coil arms
   if (d.slot === 'shoulder' && d.cd && FRAMES[myFrame()] && FRAMES[myFrame()].cmd) d.cd *= 0.9;   // commander frame
   if (d.slot === 'arm' && d.type === 'bullet' && d.speed) d.speed *= PSm.pspd;
   if (d.slot === 'shoulder' && d.cd) d.cd *= PSm.scd;   // pod arms
-  if ((d.type === 'blade' || d.type === 'pile') && d.dmg) d.dmg *= PSm.melee;   // brawler arms
+  if ((d.type === 'blade' || d.type === 'pile') && d.dmg) d.dmg = scaleDmg(d.dmg, PSm.melee);   // brawler arms
   if (chipOn('cool') && d.slot === 'shoulder' && d.cd) d.cd *= 0.75;
   ws.d = d; ws.ammo = d.mag || 0; return ws;
 }

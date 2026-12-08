@@ -27,7 +27,7 @@ export function tuneWeapon(ws, rl) {
   }
   if (d.slot === 'shoulder') {
     if (d.cd && n.cool) d.cd *= Math.pow(0.85, n.cool);
-    if (n.dbl) { if (d.cd) d.cd *= 0.65; if (d.dmg) d.dmg *= 1.2; }
+    if (n.dbl) { if (d.cd) d.cd *= 0.65; if (d.dmg) d.dmg = Array.isArray(d.dmg) ? d.dmg.map((x) => x * 1.2) : d.dmg * 1.2; }
   }
   ws.ammo = d.mag || 0;
   return ws;

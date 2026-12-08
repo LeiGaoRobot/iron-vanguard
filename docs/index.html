@@ -2328,6 +2328,44 @@ const EN_DICT = {
 "全城通缉 · 击毁追兵赚赏金，星级越高赏金越多、追兵越凶 · 标定机的激光让你受伤 +25% · 甩开视线或躲进蓝色停车棚降温 · 攒满 140 赏金后登上撤离穿梭机": "City-wide manhunt · destroy pursuers for bounty; more stars mean more bounty and fiercer pursuers · Marker lasers make you take +25% damage · break line of sight or hide under a blue carport to cool down · bank 140 bounty, then board the extraction shuttle",
 "攒满 140 赏金 · 然后登上撤离穿梭机": "Bank 140 bounty · then board the extraction shuttle",
 "「暴君」亲自来抓你了，其余追兵后撤 · 击破它赏金 +{0}": "The Tyrant is coming for you in person and the other pursuers fall back · defeat it for +{0} bounty",
+"排行榜服务器没有响应": "The leaderboard server did not respond",
+"连不上排行榜服务器": "Can't reach the leaderboard server",
+"排行榜：{0}": "Leaderboard: {0}",
+"在线排行榜（实验）": "ONLINE LEADERBOARD (EXPERIMENTAL)",
+"上传每日挑战与任务通关成绩": "Upload daily challenge and mission clears",
+"昵称": "Nickname",
+"2–16 个字": "2–16 characters",
+"默认关闭。开启后才会联网：上传昵称、随机玩家编号、任务、难度、用时、击毁、伤害、命中与机体配装；不需要账号，不读取设备信息。服务器会看到你的 IP 地址（只用于限制刷榜）。": "Off by default. Only when on does the game go online: it sends your nickname, a random player id, mission, difficulty, time, kills, damage, hits and loadout. No account, no device information. The server sees your IP address (used only for rate limits).",
+"服务器": "Server",
+"测试连接": "Test connection",
+"删除我的成绩": "Delete my scores",
+"先填一个 2–16 个字的昵称": "Enter a nickname of 2–16 characters first",
+"已开启：通关成绩会上传到上面的服务器": "On: clears are uploaded to the server above",
+"已关闭：不再联网": "Off: nothing is sent",
+"连接中…": "Connecting…",
+"连接正常": "Connected",
+"这台设备没有上传过成绩": "Nothing has been uploaded from this device",
+"删除中…": "Deleting…",
+"已删除 {0} 条成绩，并忘记了这台设备的玩家编号": "Deleted {0} scores and forgot this device's player id",
+"在线排行榜（实验）未开启 · 在设置里开启": "Online leaderboard (experimental) is off · turn it on in Settings",
+"读取今日排行…": "Loading today's board…",
+"今日 {0} 排行": "Today's {0} board",
+"你 #{0} / {1} · {2}": "You #{0} / {1} · {2}",
+"{0} 人上榜": "{0} on the board",
+"第一 {0} {1}": "Top: {0} {1}",
+"查看": "View",
+"读取中…": "Loading…",
+"开发模式：成绩发往 {0}": "Dev mode: scores go to {0}",
+"隐私说明": "Privacy",
+"关闭": "Close",
+"还没有人上榜，来做第一个": "Nobody on the board yet. Be the first",
+"共 {0} 人": "Total: {0}",
+"在线排行榜（实验）未开启 · 在设置里开启后可上传通关成绩": "Online leaderboard (experimental) is off · turn it on in Settings to upload clears",
+"无尽模式暂不上榜": "Endless runs are not ranked yet",
+"未通关的成绩不上传": "Only wins are uploaded",
+"上传成绩中…": "Uploading…",
+"在线排名 #{0} / {1}": "Online rank #{0} / {1}",
+"个人最佳 {0}": "personal best {0}",
 "碎裂穹顶 · 坍塌": "Collapse",
 "悬在深渊上的六角石板平台 · 地震会让你附近的石板发红开裂，随后坠入深渊，20 秒后重新升起 · 掉下去损失一成装甲并被送回最近的石板 · 站在空洞上的地面敌机直接坠亡 · 碎裂机俯冲砸地会砸碎周围的石板 · 蓝色石板永不坠落": "A deck of hex slabs over an abyss · quakes crack the tiles near you (they glow red) and drop them into the abyss; they rise again after 20 s · falling in costs 10 % armour and puts you back on the nearest tile · ground enemies standing on a hole fall to their death · shatterers slam their drills into the deck and break the tiles around the hit · blue tiles never fall",
 "石板在晃 · 看到红光立刻离开": "The slabs are shaking · move as soon as you see red",
@@ -21149,7 +21187,7 @@ function tuneWeapon(ws, rl) {
   }
   if (d.slot === 'shoulder') {
     if (d.cd && n.cool) d.cd *= Math.pow(0.85, n.cool);
-    if (n.dbl) { if (d.cd) d.cd *= 0.65; if (d.dmg) d.dmg *= 1.2; }
+    if (n.dbl) { if (d.cd) d.cd *= 0.65; if (d.dmg) d.dmg = Array.isArray(d.dmg) ? d.dmg.map((x) => x * 1.2) : d.dmg * 1.2; }
   }
   ws.ammo = d.mag || 0;
   return ws;
@@ -21416,8 +21454,233 @@ const xStepOf = (x) => x.path.length;   // nodes cleared
 
 return { XP_KEY, XLANES, XROWS, XNODE, XSEC, XCOLS, XPR, XEV, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XBOONS, xBoonsOf, xEventOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xIsBossCol, xGenMap, xNodeAt, xReach, xLinked, XASC_MAX, XASC, xAsc, newXp, loadXp, saveXp, xNodeScale, xStepOf };
 })();
+// ---------------- leaderboard.js ----------------
+const { lbAvailable, lbOn, lbInit, lbSettings, lbBadge, lbTitle, lbAfterRun } = (() => {
+// Online leaderboard client (design in ../LEADERBOARD.md; backends in ../leaderboard/: mock_server.py, worker/).
+// Two gates, both required before any network request:
+//   lbAvailable(): the page is served from localhost / 127.0.0.1 (dev: any server URL, default the mock), or
+//                  PROD_URL is set and the page is on one of PROD_HOSTS (never the Artifact, the APK or WeChat)
+//   lbOn():        the player switched it on in Settings and chose a nickname (off by default)
+// main.js calls lbInit(ctx) once, then lbSettings() / lbTitle() / lbBadge() / lbAfterRun() from its screens.
+
+const KEY = 'ironvanguard.lb.v1';
+const DEF_URL = 'http://127.0.0.1:8215';
+// Launch switch: set PROD_URL to the deployed Worker (https://iron-vanguard-lb.<account>.workers.dev) together with the
+// privacy-policy update (leaderboard/privacy_section.md). Empty = the leaderboard does not exist outside localhost.
+const PROD_URL = '';
+const PROD_HOSTS = ['leigaorobot.github.io'];
+const PRIV = 'privacy.html#' + (LANG === 'en' ? 'leaderboard-en' : 'leaderboard');   // docs/privacy.html section ids
+const isDev = () => { try { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname); } catch (e) { return false; } };
+const st = { on: false, pid: '', name: '', url: DEF_URL };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* storage unavailable */ }
+const saveSt = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+let C = null;   // context from main.js
+const DIFF_KEYS = ['easy', 'normal', 'hard'];
+
+function lbAvailable() {
+  try {
+    if (typeof wx !== 'undefined') return false;
+    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return false;
+    if (isDev()) return true;
+    return !!PROD_URL && location.protocol === 'https:' && PROD_HOSTS.includes(location.hostname);
+  } catch (e) { return false; }
+}
+const baseUrl = () => (isDev() ? st.url || DEF_URL : PROD_URL);
+const lbOn = () => lbAvailable() && !!st.on && !!st.pid && !!st.name;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (t) => { t = Math.round(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };   // rounded like save.best
+const newPid = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); };
+const dailyKey = (diff) => `${C.MISSIONS.daily.bestKey}.${diff}`;
+const keyFor = (mk, diff) => `${(C.MISSIONS[mk] && C.MISSIONS[mk].bestKey) || mk}.${diff}`;
+
+async function api(path, body) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tm = setTimeout(() => ctl && ctl.abort(), 4000);
+  try {
+    const r = await fetch(baseUrl().replace(/\/+$/, '') + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal } : { signal: ctl && ctl.signal });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  } finally { clearTimeout(tm); }
+}
+const errText = (e) => (e && e.name === 'AbortError' ? T_('排行榜服务器没有响应') : /fetch|network/i.test(String(e && e.message)) ? T_('连不上排行榜服务器') : T_`排行榜：${e && e.message ? e.message : e}`);
+
+// boards are cached for 30 s so the title screen (rebuilt on every click) does not refetch
+const cache = new Map();
+function board(key, limit = 10, fresh = false) {
+  const c = cache.get(key);
+  if (!fresh && c && Date.now() - c.at < 30000 && c.limit >= limit) return c.p;
+  const p = api(`/v1/board?key=${encodeURIComponent(key)}&limit=${limit}&pid=${st.pid}`);
+  cache.set(key, { at: Date.now(), limit, p });
+  p.catch(() => cache.delete(key));
+  return p;
+}
+
+const CSS = `
+.mis .lbb { position: absolute; right: 12px; top: 3px; font-family: var(--num); font-size: 10px; color: var(--amber); }
+.lbline { margin-top: 4px; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbline b { color: var(--amber); font-weight: 600; } .lbline a { color: #7fd8ff; } .lbline .bad, #lbPop .bad, #rBoard .bad { color: #ff8a7a; }
+#lbPop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(6, 9, 12, 0.6); padding: 16px; box-sizing: border-box; }
+#lbPop .card { max-width: 460px; max-height: 92vh; overflow-y: auto; }
+#lbPop .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.lbtabs { display: flex; gap: 6px; margin: 12px 0 8px; } .lbtabs button { flex: 1; }
+.lbtabs button.on { border-color: var(--amber); color: var(--amber); }
+.lblist { font-size: 14px; } .lblist.sm { font-size: 13px; }
+.lbr { display: grid; grid-template-columns: 30px 1fr auto 52px; gap: 8px; align-items: baseline; padding: 3px 4px; border-bottom: 1px solid rgba(120, 220, 255, 0.08); }
+.lbr i { font-style: normal; font-family: var(--num); color: var(--dim); text-align: right; }
+.lbr small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.lbr b { font-family: var(--num); text-align: right; }
+.lbr.me { background: rgba(255, 190, 80, 0.12); } .lbr.me span, .lbr.me b { color: var(--amber); }
+.lbgap, .lbtot, .lbempty, .lbnote { color: var(--dim); font-size: 12px; padding: 4px; } .lbtot { text-align: right; }
+#rBoard { margin-top: 12px; border-top: 1px solid rgba(120, 220, 255, 0.15); padding-top: 8px; text-align: left; }
+#rBoard .lbhead { font-size: 15px; color: var(--amber); } #rBoard a { color: #7fd8ff; font-size: 13px; } #rBoard .lbhead span { color: var(--dim); font-size: 13px; } #rBoard em { color: var(--green); font-style: normal; font-size: 13px; }
+`;
+
+function lbInit(ctx) {
+  C = ctx;
+  if (!lbAvailable()) return;
+  const css = document.createElement('style'); css.id = 'lbCss'; css.textContent = CSS; document.head.appendChild(css);
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && document.getElementById('lbPop')) { e.stopImmediatePropagation(); closePop(); } }, true);
+  window.__lb = { st, board, demo: lbDemo, open: openPop };
+}
+
+// ---------------------------------------------------------------- settings section
+function lbSettings() {
+  if (!lbAvailable()) return;
+  let sec = document.getElementById('lbSec');
+  if (!sec) {
+    const grid = document.querySelector('#settings .sgrid'); if (!grid) return;
+    sec = document.createElement('div'); sec.className = 'ssec'; sec.id = 'lbSec';
+    sec.innerHTML = `<h3>${T_('在线排行榜（实验）')}</h3>
+      <div class="row"><label><input type="checkbox" id="lbOnBox"> <span>${T_('上传每日挑战与任务通关成绩')}</span></label></div>
+      <div class="row"><span>${T_('昵称')}</span> <input type="text" id="lbName" maxlength="16" spellcheck="false" placeholder="${T_('2–16 个字')}"></div>
+      <div class="kbhint">${T_('默认关闭。开启后才会联网：上传昵称、随机玩家编号、任务、难度、用时、击毁、伤害、命中与机体配装；不需要账号，不读取设备信息。服务器会看到你的 IP 地址（只用于限制刷榜）。')}</div>
+      ${isDev() ? `<div class="row"><span>${T_('服务器')}</span> <input type="text" id="lbUrl" spellcheck="false"></div>` : ''}
+      <div class="kbhint"><a href="${PRIV}" target="_blank" rel="noopener">${T_('隐私说明')}</a></div>
+      <div class="btns sm"><button type="button" id="lbTest">${T_('测试连接')}</button><button type="button" id="lbForget">${T_('删除我的成绩')}</button></div>
+      <div class="kbhint" id="lbMsg"></div>`;
+    grid.appendChild(sec);
+    const box = sec.querySelector('#lbOnBox'), nm = sec.querySelector('#lbName'), url = sec.querySelector('#lbUrl'), msg = sec.querySelector('#lbMsg');
+    const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? '#ff8a7a' : ''; };
+    box.onchange = () => {
+      C.sfx('ui');
+      if (box.checked && nm.value.trim().length < 2) { box.checked = false; say(T_('先填一个 2–16 个字的昵称'), true); nm.focus(); return; }
+      st.on = box.checked; if (st.on && !st.pid) st.pid = newPid();
+      st.name = nm.value.trim(); saveSt(); cache.clear();
+      say(st.on ? T_('已开启：通关成绩会上传到上面的服务器') : T_('已关闭：不再联网'));
+    };
+    nm.onchange = () => { st.name = nm.value.trim().slice(0, 16); if (st.name.length < 2 && st.on) { st.on = false; box.checked = false; } saveSt(); };
+    if (url) url.onchange = () => { st.url = url.value.trim() || DEF_URL; saveSt(); cache.clear(); };
+    sec.querySelector('#lbTest').onclick = async () => {
+      C.sfx('ui'); say(T_('连接中…'));
+      try { await api('/v1/health'); say(T_('连接正常')); } catch (e) { say(errText(e), true); }
+    };
+    sec.querySelector('#lbForget').onclick = async () => {
+      C.sfx('ui');
+      if (!st.pid) { say(T_('这台设备没有上传过成绩')); return; }
+      say(T_('删除中…'));
+      try { const j = await api('/v1/forget', { pid: st.pid }); st.pid = ''; st.on = false; box.checked = false; saveSt(); cache.clear(); say(T_`已删除 ${j.removed} 条成绩，并忘记了这台设备的玩家编号`); }
+      catch (e) { say(errText(e), true); }
+    };
+  }
+  sec.querySelector('#lbOnBox').checked = lbOn();
+  sec.querySelector('#lbName').value = st.name;
+  if (sec.querySelector('#lbUrl')) sec.querySelector('#lbUrl').value = st.url;
+}
+
+// ---------------------------------------------------------------- title screen: daily card badge + briefing line
+function lbBadge(k) {   // html for a mission card; filled in when the board arrives
+  if (k !== 'daily' || !lbOn()) return '';
+  const key = dailyKey(C.diff()), id = 'lbB';
+  board(key).then((j) => { const el = document.getElementById(id); if (el) el.textContent = j.you ? `#${j.you.rank}` : j.total ? `🏆${j.total}` : ''; }).catch(() => {});
+  return `<span class="lbb" id="${id}"></span>`;
+}
+function lbTitle(sel) {   // one line under the briefing when the daily challenge is selected
+  if (sel !== 'daily' || !lbAvailable()) return;
+  const host = document.getElementById('tBrief'); if (!host) return;
+  const line = document.createElement('div'); line.className = 'lbline'; host.appendChild(line);
+  if (!lbOn()) { line.innerHTML = `🏆 <span>${T_('在线排行榜（实验）未开启 · 在设置里开启')}</span>`; return; }
+  const diff = C.diff();
+  line.innerHTML = `🏆 <span>${T_('读取今日排行…')}</span>`;
+  board(dailyKey(diff)).then((j) => {
+    const top = j.entries[0];
+    line.innerHTML = `🏆 <span>${T_`今日 ${C.diffName(diff)} 排行`}</span> · `
+      + (j.you ? `<b>${T_`你 #${j.you.rank} / ${j.total} · ${fmt(j.you.time)}`}</b>` : `<b>${T_`${j.total} 人上榜`}</b>`)
+      + (top && !(j.you && j.you.rank === 1) ? ` <span>·${T_`第一 ${esc(top.name)} ${fmt(top.time)}`}</span>` : '')
+      + ` <a href="#" class="lbopen">${T_('查看')}</a>`;
+    line.querySelector('.lbopen').onclick = (e) => { e.preventDefault(); C.sfx('ui'); openPop('daily', diff); };
+  }).catch((e) => { line.innerHTML = `🏆 <span class="bad">${esc(errText(e))}</span>`; });
+}
+
+// ---------------------------------------------------------------- board popup
+function closePop() { const p = document.getElementById('lbPop'); if (p) p.remove(); }
+function openPop(mk = 'daily', diff = C.diff()) {
+  closePop();
+  const pop = document.createElement('div'); pop.id = 'lbPop';
+  pop.onclick = (e) => { if (e.target === pop) closePop(); };
+  document.body.appendChild(pop);
+  const draw = (d) => {
+    const M = C.MISSIONS[mk];
+    pop.innerHTML = `<div class="card"><h2 class="ttl">LEADERBOARD</h2>
+      <div class="sub">${esc(C.misName(mk))}${M && M.date ? ' · ' + M.date : ''}</div>
+      <div class="lbtabs">${DIFF_KEYS.map((k) => `<button type="button" data-d="${k}" class="${k === d ? 'on' : ''}">${C.diffName(k)}</button>`).join('')}</div>
+      <div class="lblist">${T_('读取中…')}</div>
+      <div class="kbhint">${isDev() ? T_`开发模式：成绩发往 ${esc(baseUrl())}` : `<a href="${PRIV}" target="_blank" rel="noopener">${T_('隐私说明')}</a>`}</div>
+      <div class="btns"><button type="button" class="primary lbclose">${T_('关闭')}</button></div></div>`;
+    pop.querySelector('.lbclose').onclick = () => { C.sfx('ui'); closePop(); };
+    for (const b of pop.querySelectorAll('.lbtabs button')) b.onclick = () => { C.sfx('ui'); draw(b.dataset.d); };
+    const list = pop.querySelector('.lblist');
+    board(keyFor(mk, d), 20).then((j) => { list.innerHTML = rows(j, 20); }).catch((e) => { list.innerHTML = `<div class="bad">${esc(errText(e))}</div>`; });
+  };
+  draw(diff);
+}
+function rows(j, n) {
+  if (!j.total) return `<div class="lbempty">${T_('还没有人上榜，来做第一个')}</div>`;
+  const row = (e, me) => `<div class="lbr${me ? ' me' : ''}"><i>${e.rank}</i><span>${esc(e.name)}</span><small>${esc(e.frame)} · ${esc(e.R)}/${esc(e.L)}</small><b>${fmt(e.time)}</b></div>`;
+  let h = j.entries.slice(0, n).map((e) => row(e, j.you && e.rank === j.you.rank)).join('');
+  if (j.you && j.you.rank > n) h += `<div class="lbgap">…</div>` + row(j.you, true);
+  return h + `<div class="lbtot">${T_`共 ${j.total} 人`}</div>`;
+}
+
+// ---------------------------------------------------------------- result screen
+// r: { win, mk, diff, time, kills, shots, hits, dmgDealt, dmgTaken, hpK, rank, mods[], frame, R, L, S, endless }
+function lbAfterRun(r) {
+  if (!lbAvailable()) return;
+  const stats = document.getElementById('rStats'); if (!stats) return;
+  let box = document.getElementById('rBoard');
+  if (!box) { box = document.createElement('div'); box.id = 'rBoard'; stats.insertAdjacentElement('afterend', box); }
+  if (!lbOn()) { box.innerHTML = `<div class="lbnote">🏆 ${T_('在线排行榜（实验）未开启 · 在设置里开启后可上传通关成绩')}</div>`; return; }
+  if (r.endless) { box.innerHTML = `<div class="lbnote">${T_('无尽模式暂不上榜')}</div>`; return; }
+  const key = keyFor(r.mk, r.diff), M = C.MISSIONS[r.mk];
+  // one line only: the result card has ~50 px to spare at 720p; the full list is in the popup
+  const link = () => { const a = box.querySelector('.lbopen'); if (a) a.onclick = (e) => { e.preventDefault(); C.sfx('ui'); openPop(r.mk, r.diff); }; };
+  const show = (head) => board(key, 1, true).then((j) => {
+    const top = j.entries[0];
+    box.innerHTML = `<div class="lbhead">${head}${top && !(j.you && j.you.rank === 1) ? ` <span>· ${T_`第一 ${esc(top.name)} ${fmt(top.time)}`}</span>` : ''} <a href="#" class="lbopen">${T_('查看')}</a></div>`; link();
+  }).catch((e) => { box.innerHTML = `<div class="lbnote bad">${esc(errText(e))}</div>`; });
+  if (!r.win) { show(`<span>${T_('未通关的成绩不上传')}</span>`); return; }
+  box.innerHTML = `<div class="lbnote">${T_('上传成绩中…')}</div>`;
+  const body = { pid: st.pid, name: st.name, key, mission: r.mk, diff: r.diff, time: Math.round(r.time * 10) / 10, kills: r.kills, shots: r.shots, hits: r.hits,
+    dmgDealt: Math.round(r.dmgDealt), dmgTaken: Math.round(r.dmgTaken), hpK: Math.max(0, Math.min(1, r.hpK)), rank: r.rank, mods: r.mods,
+    frame: r.frame, R: r.R, L: r.L, S: r.S, ver: C.ver || '' };
+  if (r.mk === 'daily') body.daily = { date: M.date, seed: M.seed, env: M.env, boss: M.boss, forceMods: M.forceMods };
+  api('/v1/submit', body).then((j) => {
+    cache.delete(key);
+    show(`🏆 ${T_`在线排名 #${j.rank} / ${j.total}`}${j.improved ? ' <em>NEW</em>' : ''} <span>· ${T_`个人最佳 ${fmt(j.best)}`}</span>`);
+  }).catch((e) => show(`<div class="lbnote bad">${esc(errText(e))}</div>`));
+}
+
+// test / demo hook: submit a plausible win for today's daily with the current loadout (window.__lb.demo())
+function lbDemo(time = 150 + Math.random() * 120) {
+  return lbAfterRun({ win: true, mk: 'daily', diff: C.diff(), time, kills: 40, shots: 1200, hits: 640, dmgDealt: 52000, dmgTaken: 600, hpK: 0.55, rank: 'A',
+    mods: C.MISSIONS.daily.forceMods.slice(), ...C.loadout() });
+}
+
+return { lbAvailable, lbOn, lbInit, lbSettings, lbBadge, lbTitle, lbAfterRun };
+})();
 // ---------------- main.js ----------------
 // IRON VANGUARD — main loop, camera, input, aiming, waves, HUD, hangar.
+
 
 
 
@@ -21936,7 +22199,7 @@ function dailyMission() {
     : { title: 'FINAL WAVE', sub: T_`今日头目：${BOSSES[boss].name.split(' ')[0]}`, spawn: { boss, drone: 3, stalker: rnd() < 0.5 ? 1 : 0 } });
   const mods = forceMods.map((k) => MODS[k].name).join(' / ');
   return { name: T_('每日挑战'), en: 'DAILY ' + ds.slice(5), desc: T_`${ds} · ${ENV_CN[env]} · 强制词条：${mods} · 头目 ${boss === 'colossus' ? T_('巨像') : BOSSES[boss].name.split(' ')[0]} · 每天一套新地图与敌军`,
-    seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, bestKey: 'daily@' + ds, date: ds };
+    seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, boss, bestKey: 'daily@' + ds, date: ds };
 }
 MISSIONS.daily = dailyMission();
 // v78 custom battle: lighting, enemy theme, wave count, density, boss and map seed come from cfg.cust (set in the 自定义战斗 panel)
@@ -22006,6 +22269,7 @@ const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(sa
 const playerMods = () => { const u = save.up, th = chipOn('thrust'); return { hp: 1 + 0.08 * u.armor, en: 1 + 0.08 * u.gen, regen: (1 + 0.08 * u.gen) * (th ? 1.25 : 1), boost: (1 + 0.04 * u.thr) * (th ? 1.1 : 1), speed: 1 + 0.02 * u.thr }; };
 const chipSlots = () => (save.chip2 ? 2 : 1);
 const chipOn = (k) => Array.isArray(cfg.chips) && cfg.chips.slice(0, chipSlots()).includes(k);
+const scaleDmg = (v, k) => (Array.isArray(v) ? v.map((x) => x * k) : v * k);   // the rail gun's dmg is [min, max]
 function playerWeapon(key) {   // weapon state with chip modifiers applied to a private copy of the weapon data
   const ws = weaponState(key), d = { ...ws.d };
   if (chipOn('mag') && d.slot === 'arm' && d.mag) { d.mag = Math.round(d.mag * 1.4); d.reload *= 0.8; }
@@ -22013,11 +22277,11 @@ function playerWeapon(key) {   // weapon state with chip modifiers applied to a 
   if (d.slot === 'arm' && d.reload) d.reload *= PSm.reload;   // brace / brawler arms
   if (d.slot === 'arm' && d.spread) d.spread *= PSm.spread;   // stabiliser / rapid arms
   if (d.slot === 'arm' && d.rate) d.rate *= PSm.rate;   // rapid / coil arms
-  if (d.slot === 'arm' && d.dmg && d.type !== 'blade' && d.type !== 'pile') d.dmg *= PSm.adm;   // coil arms
+  if (d.slot === 'arm' && d.dmg && d.type !== 'blade' && d.type !== 'pile') d.dmg = scaleDmg(d.dmg, PSm.adm);   // coil arms
   if (d.slot === 'shoulder' && d.cd && FRAMES[myFrame()] && FRAMES[myFrame()].cmd) d.cd *= 0.9;   // commander frame
   if (d.slot === 'arm' && d.type === 'bullet' && d.speed) d.speed *= PSm.pspd;
   if (d.slot === 'shoulder' && d.cd) d.cd *= PSm.scd;   // pod arms
-  if ((d.type === 'blade' || d.type === 'pile') && d.dmg) d.dmg *= PSm.melee;   // brawler arms
+  if ((d.type === 'blade' || d.type === 'pile') && d.dmg) d.dmg = scaleDmg(d.dmg, PSm.melee);   // brawler arms
   if (chipOn('cool') && d.slot === 'shoulder' && d.cd) d.cd *= 0.75;
   ws.d = d; ws.ammo = d.mag || 0; return ws;
 }
@@ -25358,6 +25622,8 @@ function finish(win) {
   if (got.length) setTimeout(() => sfx('medal'), 400);
   xpResultUi(xpL);
   setState('result');
+  lbAfterRun({ win, mk: cfg.mission, diff: cfg.diff, time: tm, kills: s.kills, shots: s.shots, hits: s.hits, dmgDealt: s.dmgDealt, dmgTaken: s.dmgTaken,   // online leaderboard (opt-in prototype)
+    hpK: p.hp / p.maxHp, rank, mods: Object.keys(MODS).filter(modOn), endless: !!run.endless, frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S });
 }
 
 function manualReload() {
@@ -25469,7 +25735,7 @@ function buildKeyBinds() {
 }
 function buildSettings() {
   $('langSel').value = cfg.lang; $('shake').value = cfg.shake ?? 1; $('cvd').checked = !!cfg.cvd; $('unlockAll').checked = !!cfg.unlockAll;
-  buildKeyBinds(); applyLang();
+  buildKeyBinds(); lbSettings(); applyLang();
 }
 function buildHelp() {
   const rows = [
@@ -25652,7 +25918,7 @@ function buildTitle() {
     const M = MISSIONS[k], open = misOpen(k), dn = wonM(k);
     const d = document.createElement('button'); d.type = 'button'; d.className = 'mis' + (sel === k ? ' on' : '') + (open ? '' : ' locked');
     const pips = M.endless ? '' : Object.keys(DIFFS).map((dk) => (save.best[(M.bestKey || k) + '.' + dk] ? '●' : '○')).join('');
-    d.innerHTML = `${k === nx ? `<span class="rec">${tx('推荐', 'NEXT')}</span>` : ''}<b>${misName(k)}</b>${dn ? '<em class="done">✓</em>' : ''}${EN() ? '' : `<span class="en">${M.en}</span>`}<span class="mt"><span>${tagName(tagsOf(k)[0])}</span><span class="dp" title="${tx('新兵 / 正规 / 王牌', 'Rookie / Regular / Ace')}">${pips}</span></span>`;
+    d.innerHTML = `${k === nx ? `<span class="rec">${tx('推荐', 'NEXT')}</span>` : ''}<b>${misName(k)}</b>${dn ? '<em class="done">✓</em>' : ''}${EN() ? '' : `<span class="en">${M.en}</span>`}<span class="mt"><span>${tagName(tagsOf(k)[0])}</span><span class="dp" title="${tx('新兵 / 正规 / 王牌', 'Rookie / Regular / Ace')}">${pips}</span></span>${lbBadge(k)}`;
     d.title = misDesc(k);
     d.onclick = () => {
       initAudio(); sfx('ui');
@@ -25668,6 +25934,7 @@ function buildTitle() {
   const I = MINFO[sel] || {}, SM = MISSIONS[sel];
   $('tBrief').innerHTML = `<div class="bn">${misName(sel)}${EN() ? '' : `<span class="en">${SM.en}</span>`}${tagsOf(sel).map((t) => `<span class="tg">${tagName(t)}</span>`).join('')}</div>`
     + (I.b ? `<div class="bt">${tx(I.b, I.be)}</div>` : '') + (tPeek ? `<div class="lk">${lockLine(sel)}</div>` : '');
+  if (!tPeek) lbTitle(sel);
   const bs = bestLine(sel); $('tMisDesc').innerHTML = misDesc(sel) + (bs ? ` <span class="best">· ${tx('最佳', 'Best')} ${bs}</span>` : '');
   $('btnSortie').disabled = !!tPeek;
   const me = $('tMods'); me.innerHTML = `<span class="lbl">${tx('挑战', 'Modifiers')}</span>`;
@@ -27021,9 +27288,11 @@ window.__iv = {
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
-  save, MISSIONS, ensureArena, applyEnv, writeSave,
+  save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),
   mouse, pad, setPadActive, pollPad, touch, setTouch,
 };
+
+lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name, DIFF_EN[k]), misName, loadout: () => ({ frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S }) });
 
 // ------------------------------------------------------------------ boot
 (async () => {
