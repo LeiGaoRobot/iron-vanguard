@@ -56,6 +56,17 @@ function items() {
       return { ...it, desc: `${m[1]} 资金 · ${stats}`, buy: poor ? '资金不足' : '购买', poor, go: poor ? () => ctx.toast(`还差 ${m[1] - (ctx.iv().save.cr || 0)} 资金`) : it.go };
     });
     out.push({ kind: 'paint', name: '涂装', sw: kids('gPaint').map(optItem) });
+    // camouflage (main.js #gCamo): bought once, then free to switch; '<cost> C' in the <small> means not owned yet
+    const camo = kids('gCamo');
+    if (camo.length) {
+      out.push({ kind: 'head', name: '迷彩' });
+      for (const c of camo) {
+        const it = optItem(c), m = (stripTags(c.innerHTML).split('\n')[1] || '').match(/^\s*(\d+) C\b/);
+        if (!m || it.on) { out.push({ ...it, desc: it.on ? '当前迷彩，所有涂装通用' : '已拥有 · 点击换上' }); continue; }
+        const poor = c.classList.contains('nocr');
+        out.push({ ...it, desc: `${m[1]} 资金 · 买下后所有涂装通用`, buy: poor ? '资金不足' : '购买', poor, go: poor ? () => ctx.toast(`还差 ${m[1] - (ctx.iv().save.cr || 0)} 资金`) : it.go });
+      }
+    }
     out.push({ kind: 'note', name: zh(stripTags(el('gStats').innerHTML).replace(/ · /g, ' · ')) });
     return out;
   }
