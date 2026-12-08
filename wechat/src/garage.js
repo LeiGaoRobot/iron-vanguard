@@ -147,7 +147,22 @@ function items() {
   return [
     { kind: 'opt', name: '画质：自动（推荐）', desc: `按实际帧率自动降档 · ${cur}`, on: Q.mode === 'auto', go: () => setMode('auto') },
     ...TIERS.map((t, i) => ({ kind: 'opt', name: `画质：${t.name}`, desc: [`${t.msaa ? '抗锯齿 · ' : ''}${t.bloom ? '辉光 · ' : ''}${t.shadow ? `阴影 ${t.shadow}` : '无阴影'}`, `渲染倍率 ${t.dpr}`].join(' · '), on: Q.mode === String(i), go: () => setMode(String(i)) })),
+    { kind: 'head', name: '操作与画面 · 点一行切换' },
+    ...ctlRows(),
     { kind: 'opt', name: '重玩新兵训练', desc: '一分钟复习移动、开火、悬浮', on: false, go: () => ctx.startMission('wx_intro') },
+  ];
+}
+// shake and invert-Y live in main.js's (fake) #shake / #invY inputs: write the value and call its handler, so cfg is set and saved as on the web
+const SHAKES = [[1, '强'], [0.5, '弱'], [0, '关']], AIMS = [[1.6, '强'], [1, '标准'], [0, '弱']];
+const nextOf = (list, v) => list[(Math.max(0, list.findIndex((o) => Math.abs(o[0] - v) < 0.01)) + 1) % list.length][0];
+const nameOf = (list, v) => (list.find((o) => Math.abs(o[0] - v) < 0.01) || [0, `${Math.round(v * 100)}%`])[1];
+function ctlRows() {
+  const I = ctx.iv(), shake = I.cfg.shake ?? 1, inv = !!I.cfg.invY, aim = WX.aim ?? 1;
+  const fire = (id, ev, set) => { const e = el(id); set(e); if (e[ev]) e[ev]({ target: e }); };
+  return [
+    { kind: 'opt', name: `镜头震动：${nameOf(SHAKES, shake)}`, desc: '受击和爆炸时镜头的晃动 · 强 / 弱 / 关', on: false, go: () => fire('shake', 'oninput', (e) => { e.value = String(nextOf(SHAKES, shake)); }) },
+    { kind: 'opt', name: `视角上下反转：${inv ? '开' : '关'}`, desc: '开启后手指向上拖动时视角向下看', on: inv, go: () => fire('invY', 'onchange', (e) => { e.checked = !inv; }) },
+    { kind: 'opt', name: `辅助瞄准：${nameOf(AIMS, aim)}`, desc: '按住开火时准星向锁定目标靠拢的力度 · 强 / 标准 / 弱', on: false, go: () => { WX.aim = nextOf(AIMS, aim); saveWX(); } },
   ];
 }
 

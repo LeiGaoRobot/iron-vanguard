@@ -297,7 +297,7 @@ function aimAssist(I, dt) {
   const T = I.touch, lt = I.G.lockTarget;
   if (!T.active || !lt || lt.sx === undefined || !(T.b.b0 || T.b.b2)) return;
   const ox = (lt.sx - innerWidth / 2) / innerHeight, oy = (lt.sy - innerHeight / 2) / innerHeight;
-  const k = T.look === null ? 2.4 : 1.0;
+  const k = (T.look === null ? 2.4 : 1.0) * (WX.aim ?? 1);   // 设置 -> 辅助瞄准 (0 leaves only main.js's own light drift)
   I.cam.yaw -= ox * 2.2 * k * dt; I.cam.pitch -= oy * 1.6 * k * dt;
 }
 
