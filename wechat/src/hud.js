@@ -341,7 +341,9 @@ function drawPlay() {
   // vitals
   drawStatusFx(W, H);   // damage / frost / acid / storm vignettes, reversed-controls tint, Dazzler white-out (under the HUD)
   const bw = Math.min(260, W * 0.3), bh = Math.max(14, u * 0.42);
-  bar(u * 0.5, u * 0.45, bw, bh, p.hp / p.maxHp, p.hp / p.maxHp < 0.3 ? PAL.red : PAL.green, '装甲', String(Math.ceil(p.hp)));
+  const agOn = p.frame && p.frame.aegis > 0, ag = agOn ? Math.max(0, p.aegis || 0) : 0;   // 神盾背包: shield on top of the armour (main.js #agFill + the +n on #hpTxt)
+  bar(u * 0.5, u * 0.45, bw, bh, p.hp / p.maxHp, p.hp / p.maxHp < 0.3 ? PAL.red : PAL.green, '装甲', ag >= 1 ? `${Math.ceil(p.hp)} +${Math.floor(ag)}` : String(Math.ceil(p.hp)));
+  if (agOn && ag > 0) { g.fillStyle = 'rgba(110,190,255,0.95)'; const sh = Math.max(3, bh * 0.24); g.fillRect(u * 0.5, u * 0.45 - sh - 2, bw * Math.min(1, ag / p.frame.aegis), sh); }   // a strip just above the armour bar
   bar(u * 0.5, u * 0.45 + bh + 4, bw, bh * 0.75, p.en / p.maxEn, p.overheat > 0 ? PAL.red : PAL.cyan, p.overheat > 0 ? '过热' : '能量');
   if (G.od) bar(u * 0.5, u * 0.45 + bh * 1.75 + 8, bw * 0.6, bh * 0.6, G.od.k, G.od.t > 0 ? '#fff' : PAL.amber, '');
   { const a = el('alt'), s = el('spd'); if (a && s && a.textContent) flat(`高 ${a.textContent} m · ${s.textContent} km/h`, u * 0.5 + bw + u * 0.15, u * 0.45 + bh * 1.375 + 4, u * 0.24, 'rgba(220,235,245,0.8)', 'left', 600); }   // altitude matters in several missions (lightning, laser ceiling, radiation), main.js #alt / #spd
