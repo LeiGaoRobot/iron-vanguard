@@ -38,7 +38,7 @@ const stickHome = () => ({ x: unit() * 2.3, y: innerHeight - unit() * 2.4 });
 // story missions in main.js order, with the tutorial first
 function missions() {
   const M = iv().MISSIONS;
-  const ks = Object.keys(M).filter((k) => !M[k].endless && !M[k].daily && !M[k].range && k !== INTRO_KEY);
+  const ks = Object.keys(M).filter((k) => !M[k].endless && !M[k].daily && !M[k].range && !M[k].custom && k !== INTRO_KEY);
   return M[INTRO_KEY] ? [INTRO_KEY, ...ks] : ks;
 }
 function menuRects() {

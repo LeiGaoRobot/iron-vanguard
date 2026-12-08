@@ -276,6 +276,15 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 .mis small { color: var(--dim); font-size: 12px; line-height: 1.5; }
 .mis small.best { color: var(--amber); }
 #medals .card { padding-top: 8px; padding-bottom: 6px; }
+#custom .curow { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0; }
+#custom .curow > span { flex: 0 0 64px; color: var(--amber); font-size: 13px; padding-top: 5px; letter-spacing: 1px; }
+#custom .cuchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+#custom .cuchips button { padding: 4px 10px; font-size: 13px; min-width: 0; background: rgba(95, 227, 255, 0.05); border: 1px solid var(--line); color: var(--text, #dfefff); cursor: pointer; }
+#custom .cuchips button.on { border-color: var(--cyan); color: var(--cyan); background: rgba(95, 227, 255, 0.18); }
+#custom .cuseed { font-family: var(--num); color: var(--cyan); font-size: 15px; margin-right: 6px; }
+#cuDesc { margin-top: 10px; font-size: 13px; color: var(--cyan); }
+#cuFoes { margin-top: 4px; font-size: 12px; color: var(--dim); line-height: 1.45; }
+@media (max-width: 760px) { #custom .curow > span { flex-basis: 44px; font-size: 12px; } #custom .cuchips button { padding: 3px 7px; font-size: 12px; } }
 #cTop { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0 8px; }
 #cTop div { background: rgba(95, 227, 255, 0.06); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #cTop small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -511,6 +520,15 @@ body.touchmode #mAlert { top: 30%; }
   </div>
 </div>
 
+<div id="custom" class="overlay hidden">
+  <div class="card" style="max-width: 1000px">
+    <h2 style="margin:0 0 6px; font-family: var(--num); letter-spacing: 4px">CUSTOM BATTLE</h2>
+    <div id="cuRows"></div>
+    <div id="cuDesc"></div>
+    <div id="cuFoes"></div>
+    <div class="btns"><button class="primary" id="cuGo" data-en="SORTIE">出击</button><button id="cuRand" data-en="RANDOMIZE">全部随机</button><button id="cuBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
 <div id="career" class="overlay hidden">
   <div class="card" style="max-width: 1100px">
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CAREER</h2><span id="cSince" style="color:var(--dim); font-size:12px"></span></div>
@@ -20856,9 +20874,9 @@ const CHAPTERS = [
     introEn: 'The last strongholds. The Combine is throwing in every ace, every titan and every trick it has left.',
     ms: ['tsunami', 'turf', 'coliseum', 'ctf', 'aerie', 'hunted', 'beh', 'liberate', 'hill', 'wanted', 'duel'] },
   { id: 'sp', name: '特别行动', en: 'Special Ops', need: 0, special: true,
-    intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战。',
-    introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence and a new challenge every day.',
-    ms: ['daily', 'endless', 'gauntlet'] },
+    intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战，以及自己搭配的自定义战斗。',
+    introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence, a new challenge every day and a custom battle you set up yourself.',
+    ms: ['daily', 'custom', 'endless', 'gauntlet'] },
 ];
 // per-mission win requirement inside an open group (campaign wins, any difficulty)
 const MNEED = { gauntlet: 12 };
@@ -21089,6 +21107,9 @@ const MINFO = {
   endless: { t: 'survive', b: '没有终点的防线。每守住一波就挑一张强化卡，看这一局能拼出什么样的机体。',
     be: 'A defence with no end. Every wave you hold earns a pick of three upgrades; see what build this run turns into.',
     de: 'Dusk · endless waves that keep getting stronger · pick one of three upgrades after every wave · a boss every 5 waves, then a weapon swap' },
+  custom: { t: 'hunt', b: '自己挑光照、敌军类型、波数、强度和头目，随时换一张地图。按出击先打开配置面板。',
+    be: 'Pick the lighting, enemy types, wave count, density and boss yourself, and roll a new map whenever you like. Sortie opens the set-up panel first.',
+    de: '' },
   daily: { t: 'hunt', b: '每天一套新的地图、敌军和强制词条。所有人打的都是同一套。',
     be: 'A new map, enemy force and forced modifiers every day. Everyone plays the same one.',
     de: '' },
@@ -21917,6 +21938,53 @@ function dailyMission() {
     seed: 100 + (h % 800), env, reward: 4800, waves, forceMods, bestKey: 'daily@' + ds, date: ds };
 }
 MISSIONS.daily = dailyMission();
+// v78 custom battle: lighting, enemy theme, wave count, density, boss and map seed come from cfg.cust (set in the 自定义战斗 panel)
+const CUST = {
+  envs: [['day', '白天', 'Day'], ['dawn', '黎明', 'Dawn'], ['dusk', '黄昏', 'Dusk'], ['night', '夜间', 'Night'], ['snow', '暴雪', 'Blizzard'], ['desert', '沙漠', 'Desert'],
+    ['storm', '雷暴', 'Storm'], ['ash', '火山灰', 'Ash'], ['fog', '浓雾', 'Fog'], ['jungle', '雨林', 'Jungle'], ['icelake', '冰湖', 'Ice lake'], ['salt', '盐湖', 'Salt flats'],
+    ['toxic', '毒雾', 'Toxic'], ['lockdown', '宵禁之夜', 'Curfew'], ['meteor', '流星夜', 'Meteor night'], ['cyber', '数据空间', 'Cyberspace']],
+  themes: {
+    mix: ['混编', 'Mixed', null],
+    ground: ['地面部队', 'Ground', ['walker', 'turret', 'bulwark', 'crawler', 'burrower', 'howitzer', 'rammer', 'leaper', 'torcher', 'raptor', 'gyro', 'prism', 'anchor', 'splitter', 'lurker']],
+    air: ['空中编队', 'Air wing', ['drone', 'gunship', 'jet', 'hive', 'blimp', 'swatter', 'mirage', 'dazzler', 'scrambler', 'sapper', 'disarmer', 'dropship']],
+    elite: ['精英小队', 'Elites', ['raider', 'lancer', 'stalker', 'blinker', 'adaptor', 'anchor', 'shatterer', 'weaver', 'prism', 'rammer', 'torcher', 'walker']],
+    swarm: ['虫群', 'Swarm', ['crawler', 'drone', 'splitter', 'hive', 'leech', 'gyro', 'raptor', 'swatter']],
+  },
+  waves: [3, 5, 8],
+  dens: { light: ['轻', 'Light', 0.7], normal: ['标准', 'Normal', 1], heavy: ['重', 'Heavy', 1.35] },
+  bosses: { none: ['无', 'None'], tyrant: ['暴君', 'Tyrant'], phantom: ['幻影', 'Phantom'], colossus: ['巨像', 'Colossus'] },
+};
+const cuTx = (z, e) => (cfg.lang === 'en' ? e : z);   // tx() is defined further down; this runs while cfg loads
+function custCfg() {
+  const d = { env: 'day', theme: 'mix', waves: 5, dens: 'normal', boss: 'tyrant', seed: 321 };
+  const c = cfg.cust && typeof cfg.cust === 'object' ? cfg.cust : (cfg.cust = { ...d });
+  for (const k in d) if (c[k] === undefined) c[k] = d[k];
+  if (!CUST.envs.some((e) => e[0] === c.env)) c.env = d.env;
+  if (!CUST.themes[c.theme]) c.theme = d.theme;
+  if (!CUST.waves.includes(c.waves)) c.waves = d.waves;
+  if (!CUST.dens[c.dens]) c.dens = d.dens;
+  if (!CUST.bosses[c.boss]) c.boss = d.boss;
+  c.seed = Math.max(100, Math.min(899, Math.round(+c.seed) || d.seed));
+  return c;
+}
+function customMission() {
+  const c = custCfg(), th = CUST.themes[c.theme], only = th[2] ? new Set(th[2]) : null, D = CUST.dens[c.dens][2];
+  const rnd = mulberry32(c.seed * 7919 + c.waves * 31 + (only ? th[2].length : 0));
+  const waves = [];
+  for (let i = 0; i < c.waves; i++) {
+    const n = Math.max(1, Math.min(12, Math.round((2 + i * 7 / Math.max(1, c.waves - 1)) * D)));
+    waves.push({ title: `WAVE ${i + 1}`, sub: cuTx(`自定义 · ${th[0]} · 第 ${i + 1} / ${c.waves} 波`, `Custom · ${th[1]} · wave ${i + 1} of ${c.waves}`), spawn: mixWave(n, rnd, only) });
+  }
+  const bn = CUST.bosses[c.boss];
+  if (c.boss === 'colossus') waves.push({ title: 'FINAL WAVE', sub: cuTx('头目：巨像 · 先毁武器舱再打核心', 'Boss: Colossus · break the weapon pods before the core'), spawn: { colossus: 1, drone: 2 } });
+  else if (c.boss !== 'none') waves.push({ title: 'FINAL WAVE', sub: cuTx(`头目：${bn[0]}`, `Boss: ${bn[1]}`), spawn: { boss: c.boss, drone: 2 } });
+  else waves[waves.length - 1].title = 'FINAL WAVE';
+  const env = CUST.envs.find((e) => e[0] === c.env);
+  const reward = Math.round((1500 + c.waves * 500 * D + (c.boss !== 'none' ? 1200 : 0)) / 100) * 100;
+  return { name: cuTx('自定义战斗', 'Custom Battle'), en: 'CUSTOM BATTLE', custom: true, seed: c.seed, env: c.env, reward, waves, bestKey: `custom@${c.env}.${c.theme}.${c.waves}.${c.dens}.${c.boss}.${c.seed}`,   // best time per set-up
+    desc: cuTx(`${env[1]} · ${th[0]} · ${c.waves} 波 · 强度${CUST.dens[c.dens][0]} · ${c.boss === 'none' ? '无头目' : '头目「' + bn[0] + '」'} · 地图 #${c.seed}`,
+      `${env[2]} · ${th[1]} · ${c.waves} waves · ${CUST.dens[c.dens][1]} density · ${c.boss === 'none' ? 'no boss' : 'boss: ' + bn[1]} · map #${c.seed}`) };
+}
 const forcedMod = (k) => !!(MISSIONS[cfg.mission] && (MISSIONS[cfg.mission].forceMods || []).includes(k));
 const modOn = (k) => !!(cfg.mods && cfg.mods[k]) || forcedMod(k);
 const modMul = () => 1 + Object.keys(MODS).reduce((a, k) => a + (modOn(k) ? MODS[k].cr : 0), 0);
@@ -21959,6 +22027,7 @@ const dmgMul = () => (1 + 0.06 * save.up.fcs) * (G.rl ? G.rl.dmg : 1);   // endl
 const CFG_KEY = 'ironvanguard.cfg.v1';
 const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true, shake: 1, cvd: false, unlockAll: false, lang: 'zh', keys: {} };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
+MISSIONS.custom = customMission();
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(G.xpStash ? { ...cfg, ...G.xpStash } : G.rangeBack ? { ...cfg, mission: G.rangeBack } : cfg)); } catch (e) { /* ignore */ } };
 // migrate the v1 per-difficulty best times (proving ground only)
 try { const old = JSON.parse(localStorage.getItem('ironvanguard.best') || '{}'); for (const k in old) if (!save.best['drill.' + k]) save.best['drill.' + k] = old[k]; } catch (e) { /* ignore */ }
@@ -22356,6 +22425,9 @@ function pollPad() {
   else if (state === 'title' && padHit(3)) { initAudio(); setState('garage'); }
   else if (state === 'title' && padHit(2)) { initAudio(); setState('medals'); }
   else if (state === 'medals' && padHit(2)) setState('career');
+  else if (state === 'custom' && padHit(0)) { sfx('ui'); sortie(); }
+  else if (state === 'custom' && padHit(1)) custBack();
+  else if (state === 'custom' && padHit(2)) $('cuRand').onclick();
   else if (state === 'career' && (padHit(1) || padHit(0))) setState('medals');
   else if (state === 'medals' && (padHit(1) || padHit(0))) setState('title');
   else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
@@ -22604,7 +22676,8 @@ function endlessWave(i) {
   return { title: `WAVE ${n}`, sub: subs[i % subs.length] + T_` · 敌方耐久 +${Math.round(i * 5)}%`, spawn: sp };
 }
 const curWave = () => run.waves[run.wave];
-function mixWave(n, rnd) {
+function mixWave(n0, rnd, only) {
+  const n = only ? 9 : n0;   // a themed (custom battle) wave may use any kind in its theme
   const pool = [['drone', 1, 99], ['turret', 1.5, 8]];
   if (n >= 2) pool.push(['walker', 3, 6]);
   if (n >= 3) pool.push(['bulwark', 3.5, 4]);
@@ -22638,7 +22711,8 @@ function mixWave(n, rnd) {
   if (n >= 3) pool.push(['raptor', 2.5, 2], ['gyro', 3, 2], ['dazzler', 3, 1], ['swapper', 3, 1], ['scrambler', 3, 1]);
   if (n >= 4) pool.push(['pulsar', 3.5, 1], ['swatter', 3, 1], ['weaver', 3.5, 1], ['torcher', 3.5, 1], ['reviver', 3.5, 1]);
   if (n >= 5) pool.push(['adaptor', 4, 1], ['anchor', 4, 1], ['shatterer', 4, 1]);
-  const sp = {}; let budget = 5 + n * 2.6, total = 0;
+  if (only) { const f = pool.filter(([k]) => only.has(k)); if (f.length) pool.splice(0, pool.length, ...f); }
+  const sp = {}; let budget = 5 + n0 * 2.6, total = 0;
   while (budget > 0.9 && total < 24) {
     const [k, c, max] = pool[Math.floor(rnd() * pool.length)];
     if ((sp[k] || 0) >= max || c > budget + 0.5) { if (pool.every(([kk, cc, mm]) => (sp[kk] || 0) >= mm || cc > budget + 0.5)) break; continue; }
@@ -25289,7 +25363,7 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
@@ -25310,6 +25384,7 @@ function setState(s) {
   if (s === 'pause') { const xl = !!(G.xp && G.xp.node); $('pRestart').classList.toggle('hidden', xl); $('pGarage').classList.toggle('hidden', xl); $('pAbandon').classList.toggle('hidden', !xl); }
   if (s === 'medals') buildMedals();
   if (s === 'career') buildCareer();
+  if (s === 'custom') buildCustom();
   if (s === 'settings') buildSettings();
   if (s === 'help') buildHelp();
   if (s === 'pause') { const M = MISSIONS[cfg.mission]; $('pMis').textContent = M ? `${misName(cfg.mission)} · ${tx(DIFFS[cfg.diff].name, DIFF_EN[cfg.diff])}` : ''; $('pBuild').innerHTML = G.rl ? buildChips(G.rl) : ''; }
@@ -25318,9 +25393,9 @@ function setState(s) {
   else camera.clearViewOffset();
 }
 // menu sortie: refuses a locked mission (or a peeked-at locked card); the test hook and WeChat call sortie() directly
-function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; } sortie(); }
+function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; } if (cfg.mission === 'custom' && state !== 'result') { initAudio(); sfx('ui'); G.custFrom = state; setState('custom'); return; } sortie(); }
 function sortie() {
-  initAudio(); saveCfg();
+  initAudio(); if (cfg.mission === 'custom') MISSIONS.custom = customMission(); saveCfg();
   newGame();
   setState('play');
   if (touch.active) { freeMouse = true; showHint(T_('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定'), 4); }
@@ -25332,6 +25407,13 @@ $('btnGarage').onclick = () => { initAudio(); sfx('ui'); setState('garage'); };
 $('btnMedals').onclick = () => { initAudio(); sfx('ui'); setState('medals'); };
 $('mCareer').onclick = () => { sfx('ui'); setState('career'); };
 $('cBack').onclick = () => { sfx('ui'); setState('medals'); };
+$('cuGo').onclick = () => { sfx('ui'); sortie(); };
+$('cuBack').onclick = custBack;
+$('cuRand').onclick = () => {
+  const c = custCfg(), r = (a) => a[Math.floor(Math.random() * a.length)];
+  c.env = r(CUST.envs)[0]; c.theme = r(Object.keys(CUST.themes)); c.waves = r(CUST.waves); c.dens = r(Object.keys(CUST.dens)); c.boss = r(Object.keys(CUST.bosses)); c.seed = 100 + Math.floor(Math.random() * 800);
+  sfx('ui'); saveCfg(); buildCustom();
+};
 $('btnExp').onclick = () => { initAudio(); sfx('ui'); setState('exped'); };
 $('pAbandon').onclick = () => { if (G.xp && G.xp.node && !run.over) { sfx('ui'); run.retreat = true; finish(false); } };
 $('rExp').onclick = () => { sfx('ui'); xpToMap(); };
@@ -25728,6 +25810,35 @@ function careerView() {
   const frm = rows(C.f, (k) => (FRAMES[k] ? (EN() ? FRAMES[k].e : FRAMES[k].name) : ''), 3);
   const kills = Object.entries(T).filter(([k]) => k !== 'all' && k !== 'dropFull').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => [kindName(k), v]);
   return { top, mis, wpn, frm, kills, since: C.since || 0 };
+}
+// ------------------------------------------------------------------ custom battle panel (v78)
+function custBack() { sfx('ui'); setState(G.custFrom === 'garage' ? 'garage' : 'title'); }
+function buildCustom() {
+  const c = custCfg(), box = $('cuRows'); box.innerHTML = '';
+  const row = (label, opts, cur, set) => {
+    const r = document.createElement('div'); r.className = 'curow';
+    const l = document.createElement('span'); l.textContent = label; r.appendChild(l);
+    const ch = document.createElement('div'); ch.className = 'cuchips'; r.appendChild(ch);
+    for (const [v, nm] of opts) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = nm; if (v === cur) b.className = 'on';
+      b.onclick = () => { sfx('ui'); set(v); saveCfg(); buildCustom(); };
+      ch.appendChild(b);
+    }
+    box.appendChild(r); return ch;
+  };
+  row(tx('光照', 'Lighting'), CUST.envs.map(([k, z, e]) => [k, tx(z, e)]), c.env, (v) => { c.env = v; });
+  row(tx('敌军', 'Enemies'), Object.entries(CUST.themes).map(([k, t]) => [k, tx(t[0], t[1])]), c.theme, (v) => { c.theme = v; });
+  row(tx('波数', 'Waves'), CUST.waves.map((n) => [n, tx(`${n} 波`, `${n} waves`)]), c.waves, (v) => { c.waves = v; });
+  row(tx('强度', 'Density'), Object.entries(CUST.dens).map(([k, d]) => [k, tx(d[0], d[1])]), c.dens, (v) => { c.dens = v; });
+  row(tx('头目', 'Boss'), Object.entries(CUST.bosses).map(([k, b]) => [k, tx(b[0], b[1])]), c.boss, (v) => { c.boss = v; });
+  const mr = row(tx('地图', 'Map'), [], null, () => {});
+  const sd = document.createElement('b'); sd.className = 'cuseed'; sd.textContent = '#' + c.seed; mr.appendChild(sd);
+  const rb = document.createElement('button'); rb.type = 'button'; rb.textContent = tx('换一张', 'New map');
+  rb.onclick = () => { sfx('ui'); c.seed = 100 + Math.floor(Math.random() * 800); saveCfg(); buildCustom(); }; mr.appendChild(rb);
+  const M = MISSIONS.custom = customMission(), D = DIFFS[cfg.diff];
+  const foes = {}; for (const w of M.waves) for (const k in w.spawn) if (w.spawn[k] > 0) foes[k] = (foes[k] || 0) + w.spawn[k];
+  $('cuDesc').textContent = `${M.desc} · ${tx('难度', 'Difficulty')} ${D.name} · ${tx('报酬', 'Reward')} ${Math.round(M.reward * D.cr * modMul())} C`;
+  $('cuFoes').textContent = tx('敌军构成：', 'Enemy force: ') + Object.entries(foes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${kindName(k)} ×${n}`).join(tx('、', ', '));
 }
 function buildCareer() {
   const V = careerView(), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));

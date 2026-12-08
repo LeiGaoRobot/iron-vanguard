@@ -34,9 +34,9 @@ export const CHAPTERS = [
     introEn: 'The last strongholds. The Combine is throwing in every ace, every titan and every trick it has left.',
     ms: ['tsunami', 'turf', 'coliseum', 'ctf', 'aerie', 'hunted', 'beh', 'liberate', 'hill', 'wanted', 'duel'] },
   { id: 'sp', name: '特别行动', en: 'Special Ops', need: 0, special: true,
-    intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战。',
-    introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence and a new challenge every day.',
-    ms: ['daily', 'endless', 'gauntlet'] },
+    intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战，以及自己搭配的自定义战斗。',
+    introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence, a new challenge every day and a custom battle you set up yourself.',
+    ms: ['daily', 'custom', 'endless', 'gauntlet'] },
 ];
 // per-mission win requirement inside an open group (campaign wins, any difficulty)
 export const MNEED = { gauntlet: 12 };
@@ -267,6 +267,9 @@ export const MINFO = {
   endless: { t: 'survive', b: '没有终点的防线。每守住一波就挑一张强化卡，看这一局能拼出什么样的机体。',
     be: 'A defence with no end. Every wave you hold earns a pick of three upgrades; see what build this run turns into.',
     de: 'Dusk · endless waves that keep getting stronger · pick one of three upgrades after every wave · a boss every 5 waves, then a weapon swap' },
+  custom: { t: 'hunt', b: '自己挑光照、敌军类型、波数、强度和头目，随时换一张地图。按出击先打开配置面板。',
+    be: 'Pick the lighting, enemy types, wave count, density and boss yourself, and roll a new map whenever you like. Sortie opens the set-up panel first.',
+    de: '' },
   daily: { t: 'hunt', b: '每天一套新的地图、敌军和强制词条。所有人打的都是同一套。',
     be: 'A new map, enemy force and forced modifiers every day. Everyone plays the same one.',
     de: '' },

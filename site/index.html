@@ -279,6 +279,15 @@ html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 .mis small { color: var(--dim); font-size: 12px; line-height: 1.5; }
 .mis small.best { color: var(--amber); }
 #medals .card { padding-top: 8px; padding-bottom: 6px; }
+#custom .curow { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0; }
+#custom .curow > span { flex: 0 0 64px; color: var(--amber); font-size: 13px; padding-top: 5px; letter-spacing: 1px; }
+#custom .cuchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+#custom .cuchips button { padding: 4px 10px; font-size: 13px; min-width: 0; background: rgba(95, 227, 255, 0.05); border: 1px solid var(--line); color: var(--text, #dfefff); cursor: pointer; }
+#custom .cuchips button.on { border-color: var(--cyan); color: var(--cyan); background: rgba(95, 227, 255, 0.18); }
+#custom .cuseed { font-family: var(--num); color: var(--cyan); font-size: 15px; margin-right: 6px; }
+#cuDesc { margin-top: 10px; font-size: 13px; color: var(--cyan); }
+#cuFoes { margin-top: 4px; font-size: 12px; color: var(--dim); line-height: 1.45; }
+@media (max-width: 760px) { #custom .curow > span { flex-basis: 44px; font-size: 12px; } #custom .cuchips button { padding: 3px 7px; font-size: 12px; } }
 #cTop { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0 8px; }
 #cTop div { background: rgba(95, 227, 255, 0.06); border: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #cTop small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -514,6 +523,15 @@ body.touchmode #mAlert { top: 30%; }
   </div>
 </div>
 
+<div id="custom" class="overlay hidden">
+  <div class="card" style="max-width: 1000px">
+    <h2 style="margin:0 0 6px; font-family: var(--num); letter-spacing: 4px">CUSTOM BATTLE</h2>
+    <div id="cuRows"></div>
+    <div id="cuDesc"></div>
+    <div id="cuFoes"></div>
+    <div class="btns"><button class="primary" id="cuGo" data-en="SORTIE">出击</button><button id="cuRand" data-en="RANDOMIZE">全部随机</button><button id="cuBack" data-en="BACK">返回</button></div>
+  </div>
+</div>
 <div id="career" class="overlay hidden">
   <div class="card" style="max-width: 1100px">
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin:0; font-family: var(--num); letter-spacing: 4px">CAREER</h2><span id="cSince" style="color:var(--dim); font-size:12px"></span></div>
