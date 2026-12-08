@@ -6147,7 +6147,7 @@ function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, dmgMul 
         for (let k = 0; k < d.chains && cur; k++) {
           hit.add(cur);
           fx.lightning(from, cur.c, 0x9ff6ff, k === 0 ? 0.4 : 0.3);
-          dealDamage(cur, d.dmg * dmgMul * (k === 0 ? 1 : 0.7), team, cur.c);
+          dealDamage(cur, d.dmg * dmgMul * (k === 0 ? 1 : 0.7), team, cur.c); if (k > 0 && me) G.stats.shots++;
           fx.sparks(cur.c, null, 10, 0x9ff6ff, 16, 1, 0.3, 0.3);
           fx.flash(cur.c, 0x6fe8ff, 10, 14, 0.12);
           from = cur.c;
@@ -6449,7 +6449,7 @@ function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, dmgMul 
     shieldVisual(owner, ws.beamT > 0 ? Math.min(1, ws.beamT * 4) : 0, dt);
     owner.shieldT = ws.beamT; owner.shieldD = d;
   } else if (d.type === 'beam') {
-    if (pressed && ws.cd <= 0) { ws.cd = d.cd; ws.beamT = d.dur; if (me) G.stats.shots++; }
+    if (pressed && ws.cd <= 0) { ws.cd = d.cd; ws.beamT = d.dur; ws.beamHit = new Set(); if (me) G.stats.shots++; }
     if (ws.beamT > 0) {
       ws.beamT -= dt;
       for (let k = 0; k < 2; k++) {
@@ -6465,7 +6465,7 @@ function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, dmgMul 
         fx.emit('add', { x: mp.x, y: mp.y, z: mp.z, life: 0.05, s0: 1.8, c0: 0xff70e0 });
         fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: 2.6 * fl, c0: 0xff90f0 });
         if (Math.random() < 0.5) fx.sparks(end, _d.clone().multiplyScalar(-1), 2, 0xff90f0, 14, 0.9, 0.3, 0.25);
-        if (h) dealDamage(h.ent, d.dps * dmgMul * dt * 0.5, team, end);
+        if (h) { const h0 = G.stats.hits; dealDamage(h.ent, d.dps * dmgMul * dt * 0.5, team, end); if (G.stats.hits > h0) { const S = ws.beamHit || (ws.beamHit = new Set()); G.stats.hits = h0 + (S.has(h.ent) ? 0 : 1); S.add(h.ent); } }
         else if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, d.dps * dt);
         if (k === 0 && (w.solid === 'floor') && Math.random() < 0.1) fx.decal(end, 1.2);
         if (k === 0) fx.flash(end, 0xff60e0, 8, 12, 0.08);
