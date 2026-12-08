@@ -1838,5 +1838,19 @@ export const EN_DICT = {
 "静如止水": "Still Water",
 "赢得「凝滞 · 动则时行」且在时间流速低于 30% 时击毁至少 20 台敌机": "Win Still Time with at least 20 kills while time flow is below 30%",
 "RV-2 回响步枪": "RV-2 Reverb Rifle",
-"每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响": "Every hit echoes on the same target 0.55 s later for 60% damage · if the target is destroyed before the echo, it jumps to the nearest enemy within 10 m · echoes do not echo"
+"每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响": "Every hit echoes on the same target 0.55 s later for 60% damage · if the target is destroyed before the echo, it jumps to the nearest enemy within 10 m · echoes do not echo",
+"空护 · 飞艇护航": "Skyship Escort",
+"晴空 · 友军飞艇在城区上空绕圈航行，敌人会集火它，飞艇被击落任务失败 · 登舰钩会扑上船体钻孔，钩住 9 秒就爆破，看到就打（钻孔时受伤 +40%） · 飞艇下方两门轻炮会帮忙 · 头目「暴君」": "Clear skies · a friendly skyship circles over the city and the enemy focuses it; if it goes down the mission fails · boarding pods grapple onto the hull and drill, breaching it after 9 s, so shoot them on sight (+40% damage while drilling) · two light guns under the gondola help · boss: Tyrant",
+"飞艇起航 · 登舰钩会扑向船体": "The skyship sets off · boarding pods are coming for the hull",
+"钩在船体上的登舰钩 9 秒后爆破 · 先打它们": "A pod on the hull breaches after 9 s · shoot those first",
+"攻击机与炮艇拦截": "Strike jets and gunships intercept",
+"击破「暴君」 · 登舰钩还在来": "Defeat the Tyrant · the boarding pods keep coming",
+"护送飞艇绕城航行 · 登舰钩钩住船体后会钻孔，9 秒后爆破，看到就打": "Escort the skyship round the city · a boarding pod on the hull drills and breaches after 9 s: shoot it on sight",
+"登舰钩钩住了船体 · 它钻孔时受伤 +40%，9 秒内打掉它": "A boarding pod has latched onto the hull · it takes +40% while drilling: kill it within 9 s",
+"飞艇": "Skyship",
+"飞艇 SKYSHIP": "SKYSHIP",
+"剩余敌机 {0} · 钩住船体 {1}": "Enemies left {0} · On the hull {1}",
+"登舰钩爆破了船体": "A boarding pod breached the hull",
+"天穹守望": "Sky Warden",
+"赢得「空护 · 飞艇护航」，飞艇装甲不低于 60% 且没有被爆破过": "Win Skyship Escort with the skyship at 60% or more and no breaches"
 };

@@ -14950,3 +14950,170 @@ function reverbAdd(ent, at, dmg) {
     G.fx.ring(_rv.copy(pos), null, 0.4, 2.6, 0.22, 0x7fe8ff); G.fx.sparks(_rv.copy(pos), null, 4, 0x9ff0ff, 9, 0.7, 0.25, 0.18);
   } });
 }
+
+// ---- v86 Skyship Escort: a friendly airship flies a loop over the city at 34 m or more; enemies go for it (it is G.core)
+// and Boarder pods grapple onto its hull and drill. A boarder that drills for 9 s breaches: a big hit on the ship.
+export const SKYSHIP = { rx: 100, rz: 78, speed: 6, alt: 34, clear: 14, hp: 5200, r: 6.5, gunR: 70, gunCd: 0.45, gunDmg: 9, trickle: [10, 14], trickleMax: 4 };
+export const BOARD = { hp: 340, r: 1.6, speed: 21, dps: 14, breachT: 9, breach: 260, vuln: 1.4 };
+const _sk1 = new V3(), _sk2 = new V3(), _sk3 = new V3();
+function makeSkyship() {
+  const g = new THREE.Group(), hull = new THREE.Group(); g.add(hull);
+  const skin = new THREE.MeshStandardMaterial({ color: 0xd6dce4, roughness: 0.55, metalness: 0.15 }), band = new THREE.MeshStandardMaterial({ color: 0x2a6fb0, roughness: 0.45, metalness: 0.3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2e36, roughness: 0.5, metalness: 0.6 }), win = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2a0).multiplyScalar(1.3), toneMapped: false });
+  const nav = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60f0ff).multiplyScalar(1.8), toneMapped: false });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; par.add(m); return m; };
+  const env = add(new THREE.SphereGeometry(1, 32, 18), skin, 0, 0, 0, 0, 0, 0, hull); env.scale.set(5.2, 5.0, 15);   // envelope, nose at -Z
+  for (const z of [-7, 0, 7]) { const k = Math.sqrt(1 - (z / 15) ** 2); const r = add(new THREE.TorusGeometry(1, 0.05, 6, 40), band, 0, 0, z, 0, 0, 0, hull); r.scale.set(5.25 * k, 5.05 * k, 1); }
+  const stripe = add(new THREE.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 1.45, 0.24), band, 0, 0, 0, Math.PI / 2, 0, 0, hull); stripe.scale.set(5.25, 15.1, 5.05);
+  for (const [a, sx, sy] of [[0, 0.25, 4.2], [Math.PI / 2, 4.2, 0.25], [Math.PI, 0.25, 4.2], [-Math.PI / 2, 4.2, 0.25]]) {   // tail fins
+    const f = add(new THREE.BoxGeometry(sx, sy, 4.5), band, Math.sin(a) * 3.6, Math.cos(a) * 3.6, 12.2, 0, 0, 0, hull);
+  }
+  add(new THREE.BoxGeometry(3.2, 2.2, 9), dark, 0, -5.9, -1);                                     // gondola
+  add(new THREE.BoxGeometry(2.6, 0.5, 8.6), skin, 0, -4.7, -1);
+  for (let i = 0; i < 5; i++) for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.6, 1.0), win, sx * 1.62, -5.6, -4.6 + i * 1.8);
+  const props = [];
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(2.6, 0.3, 0.6), dark, sx * 2.6, -5.2, 2.2);
+    add(new THREE.CylinderGeometry(0.75, 0.85, 2.6, 12), dark, sx * 4.1, -5.2, 2.2, Math.PI / 2);
+    const pr = new THREE.Group(); pr.position.set(sx * 4.1, -5.2, 3.6); g.add(pr); props.push(pr);
+    for (let b = 0; b < 3; b++) add(new THREE.BoxGeometry(0.25, 2.6, 0.08), dark, 0, 0, 0, 0, 0, b * Math.PI * 2 / 3, pr);
+    add(new THREE.SphereGeometry(0.18, 8, 6), nav, sx * 5.3, 0, -1, 0, 0, 0, hull);
+  }
+  const guns = [];
+  for (const z of [-4.5, 2.5]) { const t = new THREE.Group(); t.position.set(0, -7.2, z); g.add(t); add(new THREE.CylinderGeometry(0.5, 0.6, 0.6, 10), dark, 0, 0, 0, 0, 0, 0, t); add(new THREE.BoxGeometry(0.18, 0.18, 1.6), dark, 0, -0.1, -0.8, 0, 0, 0, t); guns.push(t); }
+  add(new THREE.SphereGeometry(0.22, 8, 6), nav, 0, 5.1, 0, 0, 0, 0, hull);
+  g.userData.props = props; g.userData.guns = guns; g.userData.env = env;
+  return g;
+}
+export class Skyship {
+  constructor(scene, hp) {
+    this.obj = makeSkyship(); scene.add(this.obj); this.pos = this.obj.position; this.vel = new V3();
+    this.maxHp = hp; this.hp = hp; this.alive = true; this.flash = 0; this.smokeT = 0; this.label = T_('飞艇'); this.isSkyship = true;
+    this.foeW = 0.55; this.foeWAir = 0.75; this.foeWBoss = 3;
+    this.a = 0.15; this.yaw = 0; this.gunT = 0; this.trickT = SKYSHIP.trickle[0];
+    this.c = new V3();
+    this._ent = { isCore: true, c: this.c, r: SKYSHIP.r, get alive() { return this.w.alive; }, w: this, hit: (d) => this.damage(d) };
+    this.at(this.a, this.pos); this.pos.y = this.alt(this.pos.x, this.pos.z); this.place(0);
+  }
+  at(a, out) { return out.set(Math.cos(a) * SKYSHIP.rx, 0, Math.sin(a) * SKYSHIP.rz); }
+  alt(x, z) { let h = 0; for (const [dx, dz] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]]) h = Math.max(h, groundAt(x + dx, z + dz, 300)); return Math.max(SKYSHIP.alt, h + SKYSHIP.clear); }
+  heading() { return Math.atan2(this.vel.z, this.vel.x); }
+  place(dt) { this.obj.rotation.set(0, this.yaw, Math.sin(G.time * 0.6) * 0.03); this.c.set(this.pos.x, this.pos.y - 0.5, this.pos.z); }
+  center(out) { return out.copy(this.c); }
+  hullPoint(lx, ly, lz, out) { return this.obj.localToWorld(out.set(lx, ly, lz)); }
+  damage(d) {
+    if (!this.alive || G.godMode) return;
+    const x = d * G.diff.dmg;
+    this.hp -= x; this.flash = 0.12;
+    G.dmgLog = G.dmgLog || {}; G.dmgLog['ship<-' + (G.curLabel || '?')] = (G.dmgLog['ship<-' + (G.curLabel || '?')] || 0) + x;
+    G.onCoreHit && G.onCoreHit(x);
+    if (this.hp <= 0) {
+      this.hp = 0; this.alive = false;
+      explodeAt(this.c.clone(), 14, 0, 'P', 3.4, 0xffa050);
+      for (let i = 0; i < 4; i++) G.queue.push({ t: 0.3 + i * 0.35, sh: null, fn: () => G.fx.explosion(_sk3.set(this.c.x + (Math.random() - 0.5) * 8, this.c.y + (Math.random() - 0.5) * 4, this.c.z + (Math.random() - 0.5) * 20), 1.8, 0xff8040) });
+      this.fall = 0;
+    }
+  }
+  update(dt) {
+    const U = this.obj.userData;
+    if (!this.alive) {   // going down
+      if (this.fall === undefined || !this.obj.visible) return;
+      this.fall += dt; this.pos.y -= (4 + this.fall * 9) * dt; this.obj.rotation.x = Math.min(0.5, this.fall * 0.12);
+      if (Math.random() < 0.6) G.fx.smoke(_sk1.set(this.pos.x, this.pos.y + 2, this.pos.z), 1, 4, 3, 0x2a2826, 1.4, 0.8);
+      if (this.pos.y < groundAt(this.pos.x, this.pos.z, this.pos.y + 20) + 2) { G.fx.explosion(this.pos.clone(), 3.5, 0xff8a40); this.obj.visible = false; }
+      return;
+    }
+    const L = Math.hypot(SKYSHIP.rx * Math.sin(this.a), SKYSHIP.rz * Math.cos(this.a));
+    this.a += SKYSHIP.speed / L * dt;
+    const x = Math.cos(this.a) * SKYSHIP.rx, z = Math.sin(this.a) * SKYSHIP.rz;
+    const tx = -Math.sin(this.a) * SKYSHIP.rx, tz = Math.cos(this.a) * SKYSHIP.rz, tl = Math.hypot(tx, tz);
+    const ty = this.alt(x + tx / tl * 18, z + tz / tl * 18);   // look ahead so it climbs before a tall block
+    this.vel.set(x - this.pos.x, 0, z - this.pos.z).divideScalar(Math.max(dt, 1e-4));
+    this.pos.x = x; this.pos.z = z; this.pos.y += (ty - this.pos.y) * Math.min(1, dt * 0.7);
+    const yw = Math.atan2(-tx, -tz); this.yaw += angDiff(yw, this.yaw) * Math.min(1, dt * 1.5);
+    for (const pr of U.props) pr.rotation.z += dt * 18;
+    this.place(dt);
+    this.flash = Math.max(0, this.flash - dt);
+    const k = this.hp / this.maxHp;
+    if (k < 0.5) { this.smokeT -= dt; if (this.smokeT <= 0) { this.smokeT = k < 0.25 ? 0.1 : 0.25; G.fx.smoke(this.hullPoint((Math.random() - 0.5) * 6, 3, (Math.random() - 0.5) * 18, _sk1), 1, 2.5, 2, 0x3a3836, 1, 0.7); } }
+    // two light guns under the gondola (they help, they do not carry the fight)
+    this.gunT -= dt;
+    if (this.gunT <= 0) {
+      this.gunT = SKYSHIP.gunCd; let best = null, bd = SKYSHIP.gunR;
+      for (const e of G.enemies) { if (!e.alive || e.dying || !e.c || e.holo || e.cloaked || e.st === 'drill') continue; const d = e.c.distanceTo(this.c); if (d < bd) { bd = d; best = e; } }
+      if (best) {
+        const gun = U.guns[(this.gi = (this.gi || 0) + 1) % 2], mp = gun.getWorldPosition(_sk1);
+        _sk2.subVectors(best.c, mp).normalize(); _sk2.x += (Math.random() - 0.5) * 0.05; _sk2.y += (Math.random() - 0.5) * 0.05; _sk2.z += (Math.random() - 0.5) * 0.05; _sk2.normalize();
+        G.curLabel = 'ally-ship'; spawnShot({ p: mp, v: _sk2.clone().multiplyScalar(220), dmg: SKYSHIP.gunDmg, team: 'P', kind: 'bullet', color: 0x9ff0ff, w: 0.2, len: 5, label: 'ally-ship' }); G.curLabel = null;
+        G.fx.muzzle(mp, _sk2, 0x9ff0ff, 0.8);
+      }
+    }
+    // stray boarders keep coming while the fight is on
+    this.trickT -= dt;
+    if (this.trickT <= 0) {
+      this.trickT = SKYSHIP.trickle[0] + Math.random() * (SKYSHIP.trickle[1] - SKYSHIP.trickle[0]);
+      const live = G.enemies.filter((e) => e.alive && !e.dying), nb = live.filter((e) => e.kind === 'boarder').length, others = live.length - nb;
+      if (nb < SKYSHIP.trickleMax && others > 3 && !G.bosses.some((b) => b.alive)) { const a = Math.random() * 6.283; new Boarder(_sk1.set(this.pos.x + Math.cos(a) * 120, this.pos.y + 15, this.pos.z + Math.sin(a) * 120)); G.boardTrick = (G.boardTrick || 0) + 1; }
+    }
+  }
+  dispose() { this.obj.parent && this.obj.parent.remove(this.obj); this.alive = false; }
+}
+export function makeBoarder() {
+  const g = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: 0.45, metalness: 0.55 }), dark = new THREE.MeshStandardMaterial({ color: 0x1e1c1c, roughness: 0.5, metalness: 0.6 });
+  const red = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a20).multiplyScalar(1.6), toneMapped: false });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; par.add(m); return m; };
+  add(new THREE.SphereGeometry(1.0, 14, 10), shell, 0, 0, 0.2);                               // pod, drill forward (-Z)
+  add(new THREE.CylinderGeometry(1.02, 1.02, 0.25, 14), dark, 0, 0, 0.2, Math.PI / 2);
+  const drill = new THREE.Group(); drill.position.set(0, 0, -0.85); g.add(drill);
+  add(new THREE.ConeGeometry(0.45, 1.4, 8), dark, 0, 0, -0.7, -Math.PI / 2, 0, 0, drill);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; add(new THREE.BoxGeometry(0.14, 0.14, 1.5), dark, Math.cos(a) * 0.85, Math.sin(a) * 0.85, -0.7, Math.sin(a) * 0.5, -Math.cos(a) * 0.5, 0); }   // grapple claws
+  add(new THREE.CylinderGeometry(0.35, 0.5, 0.6, 10), dark, 0, 0, 1.35, Math.PI / 2);
+  const eye = add(new THREE.SphereGeometry(0.18, 8, 6), red, 0, 0.62, -0.55); eye.castShadow = false;
+  const noz = add(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(1.6), toneMapped: false }), 0, 0, 1.68, Math.PI / 2); noz.castShadow = false;
+  g.userData.drill = drill; g.userData.eye = eye;
+  return g;
+}
+export class Boarder extends Enemy {
+  constructor(pos) {
+    super('boarder', makeBoarder(), pos, BOARD.hp, BOARD.r); this.boom = 0.8; this.flying = true; this.st = 'fly'; this.ph = Math.random() * 6; this.t = 0;
+    const a = (Math.random() < 0.5 ? 1 : -1) * (0.5 + Math.random() * 1.2), z = (Math.random() - 0.5) * 18, k = Math.sqrt(Math.max(0.1, 1 - (z / 15) ** 2));
+    this.loc = new V3(Math.sin(a) * 5.2 * k, Math.cos(a) * 5.0 * k, z); this.nrm = new V3(Math.sin(a), Math.cos(a), 0);
+    this.c.copy(this.pos);
+  }
+  hit(dmg) { super.hit(this.st === 'drill' ? dmg * BOARD.vuln : dmg); }
+  update(dt) {
+    const S = G.core && G.core.isSkyship ? G.core : null, U = this.obj.userData; this.ph += dt;
+    if (!S || !S.alive) {   // no ship to board: ram the nearest mech instead
+      this.st = 'fly'; const tg = this.tg(); if (!tg) return; tg.center(_sk1);
+      _sk2.subVectors(_sk1, this.pos); const d = _sk2.length(); _sk2.normalize();
+      this.pos.addScaledVector(_sk2, BOARD.speed * dt); this.obj.lookAt(_sk1); this.obj.rotateY(Math.PI);
+      if (d < 3) { explodeAt(this.pos.clone(), 6, 45, 'E', 1.2, 0xff6030); this.alive = false; this.dying = true; this.remove(); }
+      this.c.copy(this.pos); return;
+    }
+    if (this.st === 'fly') {
+      const tgt = S.hullPoint(this.loc.x * 1.25, this.loc.y * 1.25, this.loc.z, _sk1);
+      _sk2.subVectors(tgt, this.pos); const d = _sk2.length(); _sk2.divideScalar(d || 1);
+      const w = Math.sin(this.ph * 2.3) * (d > 20 ? 4 : 0);   // weave on the way in
+      this.pos.addScaledVector(_sk2, Math.min(d, BOARD.speed * dt)); this.pos.y += w * dt;
+      this.obj.lookAt(tgt); this.obj.rotateY(Math.PI);
+      if (Math.random() < 0.5) G.fx.emit('add', { x: this.pos.x, y: this.pos.y, z: this.pos.z, life: 0.2, s0: 0.7, s1: 0.2, c0: 0xffa040 });
+      if (d < 1.5) { this.st = 'drill'; this.t = BOARD.breachT; sfx('clank', G.player ? G.player.pos.distanceTo(this.pos) : 0); G.boardLatch = (G.boardLatch || 0) + 1; G.onBoard && G.onBoard('latch', this); }
+    } else {
+      S.hullPoint(this.loc.x, this.loc.y, this.loc.z, this.pos);
+      S.hullPoint(this.loc.x * 0.5, this.loc.y * 0.5, this.loc.z, _sk1); this.obj.lookAt(_sk1); this.obj.rotateY(Math.PI);
+      U.drill.rotation.z += dt * 30; this.t -= dt;
+      G.curLabel = 'boarder'; S.damage(BOARD.dps * dt); G.curLabel = null;
+      U.eye.visible = this.t > 3 || Math.sin(this.ph * 20) > 0;
+      if (Math.random() < 0.5) G.fx.sparks(this.pos.clone(), null, 2, 0xffc060, 8, 0.6, 0.25, 0.15);
+      if (this.t <= 0) {   // breach
+        G.curLabel = 'boarder-breach'; S.damage(BOARD.breach); G.curLabel = null; G.boardBreach = (G.boardBreach || 0) + 1;
+        G.fx.explosion(this.pos.clone(), 1.8, 0xff7030); sfx('boom', G.player ? G.player.pos.distanceTo(this.pos) : 0);
+        G.onBoard && G.onBoard('breach', this);
+        this.alive = false; this.dying = true; this.remove();
+      }
+    }
+    this.c.copy(this.pos);
+  }
+}
+export function boardersOn() { return G.enemies.filter((e) => e.kind === 'boarder' && e.alive && !e.dying && e.st === 'drill').length; }

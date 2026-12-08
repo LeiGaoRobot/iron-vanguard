@@ -14,7 +14,7 @@ const ZH = [
   [/\bOBJECTIVE CLEAR\b/g, '目标达成'], [/\bMISSION COMPLETE\b/g, '任务完成'], [/\bMISSION FAILED\b/g, '任务失败'],
   [/\bWAVE (\d+)\b/g, '第 $1 波'], [/\bROUND (\d+)\b/g, '第 $1 轮'], [/\bAMBUSH\b/g, '遭遇伏击'], [/\bCOUNTERATTACK\b/g, '敌方反攻'],
   [/\bFINAL ROUND\b/g, '最终轮'], [/\bFINAL DUEL\b/g, '最终决斗'], [/\bFIRING RANGE\b/g, '试射场'], [/\bDUEL (\d+)\b/g, '第 $1 场决斗'], [/\bCAPTURE\b/g, '占领据点'], [/\bOBJECTIVE\b/g, '作战目标'], [/\bINFILTRATE\b/g, '潜入'], [/\bEXTRACT\b/g, '撤离'],
-  [/\bPOLARITY WAVE\b/g, '极性翻转'], [/\bTANK LOST\b/g, '油罐被毁'], [/\bBUILDING LOST\b/g, '建筑烧毁'], [/\bDEFUSED\b/g, '已拆除'], [/\bHIJACK\b/g, '炮台遭入侵'],
+  [/\bPOLARITY WAVE\b/g, '极性翻转'], [/\bTANK LOST\b/g, '油罐被毁'], [/\bBUILDING LOST\b/g, '建筑烧毁'], [/\bHULL BREACH\b/g, '船体被爆破'], [/\bSKYSHIP DOWN\b/g, '飞艇坠毁'], [/\bDEFUSED\b/g, '已拆除'], [/\bHIJACK\b/g, '炮台遭入侵'],
   [/\bSTOLEN\b/g, '核心被偷'], [/\bSUPPLY\b/g, '补给'], [/\bCHARGE\b/g, '炸药警报'], [/\bLAMP\b/g, '雾灯'], [/^LOST\b/, '核心丢失'],
   [/\bOVERDRIVE\b/g, '超载'], [/\bECM\b/g, '电子干扰'], [/\bAP\b/g, '装甲'], [/\bEN\b/g, '能量'],
 ];
