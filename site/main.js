@@ -16,7 +16,7 @@ import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
 import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale } from './expedition.js';
-import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
+import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
 // rail loop for the train mission: a 118 x 82 m oval, closed (last point == first)
@@ -192,6 +192,7 @@ const MISSIONS = {
     { title: 'DUEL 3', sub: T_('第三名王牌 · 撑住'), spawn: { duel: 1, duelHp: 1.9, duelDmg: 1.2 } },
     { title: 'FINAL DUEL', sub: T_('两名王牌同时出击'), spawn: { duel: 2, duelHp: 1.0, duelDmg: 0.9 } },
   ] },
+  range: { name: T_('试射场'), en: 'FIRING RANGE', desc: T_('机库里的试射场 · 四个不会还手的靶机：轻型、移动、重型（3000 血以上，按重型目标结算）、空中 · 被打掉 2 秒后重新出现 · 你不会受伤 · 右上角显示 5 秒平均伤害 · 不计战绩、勋章和奖励'), seed: 750, env: 'day', reward: 0, range: true, waves: [], sites: [[0, 100], [0, 80], [0, 58], [-12, 96], [12, 62], [0, 120]] },
   tloop: { name: T_('时环 · 循环'), en: 'TIME LOOP', desc: T_('每 36 秒时间回卷：时序锚恢复本轮 75% 的损伤，上一轮的你化作回声重演路线和射击 · 回声被毁会引发悖论 · 摧毁 3 座时序锚后「镜像」出场'), seed: 566, env: 'tloop', reward: 10600, tloop: true, bossHp: 1.2, sites: [...tlSites(), [0, -10]], waves: [
     { title: 'TIME LOOP', sub: T_('摧毁 3 座时序锚 · 每个循环集中打同一座'), spawn: {} },
   ] },
@@ -562,7 +563,7 @@ const dmgMul = () => (1 + 0.06 * save.up.fcs) * (G.rl ? G.rl.dmg : 1);   // endl
 const CFG_KEY = 'ironvanguard.cfg.v1';
 const cfg = { palette: 'vanguard', frame: 'std', R: 'rifle', L: 'gatling', S: 'missile', diff: 'normal', mission: 'drill', sens: 1, vol: 0.7, mus: 0.6, invY: false, wing: true, shake: 1, cvd: false, unlockAll: false, lang: 'zh', keys: {} };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
-const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(G.xpStash ? { ...cfg, ...G.xpStash } : cfg)); } catch (e) { /* ignore */ } };
+const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(G.xpStash ? { ...cfg, ...G.xpStash } : G.rangeBack ? { ...cfg, mission: G.rangeBack } : cfg)); } catch (e) { /* ignore */ } };
 // migrate the v1 per-difficulty best times (proving ground only)
 try { const old = JSON.parse(localStorage.getItem('ironvanguard.best') || '{}'); for (const k in old) if (!save.best['drill.' + k]) save.best['drill.' + k] = old[k]; } catch (e) { /* ignore */ }
 if (!MISSIONS[cfg.mission]) cfg.mission = 'drill';
@@ -961,6 +962,7 @@ function pollPad() {
   else if ((state === 'settings' || state === 'help') && padHit(1)) closePanel();
   else if (state === 'garage' && padHit(0)) uiSortie();
   else if (state === 'garage' && padHit(1)) { saveCfg(); setState('title'); }
+  else if (state === 'garage' && padHit(2)) rangeEnter();
   else if (state === 'draft' && padHit(14)) draftSel(-1);
   else if (state === 'draft' && padHit(15)) draftSel(1);
   else if (state === 'draft' && padHit(0)) pickDraft(G.rl ? G.rl.sel : 0);
@@ -1253,13 +1255,14 @@ function newGame() {
   if (G.xp && G.xp.node) xpReplay();
   $('coreName').textContent = G.core ? (M.creep ? T_('净化塔 PURIFIER') : M.convoy ? T_('运输车 CONVOY') : M.lane ? T_('基地 HQ') : T_('反应堆 REACTOR')) : '';
   if (wingOn()) { G.wing = new Wingman(scene, mctx, cfg.palette === 'kestrel' ? 'vanguard' : 'kestrel'); G.friends.push(G.wing); }
-  aceReset(); run.duel = !!M.duel; run.duelQ = M.duel ? duelOrder() : []; run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.ball = !!M.ball; run.collapse = !!M.collapse; run.inferno = !!M.inferno; run.fireLost = false; run.bsT = 16; run.blSq = 0; run.blBoss = false; run.blBossDown = false; run.ballLost = false; run.blDrT = 6; run.blGrabSaid = false; run.blFumSaid = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
+  aceReset(); run.range = !!M.range; G.range = null; if (!M.range) rangeMarks(false); run.duel = !!M.duel; run.duelQ = M.duel ? duelOrder() : []; run.coreLost = false; run.trainLost = false; run.depotLost = false; run.salvage = !!M.salvage; run.quota = M.quota || 0; run.fortify = !!M.fortify; run.hackSaid = false; run.decap = !!M.decap; run.dcT = 16; run.dcN = 0; run.vipLost = false; run.dcWarn = 0; run.sabot = !!M.sabot; run.sbT = 14; run.sbN = 0; run.sbBoss = false; run.orbLost = false; run.sbWarn = 0; run.rescue = !!M.rescue; run.rsT = 10; run.rsN = 0; run.rsCap = 5; run.rsBoss = false; run.civLost = false; run.sky = !!M.sky; run.skyW = 0; run.skyBreak = 5; run.skyT = 16; run.skyB = 12; run.cityLost = false; run.pursuit = !!M.pursuit; run.prsT = 10; run.prsN = 0; run.dataLost = false; run.lance = !!M.lance; run.factory = !!M.factory; run.ctf = !!M.ctf; run.beh = !!M.beast; run.bhT = 25; run.bhSq = 0; run.bhOn = false; run.tloop = !!M.tloop; run.tlT = 30; run.tlSq = 0; run.heatwave = !!M.heatwave; run.hwT = 36; run.hwSq = 0; run.liberate = !!M.liberate; run.lbT = 20; run.lbSq = 0; run.lbBoss = false; run.ball = !!M.ball; run.collapse = !!M.collapse; run.inferno = !!M.inferno; run.fireLost = false; run.bsT = 16; run.blSq = 0; run.blBoss = false; run.blBossDown = false; run.ballLost = false; run.blDrT = 6; run.blGrabSaid = false; run.blFumSaid = false; run.wanted = !!M.wanted; run.apHide = 0; run.apHideCd = 0; run.wdT = 12; run.wdSq = 0; run.wdBoss = false; run.wdBossDown = false; run.wdSqSaid = false; run.wdCoolSaid = false; run.hill = !!M.hill; run.hlT = 14; run.hlSq = 0; run.hlBoss = false; run.hillLost = false; run.hunted = !!M.hunted; run.hnT = 26; run.hnSq = 0; run.nemT = NEM.spawnT; run.aerie = !!M.aerie; run.aeSqT = 30; run.aeSq = 0; run.singularity = !!M.singularity; run.bhSqT = 22; run.bhSq = 0; run.flagLost = false; run.rpT = 7; run.sqT = 26; run.ctfSq = 0; run.raidSaid = false; run.fcT = 20; run.tsunami = !!M.tsunami; run.tsT = 18; run.tsN = 0; run.creep = !!M.creep; run.crT = 16; run.crN = 0; run.seedT = 14; run.glad = !!M.glad; run.turf = !!M.turf; run.hf = !!M.hotfuse; run.tfC = 0; run.tfT = 10; run.tfN = 0; run.tfLast = false; run.tfBoss = false; run.turfLost = false; run.gRound = -1; run.gT = 5; run.gBreak = false; run.gq = []; run.gRe = false; run.gN0 = 0; run.hypeLost = false; run.hypeMsg = ''; run.hypeMsgT = 0; run.meltdown = !!M.meltdown; run.mdT = 20; run.mdN = 0; run.blT = 10; run.meltLost = false; run.lcnT = 6; run.lcnN = 0; run.beacon = !!M.beacon; run.bcnT = 3; run.bcnN = 0; run.timeUp = false; run.lane = !!M.lane; run.laneT = 8; run.laneN = 0; run.shadeSaid = false; run.squadSaid = false; run.armorSaid = false;
   run.ring = M.storm ? { x: 0, z: 0, r: STORM.r0, x0: 0, z0: 0, r0: STORM.r0, x1: 0, z1: 0, r1: STORM.r0, t: 0, T: 1, wait: 0, outT: 0, said: false } : null; G.ring = run.ring; G.tether = null; G.blinkInv = 0; G.grapHits = 0; G.snaps = 0; G.blinks = 0; G.stormT = 0; run.tetherSaid = false;
   stormWall.visible = !!M.storm; stormNext.visible = false;
   run.extract = !!M.extract; run.dlN = 0; run.got = 0; run.evac = null; run.lateBoss = null;
   run.capture = !!M.capture; run.zones = M.capture ? makeZones(M.zones) : M.extract ? makeZones(M.zones, { R: 8, kind: 'cache' }) : []; run.up = 0; run.finalOn = false; run.trickT = 22; run.zoneWarnT = {}; run.spotC = null;
   Object.assign(run, { dropSaid: false, gauntlet: !!M.gauntlet, escort: !!M.convoy, stops: M.stops || [], driving: false, harT: 8, waitSaid: 0, wave: -1, defense: !!M.defense, coreWarnT: -99, coreLowSaid: false, breakT: 1.5, t: 0, over: false, deathT: 0, won: false, droneT: 0, cr: 0, msslT: 0, boss2: null, relayHintT: 0, waves: M.endless ? [] : M.waves, endless: !!M.endless, retreat: false });
   if (M.fortify) run.breakT = 9;
+  if (M.range) startRange();
   G.boss = null; G.bosses = [];
   $('bossBox').classList.add('hidden');
 }
@@ -1509,6 +1512,7 @@ G.onKill = (e) => {
     const big = e.kind === 'boss' || e.isAce || e.isColossus || e.isLev || e.isTrain || e.isBeast;
     if (big || (e.maxHp || 0) >= 650) { const c = e.c || e.pos; G.impact(c, new V3().subVectors(c, G.player.center(new V3())).normalize(), big ? 1.5 : 0.75, big ? 0 : 0.05); }
   }
+  if (e.kind === 'dummy') { if (G.range) G.range.kills++; return; }   // firing range: no tally, credits or drops
   if (G.rl && e._lastTeam === 'P' && !(e._lastLbl || '').startsWith('ally') && (e.c || e.pos)) {
     if (G.rl.boom && G.rl.booms.length < 24) G.rl.booms.push({ p: (e.c || e.pos).clone(), t: 0.14 });
     if (G.rl.odKill && G.od && G.od.t > 0) G.od.t += G.rl.odKill;
@@ -1593,8 +1597,69 @@ function updateOD(dt) {
 
 // ---- v63.2 ace pilots (combat.js ACES): in 35% of runs one named ace drops in 45-120 s after the sortie (it waits
 // while a boss is up). Unbeaten aces are picked first. Kill: +1500 C (difficulty-scaled) and, the first time, its paint.
-const ACE_CHANCE = 0.35, ACE_BONUS = 1500, ACE_SKIP = new Set(['mirror', 'gauntlet', 'coliseum', 'duel']);
+const ACE_CHANCE = 0.35, ACE_BONUS = 1500, ACE_SKIP = new Set(['mirror', 'gauntlet', 'coliseum', 'duel', 'range']);
 function aceWon(id) { return !!(save.aces && save.aces[id]); }
+// v75 firing range (hangar -> 试射场): four respawning target dummies, armour refilled every frame, a rolling 5-second DPS readout.
+// cfg.mission is 'range' only while you are in it; G.rangeBack keeps your selected mission, which saveCfg() writes instead.
+const RANGE = [
+  { lb: T_('轻型'), at: [-9, 0, 103], lh: 5, kit: 'E_Turret', hp: 400, r: 2.1, cy: 1.8 },                                           // light, 25 m
+  { lb: T_('移动'), at: [0, 0, 83], lh: 6, kit: 'E_Bulwark', hp: 1200, r: 3.3, cy: 2, move: 'strafe', amp: 11 },                    // moving, 45 m
+  { lb: T_('重型'), at: [11, 0, 58], lh: 10, kit: 'E_Walker', hp: 4000, r: 3.9, cy: 3.4, scale: 1.4 },                               // heavy (3000+ counts as a heavy target), 70 m
+  { lb: T_('空中'), at: [0, 14, 92], lh: 5, kit: 'E_Drone', hp: 300, r: 2.1, cy: 0, scale: 1.3, move: 'orbit', amp: 16 },           // air, circling about 36 m out
+];
+function startRange() {
+  G.range = { slots: RANGE.map((o) => ({ o, e: null, t: 0 })), log: [], dps: 0, peak: 0, kills: 0 };
+  G.player.pos.set(0, 0, 128); cam.yaw = 0; G.player.aimYaw = 0;
+  rangeMarks(true);
+  showHint(T_('试射场 · 你不会受伤，不计战绩和奖励 · 靶机被打掉 2 秒后重新出现 · 暂停 → 机库可以换装再来'), 5);
+}
+// cyan rings on the ground and a name / distance label over each target's lane
+function rangeMarks(on) {
+  if (G.rangeMk) { G.rangeMk.parent && G.rangeMk.parent.remove(G.rangeMk); G.rangeMk = null; }
+  if (!on) return;
+  const mk = G.rangeMk = new THREE.Group(); scene.add(mk);
+  for (const o of RANGE) {
+    const [x, y, z] = o.at, g = groundAt(x, z, 99), d = Math.round(Math.hypot(x, z - 128));
+    if (!y) {
+      const w = o.move === 'strafe' ? o.amp : 0, ring = new THREE.Mesh(new THREE.RingGeometry(o.r + 1.3, o.r + 1.7, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7dd8ff, transparent: true, opacity: 0.7, depthWrite: false }));
+      ring.position.set(x, g + 0.06, z); mk.add(ring);
+      if (w) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(w * 2, 0.35).rotateX(-Math.PI / 2), ring.material); bar.position.set(x, g + 0.06, z); mk.add(bar); }
+    }
+    const txt = o.lb + ' · ' + o.hp + ' HP · ' + d + ' m', cv = document.createElement('canvas'), c2 = cv.getContext('2d'), font = '600 30px Rajdhani, sans-serif';
+    c2.font = font; const W = Math.ceil(c2.measureText(txt).width) + 28; cv.width = W; cv.height = 64;
+    c2.fillStyle = 'rgba(6,16,26,0.6)'; c2.fillRect(0, 6, W, 52);
+    c2.font = font; c2.textAlign = 'center'; c2.fillStyle = '#c6ecff'; c2.fillText(txt, W / 2, 43);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false }));
+    const k = 1.5 * (1 + d / 90); sp.scale.set(k * W / 64, k, 1); sp.position.set(x, g + y + o.lh, z); mk.add(sp);
+  }
+}
+function rangeLogic(dt) {
+  const R = G.range, p = G.player; if (!R || !p) return;
+  if (p.alive) p.hp = p.maxHp;
+  for (const s of R.slots) {
+    if (s.e && !s.e.gone) continue;
+    if (s.e) { s.e = null; s.t = 2; }
+    s.t -= dt; if (s.t > 0) continue;
+    const [x, y, z] = s.o.at, g = groundAt(x, z, 99);
+    s.e = new Dummy(new V3(x, g + y, z), s.o); fx.ring(s.e.c.clone(), null, 1, 6, 0.4, 0x7dd8ff);
+  }
+  R.log.push([run.t, G.stats.dmgDealt]);
+  while (R.log.length > 2 && run.t - R.log[0][0] > 5) R.log.shift();
+  const a = R.log[0], span = run.t - a[0];
+  R.dps = span > 0.25 ? (G.stats.dmgDealt - a[1]) / Math.max(1, span) : 0;
+  if (span > 4.5) R.peak = Math.max(R.peak, R.dps);
+}
+function rangeSub() {
+  const R = G.range, s = G.stats, acc = s.shots ? Math.min(100, Math.round(s.hits / s.shots * 100)) : 0;
+  return T_`5 秒伤害 ${Math.round(R.dps)}/秒 · 峰值 ${Math.round(R.peak)} · 累计 ${Math.round(G.stats.dmgDealt)} · 命中 ${acc}% · 击落 ${R.kills}`;
+}
+function rangeEnter() {
+  if (G.xpStash || state !== 'garage') return;
+  sfx('ui'); if (cfg.mission !== 'range') G.rangeBack = cfg.mission;
+  cfg.mission = 'range'; sortie();
+}
+function rangeExit() { rangeMarks(false); if (G.rangeBack) { cfg.mission = G.rangeBack; G.rangeBack = null; saveCfg(); } }
 // Ace Duel order: aces you have not beaten yet first, each group shuffled
 function duelOrder() {
   const sh = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1646,6 +1711,7 @@ function waveLogic(dt) {
   const p = G.player;
   if (run.over) return;
   run.t += dt;
+  if (run.range) { rangeLogic(dt); return; }
   if (run.ring) stormLogic(dt);
   aceLogic();
   if (G.hf) G.hf.pause = run.breakT > 0 || !!run.won;
@@ -3668,6 +3734,7 @@ function extractLogic(dt) {
 }
 
 function finish(win) {
+  if (run.range) { run.over = true; rangeExit(); clearWorld(); makePlayer(); setState('garage'); return; }   // never scored
   run.over = true; stinger(win ? 'win' : 'lose');
   const p = G.player, s = G.stats;
   const acc = s.shots ? Math.min(100, Math.round((s.hits / s.shots) * 100)) : 0;   // flame / disc / beam ticks count per hit
@@ -3725,7 +3792,8 @@ function setState(s) {
   if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
   if (s !== 'play') { mouse.b0 = mouse.b2 = false; thrust(0); }
   if (s === 'garage' || s === 'title' || s === 'exped') clearMinis();   // no escort drone left hovering over the hangar
-  if (s === 'garage') buildGarage();
+  if ((s === 'title' || s === 'garage' || s === 'exped') && (G.rangeBack || G.rangeMk)) rangeExit();   // any way out of the range gives your mission back
+  if (s === 'garage') { buildGarage(); $('gRange').classList.toggle('hidden', !!G.xpStash); }
   if (s === 'title') { buildTitle(); xpTitleBtn(); }
   if (s === 'exped') buildExp();
   if (s === 'pause') { const xl = !!(G.xp && G.xp.node); $('pRestart').classList.toggle('hidden', xl); $('pGarage').classList.toggle('hidden', xl); $('pAbandon').classList.toggle('hidden', !xl); }
@@ -3760,9 +3828,10 @@ $('xBack').onclick = () => { sfx('ui'); setState('title'); };
 $('mBack').onclick = () => { sfx('ui'); setState('title'); };
 $('gGo').onclick = uiSortie;
 $('gBack').onclick = () => { sfx('ui'); saveCfg(); setState('title'); };
+$('gRange').onclick = rangeEnter;
 $('pResume').onclick = resume;
 $('pRestart').onclick = sortie;
-$('pGarage').onclick = () => { clearWorld(); makePlayer(); setState('garage'); };
+$('pGarage').onclick = () => { rangeExit(); clearWorld(); makePlayer(); setState('garage'); };
 // an expedition node's result hides these two, but a script can still click them (the Android shell's back button clicks
 // #rGarage): either one would replay the node or open the hangar with the run's borrowed loadout, so both go back to the map
 const xpResult = () => !!G.xp && !$('rExp').classList.contains('hidden');
@@ -3925,7 +3994,7 @@ const misName = (k) => { const M = MISSIONS[k]; return !M ? k : EN() ? titleCase
 const tagsOf = (k) => { const I = MINFO[k]; return I ? [I.t, I.t2].filter(Boolean) : ['hunt']; };
 const tagName = (t) => (TAGS[t] ? tx(TAGS[t][0], TAGS[t][1]) : t);
 const inChap = (k) => CHAPTERS.some((c) => c.ms.includes(k));
-const groupMs = (c) => (c.special ? c.ms.concat(Object.keys(MISSIONS).filter((k) => !inChap(k))) : c.ms).filter((k) => MISSIONS[k]);
+const groupMs = (c) => (c.special ? c.ms.concat(Object.keys(MISSIONS).filter((k) => !inChap(k) && !MISSIONS[k].range)) : c.ms).filter((k) => MISSIONS[k]);
 const chapOf = (k) => CHAPTERS.find((c) => c.ms.includes(k)) || CHAPTERS.find((c) => c.special);
 const wonM = (k) => { const M = MISSIONS[k]; return !!M && Object.keys(DIFFS).some((d) => save.best[(M.bestKey || k) + '.' + d]); };
 const campWins = () => CHAPTERS.reduce((a, c) => a + (c.special ? 0 : c.ms.filter(wonM).length), 0);
@@ -3989,7 +4058,7 @@ function buildTitle() {
   }
   const c0 = el.firstElementChild, rh = c0 ? c0.offsetHeight : 0;
   if (rh) { el.style.maxHeight = (rh * 3 + 5 * 2 + 7 + 2) + 'px'; el.scrollTop = sc; if (!titleScrolled) { titleScrolled = true; const on = el.querySelector('.mis.on'); if (on && on.offsetTop + rh > el.clientHeight + el.scrollTop) el.scrollTop = on.offsetTop - 7; } }
-  $('tMisN').textContent = tx(`战役 ${wins} / ${campTotal()} 胜 · 共 ${Object.keys(MISSIONS).length} 个任务`, `${wins} / ${campTotal()} campaign wins · ${Object.keys(MISSIONS).length} missions`);
+  $('tMisN').textContent = tx(`战役 ${wins} / ${campTotal()} 胜 · 共 ${Object.keys(MISSIONS).length - 1} 个任务`, `${wins} / ${campTotal()} campaign wins · ${Object.keys(MISSIONS).length - 1} missions`);
   // briefing
   const I = MINFO[sel] || {}, SM = MISSIONS[sel];
   $('tBrief').innerHTML = `<div class="bn">${misName(sel)}${EN() ? '' : `<span class="en">${SM.en}</span>`}${tagsOf(sel).map((t) => `<span class="tg">${tagName(t)}</span>`).join('')}</div>`
@@ -4575,7 +4644,8 @@ function drawHUD(dt) {
   $('stormVig').style.opacity = run.ring && run.ring.out > 0 && G.player.alive ? Math.min(0.9, 0.4 + run.ring.out / 40 + Math.sin(performance.now() / 140) * 0.06).toFixed(2) : '0';
   $('hurt').style.opacity = Math.min(0.9, G.hud.hurt + (hpK < 0.25 ? 0.25 + Math.sin(performance.now() / 180) * 0.1 : 0)).toFixed(2);
   // waves / boss
-  if (run.wave >= 0) {
+  if (run.range && G.range) { $('waveTitle').textContent = 'FIRING RANGE'; $('waveSub').textContent = rangeSub(); }
+  else if (run.wave >= 0) {
     $('waveTitle').textContent = curWave().title;
     const left = G.enemies.filter((e) => e.alive).length;
     const rl = G.enemies.filter((e) => e.kind === 'relay' && e.alive).length;
@@ -5259,7 +5329,7 @@ window.__iv = {
   G, cam, cfg, auto, run, fx,
   ace: (id) => aceSpawn(id),
   state: () => state,
-  start: (o = {}) => { Object.assign(cfg, o); sortie(); if (!pointerLocked) freeMouse = true; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; },
+  start: (o = {}) => { if (o.mission === 'range' && cfg.mission !== 'range' && !G.rangeBack) G.rangeBack = cfg.mission; Object.assign(cfg, o); sortie(); if (!pointerLocked) freeMouse = true; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; },
   step: (n = 1) => { for (let i = 0; i < n; i++) step(1 / 60); render(1 / 60); },
   sim: (sec) => { auto.on = true; const n = Math.round(sec * 60); for (let i = 0; i < n && !run.over; i++) step(1 / 60); render(1 / 60); return { t: run.t.toFixed(1), wave: run.wave, hp: Math.round(G.player.hp), kills: G.stats.kills, alive: G.enemies.filter((e) => e.alive).length, over: run.over, state }; },
   capture: (name = 'shot.jpg', w = 1280, h = 720) => {

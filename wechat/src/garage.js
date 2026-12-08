@@ -44,7 +44,7 @@ function items() {
     }
     return out;
   }
-  if (GS.tab === 'arm') return kids(SLOTS[GS.slot][0]).map(optItem);
+  if (GS.tab === 'arm') return [{ kind: 'opt', name: '▶ 试射场', desc: '带着现在的配装打不会还手的靶机 · 不会受伤 · 显示每秒伤害', on: false, go: () => ctx.startMission('range') }].concat(kids(SLOTS[GS.slot][0]).map(optItem));
   if (GS.tab === 'frame') {
     const fr = Object.values(FRAMES);   // the DOM option only carries the English name as its subtitle
     // a frame not owned yet: main.js writes '<cost> C · …' in its <small> and marks it 'buy' or 'nocr' (zh() would drop the price)

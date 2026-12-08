@@ -2034,6 +2034,30 @@ function blockedSlide(e) {
   e.slideT = 2.5; e.stT = 3; (e.slideFrom || (e.slideFrom = new V3())).copy(e.pos);
 }
 
+// v75 firing range: target dummies that never shoot back. kind 'dummy' stays out of kill tallies, credits and medals.
+// o: { kit, hp, r, cy (centre height), scale, move: 'still' | 'strafe' | 'orbit', amp, w }
+export class Dummy extends Enemy {
+  constructor(pos, o) {
+    super('dummy', o.kit, pos, o.hp, o.r); this.boom = 0.5; this.o = o; this.home = pos.clone(); this.ph = Math.random() * 6;
+    this.maxHp = this.hp = o.hp;   // fixed HP: the difficulty setting does not scale range targets
+    if (o.scale) this.obj.scale.setScalar(o.scale);
+    this.place(0);
+  }
+  place(dt) {
+    const o = this.o, H = this.home; this.ph += dt;
+    if (o.move === 'strafe') this.pos.set(H.x + Math.sin(this.ph * (o.w || 0.55)) * o.amp, H.y, H.z);
+    else if (o.move === 'orbit') { const a = this.ph * (o.w || 0.4); this.pos.set(H.x + Math.cos(a) * o.amp, H.y + Math.sin(this.ph * 0.9) * 1.5, H.z + Math.sin(a) * o.amp); }
+    else this.pos.copy(H);   // knockback and pulls snap back home
+    const p = G.player;
+    if (p) this.obj.rotation.y = Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z));   // kit fronts point down -Z
+    this.c.set(this.pos.x, this.pos.y + (o.cy || 0), this.pos.z);
+  }
+  update(dt) {
+    this.place(dt);
+    for (let i = 1; i <= 4; i++) if (this.n['E_Rotor' + i]) this.n['E_Rotor' + i].rotation.y += dt * 40;
+  }
+}
+
 export class Walker extends Enemy {
   constructor(pos) {
     super('walker', 'E_Walker', pos, 700, 2.8); this.boom = 1.4;
