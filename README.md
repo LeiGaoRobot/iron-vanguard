@@ -15,9 +15,44 @@ An original third-person mech action game, inspired by the gameplay in x.com/Bey
 | Single-file build | `python build_dist.py` → `dist/index.html` (inline import map, 2.4 MB) + `dist/artifact.html` (body-only, jsDelivr `+esm`, 1.3 MB) |
 | Test the single-file build | launch.json `mech-arena-dist` → http://localhost:8213 |
 | Screenshot receiver | `python shot_server.py` (8212), writes to `shots/`; `python sheet.py` combines them into a contact sheet |
-| Crash / NaN sweep | dev page console: `const S = await import('/smoke.js'); S.smoke({ from: 0, n: 7, secs: 120 })`, see below |
+| **Regression test** | `node tools/regress.mjs` (dev build) · `--target dist` after `build_dist.py` · `--quick` while working · `--selftest` after changing the tool; see below |
+| Crash / NaN sweep by hand | dev page console: `const S = await import('/smoke.js'); S.smoke({ from: 0, n: 7, secs: 120 })`, see below |
+
+### Regression test (`tools/regress.mjs`, 2026-12-09)
+
+One command, no dependencies beyond Node 22+ and an installed Chrome or Edge: it serves the build itself (one origin per page, so saves do not mix), drives headless Chrome over the DevTools protocol and exits 1 if anything fails. **Run it before every commit that touches `site/`, and with `--target dist` before publishing.** The default run takes about three minutes; results go to `tools/out/regress-<target>.json` (git-ignored).
+
+| Step | What fails it |
+|---|---|
+| `boot` | the page does not reach the title, a request fails, or anything is logged as an error while loading |
+| `ui` | an exception or `console.error` while clicking through every screen with the real buttons (hangar, medals, career, codex, settings, help, contracts, expedition, pause, both result pages, custom battle, draft), in zh and en; also checks that the local error log records a planted error |
+| `layout` | at 1280x720: a menu that should not scroll does (title page with every chapter tab and all 77 mission cards selected in turn, pause, result, draft, contracts, custom, help), a clipped mission name, a button that cannot be reached |
+| `phone` | at 844x390 with touch and a phone user agent: the same no-scroll and reachability checks (the page zooms its cards to fit, see below), a touch control off screen, an error in a 30 s fight |
+| `leak` | a mission flown four times in a row leaves uploaded geometries, textures, scene nodes or heap behind after **each** of the last two runs (12 missions by default, `--leak-all` for all, `--why` prints the source line that created what was left) |
+| `sweep` | every mission for 60 s on the autopilot with rotating weapons, frames and parts (all 36 arm and 40 shoulder weapons are used): an exception in the step, a dropped non-finite hit (`G.nanHits`), a non-finite position, broken stats, any page error |
+| `balance` (opt-in) | nothing fails; `--balance --runs 2` flies every mission on normal without armour top-up with two builds and writes `tools/out/balance-<target>.md` (wins, time, armour left, top damage sources). It flags missions never won or timed out. Read it as "which missions stand out": the autopilot dodges better and aims worse than a person |
+
+Flags: `--quick` (20 s a mission) · `--full` (150 s, reaches most bosses) · `--secs N` · `--only a,b` · `--steps sweep,leak` · `--target dev,dist,docs` · `--jobs N` (pages in parallel, default 3) · `--lang zh,en` · `--shots` (a screenshot of every screen to `tools/out/shots/`) · `--headed` · `--diff hard` · `--rot N` (shift the loadout rotation).
+
+`--selftest` breaks the game on purpose (an exception in the step, a NaN hit, a NaN position, a console error, an exception in a frame, a title page too tall, a button pushed off screen, the scene cleanup disabled) and checks that each is reported: 9/9. A check that cannot fail is worth nothing, so run it after editing the tool.
+
+What it does not cover: how the game feels, real GPUs and real phones, audio, the WeChat build (it has its own `wechat/sim`), and balance for humans.
+
+What the first runs found (all fixed the same day):
+- **Every sortie leaked its whole arena.** `ensureArena()` took the old arena off the scene without freeing its GPU buffers, and picking a mission card on the title page builds an arena too; a renderer process reached about 3 GB after 25 missions. Now `disposeTree()` frees an arena when it is replaced, and `scene.remove` is wrapped so that everything a run takes off the scene is remembered and freed by `clearWorld()` (`sweepGone`). Mission code only has to `scene.remove()` its objects. Kit geometries are shared and skipped (`kitGeo`); a pooled object that is detached at that moment is simply uploaded again on its next draw.
+- The English result page overflowed 720p by 22 px (`.res b` line height).
+- **Dune Leviathan** was won 1 time in 16 by the autopilot, and the top damage source in every loss was the drones, not the worm: the Leviathan no longer calls the generic three second-phase drones (`isLev`), the final wave has 2 drones and 1 burrower (was 3 and 2), wave 3 has 1 drone (was 2). Now 6/16.
+- `rescue` lost 4 of 4 in the first sweep and won 8 of 12 in the second with nothing changed: four runs of a high-variance mission prove nothing, fly at least a dozen before touching numbers.
+
+### Local error log and small-screen fit (2026-12-09, `site/index.html`)
+
+- **Error log**: uncaught errors and rejected promises are kept in `localStorage` (`ironvanguard.errlog.v1`, the last 30, repeats folded into a count) with the game state, mission and loadout. Settings › Save data has "Copy error log" and "Clear". After 20 errors in 3 s (a broken frame loop) a bar offers a reload. Nothing is sent anywhere; a player has to paste the log to report it. `window.__ivErr = { list, text, add, clear }`.
+- **Phone browsers**: when the short side of the window is under 600 px the page zooms each visible card to fit (title, pause, result, draft, contracts, custom) and scales the long scrolling pages (hangar, medals, settings, help) to 0.6-1. It is the Android build's fitter moved into the page; under `html.apk` the page's own copy stays off. A `MutationObserver` on the overlays fits a screen before its first paint.
 
 ### Smoke sweep (`site/smoke.js`, dev server only)
+
+Superseded by `tools/regress.mjs` for routine use; still handy from a `javascript_tool` call when the dev page is already open.
+
 
 Runs missions back to back with the autopilot (`__iv.start` + 15 s chunks of `__iv.sim`, armour topped up so a run reaches its boss) and returns only the failures: an exception (first stack lines), dropped non-finite hits (`G.nanHits`, with the label and stack of the first one), or a non-finite player position. Weapons rotate through `ARM_KEYS` / `SHOULDER_KEYS` by mission index plus `rot`; `wing: true` hires the wingman, `kit: true` owns every frame and part and rotates them per mission; `only: ['tloop', ...]` picks missions; `S.restore()` puts back the save fields those options changed. About 7 missions x 120 s fit in one `javascript_tool` call; give the window a real size first (a 0-wide viewport makes every aim point NaN). It is not in `build_dist.py`'s module list, so it never ships. Found so far: the Colossus body without `hit()` (expedition day), the RG-9 array damage NaN (v78.2) and the RB-3 repair beam writing a getter-only `hp` on wingmen, freed allies and Time Loop echoes (2026-12-08).
 

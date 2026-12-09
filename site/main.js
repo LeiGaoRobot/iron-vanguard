@@ -119,8 +119,8 @@ const MISSIONS = {
   dune: { name: T_('沙海 · 巨虫'), en: 'DUNE LEVIATHAN', desc: T_('无边沙海 · 沙下有东西在追着震动走 · 红圈是它破土的位置 · 终波头目「沙海巨虫」'), seed: 211, env: 'dune', reward: 5800, waves: [
     { title: 'WAVE 1', sub: T_('沙海 · 地面在动 · 红圈出现立刻离开'), spawn: { walker: 3, drone: 3, burrower: 3, crawler: 6, gunship: 1 } },
     { title: 'WAVE 2', sub: T_('沙暴中的炮火 · 用烟幕或建筑挡住视线'), spawn: { walker: 2, burrower: 3, gunship: 1, howitzer: 1, bulwark: 1, drone: 2 } },
-    { title: 'WAVE 3', sub: T_('敌方机甲小队 · 钻地虫掩护'), spawn: { raider: 2, lancer: 1, burrower: 2, mender: 1, sapper: 1, drone: 2 } },
-    { title: 'FINAL WAVE', sub: T_('「沙海巨虫」破沙而出 · 它露出身体时才能被击中 · 头部受伤更重'), spawn: { leviathan: 1, drone: 3, burrower: 2 } },
+    { title: 'WAVE 3', sub: T_('敌方机甲小队 · 钻地虫掩护'), spawn: { raider: 2, lancer: 1, burrower: 2, mender: 1, sapper: 1, drone: 1 } },
+    { title: 'FINAL WAVE', sub: T_('「沙海巨虫」破沙而出 · 它露出身体时才能被击中 · 头部受伤更重'), spawn: { leviathan: 1, drone: 2, burrower: 1 } },
   ] },
   toxic: { name: T_('毒沼 · 化工厂'), en: 'TOXIC WORKS', desc: T_('泄漏的化工厂 · 绿色酸雾随风飘移，雾里持续腐蚀装甲（敌机同样）· 「栅栏机」两两拉起激光栅栏横扫 · 头目「暴君」'), seed: 231, env: 'toxic', acid: 5, reward: 6000, waves: [
     { title: 'WAVE 1', sub: T_('泄漏区 · 红线闪烁就是栅栏要扫过来了 · 起跳越过它，别站在绿雾里'), spawn: { fencer: 2, walker: 2, drone: 3, crawler: 6 } },
@@ -761,10 +761,27 @@ function applyAtmo(E) {
   R.vis.value = THREE.MathUtils.clamp((E.fog[1] - 180) / 380, 0, 0.92); R.lit.value = THREE.MathUtils.clamp(hl * 1.6 + 0.15, 0.1, 1.2);
 }
 let arenaKey = '';
+// Free the GPU buffers under a group that has left the scene. Every sortie builds a new arena (and so does picking a
+// mission on the title page): without this each one stayed in memory and a long session grew by gigabytes.
+// Kit geometries are shared by every clone, so they are kept (boot fills kitGeo).
+// A geometry or canvas texture that something else still uses is simply uploaded again by three.js on its next draw.
+const kitGeo = new WeakSet(), gone = new Set();
+function disposeTree(root) {
+  root.traverse((o) => {
+    if (o.geometry && !kitGeo.has(o.geometry)) o.geometry.dispose();
+    if (o.isInstancedMesh) o.dispose();
+    const m = o.material;
+    if (m) for (const q of Array.isArray(m) ? m : [m]) if (q.map && q.map.isCanvasTexture) q.map.dispose();   // name tags, labels
+  });
+}
+function sweepGone() {
+  for (const o of gone) if (!o.parent) disposeTree(o);
+  gone.clear();
+}
 function ensureArena() {
   const M = MISSIONS[cfg.mission], key = M.seed + M.env;
   if (key === arenaKey && arenaGroup) return;
-  if (arenaGroup) scene.remove(arenaGroup);
+  if (arenaGroup) { scene.remove(arenaGroup); disposeTree(arenaGroup); }
   PLAT.R = M.platform || 0; asc = null; tide = null; WATER.on = false; WATER.y = -50; ridge.visible = !PLAT.R || !!M.glad;
   arenaGroup = buildArena(scene, M.seed, M.env, M.path || M.track || (M.highway || M.lane ? Object.assign([[-ARENA - 40, 0], [ARENA + 40, 0]], { wide: M.lane ? 22 : 28 }) : null), M.zones ? (M.evac ? [...M.zones, M.evac] : M.zones) : M.cranes ? M.cranes.map((c) => [c[0], c[1]]) : M.sites || null); arenaKey = key;
   applyEnv(M.env);
@@ -905,6 +922,9 @@ function resize() {
 addEventListener('resize', resize);
 
 G.scene = scene; G.camera = camera; G.renderer = renderer; G.composer = composer; G.bloom = bloom;
+// Whatever a run takes off the scene (dead enemies, mission props, one-off effect meshes) is remembered here, and
+// clearWorld() frees the GPU buffers of what is still detached. Mission code only has to scene.remove() its objects.
+{ const rm = scene.remove.bind(scene); scene.remove = (...a) => { for (const o of a) if (o && o.isObject3D) gone.add(o); return rm(...a); }; }
 const fx = new FX(scene); G.fx = fx; fx.lightRefs = { sun, hemi, dir: SUN_DIR };
 
 // footprints: [strength, r, g, b] - strong in snow / sand / dust, faint scuffs on hard ground; rgb is the print colour
@@ -1348,6 +1368,7 @@ function clearWorld() {
   G.enemies.length = 0; G.shots.length = 0; G.queue.length = 0; clearMinis(); clearMines(); snipeSaid = false; G.mendSaid = false; G.mineSaid = false; G.jamSaid = false; G.jammed = null; clearZones();
   for (const k of G.pickups) scene.remove(k.o);
   G.pickups.length = 0;
+  sweepGone();
 }
 
 function newGame() {
@@ -1715,7 +1736,7 @@ G.onBossPhase = (b) => {
   G.impact(b.c, null, 1.3, 0.09);
   banner(b.B.phase2[0], b.B.phase2[1], true); sfx('alarm');
   if (b.type === 'echo') { for (let k = 0; k < 2; k++) { const a = Math.random() * 6.28; const q = new V3(b.pos.x + Math.cos(a) * 9, 0, b.pos.z + Math.sin(a) * 9); if (pointInSolid(q.clone().setY(1.5), 3)) q.copy(spot(30, 50)); new Boss(q, mctx, 'shard', 1); fx.flash(q.clone().setY(3), 0xff40e0, 40, 30, 0.4); fx.ring(q, null, 1, 10, 0.5, 0xff40e0); } return; }
-  if (!b.isTrain && !b.isBeast && !run.ball) for (let k = 0; k < 3; k++) new Drone(spot(50, 90, true));
+  if (!b.isTrain && !b.isBeast && !b.isLev && !run.ball) for (let k = 0; k < 3; k++) new Drone(spot(50, 90, true));   // the Leviathan's second phase is its surface swim and acid
 };
 G.onRelayCall = (r) => {
   if (G.enemies.filter((e) => e.kind === 'drone' && e.alive).length >= 7) return;
@@ -6044,7 +6065,8 @@ lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name,
 (async () => {
   try {
     await loadKit('./assets/kit.glb?v=81');
-    await loadParts('./assets/parts.glb?v=6');
+    const kit = await loadParts('./assets/parts.glb?v=6');
+    for (const k in kit) if (kit[k] && kit[k].traverse) kit[k].traverse((o) => { if (o.geometry) kitGeo.add(o.geometry); });
     ensureArena();
     makePlayer();
     setState('title');

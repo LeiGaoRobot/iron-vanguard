@@ -3,3 +3,4 @@ closeups/
 dist/
 __pycache__/
 *.blend1
+tools/out/

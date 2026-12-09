@@ -218,7 +218,7 @@ button.primary:hover { background: #9af0ff; }
 .stats b { color: var(--ink); }
 .res { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 15px; margin-top: 14px; }
 .res span { color: var(--dim); }
-.res b { font-family: var(--num); font-size: 20px; text-align: right; }
+.res b { font-family: var(--num); font-size: 20px; line-height: 22px; text-align: right; }
 .rank { font-family: var(--num); font-size: 80px; font-weight: 700; color: var(--amber); line-height: 1; float: right; margin-top: -8px; }
 .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--dim); }
 .row input[type=range] { flex: 1; }
@@ -274,6 +274,11 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 .btns.sm { margin-top: 8px; gap: 6px; } .btns.sm button { padding: 6px 12px; font-size: 13px; letter-spacing: 1px; }
 #sCode { width: 100%; box-sizing: border-box; height: 54px; margin-top: 8px; background: #0a131b; color: #cfe6f0; border: 1px solid #35566a; font: 11px/1.3 monospace; resize: vertical; }
 #sMsg { font-size: 12.5px; margin-top: 6px; min-height: 16px; } #sMsg.ok { color: var(--green); } #sMsg.err { color: #ff7a6a; }
+html.small #settings .card { max-height: none; overflow: visible; }   /* zoomed like the hangar; the overlay scrolls instead */
+#sErrRow { align-items: center; } #sErrN { font-size: 12px; color: var(--dim); }
+#sErrOut { width: 100%; box-sizing: border-box; height: 70px; margin-top: 6px; background: #0a131b; color: #cfe6f0; border: 1px solid #35566a; font: 11px/1.3 monospace; }
+#errBar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 99; max-width: min(92vw, 640px); padding: 10px 14px; background: rgba(30, 10, 8, 0.94); border: 1px solid #ff7a6a; color: #ffd9d2; font-size: 13px; line-height: 1.5; display: flex; gap: 12px; align-items: center; }
+#errBar button { flex: none; padding: 6px 12px; font-size: 13px; }
 html.cvd { --green: #56b4e9; --red: #ff7a1a; }
 .mis { text-align: left; padding: 6px 9px; letter-spacing: 0; display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
 .mis b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -534,6 +539,8 @@ body.touchmode #mAlert { top: 30%; }
       <textarea id="sCode" spellcheck="false" placeholder="粘贴存档码，或点「导入存档」选择存档文件" data-en-ph="Paste a save code, or press Import to pick a save file"></textarea>
       <div class="btns sm"><button type="button" id="sApply" data-en="Load this code">读取这段存档码</button></div>
       <div id="sMsg"></div>
+      <div class="btns sm" id="sErrRow"><button type="button" id="sErrCopy" data-en="Copy error log">复制错误日志</button><button type="button" id="sErrClear" data-en="Clear">清空</button><span id="sErrN"></span></div>
+      <textarea id="sErrOut" class="hidden" readonly spellcheck="false"></textarea>
     </div>
     </div>
     <div class="btns"><button class="primary" id="sBack" data-en="BACK">返回</button></div>
@@ -648,6 +655,91 @@ body.touchmode #mAlert { top: 30%; }
 </div>
 
 <div id="loading" class="overlay"><div style="font-family: var(--num); letter-spacing: 4px; color: var(--dim)">LOADING…</div></div>
+<script>
+// Local error log. Uncaught errors are kept in this browser only (last 30, nothing is sent anywhere) so a player
+// can copy them into a bug report from Settings > Save data. A burst of errors means the game loop is throwing
+// every frame: instead of a silent freeze, say so and offer a reload (progress is saved as it is earned).
+(function () {
+  var KEY = 'ironvanguard.errlog.v1', MAX = 30, recent = [], barUp = false;
+  var en = function () { return document.documentElement.lang === 'en'; };
+  var el = function (id) { return document.getElementById(id); };
+  function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function store(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) { /* storage full or blocked */ } }
+  function count() { var n = load().length, s = el('sErrN'); if (s) s.textContent = n ? (en() ? n + ' recorded' : '已记录 ' + n + ' 条') : (en() ? 'no errors recorded' : '没有错误记录'); }
+  function where() { try { var I = window.__iv; return I ? I.state() + ' ' + I.cfg.mission + ' ' + I.cfg.diff + ' ' + I.cfg.frame + ' ' + I.cfg.R + '/' + I.cfg.L + '/' + I.cfg.S : 'boot'; } catch (e) { return '?'; } }
+  function add(msg, stack) {
+    msg = String(msg || 'unknown error').slice(0, 300);
+    var now = Date.now(), a = load(), last = a[a.length - 1];
+    if (last && last.m === msg) { last.n = (last.n || 1) + 1; last.t = now; }   // the same error every frame is one entry with a count
+    else a.push({ t: now, n: 1, m: msg, s: String(stack || '').split('\n').slice(0, 7).join('\n').slice(0, 900), w: where() });
+    store(a); count();
+    recent.push(now); while (recent.length && now - recent[0] > 3000) recent.shift();
+    if (recent.length >= 20 && !barUp) bar();
+  }
+  function text() {
+    var a = load(), out = ['Iron Vanguard error log', new Date().toISOString(), location.origin + location.pathname, navigator.userAgent, ''];
+    for (var i = 0; i < a.length; i++) out.push('#' + (i + 1) + ' ' + new Date(a[i].t).toISOString() + ' x' + a[i].n + ' [' + a[i].w + ']', a[i].m, a[i].s, '');
+    return out.join('\n');
+  }
+  function bar() {
+    barUp = true;
+    var d = document.createElement('div'); d.id = 'errBar';
+    var s = document.createElement('span'); s.textContent = en() ? 'Something went wrong and the game may be stuck. The error was recorded (Settings > Save data > Copy error log). Your progress is saved.' : '游戏出错了，可能已经卡住。错误已记录（设置 → 存档 → 复制错误日志），进度已保存。';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = en() ? 'Reload' : '重新载入'; b.onclick = function () { location.reload(); };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.onclick = function () { d.remove(); };
+    d.appendChild(s); d.appendChild(b); d.appendChild(x); document.body.appendChild(d);
+  }
+  window.addEventListener('error', function (e) { if (e && (e.message || e.error)) add(e.message || e.error, e.error && e.error.stack ? e.error.stack : (e.filename || '') + ':' + (e.lineno || 0)); });
+  window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; add('promise: ' + (r && r.message ? r.message : r), r && r.stack); });
+  el('sErrCopy').onclick = function () {
+    var t = text(), o = el('sErrOut'); o.value = t; o.classList.remove('hidden'); o.focus(); o.select();
+    var done = function (ok) { el('sErrN').textContent = ok ? (en() ? 'copied' : '已复制') : (en() ? 'select the text above and copy it' : '请手动复制上面的文字'); };
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  };
+  el('sErrClear').onclick = function () { store([]); el('sErrOut').classList.add('hidden'); count(); };
+  el('btnSettings').addEventListener('click', count); el('pSettings').addEventListener('click', count);
+  window.__ivErr = { list: load, text: text, add: add, clear: function () { store([]); count(); } };
+  count();
+})();
+</script>
+<script>
+// Small screens (a phone held sideways is 360-430 CSS px tall): the menus are laid out for 1280x720, so zoom each
+// visible card down until it fits. Long pages that scroll anyway (hangar, medals, settings, help) are only scaled.
+// The Android build injects the same fitter (android/build_apk.py, html.apk) and this one then stays out of the way.
+(function () {
+  var root = document.documentElement;
+  function small() { return !root.classList.contains('apk') && Math.min(innerWidth, innerHeight) < 600; }
+  function fit() {
+    var on = small(), ov = document.querySelectorAll('.overlay');
+    root.classList.toggle('small', on);
+    for (var i = 0; i < ov.length; i++) {
+      var o = ov[i], c = o.firstElementChild;
+      if (!c || !c.classList.contains('card')) continue;
+      if (!on) { if (c.dataset.fit) { c.style.zoom = ''; delete c.dataset.fit; } continue; }
+      if (o.classList.contains('hidden')) continue;
+      c.dataset.fit = '1';
+      if (o.id === 'garage' || o.id === 'medals' || o.id === 'settings' || o.id === 'help' || o.id === 'codex' || o.id === 'career') {
+        c.style.zoom = Math.max(0.6, Math.min(1, innerHeight / 640, innerWidth / 1280 * 1.4)).toFixed(3);
+        continue;
+      }
+      c.style.zoom = 1;   // measure at natural size, then zoom in the same task (no flicker)
+      var s = getComputedStyle(o);
+      var ah = innerHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - 4;
+      var aw = innerWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 4;
+      c.style.zoom = Math.max(0.45, Math.min(1, ah / c.scrollHeight * 0.985, aw / c.scrollWidth)).toFixed(3);   // text re-wraps a little once zoomed
+    }
+  }
+  if (root.classList.contains('apk')) return;
+  addEventListener('resize', fit);
+  setInterval(fit, 400);   // content that grows while a screen is open (lists filling in, a language switch)
+  addEventListener('DOMContentLoaded', function () {
+    fit();
+    // a screen that has just been shown is fitted before its first paint
+    var mo = new MutationObserver(fit), ov = document.querySelectorAll('.overlay');
+    for (var i = 0; i < ov.length; i++) mo.observe(ov[i], { attributes: true, attributeFilter: ['class'] });
+  });
+})();
+</script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
