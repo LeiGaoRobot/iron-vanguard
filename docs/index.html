@@ -2941,6 +2941,40 @@ const ringTex = canvasTex(128, (g, s) => {
   r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.75, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = r; g.fillRect(0, 0, s, s);
 });
+// ground cracks: one random radial crack pattern drawn twice - dark lines on white (multiply layer) and soft
+// white cores on black (the molten / charged glow that cools away)
+const [crackTex, crackGlowTex] = (() => {
+  const s = 512, c = s / 2;
+  const mk = (bg) => { const cv = document.createElement('canvas'); cv.width = cv.height = s; const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, s, s); g.lineCap = 'round'; g.lineJoin = 'round'; return [cv, g]; };
+  const [c1, g1] = mk('#fff'), [c2, g2] = mk('#000');
+  let sd = 11; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  let gr = g1.createRadialGradient(c, c, 0, c, c, s * 0.16); gr.addColorStop(0, 'rgba(20,18,16,0.85)'); gr.addColorStop(0.6, 'rgba(60,56,52,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g1.fillStyle = gr; g1.fillRect(0, 0, s, s);
+  gr = g2.createRadialGradient(c, c, 0, c, c, s * 0.09); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, s, s);
+  const line = (x, y, a, len, w, depth) => {
+    const n = Math.max(3, Math.round(len / 9)); let px = x, py = y;
+    for (let i = 0; i < n; i++) {
+      a += (r() - 0.5) * 0.7; const k = 1 - i / n, nx = px + Math.cos(a) * len / n, ny = py + Math.sin(a) * len / n, ww = w * (0.25 + 0.75 * k);
+      g1.strokeStyle = 'rgba(10,8,7,0.95)'; g1.lineWidth = ww; g1.beginPath(); g1.moveTo(px, py); g1.lineTo(nx, ny); g1.stroke();
+      g2.strokeStyle = '#fff'; g2.lineWidth = Math.max(1.5, ww * 0.55); g2.shadowColor = '#fff'; g2.shadowBlur = 14 * k; g2.beginPath(); g2.moveTo(px, py); g2.lineTo(nx, ny); g2.stroke();
+      if (depth < 2 && r() < 0.16) line(nx, ny, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), len * (0.3 + r() * 0.3) * k, ww * 0.8, depth + 1);
+      px = nx; py = ny;
+    }
+  };
+  const N = 8 + Math.floor(r() * 3);
+  for (let i = 0; i < N; i++) { const a = i / N * 6.283 + (r() - 0.5) * 0.5; line(c + Math.cos(a) * 10, c + Math.sin(a) * 10, a, s * (0.26 + r() * 0.2), 15 + r() * 9, 0); }
+  for (let i = 0; i < 3; i++) {   // broken concentric rings where the ground buckled
+    const R = s * (0.14 + i * 0.07 + r() * 0.03), a0 = r() * 6.283, L = 0.8 + r() * 1.4;
+    for (const [g, col, w] of [[g1, 'rgba(10,8,7,0.85)', 7], [g2, '#fff', 3]]) { g.strokeStyle = col; g.lineWidth = w; g.shadowBlur = 0; g.beginPath(); for (let k = 0; k <= 12; k++) { const a = a0 + L * k / 12, rr = R * (1 + (r() - 0.5) * 0.08); k ? g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr) : g.moveTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); } g.stroke(); }
+  }
+  g1.globalCompositeOperation = 'lighter';
+  const e = g1.createRadialGradient(c, c, s * 0.36, c, c, s * 0.5); e.addColorStop(0, 'rgba(255,255,255,0)'); e.addColorStop(1, 'rgba(255,255,255,1)');
+  g1.fillStyle = e; g1.fillRect(0, 0, s, s);
+  const t1 = new THREE.CanvasTexture(c1); t1.colorSpace = THREE.SRGBColorSpace; t1.anisotropy = 4;
+  const t2 = new THREE.CanvasTexture(c2); t2.anisotropy = 4;
+  return [t1, t2];
+})();
 // impact / footprint atlas, alpha-blended so a strike reads on both pale floors (dark core, scorch) and dark walls
 // (pale chipped rim). left tile: bullet strike; right tile: mech sole (white, tinted per ground) with tread bars and toe claws
 const markTex = (() => {
@@ -3090,7 +3124,7 @@ class FX {
     const q = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateX(Math.PI / 2);   // along +z, width x
     const q2 = q.clone().rotateZ(Math.PI / 2);
     const geo = mergeTwo(q, q2);
-    this.streakCap = 900;
+    this.streakCap = 1400;
     this.streakMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: lineTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }), this.streakCap);
     this.streakMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.streakCap * 3), 3);
     this.streakMesh.frustumCulled = false; this.streakMesh.renderOrder = 3;
@@ -3158,9 +3192,14 @@ class FX {
     scene.add(this.debMesh);
     this.deb = [];
     this._eu = new THREE.Euler(); this._dq = new THREE.Quaternion();
-    // flash lights (fixed count so shaders never recompile)
+    // swept blade ribbons, ground cracks, erupting rock / ice shards
+    this.ribbons = []; for (let i = 0; i < 6; i++) this.ribbons.push(makeRibbon(scene));
+    this.cracks = makeCracks(scene, 28); this._lfT = -1;
+    this.shardPools = { rock: makeShards(scene, 'rock', 120), ice: makeShards(scene, 'ice', 120) };
+    // flash lights (fixed count so shaders never recompile); touch devices keep the old 5
     this.lights = [];
-    for (let i = 0; i < 5; i++) {
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    for (let i = 0; i < (coarse ? 5 : 8); i++) {
       const l = new THREE.PointLight(0xffaa55, 0, 20, 1.6); scene.add(l);
       this.lights.push({ l, t: 0, life: 1, i0: 0 });
     }
@@ -3269,21 +3308,23 @@ class FX {
     if (life > 0) this.streaks.push(s); else this.frameStreaks.push(s);
     return s;
   }
+  // jagged bolt by midpoint displacement with a few forks; `jag` (m) sets how far it wanders. The glow layer takes the
+  // bolt's own hue. Lights the ground where it lands (at most every 0.08 s, so chain zaps do not hog the flash pool).
   lightning(a, b, color = 0x9ff6ff, width = 0.35, life = 0.12, jag = 1.6) {
-    const n = Math.max(4, Math.round(a.distanceTo(b) / 2.2));
-    let prev = a.clone();
-    const tmp = new THREE.Vector3();
-    for (let i = 1; i <= n; i++) {
-      tmp.lerpVectors(a, b, i / n);
-      if (i < n) { tmp.x += (Math.random() - 0.5) * jag; tmp.y += (Math.random() - 0.5) * jag; tmp.z += (Math.random() - 0.5) * jag; }
-      this.streak(prev, tmp, width, color, life);
-      this.streak(prev, tmp, width * 3.5, 0x2a7fff, life);
-      if (Math.random() < 0.25 && i < n) {
-        const br = tmp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4));
-        this.streak(tmp, br, width * 0.6, color, life * 0.8);
-      }
-      prev = tmp.clone();
+    const L = a.distanceTo(b); if (!(L > 0.05)) return;
+    const depth = Math.max(2, Math.min(5, Math.ceil(Math.log2(L / 1.6))));
+    const pts = boltPath(a, b, Math.min(jag * 0.9, L * 0.22), depth);
+    _c0.set(color); const glow = _c1.setRGB(_c0.r * 0.35, _c0.g * 0.45, Math.min(1, _c0.b * 0.6 + 0.25)).getHex();
+    for (let i = 1; i < pts.length; i++) { this.streak(pts[i - 1], pts[i], width, color, life); this.streak(pts[i - 1], pts[i], width * 3.2, glow, life); }
+    const forks = L < 6 ? 0 : (L < 25 ? 1 : 2) + (Math.random() < 0.5 ? 1 : 0);
+    for (let f = 0; f < forks; f++) {
+      const i = 1 + Math.floor(Math.random() * (pts.length - 2)), o = pts[i];
+      const d = _fv.subVectors(b, a).normalize();
+      const end = o.clone().addScaledVector(d, L * (0.12 + Math.random() * 0.18)).add(_fw.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(L * 0.22));
+      const fp = boltPath(o, end, Math.min(jag * 0.6, L * 0.08), Math.max(1, depth - 2));
+      for (let k = 1; k < fp.length; k++) this.streak(fp[k - 1], fp[k], width * 0.55 * (1 - k / fp.length * 0.6), color, life * 0.8);
     }
+    if (this.time - this._lfT > 0.08) { this._lfT = this.time; this.flash(b, color, 6 + 18 * width, 10 + 16 * width, Math.max(0.08, life)); }
   }
 
   // ---------------- rings / decals / lights
@@ -3347,6 +3388,94 @@ class FX {
     let L = this.lights[0];
     for (const l of this.lights) { if (l.l.intensity <= 0.01) { L = l; break; } if (l.t / l.life > L.t / L.life) L = l; }
     L.l.position.copy(pos); L.l.color.set(color); L.l.distance = dist; L.i0 = intensity * 4; L.l.intensity = L.i0; L.t = 0; L.life = life;
+  }
+
+  // blade swing: a crescent ribbon swept along an arc. c = pivot, fwd / right / up = unit axes, R = reach,
+  // side = +1 / -1 swing direction, tilt = how far the arc leans. The head sweeps in `sweep` s and the trail fades by `life`.
+  slash(o) {
+    const Rb = this.ribbons.find((r) => !r.m.visible) || this.ribbons.reduce((x, y) => (x.t > y.t ? x : y));
+    const R = o.R, side = o.side || 1, tilt = o.tilt || 0, arc = o.arc || 2.6, wf = o.w ?? 0.5, P = Rb.pos, N = RIB_SEG;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, a = (u - 0.5) * arc, taper = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.55);
+      const lift = Math.sin(a) * tilt * R * 0.5 + 0.3;
+      for (let j = 0; j < 2; j++) {
+        const rr = j ? R * 1.04 : R * (1 - wf * taper), k = (i * 2 + j) * 3, ly = lift - (j ? 0 : R * 0.2 * taper);
+        P[k] = o.c.x + o.fwd.x * Math.cos(a) * rr + o.right.x * Math.sin(a) * rr * side + o.up.x * ly;
+        P[k + 1] = o.c.y + o.fwd.y * Math.cos(a) * rr + o.right.y * Math.sin(a) * rr * side + o.up.y * ly;
+        P[k + 2] = o.c.z + o.fwd.z * Math.cos(a) * rr + o.right.z * Math.sin(a) * rr * side + o.up.z * ly;
+      }
+    }
+    Rb.geo.attributes.position.needsUpdate = true; Rb.geo.computeBoundingSphere();
+    Rb.m.visible = true; Rb.t = 0; Rb.sweep = o.sweep || 0.11; Rb.life = o.life || 0.34; Rb.emitted = 0;
+    Rb.col.set(o.color ?? 0x48d8ff); Rb.core.set(o.core ?? 0xf0ffff);
+    const U = Rb.m.material.uniforms; U.uC.value.copy(Rb.col); U.uCore.value.copy(Rb.core); U.uSeed.value = Math.random() * 50; U.uH.value = 0; U.uA.value = 1;
+    const m = N >> 1; this.flash(_fv.set(P[m * 6 + 3], P[m * 6 + 4], P[m * 6 + 5]), o.color ?? 0x48d8ff, 16, 18, 0.16);
+  }
+  // radial ground cracks with a glow that cools (heat 0..1, colour = molten orange / electric blue / ...). pos = ground point
+  crack(pos, r, color = 0xff7a30, heat = 1) {
+    const C = this.cracks, i = C.n % C.cap; C.n++;
+    this._m.compose(this._v.set(pos.x, pos.y + 0.04 + (i % 5) * 0.003, pos.z), this._q.setFromAxisAngle(_up0, Math.random() * 6.283), this._s.set(r * 2, 1, r * 2));
+    C.mesh.setMatrixAt(i, this._m); C.mesh.instanceMatrix.needsUpdate = true;
+    C.mesh.setColorAt(i, _c0.set(color)); C.mesh.instanceColor.needsUpdate = true;
+    C.age[i] = 0; C.heat[i] = heat; C.mesh.count = C.glow.count = Math.min(C.cap, C.n);
+  }
+  // shards that burst out of the ground. kind 'rock' (slabs that sink back) or 'ice' (crystals that shatter).
+  // Around pos in a ring of radius r, or along dir for len metres as a travelling wave (speed m/s).
+  shards(pos, o = {}) {
+    const kind = o.kind || 'rock', S = this.shardPools[kind], n = o.n ?? 8, r = o.r ?? 3, h = o.h ?? 2.6;
+    for (let i = 0; i < n; i++) {
+      let x, z, dl = 0, ax, az;
+      if (o.dir) {
+        const along = (o.len || 8) * (i + Math.random() * 0.6) / n, lat = (Math.random() - 0.5) * 2 * (o.spread ?? 1.2);
+        x = pos.x + o.dir.x * along - o.dir.z * lat; z = pos.z + o.dir.z * along + o.dir.x * lat; dl = along / (o.speed || 40);
+        ax = -o.dir.z * Math.sign(lat || 1); az = o.dir.x * Math.sign(lat || 1);
+      } else {
+        const a = Math.random() * 6.283, d = r * (0.35 + Math.sqrt(Math.random()) * 0.65);
+        x = pos.x + Math.cos(a) * d; z = pos.z + Math.sin(a) * d; dl = d / (o.speed || 60); ax = Math.cos(a); az = Math.sin(a);
+      }
+      const sh = S.free.pop() || {}; const hh = h * (0.45 + Math.random() * 0.75) * (o.dir ? 1 : 1.15 - 0.5 * Math.hypot(x - pos.x, z - pos.z) / Math.max(0.1, r));
+      const lean = (o.lean ?? 0.45) * (0.5 + Math.random());
+      _e.set(az * lean + (Math.random() - 0.5) * 0.3, Math.random() * 6.283, -ax * lean + (Math.random() - 0.5) * 0.3, 'YXZ');
+      sh.q = (sh.q || new THREE.Quaternion()).setFromEuler(_e);
+      _e.set(0, Math.random() * 6.283, 0); sh.q.multiply(_qq.setFromEuler(_e));
+      const w = kind === 'ice' ? hh * (0.2 + Math.random() * 0.12) : hh * (0.35 + Math.random() * 0.3);
+      Object.assign(sh, { x, y: pos.y - 0.1, z, sx: w, sy: hh, sz: w * (kind === 'ice' ? 1 : 0.7), t: -dl - (o.delay || 0), rise: 0.09 + Math.random() * 0.05, life: (o.life ?? (kind === 'ice' ? 1.7 : 2.4)) * (0.85 + Math.random() * 0.3), up: false });
+      S.live.push(sh);
+    }
+  }
+  // heavy landing / stomp: glowing cracks, rock slabs, dust, a shock ring and a light
+  slam(pos, o = {}) {
+    const r = o.r ?? 6, col = o.color ?? 0xff8a40;
+    this.crack(pos, r, col, o.heat ?? 1);
+    if (o.n !== 0) this.shards(pos, { n: o.n ?? Math.round(6 + r), r: r * 0.8, h: o.h ?? Math.min(4.5, 1.2 + r * 0.32), kind: o.kind || 'rock' });
+    this.dust(pos, Math.round(6 + r), 2.4 + r * 0.12, 8 + r);
+    if (o.ring !== false) this.ring(pos, null, 1, r * 1.6, 0.45, col);
+    this.flash(_fv.set(pos.x, pos.y + 2, pos.z), col, 12 + r * 1.2, 10 + r * 2, 0.28);
+    if (r >= 5) this.debris(pos, Math.round(r / 2), 0.55, 10 + r, 0.25);
+    this.trauma = Math.min(1, this.trauma + 0.1 + r * 0.02);
+  }
+  // sky bolt: two lightning layers, and on the ground a charred, electric-blue crack with a flash and a ring
+  strike(from, to, o = {}) {
+    const big = !!o.big;
+    this.lightning(from, to, o.color ?? 0xd8f2ff, big ? 1.1 : 0.7, 0.28, 5);
+    this.lightning(from, to, o.glow ?? 0x80c8ff, big ? 0.6 : 0.4, 0.2, 7);
+    this.flash(_fv.set(to.x, to.y + 3, to.z), 0xbfe4ff, big ? 70 : 45, big ? 70 : 50, 0.3);
+    this.sparks(to, null, 24, 0xd8f2ff, 22, 1.2, 0.4, 0.3);
+    if (o.ground) {
+      this.crack(to, big ? 6 : 4.5, 0x8fd0ff, 1); this.decal(to, big ? 3.2 : 2.4);
+      this.ring(to, null, 1, big ? 12 : 8, 0.35, 0x9fd8ff); this.dust(to, 8, 2.2, 9);
+      this.emit('add', { x: to.x, y: to.y + 0.4, z: to.z, life: 0.18, s0: big ? 9 : 6, s1: 2, c0: 0xe8f6ff, c1: 0x4080ff, a0: 0.9 });
+    }
+    this.trauma = Math.min(1, this.trauma + (big ? 0.4 : 0.25));
+  }
+  // ice eruption: a cluster of crystals, frost mist and a cold light
+  iceBurst(pos, o = {}) {
+    const r = o.r ?? 2.4;
+    this.shards(pos, { kind: 'ice', n: o.n ?? 7, r, h: o.h ?? 3.4, lean: 0.4, life: o.life });
+    for (let i = 0; i < 8; i++) this.emit('smoke', { x: pos.x + (Math.random() - 0.5) * r * 2, y: pos.y + 0.4, z: pos.z + (Math.random() - 0.5) * r * 2, vx: (Math.random() - 0.5) * 3, vy: 0.6 + Math.random(), vz: (Math.random() - 0.5) * 3, life: 1.2, s0: 1.4, s1: 3.6, c0: 0xdff4ff, c1: 0xc0dcef, a0: 0.42, drag: 2 });
+    this.sparks(_fv.set(pos.x, pos.y + 1, pos.z), { x: 0, y: 0.8, z: 0 }, 14, 0xe0f8ff, 12, 1, 0.5, 0.22);
+    this.ring(pos, null, 0.5, r * 2.4, 0.4, 0x9fe8ff);
+    this.flash(_fv.set(pos.x, pos.y + 2, pos.z), 0x9fe8ff, 22, 18, 0.3);
   }
 
   updateParts(S, dt) {
@@ -3508,8 +3637,162 @@ class FX {
       L.t += dt; const k = L.t / L.life;
       L.l.intensity = k >= 1 ? 0 : L.i0 * (1 - k) * (1 - k);
     }
+    this.updateRibbons(dt); this.updateCracks(dt); for (const k in this.shardPools) this.updateShards(this.shardPools[k], dt);
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
   }
+
+  updateRibbons(dt) {
+    for (const Rb of this.ribbons) {
+      if (!Rb.m.visible) continue;
+      Rb.t += dt; const U = Rb.m.material.uniforms;
+      if (Rb.t >= Rb.life) { Rb.m.visible = false; continue; }
+      const h = Math.min(1.06, Rb.t / Rb.sweep); U.uH.value = h; U.uT.value = this.time;
+      U.uA.value = Rb.t < Rb.sweep ? 1 : Math.pow(1 - (Rb.t - Rb.sweep) / (Rb.life - Rb.sweep), 1.6);
+      // shed sparks off the edge as the head passes
+      const N = RIB_SEG, P = Rb.pos, upto = Math.min(N, Math.floor(h * N));
+      for (; Rb.emitted < upto; Rb.emitted++) {
+        const i = Rb.emitted + 1, k = (i * 2 + 1) * 3, k0 = ((i - 1) * 2 + 1) * 3;
+        const tx = (P[k] - P[k0]) / dt / N * 0.5, ty = (P[k + 1] - P[k0 + 1]) / dt / N * 0.5, tz = (P[k + 2] - P[k0 + 2]) / dt / N * 0.5;
+        if (Math.random() < 0.7) this.emit('add', { x: P[k], y: P[k + 1], z: P[k + 2], vx: tx * 0.25 + (Math.random() - 0.5) * 6, vy: ty * 0.25 + Math.random() * 3, vz: tz * 0.25 + (Math.random() - 0.5) * 6, life: 0.25 + Math.random() * 0.25, s0: 0.28, s1: 0.06, c0: Rb.core.getHex(), c1: Rb.col.getHex(), grav: 14, drag: 3 });
+      }
+    }
+  }
+  updateCracks(dt) {
+    const C = this.cracks; if (!C.mesh.count) return;
+    const A = C.aK.array; let hot = false;
+    for (let i = 0; i < C.mesh.count; i++) {
+      const a = (C.age[i] += dt);
+      A[i * 2] = Math.min(1, Math.max(0, (a - 16) / 8));                       // 0 = full crack, 1 = gone
+      const h = C.heat[i] * Math.pow(Math.max(0, 1 - a / 2.6), 1.5); A[i * 2 + 1] = h; if (h > 0) hot = true;
+    }
+    C.aK.needsUpdate = true; C.glow.visible = hot; C.glow.material.uniforms.uT.value = this.time;
+  }
+  updateShards(S, dt) {
+    let n = 0; const ice = S.kind === 'ice';
+    for (let i = S.live.length - 1; i >= 0; i--) {
+      const s = S.live[i]; s.t += dt;
+      if (s.t < 0) continue;
+      if (!s.up) {   // the moment it breaks the surface
+        s.up = true;
+        if (ice) this.emit('add', { x: s.x, y: s.y + 0.4, z: s.z, vy: 3, life: 0.3, s0: s.sy * 0.6, s1: 0.2, c0: 0xe0f8ff, c1: 0x4090d0, a0: 0.7 });
+        else { this.emit('smoke', { x: s.x, y: s.y + 0.3, z: s.z, vx: (Math.random() - 0.5) * 3, vy: 1.5, vz: (Math.random() - 0.5) * 3, life: 0.9, s0: s.sx * 1.6, s1: s.sx * 4, c0: 0x8a8278, c1: 0x9a948a, a0: 0.5, drag: 2.5 });
+          if (Math.random() < 0.5) this.sparks(_fv.set(s.x, s.y + 0.3, s.z), { x: 0, y: 1, z: 0 }, 3, 0xffb060, 9, 0.9, 0.3, 0.18); }
+      }
+      if (s.t >= s.life) {
+        S.live.splice(i, 1); S.free.push(s);
+        if (ice) {   // crystals burst into glitter and mist
+          this.sparks(_fv.set(s.x, s.y + s.sy * 0.5, s.z), { x: 0, y: 0.5, z: 0 }, 6, 0xe8faff, 9, 1.1, 0.45, 0.22);
+          this.emit('smoke', { x: s.x, y: s.y + s.sy * 0.4, z: s.z, vy: 0.4, life: 0.8, s0: s.sx * 2, s1: s.sx * 4.5, c0: 0xe4f6ff, c1: 0xd0e8f8, a0: 0.35, drag: 2 });
+        }
+        continue;
+      }
+      const g = Math.min(1, s.t / s.rise), grow = 1 + 2.2 * Math.pow(g - 1, 3) + 1.2 * Math.pow(g - 1, 2);   // ease-out-back
+      const end = ice ? 0 : Math.max(0, (s.t - (s.life - 0.7)) / 0.7);                // rock sinks back into the ground
+      const k = Math.max(0.001, grow * (1 - 0.35 * end));
+      this._m.compose(this._v.set(s.x, s.y - s.sy * 0.9 * end * end, s.z), s.q, this._s.set(s.sx * Math.min(1, 0.3 + g), s.sy * k, s.sz * Math.min(1, 0.3 + g)));
+      S.mesh.setMatrixAt(n++, this._m);
+    }
+    S.mesh.count = n; if (n) S.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ------------------------------------------------------------------ helpers for the swept / ground effects
+const _fv = new THREE.Vector3(), _fw = new THREE.Vector3(), _qq = new THREE.Quaternion();
+// midpoint displacement between a and b, offsets perpendicular to the segment, halving each level
+function boltPath(a, b, amp, depth) {
+  let pts = [a.clone(), b.clone()];
+  for (let d = 0; d < depth; d++) {
+    const nx = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i], m = p.clone().lerp(q, 0.4 + Math.random() * 0.2);
+      _fv.subVectors(q, p).normalize(); _fw.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); _fw.addScaledVector(_fv, -_fw.dot(_fv));
+      m.addScaledVector(_fw, amp * 2); nx.push(m, q);
+    }
+    pts = nx; amp *= 0.55;
+  }
+  return pts;
+}
+const RIB_SEG = 32;
+const RIB_FS = `uniform vec3 uC, uCore; uniform float uH, uA, uT, uSeed; varying vec2 vUv;
+  ${NOISE}
+  void main(){
+    float u = vUv.x, v = vUv.y, age = uH - u;
+    if (age < -0.03) discard;
+    float lead = smoothstep(-0.03, 0.01, age);                   // soft leading edge
+    float trail = exp(-max(age, 0.0) * 2.4);                     // older parts of the arc fade behind the head
+    float n = fbm(vec2(u * 16.0 - uT * 4.0 + uSeed, v * 3.0 + uSeed));
+    float edge = pow(v, 6.0), body = smoothstep(0.0, 0.9, v) * (0.45 + 0.9 * n);
+    float tail = smoothstep(0.0, 0.1, u);
+    float I = lead * trail * tail * uA * (edge * 2.4 + body * 1.35);
+    vec3 col = mix(uC, uCore, clamp(edge * 1.4 * trail, 0.0, 1.0));
+    gl_FragColor = vec4(col * I * 2.2, 1.0);
+  }`;
+function makeRibbon(scene) {
+  const N = RIB_SEG, geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = [];
+  for (let i = 0; i <= N; i++) { uv[i * 4] = i / N; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = i / N; uv[i * 4 + 3] = 1; if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uH: { value: 0 }, uA: { value: 1 }, uT: { value: 0 }, uSeed: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: RIB_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
+  return { m, geo, pos, t: 0, life: 1, sweep: 0.1, emitted: 0, col: new THREE.Color(), core: new THREE.Color() };
+}
+// multiply layer (dark cracks, fades out after ~16 s) + additive glow (instanceColor x heat, cools in ~2.6 s)
+function makeCracks(scene, cap) {
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const aK = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); geo.setAttribute('aK', aK);
+  const mul = new THREE.ShaderMaterial({
+    uniforms: { map: { value: crackTex } },
+    vertexShader: `attribute vec2 aK; varying vec2 vUv; varying float vF;
+      void main(){ vUv = uv; vF = aK.x; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vF;
+      void main(){ gl_FragColor = vec4(mix(texture2D(map, vUv).rgb, vec3(1.0), vF), 1.0); }`,
+    blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, premultipliedAlpha: true,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3,
+  });
+  const glw = new THREE.ShaderMaterial({
+    uniforms: { map: { value: crackGlowTex }, uT: { value: 0 } },
+    vertexShader: `attribute vec2 aK; varying vec2 vUv; varying float vH; varying vec3 vC; varying float vS;
+      void main(){ vUv = uv; vH = aK.y; vC = instanceColor; vS = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.53;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uT; varying vec2 vUv; varying float vH; varying vec3 vC; varying float vS;
+      ${NOISE}
+      void main(){
+        float g = texture2D(map, vUv).r;
+        float r = length(vUv - 0.5) * 2.0;
+        // the glow cools from the rim inwards; noise makes it flicker and break up along the crack
+        float cool = smoothstep(vH * 1.25, vH * 1.25 - 0.35, r);
+        float n = 0.65 + 0.7 * fn(vUv * 30.0 + vS + uT * 1.5);
+        float I = g * cool * vH * n;
+        vec3 c = mix(vC, vec3(1.6, 1.5, 1.4), clamp(I * 0.5, 0.0, 0.6));
+        gl_FragColor = vec4(c * I * 3.2, 1.0);
+      }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mul, cap), glow = new THREE.InstancedMesh(geo, glw, cap);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+  glow.instanceMatrix = mesh.instanceMatrix; glow.instanceColor = mesh.instanceColor;
+  for (const m of [mesh, glow]) { m.count = 0; m.frustumCulled = false; }
+  mesh.renderOrder = 0; glow.renderOrder = 1; glow.visible = false;
+  scene.add(mesh, glow);
+  return { mesh, glow, aK, cap, n: 0, age: new Float32Array(cap), heat: new Float32Array(cap) };
+}
+// lit, shadow-casting shards: rock = flat-shaded chunk, ice = hex crystal with a pointed tip
+function makeShards(scene, kind, cap) {
+  let geo, mat;
+  if (kind === 'ice') {
+    geo = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.5, 0.02), new THREE.Vector2(0.46, 0.72), new THREE.Vector2(0, 1)], 6);
+    mat = new THREE.MeshStandardMaterial({ color: 0xa8dcff, emissive: 0x2f86c4, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.86, flatShading: true, envMapIntensity: 1.8 });
+  } else {
+    geo = new THREE.DodecahedronGeometry(0.5, 0).scale(1, 1.1, 0.75).translate(0, 0.4, 0);
+    mat = new THREE.MeshStandardMaterial({ color: 0x8a8279, roughness: 0.9, metalness: 0, flatShading: true });
+  }
+  const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+  return { kind, mesh, live: [], free: [] };
 }
 
 function mergeTwo(a, b) {
@@ -5810,6 +6093,7 @@ function hitBarrel(b, dmg) {
 function explodeAt(pos, radius, dmg, team, size = 1, color) {
   G.fx.explosion(pos, size, color);
   if (pos.y < 2) G.fx.decal(pos, radius * 0.9);
+  if (pos.y < 2 && size >= 1.5) G.fx.crack(new V3(pos.x, groundAt(pos.x, pos.z, pos.y + 0.5), pos.z), radius * 0.6, 0xff7a30, 0.9);
   const d = G.player ? G.player.pos.distanceTo(pos) : 50, sp = SRC.p;
   SRC.p = pos; sfx(size > 1.5 ? 'bigboom' : 'boom', d); SRC.p = sp;
   if (team === 'E' && G.curShooter && G.curShooter.hacked) team = 'P';
@@ -6929,6 +7213,7 @@ function updateStrikes(dt) {
       fx.explosion(P.clone().setY(P.y + 1), 2.4, 0x9fe8ff); fx.flash(P.clone().setY(P.y + 6), 0xaff0ff, 90, 70, 0.5);
       fx.ring(P.clone(), null, 1, d.R * 1.6, 0.5, 0x9fe8ff); fx.ring(P.clone(), null, 1, d.R * 0.9, 0.35, 0xffffff); fx.dust(P.clone(), 3, 3, 12);
       fx.decal(P, d.R * 0.8);
+      fx.crack(P, d.R, 0x7fe0ff, 1); fx.shards(P, { n: 10, r: d.R * 0.85, h: 2.4 });
       const pd = G.player ? G.player.pos.distanceTo(P) : 99;
       fx.trauma = Math.min(1, (fx.trauma || 0) + Math.max(0.15, 0.6 - pd / 150));
       sfx('bigboom', pd); G.strikeHits = (G.strikeHits || 0) + 1; if (S.landed) G.strikeLanded = (G.strikeLanded || 0) + 1;
@@ -7381,16 +7666,9 @@ function bladeLunge(owner, slot, ws, team, dmgMul) {
       G.fx.flash(e.c, 0x80f0ff, 40, 20, 0.15);
       hits++;
     }
-    // the slash arc: a fan of streaks sweeping across the front
+    // the slash arc: a crescent ribbon swept across the front (fx.js slash; tune it in fxlab.html, recipe 'saber')
     const up = new V3(0, 1, 0), right = new V3().crossVectors(fwd, up).normalize();
-    const tilt = mslot.slashSide * 0.45;
-    let prev = null;
-    for (let i = 0; i <= 10; i++) {
-      const a = (i / 10 - 0.5) * 2.6;
-      const p = oc.clone().addScaledVector(fwd, Math.cos(a) * R * 0.85).addScaledVector(right, Math.sin(a) * R * 0.85 * mslot.slashSide).addScaledVector(up, Math.sin(a) * tilt * R * 0.5 + 0.3);
-      if (prev) { G.fx.streak(prev, p, 1.1, 0x48d8ff, 0.16); G.fx.streak(prev, p, 0.35, 0xf0ffff, 0.12); }
-      prev = p;
-    }
+    G.fx.slash({ c: oc, fwd, right, up, R: R * 0.85, side: mslot.slashSide, tilt: mslot.slashSide * 0.45, color: 0x48d8ff, core: 0xf0ffff });
     if (hits) { sfx('bladehit', owner === G.player ? 0 : dist2); if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.3); G.hitStop = 0.07; G.impact && G.impact(hitP, fwd, 1); } }
   } });
 }
@@ -8189,6 +8467,7 @@ class Colossus {
       if (this.windT <= 0) {
         const R = 22, gp = new V3(this.pos.x, 0.4, this.pos.z);
         G.fx.ring(gp, null, 2, R + 4, 0.6, 0xff8a40); G.fx.ring(gp, null, 1, R * 0.6, 0.4, 0xffc080); G.fx.dust(gp, 8, 6, 20);
+        G.fx.slam(new V3(gp.x, groundAt(gp.x, gp.z, 1), gp.z), { r: 12, n: 20, color: 0xff7a30, ring: false });
         G.fx.trauma = 1; sfx('bigboom', G.player.pos.distanceTo(this.pos));
         G.curLabel = 'colossus-stomp';
         for (const e of entsFor('E')) {
@@ -10670,6 +10949,7 @@ function raiseIceWall(owner, d) {
     const sol = addSolid(x, z, 2.4, 2.4, h, y, 'icewall', w);
     w.blocks.push({ m, sol, h, y });
     G.fx.emit('add', { x, y: y + 0.5, z, vy: 5, life: 0.5, s0: 2, s1: 0.4, c0: 0xd8f6ff });
+    G.fx.iceBurst(new V3(x, y, z), { r: 1.6, n: 5, h: 2.6 });
   }
   if (!w.blocks.length) return false;
   G.icewalls.push(w); G.wallN = (G.wallN || 0) + 1; sfx('freeze', 0);
@@ -11937,6 +12217,7 @@ function updateSeismic(dt) {
     _qd.set(w.x, ny + 1.0, w.z);
     if (w.dist >= d.len || pointInSolid(_qd) || Math.abs(w.x) > ARENA || Math.abs(w.z) > ARENA) { fx.dust(_qd.setY(ny + 0.4), 6, 2, 6); G.qd.splice(i, 1); continue; }
     w.y = ny;
+    w.shD = (w.shD || 0) + st; if (w.shD > 2.4) { w.shD -= 2.4; _qd.set(w.x, ny, w.z); fx.shards(_qd, { n: 2, r: 1.2, h: 1.9, lean: 0.6 }); }
     if (Math.random() < 0.9) fx.emit('smoke', { x: w.x + (Math.random() - 0.5) * 1.6, y: w.y + 0.4, z: w.z + (Math.random() - 0.5) * 1.6, vy: 3 + Math.random() * 3, vx: w.ux * 3, vz: w.uz * 3, life: 0.8, s0: 1.2, s1: 2.8, c0: 0x8a7558, a0: 0.55 });
     if (Math.random() < 0.35) fx.emit('add', { x: w.x, y: w.y + 0.3, z: w.z, vy: 5, life: 0.3, s0: 0.9, s1: 0.2, c0: 0xffb050 });
     for (const ent of entsFor('P')) {
@@ -12119,6 +12400,7 @@ class Behemoth {
     const fx = G.fx, P = G.player;
     L.L.localToWorld(_bm.set(L.sx * 2.4, -10, 0)); _bm.y = 0.3;
     fx.dust(_bm, 10, 3.2, 6); this.stomps++;
+    fx.crack(_bm.clone().setY(groundAt(_bm.x, _bm.z, 1)), 4.5, 0xff8a40, 0.3);
     const dP = P ? Math.hypot(P.pos.x - _bm.x, P.pos.z - _bm.z) : 999;
     if (dP < 60) fx.trauma = Math.min(1, fx.trauma + 0.12 * (1 - dP / 60));
     if (dP < 160) { const sp = SRC.p; SRC.p = _bm; sfx('stomp', dP * 0.7); SRC.p = sp; }
@@ -12920,8 +13202,8 @@ function rodCover(x, z) {
 }
 const altOf = (o) => o.y - groundAt(o.x, o.z, o.y + 1);
 function boltFx(from, to, big) {
-  G.fx.lightning(from, to, 0xd8f2ff, big ? 1.1 : 0.7, 0.28, 5); G.fx.lightning(from, to, 0x80c8ff, big ? 0.6 : 0.4, 0.2, 7);
-  G.fx.flash(to, 0xa0e0ff, 34, 34, 0.22); G.fx.sparks(to, null, 24, 0xd8f2ff, 22, 1.2, 0.4, 0.3);
+  const gy = groundAt(to.x, to.z, to.y + 1);
+  G.fx.strike(from, to, { big, ground: to.y - gy < 1.5 });
   sfx('thunder', G.player ? G.player.pos.distanceTo(to) * 0.15 : 10); G.onBolt && G.onBolt('strike');
 }
 function rodZap(from, R, dmg) {   // a rod that took a bolt (or an LR-1 discharge) hits the nearest enemy in reach
@@ -13410,6 +13692,7 @@ function updatePound(dt) {
       }
     }
     G.fx.ring(at, null, 1, R, 0.45, 0x80c8ff); G.fx.ring(at, null, 1, R * 0.6, 0.3, 0xe0f4ff); G.fx.sparks(at, null, 30, 0xc8e0ff, 18, 1, 0.45, 0.3);
+    G.fx.slam(new V3(at.x, gy, at.z), { r: Math.min(10, R), color: 0x9fd0ff, ring: false });
     G.fx.emit('add', { x: at.x, y: at.y + 0.5, z: at.z, vy: 1, life: 0.5, s0: R * 0.6, s1: R * 1.4, c0: 0xc0d8f0, c1: 0x404858 });
     G.fx.trauma = Math.min(1, G.fx.trauma + 0.3 + h * 0.012); sfx('boom', 0);
     if (n && G.impact) G.impact(at.clone().setY(at.y + 1.5), new V3(0, -1, 0), 0.9 + Math.min(0.5, h * 0.02), 0.06);
