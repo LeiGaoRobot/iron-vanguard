@@ -275,6 +275,7 @@ function hitBarrel(b, dmg) {
 export function explodeAt(pos, radius, dmg, team, size = 1, color) {
   G.fx.explosion(pos, size, color);
   if (pos.y < 2) G.fx.decal(pos, radius * 0.9);
+  if (pos.y < 2 && size >= 1.5) G.fx.crack(new V3(pos.x, groundAt(pos.x, pos.z, pos.y + 0.5), pos.z), radius * 0.6, 0xff7a30, 0.9);
   const d = G.player ? G.player.pos.distanceTo(pos) : 50, sp = SRC.p;
   SRC.p = pos; sfx(size > 1.5 ? 'bigboom' : 'boom', d); SRC.p = sp;
   if (team === 'E' && G.curShooter && G.curShooter.hacked) team = 'P';
@@ -1394,6 +1395,7 @@ function updateStrikes(dt) {
       fx.explosion(P.clone().setY(P.y + 1), 2.4, 0x9fe8ff); fx.flash(P.clone().setY(P.y + 6), 0xaff0ff, 90, 70, 0.5);
       fx.ring(P.clone(), null, 1, d.R * 1.6, 0.5, 0x9fe8ff); fx.ring(P.clone(), null, 1, d.R * 0.9, 0.35, 0xffffff); fx.dust(P.clone(), 3, 3, 12);
       fx.decal(P, d.R * 0.8);
+      fx.crack(P, d.R, 0x7fe0ff, 1); fx.shards(P, { n: 10, r: d.R * 0.85, h: 2.4 });
       const pd = G.player ? G.player.pos.distanceTo(P) : 99;
       fx.trauma = Math.min(1, (fx.trauma || 0) + Math.max(0.15, 0.6 - pd / 150));
       sfx('bigboom', pd); G.strikeHits = (G.strikeHits || 0) + 1; if (S.landed) G.strikeLanded = (G.strikeLanded || 0) + 1;
@@ -1846,16 +1848,9 @@ function bladeLunge(owner, slot, ws, team, dmgMul) {
       G.fx.flash(e.c, 0x80f0ff, 40, 20, 0.15);
       hits++;
     }
-    // the slash arc: a fan of streaks sweeping across the front
+    // the slash arc: a crescent ribbon swept across the front (fx.js slash; tune it in fxlab.html, recipe 'saber')
     const up = new V3(0, 1, 0), right = new V3().crossVectors(fwd, up).normalize();
-    const tilt = mslot.slashSide * 0.45;
-    let prev = null;
-    for (let i = 0; i <= 10; i++) {
-      const a = (i / 10 - 0.5) * 2.6;
-      const p = oc.clone().addScaledVector(fwd, Math.cos(a) * R * 0.85).addScaledVector(right, Math.sin(a) * R * 0.85 * mslot.slashSide).addScaledVector(up, Math.sin(a) * tilt * R * 0.5 + 0.3);
-      if (prev) { G.fx.streak(prev, p, 1.1, 0x48d8ff, 0.16); G.fx.streak(prev, p, 0.35, 0xf0ffff, 0.12); }
-      prev = p;
-    }
+    G.fx.slash({ c: oc, fwd, right, up, R: R * 0.85, side: mslot.slashSide, tilt: mslot.slashSide * 0.45, color: 0x48d8ff, core: 0xf0ffff });
     if (hits) { sfx('bladehit', owner === G.player ? 0 : dist2); if (owner === G.player) { G.fx.trauma = Math.min(1, G.fx.trauma + 0.3); G.hitStop = 0.07; G.impact && G.impact(hitP, fwd, 1); } }
   } });
 }
@@ -2654,6 +2649,7 @@ export class Colossus {
       if (this.windT <= 0) {
         const R = 22, gp = new V3(this.pos.x, 0.4, this.pos.z);
         G.fx.ring(gp, null, 2, R + 4, 0.6, 0xff8a40); G.fx.ring(gp, null, 1, R * 0.6, 0.4, 0xffc080); G.fx.dust(gp, 8, 6, 20);
+        G.fx.slam(new V3(gp.x, groundAt(gp.x, gp.z, 1), gp.z), { r: 12, n: 20, color: 0xff7a30, ring: false });
         G.fx.trauma = 1; sfx('bigboom', G.player.pos.distanceTo(this.pos));
         G.curLabel = 'colossus-stomp';
         for (const e of entsFor('E')) {
@@ -5135,6 +5131,7 @@ function raiseIceWall(owner, d) {
     const sol = addSolid(x, z, 2.4, 2.4, h, y, 'icewall', w);
     w.blocks.push({ m, sol, h, y });
     G.fx.emit('add', { x, y: y + 0.5, z, vy: 5, life: 0.5, s0: 2, s1: 0.4, c0: 0xd8f6ff });
+    G.fx.iceBurst(new V3(x, y, z), { r: 1.6, n: 5, h: 2.6 });
   }
   if (!w.blocks.length) return false;
   G.icewalls.push(w); G.wallN = (G.wallN || 0) + 1; sfx('freeze', 0);
@@ -6402,6 +6399,7 @@ function updateSeismic(dt) {
     _qd.set(w.x, ny + 1.0, w.z);
     if (w.dist >= d.len || pointInSolid(_qd) || Math.abs(w.x) > ARENA || Math.abs(w.z) > ARENA) { fx.dust(_qd.setY(ny + 0.4), 6, 2, 6); G.qd.splice(i, 1); continue; }
     w.y = ny;
+    w.shD = (w.shD || 0) + st; if (w.shD > 2.4) { w.shD -= 2.4; _qd.set(w.x, ny, w.z); fx.shards(_qd, { n: 2, r: 1.2, h: 1.9, lean: 0.6 }); }
     if (Math.random() < 0.9) fx.emit('smoke', { x: w.x + (Math.random() - 0.5) * 1.6, y: w.y + 0.4, z: w.z + (Math.random() - 0.5) * 1.6, vy: 3 + Math.random() * 3, vx: w.ux * 3, vz: w.uz * 3, life: 0.8, s0: 1.2, s1: 2.8, c0: 0x8a7558, a0: 0.55 });
     if (Math.random() < 0.35) fx.emit('add', { x: w.x, y: w.y + 0.3, z: w.z, vy: 5, life: 0.3, s0: 0.9, s1: 0.2, c0: 0xffb050 });
     for (const ent of entsFor('P')) {
@@ -6584,6 +6582,7 @@ export class Behemoth {
     const fx = G.fx, P = G.player;
     L.L.localToWorld(_bm.set(L.sx * 2.4, -10, 0)); _bm.y = 0.3;
     fx.dust(_bm, 10, 3.2, 6); this.stomps++;
+    fx.crack(_bm.clone().setY(groundAt(_bm.x, _bm.z, 1)), 4.5, 0xff8a40, 0.3);
     const dP = P ? Math.hypot(P.pos.x - _bm.x, P.pos.z - _bm.z) : 999;
     if (dP < 60) fx.trauma = Math.min(1, fx.trauma + 0.12 * (1 - dP / 60));
     if (dP < 160) { const sp = SRC.p; SRC.p = _bm; sfx('stomp', dP * 0.7); SRC.p = sp; }
@@ -7385,8 +7384,8 @@ export function rodCover(x, z) {
 }
 const altOf = (o) => o.y - groundAt(o.x, o.z, o.y + 1);
 function boltFx(from, to, big) {
-  G.fx.lightning(from, to, 0xd8f2ff, big ? 1.1 : 0.7, 0.28, 5); G.fx.lightning(from, to, 0x80c8ff, big ? 0.6 : 0.4, 0.2, 7);
-  G.fx.flash(to, 0xa0e0ff, 34, 34, 0.22); G.fx.sparks(to, null, 24, 0xd8f2ff, 22, 1.2, 0.4, 0.3);
+  const gy = groundAt(to.x, to.z, to.y + 1);
+  G.fx.strike(from, to, { big, ground: to.y - gy < 1.5 });
   sfx('thunder', G.player ? G.player.pos.distanceTo(to) * 0.15 : 10); G.onBolt && G.onBolt('strike');
 }
 function rodZap(from, R, dmg) {   // a rod that took a bolt (or an LR-1 discharge) hits the nearest enemy in reach
@@ -7875,6 +7874,7 @@ function updatePound(dt) {
       }
     }
     G.fx.ring(at, null, 1, R, 0.45, 0x80c8ff); G.fx.ring(at, null, 1, R * 0.6, 0.3, 0xe0f4ff); G.fx.sparks(at, null, 30, 0xc8e0ff, 18, 1, 0.45, 0.3);
+    G.fx.slam(new V3(at.x, gy, at.z), { r: Math.min(10, R), color: 0x9fd0ff, ring: false });
     G.fx.emit('add', { x: at.x, y: at.y + 0.5, z: at.z, vy: 1, life: 0.5, s0: R * 0.6, s1: R * 1.4, c0: 0xc0d8f0, c1: 0x404858 });
     G.fx.trauma = Math.min(1, G.fx.trauma + 0.3 + h * 0.012); sfx('boom', 0);
     if (n && G.impact) G.impact(at.clone().setY(at.y + 1.5), new V3(0, -1, 0), 0.9 + Math.min(0.5, h * 0.02), 0.06);

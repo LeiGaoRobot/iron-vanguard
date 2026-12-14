@@ -94,13 +94,14 @@ export const RECIPES = [
         if (Math.random() < 0.2) L.fx.flash(end, 0xa060ff, 14, 16, 0.08);
       });
     } },
-  { id: 'saber', name: '光束剑斩击（现版）', en: 'Beam sword slash (current)', cat: 'weapon', dur: 1.4,
+  { id: 'saber', name: '光束剑斩击', en: 'Beam sword slash', cat: 'weapon', dur: 1.6,
     play(L) {
-      // the game draws the swing as short streak segments along the arc
-      const c = L.caster.clone().add(L.V(0, 3, 0)), R = 5.5, N = 10, pts = [];
-      for (let i = 0; i <= N; i++) { const a = -1.2 + 2.4 * i / N; pts.push(L.V(c.x + Math.cos(a) * R, c.y + 1.6 - 3.2 * i / N, c.z + Math.sin(a) * R)); }
-      for (let i = 0; i < N; i++) L.at(0.15 + i * 0.015, () => { L.fx.streak(pts[i], pts[i + 1], 0.9, 0x7ae8ff, 0.18); L.fx.streak(pts[i], pts[i + 1], 0.3, 0xffffff, 0.14); });
-      L.at(0.32, () => { L.fx.sparks(pts[N], null, 14, 0x9ff6ff, 16, 1, 0.35, 0.25); L.fx.flash(pts[N >> 1], 0x7ae8ff, 16, 16, 0.12); });
+      // same call as combat.js bladeLunge: the arc pivots on the mech centre, R = blade range x 0.85, side alternates
+      const up = L.V(0, 1, 0), fwd = L.V(1, 0, 0), right = L.V().crossVectors(fwd, up).normalize(), R = 7.5 * 0.85;
+      for (const [t, side] of [[0.15, 1], [0.75, -1]]) L.at(t, () => {
+        const oc = L.caster.clone().add(L.V(0, 3, 0));
+        L.fx.slash({ c: oc, fwd, right, up, R, side, tilt: side * 0.45, color: 0x48d8ff, core: 0xf0ffff });
+      });
     } },
   // ------------------------------------------------------------ blasts
   { id: 'boom_s', name: '小爆炸', en: 'Small blast', cat: 'blast', dur: 2.5, play(L) { L.at(0.1, () => L.fx.explosion(L.F.clone().setY(0.8), 0.6)); } },
@@ -109,17 +110,55 @@ export const RECIPES = [
   { id: 'boom_l', name: '头目殉爆', en: 'Boss death', cat: 'blast', dur: 5,
     play(L) {
       for (let i = 0; i < 5; i++) L.at(0.1 + i * 0.22, () => L.fx.explosion(L.F.clone().add(L.V(rnd(-4, 4), rnd(1, 5), rnd(-4, 4))), rnd(0.6, 1)));
-      L.at(1.3, () => { const p = L.F.clone().setY(2); L.fx.explosion(p, 2.4); L.fx.decal(p, 8); L.fx.debris(p, 20, 1.2, 18, 0.6); });
+      L.at(1.3, () => { const p = L.F.clone().setY(2); L.fx.explosion(p, 2.4); L.fx.decal(p, 8); L.fx.crack(L.F.clone(), 7, 0xff7a30, 1); L.fx.debris(p, 20, 1.2, 18, 0.6); });
     } },
   { id: 'orbital', name: '轨道打击', en: 'Orbital strike', cat: 'blast', dur: 3.6,
     play(L) {
       const g = L.F.clone().setY(0);
       L.at(0, () => L.fx.warn(g, 9, 1.4));
       L.tick(1.4, 2.0, (k) => { const w = 6 * (1 - k * 0.7); L.fx.streak(g.clone().setY(90), g, w, 0xffc070); L.fx.streak(g.clone().setY(90), g, w * 0.35, 0xffffff); });
-      L.at(1.4, () => { L.fx.explosion(g.clone().setY(1), 1.8); L.fx.ring(g, null, 1, 16, 0.6, 0xffc070); L.fx.decal(g, 9); L.fx.trauma = Math.min(1, L.fx.trauma + 0.5); });
+      L.at(1.4, () => { L.fx.explosion(g.clone().setY(1), 2.4, 0x9fe8ff); L.fx.ring(g, null, 1, 14, 0.5, 0x9fe8ff); L.fx.decal(g, 7); L.fx.crack(g, 9, 0x7fe0ff, 1); L.fx.shards(g, { n: 10, r: 8, h: 2.4 }); L.fx.trauma = Math.min(1, L.fx.trauma + 0.5); });
     } },
   { id: 'impact', name: '冲击帧', en: 'Impact frame', cat: 'blast', dur: 2.6,
     play(L) { L.at(0.2, () => { const p = L.T[1].clone(); L.fx.explosion(p, 1.2); L.impact(p, L.dir(L.caster, p), 1.3); }); } },
+  { id: 'pound', name: '俯冲重击落地', en: 'Ground pound', cat: 'blast', dur: 3,
+    play(L) {
+      // combat.js poundLand at 14 m drop: radius 7, blue-white rings + slam with rock slabs
+      const at = L.F.clone().setY(0.3), R = 7;
+      L.at(0.15, () => {
+        L.fx.ring(at, null, 1, R, 0.45, 0x80c8ff); L.fx.ring(at, null, 1, R * 0.6, 0.3, 0xe0f4ff); L.fx.sparks(at, null, 30, 0xc8e0ff, 18, 1, 0.45, 0.3);
+        L.fx.emit('add', { x: at.x, y: at.y + 0.5, z: at.z, vy: 1, life: 0.5, s0: R * 0.6, s1: R * 1.4, c0: 0xc0d8f0, c1: 0x404858 });
+        L.fx.slam(L.F.clone(), { r: R, color: 0x9fd0ff, ring: false });
+      });
+    } },
+  { id: 'stomp', name: '巨像踩踏', en: 'Colossus stomp', cat: 'blast', dur: 4,
+    play(L) {
+      const gp = L.F.clone().setY(0);
+      L.at(0, () => L.fx.warn(gp, 22, 1.3));
+      L.at(1.3, () => { L.fx.ring(gp, null, 2, 26, 0.6, 0xff8a40); L.fx.ring(gp, null, 1, 13, 0.4, 0xffc080); L.fx.dust(gp, 8, 6, 20); L.fx.slam(gp, { r: 12, n: 20, color: 0xff7a30, ring: false }); L.fx.trauma = 1; });
+    } },
+  { id: 'seismic', name: '震地波', en: 'Quake driver', cat: 'blast', dur: 2.6,
+    play(L) {
+      // combat.js updateSeismic: three waves at 30 m/s, a pair of rock slabs every 2.4 m
+      for (const a of [-0.2, 0, 0.2]) {
+        const ux = Math.cos(a), uz = Math.sin(a), w = { d: 0, acc: 0 };
+        L.tick(0.1, 0.1 + 36 / 30, (k, dt) => {
+          w.d += 30 * dt; w.acc += 30 * dt; const x = L.caster.x + 3 + ux * w.d, z = L.caster.z + uz * w.d;
+          if (Math.random() < 0.9) L.fx.emit('smoke', { x: x + rnd(-0.8, 0.8), y: 0.4, z: z + rnd(-0.8, 0.8), vy: rnd(3, 6), vx: ux * 3, vz: uz * 3, life: 0.8, s0: 1.2, s1: 2.8, c0: 0x8a7558, a0: 0.55 });
+          if (w.acc > 2.4) { w.acc -= 2.4; L.fx.shards(L.V(x, 0, z), { n: 2, r: 1.2, h: 1.9, kind: 'rock', lean: 0.6 }); }
+        });
+      }
+    } },
+  { id: 'icewall', name: '冰墙', en: 'Ice wall', cat: 'world', dur: 3,
+    play(L) {
+      // combat.js IW-1: five pillars in a row; each erupts with a crystal burst at its base
+      for (let i = 0; i < 5; i++) L.at(0.1 + i * 0.04, () => L.fx.iceBurst(L.V(L.F.x - 3, 0, L.F.z - 6 + i * 3), { r: 1.6, n: 5, h: 2.6 }));
+    } },
+  { id: 'crystal', name: '冰晶破土（试稿）', en: 'Crystal eruption (proto)', cat: 'proto', dur: 3,
+    play(L) {
+      L.at(0.1, () => { L.fx.shards(L.V(L.caster.x + 4, 0, L.caster.z), { kind: 'ice', dir: L.V(1, 0, 0), len: 16, n: 16, speed: 45, h: 3.2, spread: 1.4 }); });
+      L.at(0.45, () => { L.fx.iceBurst(L.F.clone(), { r: 3.2, n: 12, h: 5.5 }); L.fx.crack(L.F.clone(), 5, 0x7fd0ff, 0.8); });
+    } },
   // ------------------------------------------------------------ energy
   { id: 'chain', name: '电弧连锁', en: 'Arc chain', cat: 'elem', dur: 1.6,
     play(L) {
@@ -132,10 +171,10 @@ export const RECIPES = [
     } },
   { id: 'storm', name: '落雷', en: 'Storm bolt', cat: 'elem', dur: 2.4,
     play(L) {
-      const to = L.F.clone().setY(0.2), from = to.clone().add(L.V(rnd(-6, 6), 70, rnd(-6, 6)));
-      const bolt = (big) => { L.fx.lightning(from, to, 0xd8f2ff, big ? 1.1 : 0.7, 0.28, 5); L.fx.lightning(from, to, 0x80c8ff, big ? 0.6 : 0.4, 0.2, 7); };
-      L.at(0.2, () => { bolt(true); L.fx.flash(to.clone().setY(3), 0xbfe4ff, 60, 60, 0.35); L.fx.ring(to, null, 1, 10, 0.4, 0x9fd8ff); L.fx.dust(to, 10, 2.4, 10); L.fx.decal(to, 3.5); L.fx.trauma = Math.min(1, L.fx.trauma + 0.4); });
-      L.at(0.34, () => bolt(false));
+      // combat.js boltFx: a bolt that lands on the ground leaves a charged crack
+      const to = L.F.clone().setY(0), from = to.clone().add(L.V(rnd(-6, 6), 70, rnd(-6, 6)));
+      L.at(0.2, () => L.fx.strike(from, to, { big: true, ground: true }));
+      L.at(0.34, () => L.fx.lightning(from, to, 0xd8f2ff, 0.7, 0.18, 5));
     } },
   { id: 'emp', name: '电磁脉冲', en: 'EMP', cat: 'elem', dur: 2,
     play(L) {

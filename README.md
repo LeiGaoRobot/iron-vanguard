@@ -66,7 +66,24 @@ A bare stone plaza for designing effects without starting a mission: open `http:
 - **Contact sheet** replays the recipe at a fixed 60 Hz with the seed locked and grabs 8 frames; the previous sheet of the same recipe is stacked above it ("before / after"). Works with the browser pane hidden because it steps manually.
 - **Hooks**: `__lab.play(id)`, `__lab.step(n, dt)`, `await __lab.sheet(id, { n, w, cols, times, compare })` (returns a JPEG data URL), `__lab.setLight(k)`, `__lab.setView(k)`, `__lab.recipes`, `__lab.fx`, `__lab.muzzle(slot)`. URL: `?fx=<id>&light=<preset>&view=<view>&seed=<n>&speed=<x>&loop=0`.
 
+- **Grid**: `__lab.grid([[id, t, view?, light?], ...], { cols, w })` grabs one frame per entry at time `t` (60 Hz steps, seed locked) into one JPEG; the quickest way to review several effects at once. Manual stepping never auto-loops, so asking for a time past a recipe's end is safe.
+
 Not in `build_dist.py`, so it never ships.
+
+### Effect primitives added with the lab (2026-12-15)
+
+New `FX` methods in `site/fx.js`, each with a lab recipe:
+
+| Method | What it draws | Used by |
+|---|---|---|
+| `slash({ c, fwd, right, up, R, side, tilt, color, core })` | a swept crescent ribbon (6 pooled meshes, 32 segments) with a white leading edge, a sheet that hangs below it, and sparks shed off the rim | beam sword (`bladeLunge`) |
+| `crack(pos, r, color, heat)` | pooled ground cracks (28): a dark multiply layer plus a glowing layer that cools over ~2.6 s; fade after 16-24 s | big ground blasts in `explodeAt` (size >= 1.5), orbital strike, behemoth footfalls, slams and ground bolts |
+| `shards(pos, { kind: 'rock' / 'ice', n, r, h, dir, len, lean, life, delay })` | instanced rock slabs or ice crystals erupting in a ring or along a line; rock sinks back, ice shatters into sparks and mist | orbital strike, seismic waves (every 2.4 m), slams |
+| `slam(pos, { r, color, heat, n, h, kind, ring })` | crack + shards + dust + flash + trauma (+ debris for r >= 5) | GP-2 ground pound, colossus stomp |
+| `strike(from, to, { big, ground })` | two branching bolts + flash + sparks; with `ground` also a blue crack, scorch, ring and dust | storm bolts (`boltFx`, ground when the bolt ends within 1.5 m of the ground) |
+| `iceBurst(pos, { r, n, h })` | an ice-crystal eruption with mist | IW-1 ice wall pillars |
+
+`lightning()` now builds a midpoint-displaced path with forks and a soft glow streak (was a single zigzag). Flash lights went from 5 to 8 (5 on touch devices); the pool size is fixed, so shaders never recompile.
 
 ## Controls
 

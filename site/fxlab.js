@@ -220,7 +220,7 @@ function stepPlay(dt) {
       if (s.s >= s.dist) { P.shots.splice(i, 1); if (s.onHit) s.onHit(s.to.clone(), s.d.clone()); }
     }
   } catch (e) { console.error(e); toast(P.rec.id + ': ' + e.message, true); P.ev.length = P.ticks.length = P.shots.length = 0; }
-  if ($('loop').checked && P.t > P.rec.dur + 0.4) {
+  if ($('loop').checked && !paused && P.t > P.rec.dur + 0.4) {   // never while stepping by hand (sheets, __lab.step)
     if (reel) { const L = REC.RECIPES, i = L.indexOf(P.rec); play(L[(i + 1) % L.length].id); } else play(P.rec.id);
   }
 }
@@ -229,6 +229,7 @@ let reel = false;
 // ------------------------------------------------------------------ camera views
 const VIEWS = {
   side: { zh: '侧后', p: [-21, 6, 11], t: [2, 3, -1] },
+  chase: { zh: '追尾', p: [-21, 8.5, 3.5], t: [0, 2.5, 1] },   // roughly where the game's third-person camera sits
   front: { zh: '正面', p: [30, 6, 10], t: [0, 3, 0] },
   close: { zh: '近景', p: [-1, 3.6, 11], t: [7, 2.6, 0] },
   top: { zh: '俯视', p: [3, 46, 16], t: [3, 0, 0] },
@@ -304,6 +305,22 @@ async function sheet(id = cur && cur.id, o = {}) {
   lastSheet = { id, c };
   return out.toDataURL('image/jpeg', 0.85);
 }
+// one frame from each of several recipes in a grid: pick = [[id, t, view?, light?], ...] (stepped at 60 Hz, seed locked)
+function grid(pick, o = {}) {
+  const cols = o.cols || 3, W = o.w || 480, H = Math.round(W * innerHeight / innerWidth), c = document.createElement('canvas');
+  c.width = W * cols; c.height = H * Math.ceil(pick.length / cols); const g = c.getContext('2d');
+  const was = { seedLock, paused, view: viewKey, light: envKey }; seedLock = true; paused = true;
+  pick.forEach(([id, t, v, lt], i) => {
+    if (v) setView(v); if (lt) setLight(lt);
+    play(id); for (let n = 0; P.t + 1 / 60 <= t + 1e-6 && n < 2000; n++) simStep(1 / 60);
+    renderFrame(0.0001);
+    const x = (i % cols) * W, y = Math.floor(i / cols) * H;
+    g.drawImage(renderer.domElement, x, y, W, H);
+    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, y, 200, 18); g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`${id} ${t}s ${v || ''} ${lt || ''}`, x + 4, y + 13);
+  });
+  seedLock = was.seedLock; paused = was.paused; setView(was.view); setLight(was.light); Math.random = seedLock ? mulberry(seed) : realRandom;
+  return c.toDataURL('image/jpeg', 0.82);
+}
 function showSheet(url) { $('sheetImg').src = url; $('sheetBox').hidden = false; $('sheetDl').href = url; $('sheetDl').download = `fxlab_${cur.id}_${Date.now()}.jpg`; }
 function screenshot() { renderFrame(0); const url = renderer.domElement.toDataURL('image/png'); const a = document.createElement('a'); a.href = url; a.download = `fxlab_${cur ? cur.id : 'shot'}.png`; a.click(); }
 
@@ -368,7 +385,7 @@ function setPause(p) { paused = p; $('pause').textContent = p ? '继续 (P)' : '
 })();
 
 window.__lab = {
-  play, sheet, setView, setLight, setSpeed,
+  play, sheet, grid, setView, setLight, setSpeed,
   step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) simStep(dt); renderFrame(dt); return P ? +P.t.toFixed(3) : 0; },
   get fx() { return fx; }, get recipes() { return REC.RECIPES.map((r) => r.id); }, get t() { return P ? P.t : 0; },
   pause: setPause, reload: () => importMods(false), muzzle, get caster() { return casterRoot; },
