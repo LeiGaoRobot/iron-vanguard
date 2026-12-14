@@ -56,6 +56,18 @@ Superseded by `tools/regress.mjs` for routine use; still handy from a `javascrip
 
 Runs missions back to back with the autopilot (`__iv.start` + 15 s chunks of `__iv.sim`, armour topped up so a run reaches its boss) and returns only the failures: an exception (first stack lines), dropped non-finite hits (`G.nanHits`, with the label and stack of the first one), or a non-finite player position. Weapons rotate through `ARM_KEYS` / `SHOULDER_KEYS` by mission index plus `rot`; `wing: true` hires the wingman, `kit: true` owns every frame and part and rotates them per mission; `only: ['tloop', ...]` picks missions; `S.restore()` puts back the save fields those options changed. About 7 missions x 120 s fit in one `javascript_tool` call; give the window a real size first (a 0-wide viewport makes every aim point NaN). It is not in `build_dist.py`'s module list, so it never ships. Found so far: the Colossus body without `hit()` (expedition day), the RG-9 array damage NaN (v78.2) and the RB-3 repair beam writing a getter-only `hp` on wingmen, freed allies and Time Loop echoes (2026-12-08).
 
+### FX lab (`site/fxlab.html`, dev server only, 2026-12-15)
+
+A bare stone plaza for designing effects without starting a mission: open `http://localhost:8211/fxlab.html` on the dev server. It runs the game's own `fx.js` and post chain (atmosphere, bloom, impact frames) around a real `Mech` caster and three enemy dummies. Saving `site/fx.js` or `site/fxlab_recipes.js` re-imports that module in the open page and replays the selected recipe; a load error shows in red and the old copy keeps running.
+
+- **Recipes** live in `site/fxlab_recipes.js` (the file header documents the context `L`: `fx`, `muzzle(slot)`, focus point `F`, targets `T`, `at`, `tick`, `shot`, `impact`). The first set copies how the game calls `fx.js` today (tracers, missiles, railgun, beam, saber, blasts, orbital strike, lightning, EMP, fire, debris) so upgrades can be judged against them; new effects go in category `proto` first.
+- **Controls**: Space replays, Up / Down picks a recipe, P pauses, `.` steps one 60 Hz frame, 1-4 set speed x0.1 / 0.25 / 0.5 / 1, drag orbits the camera. Six light presets (overcast default, night, storm, dusk, day, forge) and five camera views; post, camera shake and impact-frame mode can be toggled. Stats show live particles, streaks, debris, flash lights, draw calls and triangles.
+- **Seed lock** seeds `Math.random` at each play, so a replay is frame-identical.
+- **Contact sheet** replays the recipe at a fixed 60 Hz with the seed locked and grabs 8 frames; the previous sheet of the same recipe is stacked above it ("before / after"). Works with the browser pane hidden because it steps manually.
+- **Hooks**: `__lab.play(id)`, `__lab.step(n, dt)`, `await __lab.sheet(id, { n, w, cols, times, compare })` (returns a JPEG data URL), `__lab.setLight(k)`, `__lab.setView(k)`, `__lab.recipes`, `__lab.fx`, `__lab.muzzle(slot)`. URL: `?fx=<id>&light=<preset>&view=<view>&seed=<n>&speed=<x>&loop=0`.
+
+Not in `build_dist.py`, so it never ships.
+
 ## Controls
 
 | Input | Action |

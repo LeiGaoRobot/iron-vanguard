@@ -1,0 +1,157 @@
+// FX lab recipes: each one replays a game effect (or a prototype of a new one) on the lab stage.
+// Edit and save: fxlab.html notices the change, re-imports this file and replays the selected recipe.
+//
+// recipe: { id, name (zh), en, cat, dur (seconds before a loop restarts), play(L) }
+// L (the lab context):
+//   L.fx            the FX instance (site/fx.js; reloaded too when fx.js changes)
+//   L.THREE, L.V(x, y, z)
+//   L.muzzle(slot)  world position of the caster's 'R' / 'L' arm muzzle, L.pack = shoulder launch point
+//   L.F             focus point on the ground in front of the caster, L.T[i] = target centres (3 dummies)
+//   L.dir(a, b)     unit vector a -> b
+//   L.at(t, fn)     run fn once at t seconds (sim time) after play
+//   L.tick(t0, t1, fn(k, dt, t))   run fn every frame between t0 and t1, k = 0..1
+//   L.shot(o)       straight tracer {from, to, speed, color, w, len, onHit(pos, dir)}
+//   L.impact(pos, dir, s)          anime impact frame (post.js ImpactPass)
+//   L.light(pos, color, intensity, dist, life) = fx.flash
+// Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
+
+const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], proto: ['新特效试稿', 'Prototypes'] };
+export { CAT };
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function hitSparks(L, p, d, color = 0xffc070, n = 7) {
+  L.fx.sparks(p, { x: -d.x, y: -d.y + 0.3, z: -d.z }, n, color, 14, 0.7, 0.3, 0.2);
+  L.fx.emit('add', { x: p.x, y: p.y, z: p.z, life: 0.06, s0: 1.4, s1: 0.6, c0: 0xfff2d0, c1: color });
+}
+
+function burst(L, slot, t0, t1, every, o) {
+  const T = o.target || 1;
+  for (let t = t0; t < t1; t += every) L.at(t, () => {
+    const mp = L.muzzle(slot), tg = L.T[T].clone();
+    tg.x += rnd(-o.spread, o.spread); tg.y += rnd(-o.spread, o.spread) * 0.7; tg.z += rnd(-o.spread, o.spread);
+    const d = L.dir(mp, tg);
+    L.fx.muzzle(mp, d, o.color, o.mz || 1.2);
+    L.shot({ from: mp, to: tg, speed: o.speed || 260, color: o.color, w: o.w || 0.2, len: o.len || 6, onHit: (p, dd) => hitSparks(L, p, dd, o.color) });
+    L.fx.trauma = Math.min(1, L.fx.trauma + (o.kick || 0.02));
+  });
+}
+
+// missile with a curved path and a smoke trail
+function missile(L, from, to, t0, flight, color = 0xffb060, size = 0.8) {
+  const up = L.V(rnd(-4, 4), rnd(8, 13), rnd(-6, 6));
+  const p1 = from.clone().add(up), p = L.V(), prev = from.clone(), trail = { d: 0 };
+  L.tick(t0, t0 + flight, (k) => {
+    const a = 1 - k;   // quadratic bezier
+    p.set(a * a * from.x + 2 * a * k * p1.x + k * k * to.x, a * a * from.y + 2 * a * k * p1.y + k * k * to.y, a * a * from.z + 2 * a * k * p1.z + k * k * to.z);
+    L.fx.streak(prev, p, 0.35, 0xfff0d0);
+    L.fx.emit('add', { x: p.x, y: p.y, z: p.z, life: 0.05, s0: 1.1, c0: color });
+    trail.d += prev.distanceTo(p);
+    while (trail.d > 0.7) { trail.d -= 0.7; L.fx.emit('smoke', { x: p.x, y: p.y, z: p.z, vx: rnd(-0.4, 0.4), vy: 0.3, vz: rnd(-0.4, 0.4), life: 1.1, s0: 0.9, s1: 2.6, c0: 0xd8d4cc, c1: 0xb8b4ac, a0: 0.45, drag: 1.5 }); }
+    prev.copy(p);
+  });
+  L.at(t0 + flight, () => { L.fx.explosion(to, size); if (to.y < 2) L.fx.decal(to, 3 * size); });
+}
+
+export const RECIPES = [
+  // ------------------------------------------------------------ weapons (game look, for before / after comparisons)
+  { id: 'rifle', name: '步枪连射', en: 'Rifle burst', cat: 'weapon', dur: 1.8,
+    play(L) { burst(L, 'R', 0.1, 1.1, 0.11, { color: 0xffd27a, spread: 0.6 }); } },
+  { id: 'gatling', name: '加特林扫射', en: 'Gatling', cat: 'weapon', dur: 2,
+    play(L) { burst(L, 'L', 0.1, 1.5, 0.045, { color: 0xffc060, spread: 1.1, w: 0.16, len: 5, mz: 1, kick: 0.012, target: 0 }); } },
+  { id: 'shotgun', name: '霰弹', en: 'Shotgun', cat: 'weapon', dur: 1.8,
+    play(L) {
+      for (const t of [0.15, 0.85]) L.at(t, () => {
+        const mp = L.muzzle('R'); L.fx.muzzle(mp, L.dir(mp, L.T[1]), 0xffd27a, 2);
+        for (let i = 0; i < 9; i++) { const tg = L.T[1].clone().add(L.V(rnd(-2.2, 2.2), rnd(-1.4, 1.4), rnd(-2.2, 2.2))); L.shot({ from: mp, to: tg, speed: 220, color: 0xffd27a, w: 0.14, len: 3.5, onHit: (p, d) => hitSparks(L, p, d, 0xffc070, 4) }); }
+        L.fx.trauma = Math.min(1, L.fx.trauma + 0.12);
+      });
+    } },
+  { id: 'missiles', name: '导弹齐射', en: 'Missile salvo', cat: 'weapon', dur: 3.2,
+    play(L) { for (let i = 0; i < 6; i++) missile(L, L.pack.clone(), L.T[i % 3].clone().setY(rnd(0.5, 2.5)).add(L.V(rnd(-2, 2), 0, rnd(-2, 2))), 0.1 + i * 0.09, rnd(1.0, 1.35)); } },
+  { id: 'railgun', name: '磁轨炮蓄力', en: 'Railgun', cat: 'weapon', dur: 2.6,
+    play(L) {
+      L.tick(0, 0.9, (k) => {
+        const mp = L.muzzle('R');
+        L.fx.emit('add', { x: mp.x, y: mp.y, z: mp.z, life: 0.05, s0: 0.6 + k * 1.8, c0: 0x9fc0ff });
+        if (Math.random() < 0.6) { const a = rnd(0, 6.28), b = rnd(-1, 1), r = 2.2; const p = L.V(mp.x + Math.cos(a) * r, mp.y + b * r, mp.z + Math.sin(a) * r); L.fx.emit('add', { x: p.x, y: p.y, z: p.z, vx: (mp.x - p.x) * 4, vy: (mp.y - p.y) * 4, vz: (mp.z - p.z) * 4, life: 0.25, s0: 0.25, s1: 0.1, c0: 0xc8dcff, c1: 0x4060ff }); }
+      });
+      L.at(0.9, () => {
+        const mp = L.muzzle('R'), end = L.T[1].clone();
+        L.fx.streak(mp, end, 2.2, 0x7a9cff, 0.18); L.fx.streak(mp, end, 0.7, 0xe0f0ff, 0.18);
+        L.fx.ring(end, L.dir(end, mp), 0.5, 6, 0.35, 0x7a9cff);
+        L.fx.explosion(end, 0.6, 0x7a9cff);
+        L.fx.flash(mp, 0x9fc0ff, 30, 26, 0.2);
+        L.fx.trauma = Math.min(1, L.fx.trauma + 0.35);
+      });
+    } },
+  { id: 'laser', name: '光束持续照射', en: 'Sustained beam', cat: 'weapon', dur: 2,
+    play(L) {
+      L.tick(0.1, 1.4, (k, dt, t) => {
+        const mp = L.muzzle('R'), end = L.T[1].clone().add(L.V(0, Math.sin(t * 9) * 0.4, 0)), wd = 0.5 + 0.1 * Math.sin(t * 60);
+        L.fx.streak(mp, end, wd * 2.6, 0x6a2cff); L.fx.streak(mp, end, wd, 0xf0e0ff);
+        if (Math.random() < 0.5) hitSparks(L, end, L.dir(mp, end), 0xc080ff, 3);
+        if (Math.random() < 0.2) L.fx.flash(end, 0xa060ff, 14, 16, 0.08);
+      });
+    } },
+  { id: 'saber', name: '光束剑斩击（现版）', en: 'Beam sword slash (current)', cat: 'weapon', dur: 1.4,
+    play(L) {
+      // the game draws the swing as short streak segments along the arc
+      const c = L.caster.clone().add(L.V(0, 3, 0)), R = 5.5, N = 10, pts = [];
+      for (let i = 0; i <= N; i++) { const a = -1.2 + 2.4 * i / N; pts.push(L.V(c.x + Math.cos(a) * R, c.y + 1.6 - 3.2 * i / N, c.z + Math.sin(a) * R)); }
+      for (let i = 0; i < N; i++) L.at(0.15 + i * 0.015, () => { L.fx.streak(pts[i], pts[i + 1], 0.9, 0x7ae8ff, 0.18); L.fx.streak(pts[i], pts[i + 1], 0.3, 0xffffff, 0.14); });
+      L.at(0.32, () => { L.fx.sparks(pts[N], null, 14, 0x9ff6ff, 16, 1, 0.35, 0.25); L.fx.flash(pts[N >> 1], 0x7ae8ff, 16, 16, 0.12); });
+    } },
+  // ------------------------------------------------------------ blasts
+  { id: 'boom_s', name: '小爆炸', en: 'Small blast', cat: 'blast', dur: 2.5, play(L) { L.at(0.1, () => L.fx.explosion(L.F.clone().setY(0.8), 0.6)); } },
+  { id: 'boom_m', name: '爆炸 + 焦痕', en: 'Blast + scorch', cat: 'blast', dur: 3.5,
+    play(L) { L.at(0.1, () => { const p = L.F.clone().setY(1); L.fx.explosion(p, 1.2); L.fx.decal(p, 4); }); } },
+  { id: 'boom_l', name: '头目殉爆', en: 'Boss death', cat: 'blast', dur: 5,
+    play(L) {
+      for (let i = 0; i < 5; i++) L.at(0.1 + i * 0.22, () => L.fx.explosion(L.F.clone().add(L.V(rnd(-4, 4), rnd(1, 5), rnd(-4, 4))), rnd(0.6, 1)));
+      L.at(1.3, () => { const p = L.F.clone().setY(2); L.fx.explosion(p, 2.4); L.fx.decal(p, 8); L.fx.debris(p, 20, 1.2, 18, 0.6); });
+    } },
+  { id: 'orbital', name: '轨道打击', en: 'Orbital strike', cat: 'blast', dur: 3.6,
+    play(L) {
+      const g = L.F.clone().setY(0);
+      L.at(0, () => L.fx.warn(g, 9, 1.4));
+      L.tick(1.4, 2.0, (k) => { const w = 6 * (1 - k * 0.7); L.fx.streak(g.clone().setY(90), g, w, 0xffc070); L.fx.streak(g.clone().setY(90), g, w * 0.35, 0xffffff); });
+      L.at(1.4, () => { L.fx.explosion(g.clone().setY(1), 1.8); L.fx.ring(g, null, 1, 16, 0.6, 0xffc070); L.fx.decal(g, 9); L.fx.trauma = Math.min(1, L.fx.trauma + 0.5); });
+    } },
+  { id: 'impact', name: '冲击帧', en: 'Impact frame', cat: 'blast', dur: 2.6,
+    play(L) { L.at(0.2, () => { const p = L.T[1].clone(); L.fx.explosion(p, 1.2); L.impact(p, L.dir(L.caster, p), 1.3); }); } },
+  // ------------------------------------------------------------ energy
+  { id: 'chain', name: '电弧连锁', en: 'Arc chain', cat: 'elem', dur: 1.6,
+    play(L) {
+      L.tick(0.1, 0.55, (k, dt, t) => {
+        if (((t * 20) | 0) === (((t - dt) * 20) | 0)) return;   // re-jag 20 times a second
+        let from = L.muzzle('R');
+        for (let i = 0; i < 3; i++) { L.fx.lightning(from, L.T[i], 0x9ff6ff, i === 0 ? 0.4 : 0.3); from = L.T[i]; }
+      });
+      L.at(0.1, () => { for (const p of L.T) { L.fx.sparks(p, null, 10, 0x9ff6ff, 14, 1, 0.3, 0.24); L.fx.flash(p, 0x9ff6ff, 12, 14, 0.3); } });
+    } },
+  { id: 'storm', name: '落雷', en: 'Storm bolt', cat: 'elem', dur: 2.4,
+    play(L) {
+      const to = L.F.clone().setY(0.2), from = to.clone().add(L.V(rnd(-6, 6), 70, rnd(-6, 6)));
+      const bolt = (big) => { L.fx.lightning(from, to, 0xd8f2ff, big ? 1.1 : 0.7, 0.28, 5); L.fx.lightning(from, to, 0x80c8ff, big ? 0.6 : 0.4, 0.2, 7); };
+      L.at(0.2, () => { bolt(true); L.fx.flash(to.clone().setY(3), 0xbfe4ff, 60, 60, 0.35); L.fx.ring(to, null, 1, 10, 0.4, 0x9fd8ff); L.fx.dust(to, 10, 2.4, 10); L.fx.decal(to, 3.5); L.fx.trauma = Math.min(1, L.fx.trauma + 0.4); });
+      L.at(0.34, () => bolt(false));
+    } },
+  { id: 'emp', name: '电磁脉冲', en: 'EMP', cat: 'elem', dur: 2,
+    play(L) {
+      const c = L.caster.clone().setY(2.5);
+      L.at(0.1, () => { L.fx.ring(c.clone().setY(0.3), null, 1, 26, 0.5, 0x7ad8ff); L.fx.ring(c.clone().setY(0.6), null, 0.5, 14, 0.35, 0xbfeaff); L.fx.flash(c, 0x7ad8ff, 40, 34, 0.3); });
+      L.tick(0.1, 0.5, () => { if (Math.random() < 0.5) { const a = rnd(0, 6.28), r = rnd(6, 24); L.fx.lightning(c, L.V(c.x + Math.cos(a) * r, rnd(0.3, 4), c.z + Math.sin(a) * r), 0x9fe8ff, 0.25, 0.1, 1.4); } });
+    } },
+  // ------------------------------------------------------------ world
+  { id: 'fire', name: '燃烧区', en: 'Burning ground', cat: 'world', dur: 4,
+    play(L) {
+      L.tick(0, 3.2, () => {
+        for (let i = 0; i < 3; i++) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * 4; L.fx.emit('add', { x: L.F.x + Math.cos(a) * r, y: 0.3, z: L.F.z + Math.sin(a) * r, vy: rnd(2, 4), life: rnd(0.4, 0.8), s0: rnd(1.2, 2.2), s1: 0.3, c0: 0xffa040, c1: 0x801a04, a0: 0.7, drag: 1 }); }
+        if (Math.random() < 0.3) L.fx.smoke(L.F.clone().setY(2), 1, 2.4, 2.2, 0x46423e, 2.5, 0.5);
+        if (Math.random() < 0.15) L.fx.flash(L.F.clone().setY(1.5), 0xff7a30, 8, 18, 0.25);
+      });
+    } },
+  { id: 'debris', name: '碎片飞溅', en: 'Debris', cat: 'world', dur: 4, play(L) { L.at(0.1, () => { const p = L.F.clone().setY(1.5); L.fx.debris(p, 18, 1, 16, 0.6); L.fx.dust(L.F, 12, 2.6, 10); }); } },
+  { id: 'dust', name: '落地扬尘', en: 'Landing dust', cat: 'world', dur: 2, play(L) { L.at(0.1, () => { L.fx.dust(L.caster, 10, 2.6, 9); L.fx.ring(L.caster.clone().setY(0.2), null, 1, 5, 0.4, 0xd8d0c0); }); } },
+];
