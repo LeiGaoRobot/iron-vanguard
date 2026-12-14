@@ -98,6 +98,24 @@ const [crackTex, crackGlowTex] = (() => {
   const t2 = new THREE.CanvasTexture(c2); t2.anisotropy = 4;
   return [t1, t2];
 })();
+// beam burn marks: a ragged soft blob, dark on white (multiply) and white on black (the glow that cools)
+const [burnTex, burnGlowTex] = (() => {
+  const s = 128, c = s / 2, out = [];
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pts = []; for (let i = 0; i < 18; i++) pts.push(0.62 + r() * 0.34);
+  for (const [bg, fg] of [['#fff', 'rgba(20,14,10,'], ['#000', 'rgba(255,255,255,']]) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = s; const g = cv.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, s, s);
+    for (let k = 0; k < 3; k++) {   // three nested ragged blobs = soft falloff
+      const sc = [1, 0.72, 0.42][k], a = [0.35, 0.5, 0.8][k];
+      g.beginPath();
+      for (let i = 0; i <= 18; i++) { const an = i / 18 * Math.PI * 2, rr = pts[i % 18] * c * 0.95 * sc; g[i ? 'lineTo' : 'moveTo'](c + Math.cos(an) * rr, c + Math.sin(an) * rr); }
+      g.fillStyle = fg + a + ')'; g.filter = 'blur(' + (6 - k * 1.5) + 'px)'; g.fill();
+    }
+    out.push(new THREE.CanvasTexture(cv));
+  }
+  return out;
+})();
 // impact / footprint atlas, alpha-blended so a strike reads on both pale floors (dark core, scorch) and dark walls
 // (pale chipped rim). left tile: bullet strike; right tile: mech sole (white, tinted per ground) with tread bars and toe claws
 const markTex = (() => {
@@ -319,6 +337,12 @@ export class FX {
     this.ribbons = []; for (let i = 0; i < 6; i++) this.ribbons.push(makeRibbon(scene));
     this.cracks = makeCracks(scene, 28); this._lfT = -1;
     this.shardPools = { rock: makeShards(scene, 'rock', 120), ice: makeShards(scene, 'ice', 120) };
+    // continuous beams (keyed, refreshed every frame by the weapon), their scorch trail, shield ripples / shatter, mech breakup
+    this.beams = []; for (let i = 0; i < 14; i++) this.beams.push(makeBeam(scene));
+    this.burns = makeCracks(scene, 160, burnTex, burnGlowTex); this.burns.cool = 2.4; this.burns.f0 = 7; this.burns.f1 = 5;
+    this.hexes = []; for (let i = 0; i < 18; i++) this.hexes.push(makeHexRipple(scene));
+    this.hexShards = makeHexShards(scene, 220);
+    this.chunks = []; this.timers = [];
     // flash lights (fixed count so shaders never recompile); touch devices keep the old 5
     this.lights = [];
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -535,8 +559,8 @@ export class FX {
     const m = N >> 1; this.flash(_fv.set(P[m * 6 + 3], P[m * 6 + 4], P[m * 6 + 5]), o.color ?? 0x48d8ff, 16, 18, 0.16);
   }
   // radial ground cracks with a glow that cools (heat 0..1, colour = molten orange / electric blue / ...). pos = ground point
-  crack(pos, r, color = 0xff7a30, heat = 1) {
-    const C = this.cracks, i = C.n % C.cap; C.n++;
+  crack(pos, r, color = 0xff7a30, heat = 1, C = this.cracks) {
+    const i = C.n % C.cap; C.n++;
     this._m.compose(this._v.set(pos.x, pos.y + 0.04 + (i % 5) * 0.003, pos.z), this._q.setFromAxisAngle(_up0, Math.random() * 6.283), this._s.set(r * 2, 1, r * 2));
     C.mesh.setMatrixAt(i, this._m); C.mesh.instanceMatrix.needsUpdate = true;
     C.mesh.setColorAt(i, _c0.set(color)); C.mesh.instanceColor.needsUpdate = true;
@@ -599,6 +623,132 @@ export class FX {
     this.sparks(_fv.set(pos.x, pos.y + 1, pos.z), { x: 0, y: 0.8, z: 0 }, 14, 0xe0f8ff, 12, 1, 0.5, 0.22);
     this.ring(pos, null, 0.5, r * 2.4, 0.4, 0x9fe8ff);
     this.flash(_fv.set(pos.x, pos.y + 2, pos.z), 0x9fe8ff, 22, 18, 0.3);
+  }
+
+  // run fn after t seconds of effect time (secondary explosions in a breakup)
+  later(t, fn) { this.timers.push({ t, fn }); }
+
+  // continuous beam from a to b, called every frame while it fires. key = any object identifying the beam
+  // (weapon state + muzzle index); a beam not refreshed for 0.05 s fades out. o: w (core width m), color (glow),
+  // core (centre colour), pulse (0..1 travelling bands), wobble (m, a drifting tractor-style wave), burn (true when
+  // b lies on the floor: leaves a cooling scorch trail), burnColor, flare (muzzle / hit-point glow size, default on)
+  beam(key, a, b, o = {}) {
+    let B = this.beams.find((x) => x.key === key);
+    if (!B) B = this.beams.find((x) => !x.on) || this.beams.reduce((x, y) => (x.seen < y.seen ? x : y));
+    if (B.key !== key) { B.key = key; B.a0 = 0; B.lastBurn.set(1e9, 0, 0); B.seed = Math.random() * 40; }
+    B.on = true; B.seen = this.time; B.a.copy(a); B.b.copy(b);
+    B.w = o.w ?? 0.5; B.col.set(o.color ?? 0xff60e0); B.core.set(o.core ?? 0xfff0ff); B.pulse = o.pulse ?? 0.5; B.wobble = o.wobble ?? 0;
+    B.m.visible = true;
+    if (o.flare !== false && Math.random() < 0.7) {
+      const fs = B.w * (o.flare || 1);
+      this.emit('add', { x: a.x, y: a.y, z: a.z, life: 0.05, s0: fs * 2.4, c0: B.core.getHex(), c1: B.col.getHex(), a0: 0.8 });
+      this.emit('add', { x: b.x, y: b.y, z: b.z, life: 0.07, s0: fs * 3.6, c0: B.core.getHex(), c1: B.col.getHex(), a0: 0.85 });
+    }
+    if (o.burn) {
+      if (B.lastBurn.distanceTo(b) > Math.max(0.4, B.w * 0.8) || this.time - B.burnT > 0.35) {
+        B.lastBurn.copy(b); B.burnT = this.time;
+        this.crack(_fv.set(b.x, b.y, b.z), Math.max(0.7, B.w * 1.6) * (0.85 + Math.random() * 0.3), o.burnColor ?? 0xff7a30, 1, this.burns);
+        if (Math.random() < 0.5) this.emit('smoke', { x: b.x, y: b.y + 0.2, z: b.z, vy: 1.6 + Math.random(), vx: (Math.random() - 0.5), vz: (Math.random() - 0.5), life: 0.9 + Math.random() * 0.6, s0: 0.5, s1: 1.8, c0: 0x3a3634, a0: 0.4 });
+      }
+    }
+    return B;
+  }
+
+  // hex ripple on a shield surface: pos = hit point, normal = outward surface normal, r = ripple radius (m)
+  shieldHit(pos, normal, r = 2.4, color = 0x60d8ff, life = 0.5) {
+    const H = this.hexes.find((h) => !h.m.visible) || this.hexes.reduce((x, y) => (x.t / x.life > y.t / y.life ? x : y));
+    H.m.visible = true; H.t = 0; H.life = life;
+    H.m.position.set(pos.x + normal.x * 0.05, pos.y + normal.y * 0.05, pos.z + normal.z * 0.05);
+    H.m.lookAt(_fv.set(pos.x + normal.x, pos.y + normal.y, pos.z + normal.z));
+    H.m.scale.setScalar(r * 2);
+    const U = H.m.material.uniforms; U.uC.value.set(color); U.uK.value = 0; U.uR.value = r; U.uSeed.value = Math.random() * 10;
+  }
+  // a shield shattering into glowing hex panels. shape: sphere (default), hemi: true (dome), or an arc of a
+  // cylinder in front: { dir, arc (half angle, rad), h (half height) }
+  shieldBreak(c, R, color = 0x60d8ff, o = {}) {
+    const S = this.hexShards, n = o.n ?? Math.round(Math.min(90, 18 + R * 4));
+    _c0.set(color);
+    for (let i = 0; i < n; i++) {
+      let nx, ny, nz;
+      if (o.dir) {
+        const yaw = Math.atan2(o.dir.x, o.dir.z) + (Math.random() * 2 - 1) * (o.arc ?? 1);
+        nx = Math.sin(yaw); nz = Math.cos(yaw); ny = 0;
+      } else {
+        const u = Math.random() * 2 - 1, a = Math.random() * 6.283, q = Math.sqrt(1 - u * u);
+        nx = q * Math.cos(a); nz = q * Math.sin(a); ny = o.hemi ? Math.abs(u) : u;
+      }
+      const yo = o.dir ? (Math.random() * 2 - 1) * (o.h ?? 1.8) : 0;
+      const sp = (4 + Math.random() * 9) * (o.speed ?? 1);
+      const sh = {
+        x: c.x + nx * R, y: c.y + ny * R + yo, z: c.z + nz * R,
+        vx: nx * sp + (Math.random() - 0.5) * 3, vy: ny * sp + 2 + Math.random() * 5, vz: nz * sp + (Math.random() - 0.5) * 3,
+        rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - 0.5) * 14, wy: (Math.random() - 0.5) * 14, wz: (Math.random() - 0.5) * 14,
+        s: (o.size ?? 0.55) * (0.6 + Math.random() * 0.8) * Math.max(0.6, Math.min(1.8, R / 6)), t: -Math.random() * 0.08, life: 0.7 + Math.random() * 0.6,
+        r: _c0.r, g: _c0.g, b: _c0.b,
+      };
+      if (S.live.length < S.cap) S.live.push(sh); else S.live[(S.n++) % S.cap] = sh;
+    }
+    this.flash(c, color, 30 + R * 3, 18 + R * 2.4, 0.35);
+    this.ring(o.dir ? c : _fv.set(c.x, c.y + (o.hemi ? 0.3 : 0), c.z), o.dir ? o.dir : null, R * 0.6, R * 1.6, 0.45, color);
+    this.sparks(c, null, 30, _c0.getHex(), 20, 1.2, 0.5, 0.3);
+  }
+
+  // a mech / big enemy flying apart: every mesh under root (largest first, at most o.n) becomes a tumbling,
+  // charred chunk that bounces, smokes and sinks away; o.chain secondary blasts go off among the parts.
+  // o: n (max chunks, 20), power (speed scale, 1), gy (ground height, 0), chain (count, 3), color (blast colour),
+  // life (s, 5.5). Geometry is shared with the kit (nothing to dispose); materials are cloned and darkened.
+  breakup(root, o = {}) {
+    if (!root) return;
+    root.updateMatrixWorld(true);
+    const parts = [];
+    root.traverse((m) => {
+      if (!m.isMesh || m.isInstancedMesh || !m.visible || !m.geometry) return;
+      const mt = m.material; if (!mt || Array.isArray(mt) || mt.blending === THREE.AdditiveBlending || mt.transparent) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      m.matrixWorld.decompose(_bp, _bq, _bs);
+      const rad = m.geometry.boundingSphere.radius * Math.max(_bs.x, _bs.y, _bs.z);
+      if (!(rad > 0.08) || !isFinite(rad)) return;
+      parts.push({ m, rad, p: _bp.clone(), q: _bq.clone(), s: _bs.clone() });
+    });
+    if (!parts.length) return;
+    parts.sort((x, y) => y.rad - x.rad);
+    const N = Math.min(parts.length, o.n ?? 20), pw = o.power ?? 1, gy = o.gy ?? 0;
+    const cx = parts.reduce((a, p) => a + p.p.x, 0) / parts.length, cy = parts.reduce((a, p) => a + p.p.y, 0) / parts.length, cz = parts.reduce((a, p) => a + p.p.z, 0) / parts.length;
+    const mats = new Map();
+    for (let i = 0; i < N; i++) {
+      const P = parts[i];
+      let mt = mats.get(P.m.material);
+      if (!mt) {   // one charred copy per source material
+        mt = P.m.material.clone(); if (mt.color) mt.color.multiplyScalar(0.55);
+        if (mt.emissive) { mt.emissive.setRGB(0.6, 0.15, 0.02); mt.emissiveIntensity = 1; }
+        mats.set(P.m.material, mt);
+      }
+      const mesh = new THREE.Mesh(P.m.geometry, mt);
+      mesh.position.copy(P.p); mesh.quaternion.copy(P.q); mesh.scale.copy(P.s); mesh.castShadow = true;
+      this.scene.add(mesh);
+      let dx = P.p.x - cx, dy = P.p.y - cy, dz = P.p.z - cz; const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+      const sp = (7 + Math.random() * 10) * pw / Math.max(0.6, Math.sqrt(P.rad));
+      this.chunks.push({
+        mesh, mats, rad: P.rad, vx: dx * sp + (Math.random() - 0.5) * 4 * pw, vy: Math.max(0, dy) * sp * 0.6 + (3 + Math.random() * 6) * pw, vz: dz * sp + (Math.random() - 0.5) * 4 * pw,
+        wx: (Math.random() - 0.5) * 9, wy: (Math.random() - 0.5) * 9, wz: (Math.random() - 0.5) * 9, t: 0, life: (o.life ?? 5.5) * (0.8 + Math.random() * 0.4),
+        gy, rest: false, smokeT: Math.random() * 0.1, hot: i < 4 || Math.random() < 0.4,
+      });
+    }
+    // the materials go away with the last chunk that uses them
+    const owners = this.chunks.slice(-N); for (const ch of owners) ch.group = owners;
+    while (this.chunks.length > 110) this.dropChunk(0);
+    const chain = o.chain ?? 3, col = o.color ?? 0xff8a3a;
+    for (let k = 0; k < chain; k++) {
+      const ch = owners[Math.floor(Math.random() * owners.length)];
+      this.later(0.12 + k * 0.16 + Math.random() * 0.12, () => { if (ch.mesh.parent) this.explosion(ch.mesh.position.clone(), 0.7 + Math.random() * 0.6 * pw, col); });
+    }
+    this.debris(_fv.set(cx, cy, cz), Math.round(8 * pw), 0.8, 16 * pw, 0.6);
+  }
+  dropChunk(i) {
+    const ch = this.chunks[i]; this.chunks.splice(i, 1);
+    if (ch.mesh.parent) ch.mesh.parent.remove(ch.mesh);
+    ch.dead = true;
+    if (ch.group.every((x) => x.dead)) for (const m of ch.mats.values()) m.dispose();
   }
 
   updateParts(S, dt) {
@@ -760,8 +910,93 @@ export class FX {
       L.t += dt; const k = L.t / L.life;
       L.l.intensity = k >= 1 ? 0 : L.i0 * (1 - k) * (1 - k);
     }
-    this.updateRibbons(dt); this.updateCracks(dt); for (const k in this.shardPools) this.updateShards(this.shardPools[k], dt);
+    this.updateRibbons(dt); this.updateCracks(dt); this.updateCracks(dt, this.burns); for (const k in this.shardPools) this.updateShards(this.shardPools[k], dt);
+    this.updateBeams(dt, camera); this.updateHex(dt); this.updateChunks(dt);
+    for (let i = this.timers.length - 1; i >= 0; i--) { const T = this.timers[i]; T.t -= dt; if (T.t <= 0) { this.timers.splice(i, 1); T.fn(); } }
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
+  }
+
+  updateBeams(dt, camera) {
+    if (camera) _bc.setFromMatrixPosition(camera.matrixWorld);
+    for (const B of this.beams) {
+      if (!B.on) continue;
+      const stale = this.time - B.seen > 0.05;
+      B.a0 = stale ? B.a0 - dt / 0.08 : Math.min(1, B.a0 + dt / 0.04);
+      if (B.a0 <= 0) { B.on = false; B.m.visible = false; B.key = null; continue; }
+      const P = B.pos, N = BEAM_SEG, L = B.a.distanceTo(B.b);
+      _bd.subVectors(B.b, B.a); if (!(L > 0.01)) { B.m.visible = false; continue; }
+      _bd.multiplyScalar(1 / L);
+      // a side axis for the wobble: perpendicular to the beam, roughly horizontal
+      _bw.set(-_bd.z, 0, _bd.x); if (_bw.lengthSq() < 1e-4) _bw.set(1, 0, 0); _bw.normalize();
+      const hw = B.w * 2.2;   // the quad is wider than the core so the glow has room
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        _bp.copy(B.a).addScaledVector(_bd, L * u);
+        if (B.wobble) { const e = Math.sin(Math.PI * u); _bp.addScaledVector(_bw, Math.sin(u * L * 0.45 - this.time * 9 + B.seed) * B.wobble * e); _bp.y += Math.cos(u * L * 0.38 - this.time * 7.3 + B.seed) * B.wobble * 0.7 * e; }
+        _bv.subVectors(_bc, _bp); _bs.crossVectors(_bd, _bv); const sl = _bs.length() || 1; _bs.multiplyScalar(hw / sl);
+        const k = i * 6;
+        P[k] = _bp.x - _bs.x; P[k + 1] = _bp.y - _bs.y; P[k + 2] = _bp.z - _bs.z;
+        P[k + 3] = _bp.x + _bs.x; P[k + 4] = _bp.y + _bs.y; P[k + 5] = _bp.z + _bs.z;
+      }
+      B.geo.attributes.position.needsUpdate = true;   // never frustum-culled, so no bounding sphere
+      const U = B.m.material.uniforms;
+      U.uC.value.copy(B.col); U.uCore.value.copy(B.core); U.uL.value = L; U.uT.value = this.time; U.uA.value = B.a0; U.uP.value = B.pulse; U.uSeed.value = B.seed;
+    }
+  }
+  updateHex(dt) {
+    for (const H of this.hexes) {
+      if (!H.m.visible) continue;
+      H.t += dt; if (H.t >= H.life) { H.m.visible = false; continue; }
+      H.m.material.uniforms.uK.value = H.t / H.life;
+    }
+    const S = this.hexShards; let n = 0;
+    for (let i = S.live.length - 1; i >= 0; i--) {
+      const h = S.live[i]; h.t += dt;
+      if (h.t >= h.life) { S.live[i] = S.live[S.live.length - 1]; S.live.pop(); continue; }
+      if (h.t < 0) continue;
+      h.vy -= 9 * dt; const d = Math.exp(-1.6 * dt); h.vx *= d; h.vy *= d; h.vz *= d;
+      h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt; h.rx += h.wx * dt; h.ry += h.wy * dt; h.rz += h.wz * dt;
+      const k = h.t / h.life, f = (1 - k) * (1 - k);
+      _e.set(h.rx, h.ry, h.rz); this._dq.setFromEuler(_e);
+      this._m.compose(this._v.set(h.x, h.y, h.z), this._dq, this._s.setScalar(h.s * (1 - k * 0.4)));
+      S.mesh.setMatrixAt(n, this._m);
+      const fl = 0.75 + 0.5 * Math.sin(h.t * 40 + i);
+      S.mesh.setColorAt(n, _c0.setRGB(h.r * f * fl * 2.4, h.g * f * fl * 2.4, h.b * f * fl * 2.4));
+      n++;
+    }
+    S.mesh.count = n;
+    if (n) { S.mesh.instanceMatrix.needsUpdate = true; S.mesh.instanceColor.needsUpdate = true; }
+  }
+  updateChunks(dt) {
+    for (let i = this.chunks.length - 1; i >= 0; i--) {
+      const c = this.chunks[i], m = c.mesh; c.t += dt;
+      if (c.t >= c.life) { this.dropChunk(i); continue; }
+      const floor = c.gy + c.rad * 0.35;
+      if (!c.rest) {
+        c.vy -= 24 * dt; const k = Math.exp(-0.3 * dt); c.vx *= k; c.vz *= k;
+        m.position.x += c.vx * dt; m.position.y += c.vy * dt; m.position.z += c.vz * dt;
+        m.rotation.x += c.wx * dt; m.rotation.y += c.wy * dt; m.rotation.z += c.wz * dt;
+        if (m.position.y < floor) {
+          m.position.y = floor;
+          if (Math.abs(c.vy) < 3) { c.rest = true; }
+          else {
+            c.vy = -c.vy * 0.3; c.vx *= 0.5; c.vz *= 0.5; c.wx *= 0.45; c.wy *= 0.45; c.wz *= 0.45;
+            this.dust({ x: m.position.x, y: c.gy, z: m.position.z }, 2, 1 + c.rad, 4);
+          }
+        }
+      }
+      // smoke while it flies and smoulders; fire licks the hot ones for the first second
+      c.smokeT -= dt;
+      if (c.smokeT <= 0 && c.t < c.life - 1.2) {
+        c.smokeT = c.rest ? 0.22 : 0.05;
+        const P = m.position, k = 1 - c.t / c.life;
+        this.emit('smoke', { x: P.x, y: P.y + 0.2, z: P.z, vx: (Math.random() - 0.5) * 0.6, vy: 1.2 + Math.random() * 1.4, vz: (Math.random() - 0.5) * 0.6, life: 1.2 + Math.random() * 0.8, s0: 0.4 + c.rad * 0.5, s1: 1.4 + c.rad * 1.4, c0: 0x2c2826, a0: 0.5 * k + 0.1 });
+        if (c.hot && c.t < 1.2) this.emit('add', { x: P.x, y: P.y, z: P.z, life: 0.2, s0: 0.5 + c.rad * 0.8, s1: 0.15, c0: 0xffa850, c1: 0xb02808, a0: 0.8 });
+      }
+      // charred glow fades; the last second the chunk sinks into the ground
+      const em = Math.pow(Math.max(0, 1 - c.t / 1.3), 2); for (const mt of c.mats.values()) if (mt.emissive) mt.emissiveIntensity = Math.min(mt.emissiveIntensity, em);
+      if (c.rest && c.t > c.life - 1.1) m.position.y -= dt * (c.rad * 1.2 + 0.4);
+    }
   }
 
   updateRibbons(dt) {
@@ -780,13 +1015,14 @@ export class FX {
       }
     }
   }
-  updateCracks(dt) {
-    const C = this.cracks; if (!C.mesh.count) return;
+  updateCracks(dt, C = this.cracks) {
+    if (!C.mesh.count) return;
     const A = C.aK.array; let hot = false;
+    const cool = C.cool || 2.6, f0 = C.f0 || 16, f1 = C.f1 || 8;
     for (let i = 0; i < C.mesh.count; i++) {
       const a = (C.age[i] += dt);
-      A[i * 2] = Math.min(1, Math.max(0, (a - 16) / 8));                       // 0 = full crack, 1 = gone
-      const h = C.heat[i] * Math.pow(Math.max(0, 1 - a / 2.6), 1.5); A[i * 2 + 1] = h; if (h > 0) hot = true;
+      A[i * 2] = Math.min(1, Math.max(0, (a - f0) / f1));                       // 0 = full mark, 1 = gone
+      const h = C.heat[i] * Math.pow(Math.max(0, 1 - a / cool), 1.5); A[i * 2 + 1] = h; if (h > 0) hot = true;
     }
     C.aK.needsUpdate = true; C.glow.visible = hot; C.glow.material.uniforms.uT.value = this.time;
   }
@@ -850,6 +1086,76 @@ const RIB_FS = `uniform vec3 uC, uCore; uniform float uH, uA, uT, uSeed; varying
     vec3 col = mix(uC, uCore, clamp(edge * 1.4 * trail, 0.0, 1.0));
     gl_FragColor = vec4(col * I * 2.2, 1.0);
   }`;
+const _bp = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bs = new THREE.Vector3(), _bc = new THREE.Vector3(), _bd = new THREE.Vector3(), _bv = new THREE.Vector3(), _bw = new THREE.Vector3();
+const BEAM_SEG = 40;
+// beam strip: x along the beam (0..1), y across (0..1). Narrow hot core, a noisy glow sheath, bands that travel
+// away from the muzzle, a soft start and end
+const BEAM_FS = `uniform vec3 uC, uCore; uniform float uL, uT, uA, uP, uSeed; varying vec2 vUv;
+  ${NOISE}
+  void main(){
+    float x = vUv.x * uL, y = vUv.y * 2.0 - 1.0, ay = abs(y);
+    float n = fbm(vec2(x * 0.32 - uT * 7.0 + uSeed, y * 2.2 + uT * 1.7));
+    float n2 = fn(vec2(x * 1.4 - uT * 21.0, y * 5.0 + uSeed));
+    float sheath = exp(-ay * ay * (4.5 - 2.0 * n)) * (0.35 + 0.75 * n);
+    float core = exp(-ay * ay * 40.0) * (0.85 + 0.3 * n2);
+    float band = mix(1.0, 0.7 + 0.6 * pow(0.5 + 0.5 * sin(x * 0.55 - uT * 40.0), 2.0), uP);
+    float ends = smoothstep(0.0, 0.5, x) * smoothstep(0.0, 0.35, uL - x);
+    float I = (core * 1.3 + sheath * band * 0.85) * ends * uA;
+    vec3 col = mix(uC * 1.3, uCore, clamp(core * 1.1 - sheath * 0.2, 0.0, 1.0));
+    gl_FragColor = vec4(col * I * 1.6, 1.0);
+  }`;
+function makeBeam(scene) {
+  const N = BEAM_SEG, geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = [];
+  for (let i = 0; i <= N; i++) { uv[i * 4] = i / N; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = i / N; uv[i * 4 + 3] = 1; if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uL: { value: 1 }, uT: { value: 0 }, uA: { value: 0 }, uP: { value: 0.5 }, uSeed: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
+  return { m, geo, pos, key: null, on: false, seen: -1, a0: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), w: 0.5, col: new THREE.Color(), core: new THREE.Color(), pulse: 0.5, wobble: 0, seed: 0, lastBurn: new THREE.Vector3(1e9, 0, 0), burnT: -1 };
+}
+// shield hit: hex cells light up in a ring that runs out from the impact, with a bright centre flash
+const HEX_FS = `uniform vec3 uC; uniform float uK, uR, uSeed; varying vec2 vUv;
+  vec4 hexc(vec2 p){ vec2 s = vec2(1.0, 1.7320508); vec4 hc = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+    vec4 h = vec4(p - hc.xy * s, p - (hc.zw + 0.5) * s); return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5); }
+  void main(){
+    vec2 q = (vUv - 0.5) * 2.0; float d = length(q);
+    if (d > 1.0) discard;
+    vec4 h = hexc(q * uR / 0.42 + uSeed);
+    vec2 a = abs(h.xy); float hd = max(dot(a, normalize(vec2(1.0, 1.7320508))), a.x);
+    float edge = smoothstep(0.43, 0.5, hd);
+    float front = uK * 1.05, band = exp(-pow((d - front) / 0.16, 2.0));
+    float cell = fract(sin(dot(h.zw, vec2(12.9898, 78.233))) * 43758.5453);
+    float fill = band * step(0.55, cell) * 0.5;
+    float centre = pow(1.0 - uK, 3.0) * exp(-d * d * 10.0);
+    float fade = (1.0 - uK) * smoothstep(1.0, 0.75, d);
+    float I = (edge * (band * 1.6 + 0.18 * (1.0 - uK)) + fill + centre * 1.4) * fade;
+    gl_FragColor = vec4(uC * I * 2.6, 1.0);
+  }`;
+function makeHexRipple(scene) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color() }, uK: { value: 0 }, uR: { value: 2 }, uSeed: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: HEX_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.visible = false; m.renderOrder = 4; scene.add(m);
+  return { m, t: 0, life: 0.5 };
+}
+// shattered shield panels: flat hexagons with a bright rim
+function makeHexShards(scene, cap) {
+  const g = new THREE.CircleGeometry(1, 6);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: `varying vec2 vUv; varying vec3 vC; void main(){ vUv = uv; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vC; void main(){ float r = length(vUv - 0.5) * 2.0; float I = 0.28 + smoothstep(0.7, 0.95, r) * 1.2; gl_FragColor = vec4(vC * I, 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(g, mat, cap);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 4; scene.add(mesh);
+  return { mesh, cap, live: [], n: 0 };
+}
 function makeRibbon(scene) {
   const N = RIB_SEG, geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = [];
   for (let i = 0; i <= N; i++) { uv[i * 4] = i / N; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = i / N; uv[i * 4 + 3] = 1; if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
@@ -863,11 +1169,11 @@ function makeRibbon(scene) {
   return { m, geo, pos, t: 0, life: 1, sweep: 0.1, emitted: 0, col: new THREE.Color(), core: new THREE.Color() };
 }
 // multiply layer (dark cracks, fades out after ~16 s) + additive glow (instanceColor x heat, cools in ~2.6 s)
-function makeCracks(scene, cap) {
+function makeCracks(scene, cap, tex = crackTex, glowTex = crackGlowTex) {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const aK = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); geo.setAttribute('aK', aK);
   const mul = new THREE.ShaderMaterial({
-    uniforms: { map: { value: crackTex } },
+    uniforms: { map: { value: tex } },
     vertexShader: `attribute vec2 aK; varying vec2 vUv; varying float vF;
       void main(){ vUv = uv; vF = aK.x; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vF;
@@ -876,7 +1182,7 @@ function makeCracks(scene, cap) {
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3,
   });
   const glw = new THREE.ShaderMaterial({
-    uniforms: { map: { value: crackGlowTex }, uT: { value: 0 } },
+    uniforms: { map: { value: glowTex }, uT: { value: 0 } },
     vertexShader: `attribute vec2 aK; varying vec2 vUv; varying float vH; varying vec3 vC; varying float vS;
       void main(){ vUv = uv; vH = aK.y; vC = instanceColor; vS = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.53;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,

@@ -4,7 +4,8 @@ An original third-person mech action game, inspired by the gameplay in x.com/Bey
 
 - Play online: https://leigaorobot.github.io/iron-vanguard/ (GitHub Pages, served from `docs/`)
 - Artifact: https://claude.ai/artifact/LQpZpncQnSMrgf7ZGLnjzs
-- Release process: `python build_dist.py` → `cp dist/index.html docs/` → commit → push → republish the Artifact from the same path (`dist/artifact.html`)
+- GitHub Pages uses `node tools/pages.mjs` from the repository root with dependencies installed in `wechat/`. Preview with `node tools/preview-pages.mjs` at http://127.0.0.1:8259/. Publish the complete `docs/` directory, including the cover, trailer, game script, model files and license.
+- Run `python build_dist.py` separately for the offline build and `dist/artifact.html`. Copying the offline HTML into `docs/` would remove the Pages trailer and asset preloads.
 
 ## How to run
 
@@ -84,6 +85,18 @@ New `FX` methods in `site/fx.js`, each with a lab recipe:
 | `iceBurst(pos, { r, n, h })` | an ice-crystal eruption with mist | IW-1 ice wall pillars |
 
 `lightning()` now builds a midpoint-displaced path with forks and a soft glow streak (was a single zigzag). Flash lights went from 5 to 8 (5 on touch devices); the pool size is fixed, so shaders never recompile.
+
+Second round (beams, shields, deaths):
+
+| Method | What it draws | Used by |
+|---|---|---|
+| `beam(key, a, b, { w, color, core, pulse, wobble, burn, burnColor, flare })` | a camera-facing shader strip (40 segments): hot core, noisy glow sheath, bands running away from the muzzle, soft ends; `wobble` makes it wave like a tractor beam. Call it every frame with the same `key` object; it fades 0.05 s after the calls stop. `burn: true` (end point on the floor) leaves a trail of glowing scorch marks that cool over 2.4 s and fade after 7-12 s (pool of 160) | LZ-1 beam laser, HL-5 melt beam, SR-1 shrink ray, TB-3 tractor beam, Mender repair beam |
+| `shieldHit(pos, normal, r, color, life)` | hexagon cells light up in a ring that runs out from the impact on the shield surface, with a bright centre flash (pool of 18) | Bulwark front shield, Warden dome, Nemesis shell, Aegis pack (rate-limited to one ripple per 0.05-0.07 s per shield) |
+| `shieldBreak(c, R, color, { hemi, dir, arc, h, n, speed })` | the shield shatters into spinning glowing hex panels (pool of 220), plus flash, ring and sparks; sphere, dome (`hemi`) or a cylinder arc in front (`dir` / `arc` / `h`) | the same four shields |
+| `breakup(root, { n, power, chain, gy, life })` | every opaque mesh under `root` (largest first, up to `n`) becomes a charred chunk that tumbles, bounces, smokes and sinks away; `chain` secondary blasts go off among the parts. Shares the kit geometry; clones and darkens the materials and disposes them with the last chunk (at most 110 chunks alive) | enemy mechs (bosses, raiders, aces) and kit enemies with `boom >= 1.2` (walkers, tanks...). Not the player: its death is handled in `main.js` |
+| `later(t, fn)` | runs `fn` after `t` s of effect time | breakup chain blasts |
+
+Lab recipes for them: `laser`, `melter`, `shrink`, `tractor`, `repair`, `dome`, `bulwark`, `aegis`, `breakup`, `breakup_s`. The lab context gained `L.add(obj)`, `L.prop(kitName, pos, yaw)` and `L.mech(pos, yaw, opts)` for props that live until the next play.
 
 ## Controls
 

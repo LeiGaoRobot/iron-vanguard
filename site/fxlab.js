@@ -111,8 +111,8 @@ for (const [r, w] of [[13, 0.35], [14.2, 0.2], [6, 0.18]]) {   // engraved circl
   m.rotation.x = -Math.PI / 2; m.position.set(F.x, 0.01, F.z); scene.add(m);
 }
 const wallMat = new THREE.MeshStandardMaterial({ map: tex(stoneCanvas(4, 512), 1, true), roughness: 0.9, color: 0x8a8a90 });
-const props = [[new THREE.BoxGeometry(34, 6, 1.6), 6, 3, -22], [new THREE.BoxGeometry(10, 3.5, 1.6), 28, 1.75, -16], [new THREE.CylinderGeometry(1.3, 1.5, 10, 16), 30, 5, 14], [new THREE.CylinderGeometry(1.3, 1.5, 7, 16), -26, 3.5, -12], [new THREE.BoxGeometry(2.4, 2.4, 2.4), 18, 1.2, 9]];
-for (const [g, x, y, z] of props) { const m = new THREE.Mesh(g, wallMat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); }
+const stageProps = [[new THREE.BoxGeometry(34, 6, 1.6), 6, 3, -22], [new THREE.BoxGeometry(10, 3.5, 1.6), 28, 1.75, -16], [new THREE.CylinderGeometry(1.3, 1.5, 10, 16), 30, 5, 14], [new THREE.CylinderGeometry(1.3, 1.5, 7, 16), -26, 3.5, -12], [new THREE.BoxGeometry(2.4, 2.4, 2.4), 18, 1.2, 9]];
+for (const [g, x, y, z] of stageProps) { const m = new THREE.Mesh(g, wallMat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); }
 
 // caster (a real Mech so muzzles sit where the game puts them) and three dummy targets
 let caster = null, casterRoot = null;
@@ -192,14 +192,21 @@ function makeCtx() {
     shot: (o) => { const d = new V3().subVectors(o.to, o.from); P.shots.push({ ...o, from: o.from.clone(), to: o.to.clone(), dist: d.length(), d: d.normalize(), s: 0 }); },
     impact: (pos, dir, s = 1) => impact.trigger(camera, pos, dir || new V3(1, 0.3, 0), s, 0.4),
     light: (...a) => fx.flash(...a),
+    // labProps that live until the next play: L.add(obj), L.prop(kitName, pos, yaw), L.mech(pos, yaw, opts) -> Mech
+    add: (o) => { scene.add(o); labProps.add(o); return o; },
+    prop: (k, pos, yaw = 0) => { const o = cloneKit(k); o.position.copy(pos); o.rotation.y = yaw; scene.add(o); labProps.add(o); return o; },
+    mech: (pos, yaw = 0, o = {}) => { const m = new Mech(scene, {}, { palette: 'vanguard', loadout: { R: 'rifle', L: 'gatling', S: 'missile' }, cosmetic: true, ...o }); m.root.position.copy(pos); m.root.rotation.y = yaw; m.update(0.016, { mx: 0, mz: 0, aimYaw: yaw, aimPitch: 0 }); labProps.add(m.root); return m; },
   };
   return L;
 }
+const labProps = new Set();
+function clearProps() { for (const o of labProps) { o.parent && o.parent.remove(o); o.traverse((m) => { if (m.isMesh && m.userData.labOwn) { m.geometry.dispose(); m.material.dispose(); } }); } labProps.clear(); }
 function play(id) {
   const r = REC.RECIPES.find((x) => x.id === id) || REC.RECIPES[0];
   cur = r;
   if ($('clear').checked) makeFx();
   Math.random = seedLock ? mulberry(seed) : realRandom;
+  clearProps();
   P = { t: 0, ev: [], ticks: [], shots: [], rec: r };
   try { r.play(makeCtx()); } catch (e) { console.error(e); toast(r.id + ': ' + e.message, true); }
   for (const b of document.querySelectorAll('[data-rec]')) b.classList.toggle('on', b.dataset.rec === r.id);

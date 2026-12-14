@@ -253,6 +253,9 @@ function damagePlayer(dmg, src, label) {
   const bk = p.frame.bulk; if (bk && d > bk) { G.stats.bulked = (G.stats.bulked || 0) + (d - bk) * 0.5; d = bk + (d - bk) * 0.5; }   // titan frame: big hits are softened
   if (p.aegis > 0) {   // aegis pack: the shield soaks first
     const a = Math.min(p.aegis, d); p.aegis -= a; d -= a; G.stats.aegis = (G.stats.aegis || 0) + a; G.hurtAt = G.time; G.aegisHitT = G.time;
+    { const pc = p.center(new V3()), sp = src && src.x !== undefined && src.distanceTo && src.distanceTo(pc) > 0.5 ? src : null, dir = sp ? new V3().subVectors(sp, pc).normalize() : new V3(Math.random() - 0.5, 0.3, Math.random() - 0.5).normalize(), R = 3.4 * (p.scale || 1);
+      if (!(G.time - (G.aegisHexT ?? -9) < 0.06)) { G.aegisHexT = G.time; G.fx.shieldHit(pc.clone().addScaledVector(dir, R), dir, 2, 0x6ab8ff, 0.45); }
+      if (p.aegis <= 0) G.fx.shieldBreak(pc, R, 0x6ab8ff, { n: 34, speed: 0.7 }); }
     if (p.aegis <= 0) { sfx('shield', 0); G.onHint && !G.aegisSaid && (G.aegisSaid = true, G.onHint(T_('神盾护盾已击穿 · 6 秒不受伤后开始恢复'), 3)); }
     if (d <= 0.01) return;
   }
@@ -821,8 +824,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       const te = h ? (h.ent.kind === 'cpart' ? h.ent.owner : h.ent) : null;
       if (te && te === ws.mTgt) ws.mT = Math.min(d.ramp, (ws.mT || 0) + dt); else { ws.mTgt = te; ws.mT = 0; }
       const k = ws.mT / d.ramp, dps = d.dps0 + (d.dps1 - d.dps0) * k, fl = 0.85 + Math.random() * 0.3;
-      fx.streak(mp, end, (0.5 + 0.9 * k) * fl, k > 0.7 ? 0xffe0a0 : 0xff7a20); fx.streak(mp, end, (0.18 + 0.3 * k) * fl, 0xfff4e0);
-      fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: (1.4 + 2 * k) * fl, c0: 0xffa040 });
+      fx.beam(ws.bk || (ws.bk = {}), mp, end, { w: (0.22 + 0.4 * k) * fl, color: k > 0.7 ? 0xffb040 : 0xff6a18, core: 0xfff4e0, pulse: 0.35 + 0.5 * k, burn: !h && w.solid === 'floor', flare: 1 + k });
       if (Math.random() < 0.3 + 0.5 * k) fx.sparks(end, _d.clone().multiplyScalar(-1), 2, 0xffc060, 12, 0.9, 0.3, 0.25);
       if (h) { dealDamage(h.ent, dps * dmgMul * dt, team, end); if (me) G.meltPeak = Math.max(G.meltPeak || 0, k); }
       else if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, dps * dt);
@@ -841,10 +843,9 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
         _d.normalize();
         const w = raySolids(mp, _d, d.range), h = rayEnts(mp, _d, w.t, entsFor(enemyTeam)), L = h ? h.t : w.t, end = mp.clone().addScaledVector(_d, L);
         const fl = 0.85 + Math.random() * 0.3;
-        fx.streak(mp, end, 0.5 * fl, 0x8a28ff); fx.streak(mp, end, 0.15 * fl, 0xf4dcff);
+        fx.beam(ws.bk || (ws.bk = {}), mp, end, { w: 0.32 * fl, color: 0x8a28ff, core: 0xf4dcff, pulse: 0.9 });
         ws.ringT = (ws.ringT || 0) - dt;
         if (ws.ringT <= 0) { ws.ringT = 0.06; fx.ring(mp.clone().addScaledVector(_d, Math.random() * L), _d, 0.2, 0.9, 0.16, 0xd070ff); }
-        fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: 1.3 * fl, c0: 0xc060ff });
         if (h) { dealDamage(h.ent, d.dps * dmgMul * dt, team, end); if (isP) shrinkHit(h.ent.kind === 'cpart' ? h.ent.owner : h.ent, dt, d); }
         else if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, d.dps * dt);
         else if (w.solid && w.solid.kind === 'mwall' && isP) hitMasonWall(w.solid.ref, d.dps * dt, null);
@@ -1063,15 +1064,11 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
         const h = rayEnts(mp, _d, w.t, entsFor(enemyTeam));
         const L = h ? h.t : w.t;
         const end = mp.clone().addScaledVector(_d, L);
-        const fl = 0.85 + Math.random() * 0.3;
-        fx.streak(mp, end, 1.3 * fl, 0xb02aa0);
-        fx.streak(mp, end, 0.45 * fl, 0xffd8f8);
-        fx.emit('add', { x: mp.x, y: mp.y, z: mp.z, life: 0.05, s0: 1.8, c0: 0xff70e0 });
-        fx.emit('add', { x: end.x, y: end.y, z: end.z, life: 0.06, s0: 2.6 * fl, c0: 0xff90f0 });
+        const bk = ws.bk || (ws.bk = [{}, {}]);
+        fx.beam(bk[k], mp, end, { w: 0.55, color: 0xb02aa0, core: 0xffd8f8, pulse: 0.6, burn: !h && w.solid === 'floor', burnColor: 0xff50d0 });
         if (Math.random() < 0.5) fx.sparks(end, _d.clone().multiplyScalar(-1), 2, 0xff90f0, 14, 0.9, 0.3, 0.25);
         if (h) { const h0 = G.stats.hits; dealDamage(h.ent, d.dps * dmgMul * dt * 0.5, team, end); if (G.stats.hits > h0) { const S = ws.beamHit || (ws.beamHit = new Set()); G.stats.hits = h0 + (S.has(h.ent) ? 0 : 1); S.add(h.ent); } }
         else if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, d.dps * dt);
-        if (k === 0 && (w.solid === 'floor') && Math.random() < 0.1) fx.decal(end, 1.2);
         if (k === 0) fx.flash(end, 0xff60e0, 8, 12, 0.08);
       }
       ws.sndT -= dt; if (ws.sndT <= 0) { ws.sndT = 0.11; sfx('laser', dist); }
@@ -1943,7 +1940,12 @@ class Enemy {
     if (this.hp <= 0) this.die();
   }
   die() { this.dying = true; this.alive = false; G.stats.kills++; G.onKill && G.onKill(this); this.explode(); }
-  explode() { explodeAt(this.c, 5, 30, 'P', this.boom || 1); this.remove(); }
+  explode() {
+    explodeAt(this.c, 5, 30, 'P', this.boom || 1);
+    const b = this.boom || 1;   // big ground units fly apart; small ones just pop
+    if (b >= 1.2 && this.obj && !this.isObjective) G.fx.breakup(this.obj, { n: Math.min(18, Math.round(6 + b * 4)), power: 0.6 + b * 0.2, chain: b >= 2 ? 2 : 1, gy: groundAt(this.obj.position.x, this.obj.position.z, this.c.y), life: 4.5 });
+    this.remove();
+  }
   remove() { this.obj.parent && this.obj.parent.remove(this.obj); this.gone = true; }
   tg() { return this.hacked ? hackTarget(this) : pickTarget(this); }
   checkLos(dt) {
@@ -2222,10 +2224,12 @@ export class Bulwark extends Enemy {
         _a.set(src.x - this.c.x, (src.y - this.c.y) * 1.6, src.z - this.c.z).normalize();
         if (_a.dot(this.fwd) > 0.32) {   // blocked
           this.shp -= dmg; this.sflash = 0.12;
+          if (!(G.time - (this.hexT ?? -9) < 0.06)) { this.hexT = G.time; _b.set(_a.x, 0, _a.z).normalize(); G.fx.shieldHit(_c.copy(this.c).addScaledVector(_b, 4.1).setY(this.c.y + Math.max(-1.5, Math.min(1.8, (src.y - this.c.y) * 0.6))), _b, 1.8, 0x60d8ff, 0.4); }
           if (Math.random() < 0.5) G.fx.sparks(_b.copy(this.c).addScaledVector(this.fwd, 4).setY(this.c.y + (Math.random() - 0.3) * 2), this.fwd, 4, 0x8ff0ff, 12, 1, 0.25, 0.25);
           if (Math.random() < 0.25) sfx('shield', G.player.pos.distanceTo(this.pos));
           if (this.shp <= 0) {
             this.down = 7; this.shield.visible = false; sfx('shieldbreak', G.player.pos.distanceTo(this.pos));
+            G.fx.shieldBreak(this.c, 4.1, 0x60d8ff, { dir: this.fwd, arc: 1.05, h: 1.9 });
             G.fx.sparks(this.c, this.fwd, 40, 0x8ff0ff, 30, 1.2, 0.6, 0.35); G.fx.flash(this.c, 0x60e0ff, 40, 24, 0.3);
           }
           G.stats.blocked = (G.stats.blocked || 0) + dmg;
@@ -2468,7 +2472,11 @@ export class Boss {
       this.deathT -= dt;
       if (Math.random() < 0.25) explodeAt(_a.set(this.c.x + (Math.random() - 0.5) * 5, this.c.y + (Math.random() - 0.5) * 5, this.c.z + (Math.random() - 0.5) * 5).clone(), 0, 0, 'P', 0.6);
       m.update(dt, { mx: 0, mz: 0, aimYaw: m.aimYaw, aimPitch: -0.4 });
-      if (this.deathT <= 0) { explodeAt(this.c.clone(), this.kind === 'raider' ? 7 : 14, this.kind === 'raider' ? 40 : 0, 'P', this.kind === 'raider' ? 1.8 : 3.2); m.dispose(); this.gone = true; }
+      if (this.deathT <= 0) {
+        explodeAt(this.c.clone(), this.kind === 'raider' ? 7 : 14, this.kind === 'raider' ? 40 : 0, 'P', this.kind === 'raider' ? 1.8 : 3.2);
+        const big = this.kind !== 'raider'; G.fx.breakup(m.root, { n: big ? 26 : 18, power: big ? 1.3 : 1, chain: big ? 4 : 2, gy: groundAt(m.pos.x, m.pos.z, m.pos.y + 1) });
+        m.dispose(); this.gone = true;
+      }
       return;
     }
     const pc = p.center(playerC);
@@ -3039,7 +3047,7 @@ export class Mender extends Enemy {
       if (e.maxShp && e.shp > 0) e.shp = Math.min(e.maxShp, e.shp + rate * 0.8 * dt);
       this.beam = 1;
       const mp = this.n.Muzzle_Mender.getWorldPosition(_a);
-      G.fx.streak(mp, e.c, 0.22 + Math.sin(this.ph * 18) * 0.05, 0x6dff9a);
+      G.fx.beam(this, mp, e.c, { w: 0.2, color: 0x40ff80, core: 0xe0fff0, pulse: 0.8, wobble: 0.15, flare: 0.8 });
       if (Math.random() < 0.3) G.fx.sparks(e.c, null, 2, 0x7dffa8, 5, 1, 0.4, 0.2);
       this.sndT -= dt; if (this.sndT <= 0) { this.sndT = 1.4; sfx('mend', pd); }
       if (!G.mendSaid) { G.mendSaid = true; G.onHint && G.onHint(T_('维修无人机正在修复敌机 · 绿色光束 · 优先击落它'), 3.5); }
@@ -4168,10 +4176,12 @@ export class Warden extends Enemy {
     this.dp -= dmg; this.quiet = 0; this.mat.uniforms.fl.value = Math.min(0.5, this.mat.uniforms.fl.value + 0.12);
     G.stats.blocked = (G.stats.blocked || 0) + dmg; G.domeAbs = (G.domeAbs || 0) + dmg;
     if (at && Math.random() < 0.6) G.fx.sparks(at, _w1.subVectors(at, this.pos).normalize(), 4, 0xffc070, 12, 1, 0.25, 0.25);
+    if (at && !(G.time - (this.hexT ?? -9) < 0.05)) { this.hexT = G.time; _w1.subVectors(at, this.pos).normalize(); G.fx.shieldHit(_w2.copy(this.pos).addScaledVector(_w1, this.R), _w1, 2.8, 0xffa63a); }
     if (Math.random() < 0.2) sfx('shield', G.player.pos.distanceTo(this.pos));
     if (!G.domeSaid) { G.domeSaid = true; G.onHint && G.onHint(T_('穹盾 · 从外面打不进去 · 冲进护罩内部，或击破护罩 / 用电磁脉冲瘫痪发生器'), 4.5); }
     if (this.dp <= 0) {
       this.down = 8; this.dome.visible = false; sfx('shieldbreak', G.player.pos.distanceTo(this.pos));
+      G.fx.shieldBreak(this.pos, this.R, 0xffa040, { hemi: true });
       G.fx.flash(this.c, 0xffa040, 50, 40, 0.35); G.fx.ring(new V3(this.pos.x, this.pos.y + 0.4, this.pos.z), null, this.R, this.R + 6, 0.5, 0xffb050);
       for (let k = 0; k < 30; k++) { const a = Math.random() * 6.283, b = Math.random() * 1.4; G.fx.sparks(_w2.set(this.pos.x + Math.cos(a) * Math.cos(b) * this.R, this.pos.y + Math.sin(b) * this.R, this.pos.z + Math.sin(a) * Math.cos(b) * this.R), null, 2, 0xffc070, 8, 1, 0.5, 0.25); }
       G.domeBroken = (G.domeBroken || 0) + 1;
@@ -6015,6 +6025,7 @@ export class Nemesis extends Enemy {
     if (!this.alive || this.dying) return;
     if (this.shield) {
       this.shellK = 1;
+      if (!(G.time - (this.hexT ?? -9) < 0.07)) { this.hexT = G.time; const src = at && at.distanceTo(this.c) > 0.6 ? at : (G.curSrc || G.player.center(_c)); _b.subVectors(src, this.shell.position); _b.y *= 3.4 / 4.6; _b.normalize(); G.fx.shieldHit(_c.copy(this.shell.position).add(_w1.set(_b.x * 3.4, _b.y * 4.6, _b.z * 3.4)), _b, 1.8, 0xff3040, 0.4); }
       if (this.stagCd <= 0 && this.st !== 'stag' && this.st !== 'air' && this.st !== 'trap') {
         this.stagAcc += dmg;
         if (this.stagAcc >= NEM.stag * (G.diff.hp || 1)) {
@@ -6162,7 +6173,7 @@ function updateHunted(dt) {
   S.ring.material.opacity = armedK; S.disc.material.opacity = S.armed && !S.fired ? 0.08 + 0.04 * Math.sin(t * 6) : 0.03;
   for (const q of S.pylons) { if (q.lamp && q.lit) q.lamp.scale.setScalar(1 + 0.15 * Math.sin(t * 7 + q.x)); q.beam.material.opacity = S.armed && !S.fired ? 0.35 + 0.2 * Math.sin(t * 10 + q.z) : Math.max(0, q.beam.material.opacity - dt * 0.6); }
   if (S.armed && !S.fired && N && N.alive && !N.dying && N.st !== 'air' && N.st !== 'crouch' && Math.hypot(N.pos.x, N.pos.z) < NEM.trapR) {
-    S.fired = true; N.shield = false; N.st = 'trap'; N.stT = NEM.trapT; N.vel.set(0, 0, 0);
+    S.fired = true; N.shield = false; G.fx.shieldBreak(N.shell.position, 3.9, 0xff3040, { n: 50 }); N.st = 'trap'; N.stT = NEM.trapT; N.vel.set(0, 0, 0);
     for (const q of S.pylons) { q.beam.material.opacity = 1; fx.streak(new V3(q.x, 6.3, q.z), N.c.clone(), 1.6, 0xff40c8, 0.5); }
     fx.flash(N.c, 0xff40c8, 90, 40, 0.6); fx.ring(new V3(N.pos.x, 0.5, N.pos.z), new V3(0, 1, 0), 2, NEM.trapR * 1.6, 0.6, 0xff70d8); fx.trauma = Math.min(1, fx.trauma + 0.6);
     sfx('shieldbreak', 0); sfx('bigboom', P ? P.pos.distanceTo(N.pos) : 0);
@@ -12190,7 +12201,7 @@ function updateTBeams(dt) {
       tbSet(B, B.P);
       if (!B.isB) { const e = B.ent; e.stunT = Math.max(e.stunT || 0, 0.3); e.stunMax = Math.max(e.stunMax || 0, e.stunT); if (e.vel) e.vel.set(0, 0, 0); e.obj.rotation.y += dt * 1.6; }
       const mp = own.muzzlePos(B.slot, new V3(), 0), tp = B.isB ? B.ent.pos : B.ent.c, fl = 0.8 + Math.random() * 0.4;
-      G.fx.streak(mp, tp, 0.5 * fl, 0x40ffc0); G.fx.streak(mp, tp, 0.16 * fl, 0xd8fff0);
+      G.fx.beam(B, mp, tp, { w: 0.34 * fl, color: 0x40ffc0, core: 0xd8fff0, pulse: 0.2, wobble: 0.45 });
       if (Math.random() < 0.4) G.fx.emit('add', { x: tp.x + (Math.random() - 0.5) * 3, y: tp.y + (Math.random() - 0.5) * 3, z: tp.z + (Math.random() - 0.5) * 3, vx: (mp.x - tp.x) * 0.6, vy: (mp.y - tp.y) * 0.6, vz: (mp.z - tp.z) * 0.6, life: 0.35, s0: 0.5, s1: 0.1, c0: 0x80ffd8 });
       B.sndT = (B.sndT || 0) - dt; if (B.sndT <= 0) { B.sndT = 0.5; sfx('reel', 0); }
     } else {

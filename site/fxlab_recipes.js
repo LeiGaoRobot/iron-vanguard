@@ -15,7 +15,7 @@
 //   L.light(pos, color, intensity, dist, life) = fx.flash
 // Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
 
-const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], proto: ['新特效试稿', 'Prototypes'] };
+const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], proto: ['新特效试稿', 'Prototypes'] };
 export { CAT };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -85,14 +85,40 @@ export const RECIPES = [
         L.fx.trauma = Math.min(1, L.fx.trauma + 0.35);
       });
     } },
-  { id: 'laser', name: '光束持续照射', en: 'Sustained beam', cat: 'weapon', dur: 2,
+  { id: 'laser', name: 'LZ-1 光束炮（扫地）', en: 'LZ-1 beam laser (sweep)', cat: 'weapon', dur: 2.6,
     play(L) {
-      L.tick(0.1, 1.4, (k, dt, t) => {
-        const mp = L.muzzle('R'), end = L.T[1].clone().add(L.V(0, Math.sin(t * 9) * 0.4, 0)), wd = 0.5 + 0.1 * Math.sin(t * 60);
-        L.fx.streak(mp, end, wd * 2.6, 0x6a2cff); L.fx.streak(mp, end, wd, 0xf0e0ff);
-        if (Math.random() < 0.5) hitSparks(L, end, L.dir(mp, end), 0xc080ff, 3);
-        if (Math.random() < 0.2) L.fx.flash(end, 0xa060ff, 14, 16, 0.08);
+      // same call as combat.js: two beams from the shoulder pods; this one sweeps across the floor then onto a target
+      const key = {};
+      L.tick(0.1, 2.2, (k, dt, t) => {
+        const mp = L.muzzle('R');
+        const end = k < 0.55 ? L.V(-2 + k * 22, 0.05, 6 - k * 14) : L.T[1].clone();
+        L.fx.beam(key, mp, end, { w: 0.55, color: 0xb02aa0, core: 0xffd8f8, pulse: 0.6, burn: k < 0.55, burnColor: 0xff50d0 });
+        if (Math.random() < 0.5) hitSparks(L, end, L.dir(mp, end), 0xff90f0, 2);
       });
+    } },
+  { id: 'melter', name: 'HL-5 热熔光束（升温）', en: 'HL-5 melt beam (ramp)', cat: 'weapon', dur: 3,
+    play(L) {
+      const key = {};
+      L.tick(0.1, 2.6, (k, dt, t) => {
+        const mp = L.muzzle('L'), end = L.T[0].clone(), h = Math.min(1, k * 1.3);
+        L.fx.beam(key, mp, end, { w: 0.22 + 0.4 * h, color: h > 0.7 ? 0xffb040 : 0xff6a18, core: 0xfff4e0, pulse: 0.35 + 0.5 * h });
+        if (Math.random() < 0.3 + 0.5 * h) hitSparks(L, end, L.dir(mp, end), 0xffc060, 2);
+      });
+    } },
+  { id: 'shrink', name: 'SR-1 缩放射线', en: 'SR-1 shrink ray', cat: 'weapon', dur: 2,
+    play(L) {
+      const key = {};
+      L.tick(0.1, 1.7, (k, dt, t) => { const mp = L.muzzle('R'); L.fx.beam(key, mp, L.T[2].clone(), { w: 0.32, color: 0x8a28ff, core: 0xf4dcff, pulse: 0.9 }); });
+    } },
+  { id: 'tractor', name: 'TB-3 牵引光束', en: 'TB-3 tractor beam', cat: 'weapon', dur: 2.4,
+    play(L) {
+      const key = {};
+      L.tick(0.1, 2.1, (k, dt, t) => { const mp = L.muzzle('L'), tp = L.T[0].clone().add(L.V(-k * 4, 1 + Math.sin(t * 4) * 0.3, 0)); L.fx.beam(key, mp, tp, { w: 0.34, color: 0x40ffc0, core: 0xd8fff0, pulse: 0.2, wobble: 0.45 }); });
+    } },
+  { id: 'repair', name: '维修光束', en: 'Repair beam', cat: 'weapon', dur: 2,
+    play(L) {
+      const key = {};
+      L.tick(0.1, 1.7, (k, dt, t) => { L.fx.beam(key, L.T[2].clone(), L.T[1].clone(), { w: 0.2, color: 0x40ff80, core: 0xe0fff0, pulse: 0.8, wobble: 0.15 }); });
     } },
   { id: 'saber', name: '光束剑斩击', en: 'Beam sword slash', cat: 'weapon', dur: 1.6,
     play(L) {
@@ -102,6 +128,47 @@ export const RECIPES = [
         const oc = L.caster.clone().add(L.V(0, 3, 0));
         L.fx.slash({ c: oc, fwd, right, up, R, side, tilt: side * 0.45, color: 0x48d8ff, core: 0xf0ffff });
       });
+    } },
+  // ------------------------------------------------------------ shields
+  { id: 'dome', name: '穹盾受击 → 击破', en: 'Warden dome hits -> break', cat: 'shield', dur: 3.4,
+    play(L) {
+      const c = L.F.clone().add(L.V(4, 0, -1)), R = 9;
+      const dome = L.add(new L.THREE.Mesh(new L.THREE.SphereGeometry(R, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), new L.THREE.MeshBasicMaterial({ color: 0xffa63a, transparent: true, opacity: 0.08, blending: L.THREE.AdditiveBlending, depthWrite: false, side: L.THREE.DoubleSide })));
+      dome.position.copy(c); dome.traverse((m) => { m.userData.labOwn = true; });
+      for (let i = 0; i < 9; i++) L.at(0.1 + i * 0.22, () => {
+        const mp = L.muzzle(i % 2 ? 'L' : 'R'), d = L.dir(mp, c.clone().add(L.V(0, 3 + Math.random() * 2, (Math.random() - 0.5) * 6)));
+        // where the shot meets the dome
+        const o = L.V().subVectors(mp, c), b = o.dot(d), q = o.lengthSq() - R * R, tt = -b - Math.sqrt(Math.max(0, b * b - q));
+        const hp = mp.clone().addScaledVector(d, tt), n = L.V().subVectors(hp, c).normalize();
+        L.shot({ from: mp, to: hp, speed: 300, color: 0xffd27a, w: 0.2, len: 6, onHit: () => { L.fx.shieldHit(hp, n, 2.6, 0xffa63a); L.fx.sparks(hp, n, 4, 0xffc070, 12, 1, 0.25, 0.25); } });
+      });
+      L.at(2.3, () => { dome.visible = false; L.fx.shieldBreak(c, R, 0xffa040, { hemi: true }); });
+    } },
+  { id: 'bulwark', name: '护盾坦克正面盾', en: 'Bulwark front shield', cat: 'shield', dur: 2.8,
+    play(L) {
+      const c = L.T[0].clone(), fwd = L.V(-1, 0, 0);
+      for (let i = 0; i < 7; i++) L.at(0.1 + i * 0.2, () => {
+        const hp = c.clone().addScaledVector(fwd, 4).add(L.V(0, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 3));
+        L.shot({ from: L.muzzle('R'), to: hp, speed: 300, color: 0xffd27a, w: 0.2, len: 6, onHit: () => L.fx.shieldHit(hp, fwd, 1.8, 0x60d8ff, 0.4) });
+      });
+      L.at(1.8, () => L.fx.shieldBreak(c, 4.1, 0x60d8ff, { dir: fwd, arc: 1.05, h: 1.9 }));
+    } },
+  { id: 'aegis', name: '神盾护盾受击', en: 'Aegis shield hit', cat: 'shield', dur: 1.6,
+    play(L) {
+      const c = L.caster.clone().add(L.V(0, 3, 0));
+      for (let i = 0; i < 4; i++) L.at(0.1 + i * 0.25, () => { const d = L.V(Math.cos(i * 1.7), 0.2, Math.sin(i * 1.7)).normalize(); L.fx.shieldHit(c.clone().addScaledVector(d, 3.4), d, 2, 0x6ab8ff, 0.45); });
+    } },
+  // ------------------------------------------------------------ death
+  { id: 'breakup', name: '敌方机甲解体', en: 'Enemy mech breakup', cat: 'death', dur: 6,
+    play(L) {
+      const p = L.F.clone().add(L.V(5, 0, -2)), m = L.mech(p, Math.PI / 2, { palette: 'specter' });
+      for (let i = 0; i < 4; i++) L.at(0.1 + i * 0.25, () => L.fx.explosion(p.clone().add(L.V((Math.random() - 0.5) * 3, 2 + Math.random() * 4, (Math.random() - 0.5) * 3)), 0.6));
+      L.at(1.2, () => { L.fx.explosion(p.clone().setY(3.5), 2.4); L.fx.breakup(m.root, { n: 22, power: 1.2, chain: 4 }); m.root.parent && m.root.parent.remove(m.root); });
+    } },
+  { id: 'breakup_s', name: '步行机解体', en: 'Walker breakup', cat: 'death', dur: 5,
+    play(L) {
+      const p = L.T[0].clone().setY(0), o = L.prop('E_Walker', p, Math.PI / 2);
+      L.at(0.2, () => { L.fx.explosion(p.clone().setY(2), 1.3); L.fx.breakup(o, { n: 12, power: 0.9, chain: 1 }); o.parent && o.parent.remove(o); });
     } },
   // ------------------------------------------------------------ blasts
   { id: 'boom_s', name: '小爆炸', en: 'Small blast', cat: 'blast', dur: 2.5, play(L) { L.at(0.1, () => L.fx.explosion(L.F.clone().setY(0.8), 0.6)); } },
