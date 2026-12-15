@@ -3,7 +3,7 @@ import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { KIT, cloneKit, recolor, nodes, find } from './kit.js';
 import { groundAt, collideCyl, ARENA, PLAT, WATER, HEX, hexHole, CAVE } from './world.js';
-import { TEX } from './fx.js';
+import { TEX, FXR } from './fx.js';
 
 export const PALETTES = {
   vanguard: { name: T_('先锋 白'), en: 'Vanguard', Armor: '#e6e4df', Armor2: '#a9adb3', Accent: '#cf3a2b' },
@@ -223,7 +223,7 @@ export class Mech {
     this.slots = {};
     this.mount(opts.loadout || { R: 'rifle', L: 'gatling', S: 'missile' });
     // thrusters
-    const fc = this.isBoss ? 0xffa060 : 0x8fd0ff;
+    const fc = this.isBoss ? 0xffa060 : 0x8fd0ff; this.fc = fc;
     this.flames = [];
     for (const [nm, size] of [['T_Back1', 1.25], ['T_Back2', 1.25], ['T_LegL', 0.85], ['T_LegR', 0.85]]) {
       const holder = this.n[nm]; if (!holder) continue;
@@ -521,6 +521,17 @@ export class Mech {
       fl.f.scale.set(fl.size * (0.7 + lv * 0.5), fl.size * lv * j * 1.6, fl.size * (0.7 + lv * 0.5));
     }
     this.light.intensity = this.thrustLv * 6 + this.hoverLv * 3.5;
+    // ribbons off the back nozzles at speed, afterimages through a quick boost or lunge
+    const fxr = FXR.cur;
+    if (fxr && this.root.parent && !this.noTrail) {
+      const sp = Math.hypot(this.vel.x, this.vel.z), dash = this.qbT > 0 || this.lungeT > 0;
+      if (dash || (this.boosting && sp > 21)) {
+        const a = dash ? 1 : Math.min(1, (sp - 21) / 8) * 0.8;
+        for (const fl of this.flames) if (fl.back && fl.lv > 0.3) { _hp.setFromMatrixPosition(fl.holder.matrixWorld); fxr.trail(fl, _hp, { w: 0.42 * fl.size * this.scale, color: this.fc, life: dash ? 0.4 : 0.28, a }); }
+      }
+      if (dash) { this.ghostT = (this.ghostT ?? 0) - dt; if (this.ghostT <= 0) { this.ghostT = fxr.lights.length < 8 ? 0.1 : 0.06; fxr.ghost(this.root, { color: this.fc, life: 0.3, a: 0.75 }); } }
+      else this.ghostT = 0;
+    }
   }
 
   // heat-haze sources just past each lit nozzle's plume tip (matrixWorld is last frame's, close enough)

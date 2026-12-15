@@ -98,6 +98,21 @@ Second round (beams, shields, deaths):
 
 Lab recipes for them: `laser`, `melter`, `shrink`, `tractor`, `repair`, `dome`, `bulwark`, `aegis`, `breakup`, `breakup_s`. The lab context gained `L.add(obj)`, `L.prop(kitName, pos, yaw)` and `L.mech(pos, yaw, opts)` for props that live until the next play.
 
+Third round (surfaces, sprays, shockwaves, motion):
+
+| Method | What it draws | Used by |
+|---|---|---|
+| `surfHit(pos, n, surf, { k, col, wy })` | what flies off a bullet hit, by surface: `metal` / `energy` sparks and a hot fleck, `concrete` grey puff plus dark chips, `soft` (sand / dirt / dust, tinted by `col`) a puff that rises plus clods, `snow` white powder, `water` a ripple and droplets, `ice` glints, chips and frost, `lava` embers and smoke. `n` = surface normal, `k` = size | every bullet that hits the floor or a wall (`impact0`, enemy rounds too); the floor-only water splash of the WC-2 water cannon |
+| `groundBurst(pos, s, surf, { col, wy })` | what a ground blast throws up besides the fireball: a water column with a crown, mist and ripples; a snow or sand plume with clumps; a lava splash; ice crystals | `explodeAt` when the blast is within 2.5 m of the ground or water (rooftops stay concrete) |
+| `shock(pos, R, { life, s, w })` | an expanding screen-space distortion ring that bends the picture outward as it runs; `heatOut` passes it to the atmosphere pass (`post.js`, up to 6 rings, hidden in front of nearer geometry, off when heat haze is off) | explosions of size >= 0.6, `slam`, ground `strike`, EP-5 EMP, KC-1 release, SW-6 sonic cannon (two rings down the cone) |
+| `scorch(pos, r, color)` | a glowing burn mark on the floor, rate-limited so a stream lays a strip | FT-2 flames that reach the floor, AC-2 acid on the floor (green) |
+| `trail(key, p, { w, color, core, life, a })` | a camera-facing ribbon behind a moving point (pool of 12); call it every frame with the same key, the tail shrinks away once the calls stop | back thruster nozzles of every mech during a quick boost, a lunge, or boosting faster than 21 m/s (`mech.js`) |
+| `ghost(root, { color, life, a })` | an afterimage: all opaque meshes under `root` copied in world space (their last rendered pose) and drawn as a fading fresnel hologram with scan bands (pool of 8, about 1 ms each on desktop) | quick boost and lunge (every 0.06 s, 0.1 s on touch devices), BL-2 blink, XS-1 transposer (both ends), Blinker teleport |
+
+How the ground type is found (`floorSurf` in `combat.js`): the environment is not stored anywhere, so it is read from what is: water below the `WATER` plane, lava from `lavaAt`, metal on sky platforms (`PLAT.R`) and maps with no footprints, ice when `PHYS.grip < 0.6`, snow when the footprints are strong and bluish, `soft` (tinted from the footprint colour) when they are strong, concrete otherwise. Solids map by `kind` (`icewall` ice, `barrel` / `deck` / `beast` metal, `mwall` energy, the rest concrete).
+
+Other changes in the round: flame shots leave heat shimmer and embers and the FT-2 muzzle flickers its light; water-cannon droplets are drawn lit (they read as water in daylight, not as glow); acid hits sizzle. `mech.js` reaches the FX instance through the new `FXR.cur` export. Lab recipes: `surfaces`, `gb_water`, `gb_snow`, `gb_soft`, `gb_lava`, `gb_ice`, `shock`, `flamer`, `hose`, `dash`, `blinkfx` (the `flamer` and `hose` recipes are rough stand-ins: judge sprays in the game).
+
 ## Controls
 
 | Input | Action |

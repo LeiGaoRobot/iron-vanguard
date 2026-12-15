@@ -281,6 +281,13 @@ export function explodeAt(pos, radius, dmg, team, size = 1, color) {
   if (G.cave) caveNoise(pos, Math.min(1.3, 0.25 + radius * 0.07), radius * 1.6 + 7);   // crystal caverns: blasts shake the stalactites
   if (pos.y < 2) G.fx.decal(pos, radius * 0.9);
   if (pos.y < 2 && size >= 1.5) G.fx.crack(new V3(pos.x, groundAt(pos.x, pos.z, pos.y + 0.5), pos.z), radius * 0.6, 0xff7a30, 0.9);
+  if (size >= 0.45 && G.fx.groundBurst) {
+    const gy = groundAt(pos.x, pos.z, pos.y + 0.5);
+    if (pos.y - gy < 2.5 || (WATER.on && pos.y < WATER.y + 2.5)) {
+      const S = gy > 0.3 && !(WATER.on && pos.y < WATER.y + 2.5) ? null : floorSurf(pos, 2.5);   // rooftops stay concrete
+      if (S && S.surf !== 'concrete' && S.surf !== 'metal') G.fx.groundBurst(new V3(pos.x, gy, pos.z), size, S.surf, { col: S.col, wy: S.wy });
+    }
+  }
   const d = G.player ? G.player.pos.distanceTo(pos) : 50, sp = SRC.p;
   SRC.p = pos; sfx(size > 1.5 ? 'bigboom' : 'boom', d); SRC.p = sp;
   if (team === 'E' && G.curShooter && G.curShooter.hacked) team = 'P';
@@ -356,6 +363,34 @@ function wallMark(p, sol) {
   }
   G.fx.hole(p, _mn);
 }
+// what a shot or blast lands on. The ground type comes from the loaded environment's footprint settings (strong, bluish
+// prints = snow; strong prints = sand / dust, tinted; none = metal platforms), ice from the traction, plus water and lava.
+const SURF = { surf: 'concrete', col: 0x9a958c, wy: 0, n: new V3(0, 1, 0) }, _sfc = new THREE.Color();
+const SURF_SOLID = { icewall: 'ice', barrel: 'metal', deck: 'metal', beast: 'metal', mwall: 'energy' };
+function floorSurf(p, slack = 0.4) {
+  const S = SURF; S.n.set(0, 1, 0); S.col = 0x9a958c; S.wy = p.y;
+  if (WATER.on && p.y < WATER.y + slack) { S.surf = 'water'; S.wy = WATER.y; return S; }
+  if (LAVA.on && lavaAt(p.x, p.z)) { S.surf = 'lava'; return S; }
+  if (PLAT.R) { S.surf = 'metal'; return S; }
+  if (PHYS.grip < 0.6) { S.surf = 'ice'; return S; }
+  const k = G.footK ?? 0.3, t = G.footTint;
+  if (k <= 0) { S.surf = 'metal'; return S; }
+  if (t && k >= 0.9 && t.b > t.r + 0.12) { S.surf = 'snow'; return S; }
+  if (t && k >= 0.6) { S.surf = 'soft'; S.col = _sfc.setRGB(Math.min(1, t.r * 1.45), Math.min(1, t.g * 1.45), Math.min(1, t.b * 1.45)).getHex(); return S; }
+  S.surf = 'concrete'; if (t) S.col = _sfc.setRGB(Math.min(1, t.r * 1.9 + 0.08), Math.min(1, t.g * 1.9 + 0.08), Math.min(1, t.b * 1.9 + 0.08)).getHex();
+  return S;
+}
+function surfOf(p, sol) {
+  if (sol === 'floor') return floorSurf(p);
+  const S = SURF; S.col = 0x9a958c; S.wy = p.y;
+  S.surf = (sol && SURF_SOLID[sol.kind]) || 'concrete';
+  if (sol && sol.min && sol.max) {
+    const d = [p.x - sol.min.x, sol.max.x - p.x, p.y - sol.min.y, sol.max.y - p.y, p.z - sol.min.z, sol.max.z - p.z];
+    let k = 0; for (let i = 1; i < 6; i++) if (d[i] < d[k]) k = i;
+    S.n.set(0, 0, 0); S.n.setComponent(k >> 1, k & 1 ? 1 : -1);
+  } else S.n.set(0, 1, 0);
+  return S;
+}
 
 function impact(s, at, ent) { if (!G.polar) { impact0(s, at, ent); return; } G.curPol = s.pol || 0; try { impact0(s, at, ent); } finally { G.curPol = undefined; } }
 function impact0(s, at, ent) {
@@ -382,6 +417,7 @@ function impact0(s, at, ent) {
   else if (s.kind === 'flame') {
     if (ent) { dealDamage(ent, s.dmg, s.team, at); if (s.burn && ent.alive && !ent.isBarrel && !ent.isPlayer && !ent.isMine) ignite(ent, s.burn, s.burnT, s.label); }
     fx.emit('add', { x: at.x, y: at.y, z: at.z, vy: 1.5, life: 0.25, s0: 1.4, s1: 2.4, c0: 0xffa040, c1: 0xff3010 });
+    if (!ent && s.hitSolid === 'floor' && fx.scorch && !(WATER.on && at.y < WATER.y + 0.3)) fx.scorch(at, 1.15);
   }
   else {
     if (ent) dealDamage(ent, s.dmg, s.team, at);
@@ -393,7 +429,8 @@ function impact0(s, at, ent) {
     if (s.jamOrb && ent && ent.isPlayer) jamPlayer();
     if (s.lagBolt && ent && ent.isPlayer) lagPlayer();
     if (s.chill && ent && ent.alive && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly) { chillAdd(ent.kind === 'cpart' ? ent.owner : ent, s.chill); fx.sparks(at, null, 3, 0xd8f6ff, 6, 0.8, 0.3, 0.2); }
-    fx.sparks(at, _a.copy(s.v).normalize().multiplyScalar(-1), ent ? 6 : 4, s.team === 'P' ? 0xffd27a : 0xff7a50, 14, 0.8, 0.25, 0.22);
+    if (!ent && s.hitSolid && fx.surfHit) { const S = surfOf(at, s.hitSolid); fx.surfHit(at, S.n, S.surf, { k: Math.min(1.6, 0.7 + s.dmg / 60), col: S.col, wy: S.wy }); }
+    else fx.sparks(at, _a.copy(s.v).normalize().multiplyScalar(-1), ent ? 6 : 4, s.team === 'P' ? 0xffd27a : 0xff7a50, 14, 0.8, 0.25, 0.22);
     fx.emit('add', { x: at.x, y: at.y, z: at.z, life: 0.08, s0: ent ? 1.4 : 0.9, c0: s.color });
     if (ent && ent.isPlayer) sfx('hurt');
     if (s.frostP && ent && ent.isPlayer) addPChill(s.frostP);
@@ -454,11 +491,14 @@ function updateShots(DT) {
       const a = s.age;
       fx.emit('add', { x: s.x, y: s.y, z: s.z, vx: s.v.x * 0.15, vy: s.v.y * 0.15, vz: s.v.z * 0.15, life: 0.1, s0: 0.55 + a * 2.4, s1: 0.8 + a * 3, c0: 0xe0f6ff, c1: 0x3a8cff });
       if (a > 0.2 && Math.random() < 0.08) fx.emit('smoke', { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0.4, vz: 0, life: 0.6, s0: 0.8, s1: 2.2, c0: 0xe4f0ff, c1: 0xc8dcf0, a0: 0.25, drag: 2 });
+      if (Math.random() < 0.4) fx.emit('smoke', { x: s.x, y: s.y, z: s.z, vx: s.v.x * 0.9, vy: s.v.y * 0.9, vz: s.v.z * 0.9, grav: 11, life: 0.09, s0: 0.3 + a * 0.6, s1: 0.45 + a, c0: 0xf4faff, c1: 0xd4e6f4, a0: 0.75, a1: 0.3 });   // droplets (lit, so the jet reads as water by day)
     } else if (s.kind === 'flame') {
       s.v.multiplyScalar(1 - Math.min(0.5, 1.3 * dt)); s.v.y += 4 * dt;
       const a = s.age;
       fx.emit('add', { x: s.x, y: s.y, z: s.z, vx: s.v.x * 0.25, vy: s.v.y * 0.25 + 0.8, vz: s.v.z * 0.25, life: 0.11, s0: 0.5 + a * 6, s1: 0.8 + a * 7.5, c0: a < 0.12 ? 0xffe6a8 : 0xffa040, c1: 0xff3a10 });
       if (a > 0.25 && Math.random() < 0.18) fx.emit('smoke', { x: s.x, y: s.y, z: s.z, vx: 0, vy: 1.6, vz: 0, life: 0.8, s0: 1.2, s1: 3, c0: 0x4a4440, c1: 0x2a2624, a0: 0.35, drag: 1.5 });
+      if (a > 0.08 && Math.random() < 0.1 && fx.heat.length < 34) fx.heat.push({ x: s.x, y: s.y + 0.4, z: s.z, r: 1 + a * 5, s: 0.06, sz: 0.2, t: 0, life: 0.35 });   // heat shimmer along the jet
+      if (a > 0.12 && Math.random() < 0.06) fx.emit('add', { x: s.x, y: s.y, z: s.z, vx: s.v.x * 0.2 + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3, vz: s.v.z * 0.2 + (Math.random() - 0.5) * 3, grav: -2, drag: 1.2, life: 0.6 + Math.random() * 0.4, s0: 0.16, s1: 0.06, c0: 0xffd080, c1: 0xff4010 });   // embers
     } else if (s.kind === 'grenade') {
       s.v.y -= s.grav * dt;
       if (s.cluster && s.v.y < 0 && (s.y - groundAt(s.x, s.z, s.y) < 18 || Math.hypot(s.x - s.cluster.aim.x, s.z - s.cluster.aim.z) < 5)) { splitCluster(s, new V3(s.x, s.y, s.z)); G.shots.splice(i, 1); continue; }
@@ -531,7 +571,7 @@ function updateShots(DT) {
     if (w.solid) {
       _c.copy(_a).addScaledVector(_d, w.t);
       if (s.bounce > 0 && w.solid.kind !== 'icewall' && w.solid.kind !== 'barrel') { ricochet(s, _c.clone(), w.solid); continue; }
-      impact(s, _c.clone(), null);
+      s.hitSolid = w.solid; impact(s, _c.clone(), null);
       if (s.kind === 'bullet' || s.kind === 'ebullet') wallMark(_c, w.solid);
       if (w.solid.isBarrel === undefined && w.solid.ref && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, s.dmg);
       if (w.solid.kind === 'icewall') hitIceWall(w.solid.ref, s.dmg, _c);
@@ -700,6 +740,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       ws.cd = d.rate; ws.ammo--;
       const mp = owner.muzzlePos(slot, _a).clone();
       const dir = new V3().subVectors(aim, mp); dir.y *= 0.5; dir.normalize();
+      if (fx.shock) { fx.shock(_c.copy(mp).addScaledVector(dir, 5), 9, { life: 0.3, s: 0.3, w: 0.22 }); fx.shock(_c.copy(mp).addScaledVector(dir, 14), 13, { life: 0.4, s: 0.22, w: 0.2 }); }
       const cc = Math.cos(d.cone);
       const ents = entsFor(enemyTeam).filter((e) => !e.isBarrel || isP);
       const done = new Set();
@@ -893,7 +934,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
         spawnShot({ p: mp, v, dmg: d.dmg * dmgMul, team, kind: 'flame', life: d.life * (0.85 + Math.random() * 0.3), burn: d.burn * dmgMul, burnT: d.burnT });
         if (me) G.stats.shots++;
       }
-      ws.sndT -= dt; if (ws.sndT <= 0) { ws.sndT = 0.11; sfx('flame', dist); }
+      ws.sndT -= dt; if (ws.sndT <= 0) { ws.sndT = 0.11; sfx('flame', dist); fx.flash(owner.muzzlePos(slot, _c), 0xff7a28, 7 + Math.random() * 4, 16, 0.16); }
       mslot.recoil = Math.min(0.12, (mslot.recoil || 0) + dt * 0.6);
       if (ws.ammo <= 0) startReload();
     } else if (pressed && ws.ammo <= 0) startReload();
@@ -1115,6 +1156,7 @@ function empPulse(owner, d, dmgMul) {
   fx.ring(new V3(owner.pos.x, owner.pos.y + 0.4, owner.pos.z), null, 1, R, 0.5, 0x78c8ff);
   fx.ring(c, null, 1, R * 0.7, 0.3, 0x6fb8e8);
   fx.flash(c, 0x78c8ff, 30, R * 1.4, 0.18);
+  if (fx.shock) fx.shock(c, R * 1.1, { life: 0.5, s: 0.45, w: 0.14 });
   for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; fx.sparks(new V3(c.x + Math.cos(a) * R * 0.6, c.y, c.z + Math.sin(a) * R * 0.6), { x: Math.cos(a), y: 0.2, z: Math.sin(a) }, 2, 0x9fe0ff, 14, 0.9, 0.35, 0.2); }
   G.fx.trauma = Math.min(1, G.fx.trauma + 0.3);
   sfx('emp', 0);
@@ -1492,6 +1534,7 @@ function blinkJump(owner, d, mul) {
   owner.vel.x = dx * 16; owner.vel.z = dz * 16; owner.vel.y = Math.max(owner.vel.y, 0);
   G.blinkInv = d.inv; owner.blinkAt = G.time; G.blinks = (G.blinks || 0) + 1;
   const fx = G.fx, a = from.clone().setY(from.y + 2.5), b = p.clone().setY(p.y + 2.5);
+  if (fx.ghost) fx.ghost(owner.root, { color: 0x7a9cff, life: 0.42, a: 1.1 });   // last frame's pose = where it stood
   fx.streak(a, b, 2.2, 0x7a9cff, 0.18); fx.streak(a, b, 0.7, 0xe0f0ff, 0.18);
   fx.flash(a, 0x7a9cff, 30, 26, 0.25); fx.ring(from, null, 1, 7, 0.35, 0x7a9cff); fx.ring(p, null, 1, 5, 0.3, 0xc0d4ff);
   fx.sparks(b, _b.set(dx, 0.2, dz), 14, 0xb8ccff, 16, 1, 0.35, 0.25);
@@ -1686,6 +1729,7 @@ function xSwap(owner, d, aim) {
   }
   if (!best) return false;
   const e = best, from = owner.pos.clone(), to = e.pos.clone(), dc = e.c.y - e.pos.y, fx = G.fx;
+  if (fx.ghost) { fx.ghost(owner.root, { color: 0xb070ff, life: 0.45, a: 1 }); fx.ghost(e.obj || (e.mech && e.mech.root), { color: 0xd0a0ff, life: 0.45, a: 0.9 }); }
   owner.pos.copy(to); if (!e.flying) owner.pos.y = Math.max(to.y, groundAt(to.x, to.z, to.y + 1, 1));
   owner.vel.set(0, Math.max(0, owner.vel.y), 0);
   e.pos.x = from.x; e.pos.z = from.z; e.pos.y = e.flying ? Math.max(from.y + 3, to.y > from.y ? from.y + 6 : from.y + 3) : groundAt(from.x, from.z, from.y + 1, 1);
@@ -4788,6 +4832,7 @@ export class Blinker extends Enemy {
   }
   hit(dmg, at, label) { if (this.st === 'exposed') dmg *= 1.6; super.hit(dmg); }
   jump(to) {
+    if (G.fx.ghost) G.fx.ghost(this.obj, { color: 0xc060ff, life: 0.5, a: 1 });
     G.fx.flash(this.c, 0xc060ff, 18, 20, 0.2); G.fx.ring(this.c.clone(), null, 1, 5, 0.3, 0xd080ff);
     G.fx.lightning(this.c.clone(), to.clone(), 0xc080ff, 0.18, 0.12, 0.6);
     this.pos.copy(to); this.c.copy(to); this.vel.set(0, 0, 0);
@@ -7700,6 +7745,8 @@ function acidSplash(ent, at, dmg) {
   }
   G.fx.sparks(at, null, 10, 0x90ff30, 9, 0.9, 0.35, 0.24);
   G.fx.emit('add', { x: at.x, y: at.y, z: at.z, vy: 0.6, life: 0.35, s0: 1.6, s1: 2.8, c0: 0xa0ff40, c1: 0x306010 });
+  for (let i = 0; i < 3; i++) G.fx.emit('smoke', { delay: i * 0.12, x: at.x + (Math.random() - 0.5), y: at.y + 0.2, z: at.z + (Math.random() - 0.5), vy: 1.4 + Math.random(), vx: (Math.random() - 0.5) * 0.6, vz: (Math.random() - 0.5) * 0.6, life: 1.4, s0: 0.6, s1: 2.6, c0: 0xc8e8a0, c1: 0xa8b898, a0: 0.38, drag: 1.4 });   // sizzle
+  if (G.fx.scorch && at.y - groundAt(at.x, at.z, at.y + 0.5) < 0.6) G.fx.scorch(at, 1.4, 0x8aff30);
 }
 
 
@@ -14644,6 +14691,12 @@ function waterHit(s, at, ent) {
       if (h.kind === 'firebug') h.soak = (h.soak || 0) + 1;
     }
   } else if (s.team === 'P') douseAt(at, s.douse || 0.011);
+  if (!ent && s.hitSolid && Math.random() < 0.3) {
+    const S = surfOf(at, s.hitSolid);
+    if (s.hitSolid === 'floor' && S.surf !== 'lava') fx.surfHit(at, S.n, 'water', { k: 0.55, wy: S.surf === 'water' ? S.wy : at.y + 0.05 });
+    else for (let i = 0; i < 4; i++) fx.emit('smoke', { x: at.x + S.n.x * 0.2, y: at.y + S.n.y * 0.2, z: at.z + S.n.z * 0.2, vx: S.n.x * 4 + (Math.random() - 0.5) * 5, vy: S.n.y * 4 + 1 + Math.random() * 3, vz: S.n.z * 4 + (Math.random() - 0.5) * 5, grav: 20, life: 0.5, s0: 0.28, s1: 0.18, c0: 0xf2f8ff, a0: 0.9, a1: 0.3 });
+    if (S.surf === 'lava') fx.emit('smoke', { x: at.x, y: at.y + 0.3, z: at.z, vy: 3, life: 1.2, s0: 1, s1: 3.4, c0: 0xf4f6fa, a0: 0.55, drag: 1.2 });   // steam
+  }
   if (Math.random() < 0.35) fx.emit('add', { x: at.x, y: at.y, z: at.z, vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 3, vz: (Math.random() - 0.5) * 4, life: 0.3, s0: 0.6, s1: 1.4, c0: 0xe0f6ff, c1: 0x5aa0ff });
 }
 function douseAt(at, k) {
@@ -15166,6 +15219,7 @@ export function kcapRelease() {
   for (let i = G.shots.length - 1; i >= 0; i--) { const s = G.shots[i]; if (s.team !== 'E') continue; if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 + (s.z - c.z) ** 2 < d.R * d.R) { G.shots.splice(i, 1); G.kcapEat = (G.kcapEat || 0) + 1; } }
   for (const e of G.enemies) { if (!knockable(e) || !e.c) continue; const dx = e.c.x - c.x, dz = e.c.z - c.z, L = Math.hypot(dx, dz); if (L < d.R && L > 0.01) knockE(e, dx / L * d.knock * (1 - L / d.R * 0.5), dz / L * d.knock * (1 - L / d.R * 0.5)); }
   G.fx.ring(c.clone(), null, 0.8, d.R * 1.4, 0.4, 0xffd080); G.fx.ring(c.clone().setY(P.pos.y + 0.3), null, 0.5, d.R, 0.3, 0xffa040);
+  if (G.fx.shock) G.fx.shock(c, d.R * 1.6, { life: 0.5, s: 0.4 + Math.min(0.4, K.stored / 400), w: 0.16 });
   G.fx.sparks(c, null, 24, 0xffe0a0, 22, 1.2, 0.5, 0.3);
   G.fx.trauma = Math.min(1, G.fx.trauma + 0.35 + Math.min(0.4, K.stored / 400));
   sfx('od', 0); sfx('bigboom', 0);

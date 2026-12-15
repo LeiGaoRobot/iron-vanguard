@@ -15,7 +15,7 @@
 //   L.light(pos, color, intensity, dist, life) = fx.flash
 // Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
 
-const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], proto: ['新特效试稿', 'Prototypes'] };
+const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], proto: ['新特效试稿', 'Prototypes'] };
 export { CAT };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -260,4 +260,73 @@ export const RECIPES = [
     } },
   { id: 'debris', name: '碎片飞溅', en: 'Debris', cat: 'world', dur: 4, play(L) { L.at(0.1, () => { const p = L.F.clone().setY(1.5); L.fx.debris(p, 18, 1, 16, 0.6); L.fx.dust(L.F, 12, 2.6, 10); }); } },
   { id: 'dust', name: '落地扬尘', en: 'Landing dust', cat: 'world', dur: 2, play(L) { L.at(0.1, () => { L.fx.dust(L.caster, 10, 2.6, 9); L.fx.ring(L.caster.clone().setY(0.2), null, 1, 5, 0.4, 0xd8d0c0); }); } },
+  // ------------------------------------------------------------ next tier: surfaces, sprays, shockwaves, motion
+  { id: 'surfaces', name: '弹着面材质', en: 'Hits by surface', cat: 'surf', dur: 2.6,
+    play(L) {
+      const S = [['concrete', 0x9a958c], ['soft', 0xc8a878], ['snow', 0], ['water', 0], ['ice', 0], ['lava', 0]], up = L.V(0, 1, 0);
+      S.forEach(([surf, col], i) => {
+        const g = L.V(5 + (i - 2.5) * 2.9, 0, 2.5 + (i - 2.5) * 2.1);   // a row across the close-up view
+        for (let t = 0.1 + i * 0.06; t < 2.1; t += 0.3) L.at(t, () => {
+          const mp = L.muzzle('R'), tg = g.clone(); tg.x += rnd(-0.4, 0.4); tg.z += rnd(-0.4, 0.4);
+          L.shot({ from: mp, to: tg, speed: 260, color: 0xffd27a, w: 0.2, len: 6, onHit: (p) => L.fx.surfHit(p, up, surf, { k: 1, col, wy: 0 }) });
+        });
+      });
+    } },
+  ...[['water', '水柱', 'Blast in water'], ['snow', '雪地爆炸', 'Blast in snow'], ['soft', '沙地爆炸', 'Blast in sand'], ['lava', '熔岩爆炸', 'Blast in lava'], ['ice', '冰面爆炸', 'Blast on ice']].map(([surf, zh, en]) => ({
+    id: 'gb_' + surf, name: zh, en, cat: 'surf', dur: 3.4,
+    play(L) { L.at(0.2, () => { const p = L.F.clone().setY(0.4); L.fx.explosion(p, 1.3); L.fx.groundBurst(L.F.clone().setY(0), 1.3, surf, { col: 0xc8a878, wy: 0 }); }); },
+  })),
+  { id: 'shock', name: '冲击波扭曲', en: 'Shockwave', cat: 'surf', dur: 2.4,
+    play(L) {
+      L.at(0.2, () => { L.fx.explosion(L.F.clone().setY(1.5), 1.8); });
+      L.at(1.2, () => { const c = L.caster.clone().setY(2.5); L.fx.ring(c.clone().setY(0.3), null, 1, 26, 0.5, 0x7ad8ff); L.fx.flash(c, 0x7ad8ff, 40, 34, 0.3); L.fx.shock(c, 28, { life: 0.5, s: 0.45, w: 0.14 }); });
+    } },
+  { id: 'flamer', name: '火焰喷射 · 焦痕', en: 'Flamethrower', cat: 'surf', dur: 3,
+    play(L) {
+      L.tick(0.1, 2.4, (k, dt, t) => {
+        const mp = L.muzzle('R'), tg = L.F.clone(); tg.z += Math.sin(t * 2.2) * 6; tg.y = 0;
+        const d = L.dir(mp, tg), dist = mp.distanceTo(tg);
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * 0.42, p = mp.clone().addScaledVector(d, dist * a / 0.42 * 0.98);
+          L.fx.emit('add', { x: p.x + rnd(-0.3, 0.3), y: p.y + rnd(-0.2, 0.3), z: p.z + rnd(-0.3, 0.3), vx: d.x * 12, vy: d.y * 12 + 1, vz: d.z * 12, life: 0.11, s0: 0.5 + a * 6, s1: 0.8 + a * 7.5, c0: a < 0.12 ? 0xffe6a8 : 0xffa040, c1: 0xff3a10 });
+        }
+        if (Math.random() < 0.3) L.fx.heat.push({ x: tg.x, y: 1, z: tg.z, r: 2.5, s: 0.06, sz: 0.2, t: 0, life: 0.35 });
+        if (Math.random() < 0.06) L.fx.emit('add', { x: tg.x, y: 0.5, z: tg.z, vx: rnd(-1.5, 1.5), vy: rnd(2, 5), vz: rnd(-1.5, 1.5), grav: -2, drag: 1.2, life: 0.8, s0: 0.16, s1: 0.06, c0: 0xffd080, c1: 0xff4010 });
+        L.fx.emit('add', { x: tg.x, y: 0.4, z: tg.z, vy: 1.5, life: 0.25, s0: 1.4, s1: 2.4, c0: 0xffa040, c1: 0xff3010 });
+        L.fx.scorch(tg, 1.15);
+      });
+    } },
+  { id: 'hose', name: '高压水炮', en: 'Water cannon', cat: 'surf', dur: 2.6,
+    play(L) {
+      const up = L.V(0, 1, 0);
+      L.tick(0.1, 2.2, (k, dt, t) => {
+        const mp = L.muzzle('R'), tg = L.F.clone(); tg.z += Math.sin(t * 1.6) * 4; tg.y = 0;
+        const d = L.dir(mp, tg), dist = mp.distanceTo(tg);
+        for (let i = 0; i < 4; i++) {
+          const a = Math.random(), p = mp.clone().addScaledVector(d, dist * a);
+          L.fx.emit('add', { x: p.x, y: p.y, z: p.z, vx: d.x * 6, vy: d.y * 6, vz: d.z * 6, life: 0.1, s0: 0.55 + a * 1.2, s1: 0.8 + a * 1.5, c0: 0xe0f6ff, c1: 0x3a8cff });
+          L.fx.emit('smoke', { x: p.x, y: p.y, z: p.z, vx: d.x * 30, vy: d.y * 30, vz: d.z * 30, grav: 11, life: 0.09, s0: 0.3 + a * 0.6, s1: 0.45 + a, c0: 0xf4faff, c1: 0xd4e6f4, a0: 0.75, a1: 0.3 });
+        }
+        if (Math.random() < 0.5) L.fx.surfHit(tg, up, 'water', { k: 0.55, wy: 0.05 });
+      });
+    } },
+  { id: 'dash', name: '急闪残影 · 推进尾迹', en: 'Quick boost', cat: 'surf', dur: 2.4,
+    play(L) {
+      const m = L.mech(L.caster.clone().add(L.V(6, 0, -14)), 0); let t0 = 0;
+      L.tick(0, 2.0, (k, dt, t) => {
+        const qb = (t > 0.15 && t0 === 0) || (t > 1.05 && t0 === 1); if (qb) t0++;
+        m.update(dt, { mx: 0, mz: t < 1 ? 1 : -1, boost: true, qboost: qb, aimYaw: Math.PI, aimPitch: 0 });
+        m.root.updateMatrixWorld(true);
+      });
+    } },
+  { id: 'blinkfx', name: '跃迁残影', en: 'Blink afterimage', cat: 'surf', dur: 2,
+    play(L) {
+      const p0 = L.caster.clone().add(L.V(8, 0, -8)), m = L.mech(p0, -Math.PI / 2);
+      L.at(0.4, () => {
+        m.root.updateMatrixWorld(true); L.fx.ghost(m.root, { color: 0x7a9cff, life: 0.42, a: 1.1 });
+        const a = p0.clone().setY(2.5); m.root.position.z += 16; const b = m.root.position.clone().setY(2.5);
+        L.fx.streak(a, b, 2.2, 0x7a9cff, 0.18); L.fx.streak(a, b, 0.7, 0xe0f0ff, 0.18);
+        L.fx.flash(a, 0x7a9cff, 30, 26, 0.25); L.fx.ring(p0.clone().setY(0.2), null, 1, 7, 0.35, 0x7a9cff);
+      });
+    } },
 ];

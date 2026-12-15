@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-const HZ_N = 12;
+const HZ_N = 12, SK_N = 6;   // heat-haze sources, shockwave rings
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 // pass 1 (quarter res): bright sky pixels near the sun become the occluder mask
@@ -70,6 +70,7 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
   uniform mat4 projInv; uniform mat4 camWorld; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 hiTint; uniform vec3 loTint;
   uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; varying vec2 vUv;
   uniform vec4 hz[${HZ_N}]; uniform float hzZ[${HZ_N}]; uniform int hzN; uniform float aspect; uniform float uT;
+  uniform vec4 sk[${SK_N}]; uniform float skW[${SK_N}]; uniform float skZ[${SK_N}]; uniform int skN;
   uniform vec2 sunUV; uniform float flareK; uniform sampler2D tDirt; uniform float dirtOn; uniform vec4 dl[4]; uniform vec3 dlC[4];
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -83,8 +84,15 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
   }
   void main(){
     float d = texture2D(tDepth, vUv).x; vec2 uv = vUv;
-    if (hzN > 0) {
+    if (hzN > 0 || skN > 0) {
       float pz = vz(vUv), zMin = 1e6; vec2 off = vec2(0.0);
+      for (int i = 0; i < ${SK_N}; i++) {   // shockwave rings: a lens-like band that bends the picture outward as it runs
+        if (i >= skN) break;
+        vec4 k = sk[i]; vec2 q = (vUv - k.xy) * vec2(aspect, 1.0); float dq = length(q), b = (dq - k.z) / skW[i];
+        if (abs(b) > 2.5 || pz < skZ[i]) continue;
+        zMin = min(zMin, skZ[i]);
+        off -= q / max(dq, 1e-4) * b * exp(-b * b) * k.w;
+      }
       for (int i = 0; i < ${HZ_N}; i++) {
         if (i >= hzN) break;
         vec4 h = hz[i]; vec2 q = (vUv - h.xy) * vec2(aspect, 1.0) / h.z; float r2 = dot(q, q);
@@ -173,6 +181,7 @@ export class AtmospherePass extends Pass {
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, hiTint: { value: new THREE.Color(1, 1, 1) }, loTint: { value: new THREE.Color(1, 1, 1) },
       aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
+      sk: { value: Array.from({ length: SK_N }, () => new THREE.Vector4()) }, skW: { value: new Array(SK_N).fill(0.01) }, skZ: { value: new Array(SK_N).fill(0) }, skN: { value: 0 },
       sunUV: this.mU.sunUV, flareK: { value: 0 }, tDirt: { value: dirtTex() }, dirtOn: { value: 0 },
       dl: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, dlC: { value: Array.from({ length: 4 }, () => new THREE.Color()) } };
     this.rtO = new THREE.WebGLRenderTarget(1, 1, opt); this.rtO2 = new THREE.WebGLRenderTarget(1, 1, opt);
@@ -226,9 +235,16 @@ export class AtmospherePass extends Pass {
   }
   // heat shimmer: project the world-space sources, keep the HZ_N that cover the most screen
   packHeat(camera) {
-    const U = this.cU, py = camera.projectionMatrix.elements[5], H = [];
+    const U = this.cU, py = camera.projectionMatrix.elements[5], H = [], K = [];
     if (this.hazeOn) for (const h of this.heat) {
       _v.set(h.x, h.y, h.z).applyMatrix4(camera.matrixWorldInverse); const z = -_v.z;
+      if (h.ring !== undefined) {   // shockwave ring: screen radius / band width / push, rejected in front of nearer geometry
+        if (z < 0.5 || z > 220 || h.s <= 0) continue;
+        const rs = h.ring * py / (2 * z); if (rs < 0.003) continue;
+        _v.set(h.x, h.y, h.z).project(camera);
+        K.push({ u: _v.x * 0.5 + 0.5, v: _v.y * 0.5 + 0.5, r: rs, w: Math.max(0.004, rs * h.w), a: Math.min(0.035, h.s * py / (2 * z) * 2.6), z: Math.max(0.3, z - h.ring) });
+        continue;
+      }
       if (z < 0.5 || z > 160) continue;
       const r = h.r * py / (2 * z); if (r < 0.004) continue;
       _v.set(h.x, h.y, h.z).project(camera); const u = _v.x * 0.5 + 0.5, v = _v.y * 0.5 + 0.5, ra = r / U.aspect.value;
@@ -238,6 +254,9 @@ export class AtmospherePass extends Pass {
     H.sort((a, b) => b.r * b.w - a.r * a.w);
     const n = Math.min(HZ_N, H.length); U.hzN.value = n;
     for (let i = 0; i < n; i++) { U.hz.value[i].set(H[i].u, H[i].v, H[i].r, H[i].w); U.hzZ.value[i] = H[i].z; }
+    K.sort((a, b) => b.a - a.a);
+    const m = Math.min(SK_N, K.length); U.skN.value = m;
+    for (let i = 0; i < m; i++) { U.sk.value[i].set(K[i].u, K[i].v, K[i].r, K[i].a); U.skW.value[i] = K[i].w; U.skZ.value[i] = K[i].z; }
     this.heat.length = 0;
   }
   // lens dirt lights up around bright on-screen flashes (explosions, muzzle blasts) as well as the sun

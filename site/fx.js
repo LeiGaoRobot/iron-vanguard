@@ -168,6 +168,49 @@ function makeMarks(cap) {
   return { mesh, aT, aF, cap, n: 0, age: new Float32Array(cap), life: new Float32Array(cap), str: new Float32Array(cap) };
 }
 export const TEX = { softTex, smokeTex, lineTex };
+// handle for modules that have no FX reference of their own (mech.js: boost trails, quick-boost afterimages)
+export const FXR = { cur: null };
+
+// ribbon trail: x = age along the trail (0 = head, 1 = oldest), y across
+const TRAIL_N = 48;
+const TRAIL_FS = `uniform vec3 uC, uCore; uniform float uA; varying vec2 vUv;
+  void main(){
+    float u = clamp(vUv.x, 0.0, 1.0), y = vUv.y * 2.0 - 1.0;
+    float core = exp(-y * y * 16.0), glow = exp(-y * y * 3.2);
+    float f = pow(1.0 - u, 1.7) * uA;
+    vec3 c = mix(uC, uCore, core * (1.0 - u) * 0.8);
+    gl_FragColor = vec4(c * (core * 0.8 + glow * 0.5) * f * 1.3, 1.0);
+  }`;
+function makeTrail(scene) {
+  const N = TRAIL_N, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), uv = new Float32Array(N * 4), idx = [];
+  for (let i = 0; i < N; i++) { uv[i * 4 + 1] = 0; uv[i * 4 + 3] = 1; if (i < N - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uA: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: TRAIL_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
+  return { m, geo, pos, uv, key: null, pts: [], seen: -1, w: 0.4, life: 0.3, a: 1, col: new THREE.Color(), core: new THREE.Color() };
+}
+// afterimage: a world-space copy of a model's visible meshes, drawn as a fading fresnel hologram with scan bands
+const GHOST_VS = `varying vec3 vN; varying vec3 vV; varying float vY;
+  void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vY = position.y; gl_Position = projectionMatrix * mv; }`;
+const GHOST_FS = `uniform vec3 uC; uniform float uA, uT; varying vec3 vN; varying vec3 vV; varying float vY;
+  void main(){
+    float fr = 1.0 - abs(dot(normalize(vN), normalize(vV))); fr *= fr;
+    float scan = 0.7 + 0.3 * sin(vY * 9.0 - uT * 26.0);
+    gl_FragColor = vec4(uC * (0.1 + fr * 1.15) * scan * uA, 1.0);
+  }`;
+function makeGhost(scene) {
+  const geo = new THREE.BufferGeometry();
+  const mat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() }, uA: { value: 0 }, uT: { value: 0 } }, vertexShader: GHOST_VS, fragmentShader: GHOST_FS,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 2; scene.add(m);
+  return { m, geo, capV: 0, capI: 0, t: 0, life: 1, a0: 1 };
+}
+const _nm3 = new THREE.Matrix3();
 
 // ------------------------------------------------------------------ particle system
 // Camera-facing instanced quads (not GL points): no max point size, per-particle rotation and seed, and the fragment
@@ -343,6 +386,11 @@ export class FX {
     this.hexes = []; for (let i = 0; i < 18; i++) this.hexes.push(makeHexRipple(scene));
     this.hexShards = makeHexShards(scene, 220);
     this.chunks = []; this.timers = [];
+    // next tier: boost ribbons, dash afterimages, shockwave distortion rings (read by heatOut for the post pass)
+    this.trails = []; for (let i = 0; i < 12; i++) this.trails.push(makeTrail(scene));
+    this.ghosts = []; for (let i = 0; i < 8; i++) this.ghosts.push(makeGhost(scene));
+    this.shocks = []; this._gl = []; this._scT = -1; this._scP = new THREE.Vector3(1e9, 0, 0);
+    FXR.cur = this;
     // flash lights (fixed count so shaders never recompile); touch devices keep the old 5
     this.lights = [];
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -446,6 +494,7 @@ export class FX {
     this.flash(pos, color, 28 * s, 30 * s, 0.3);
     this.ring(pos, null, 0.5 * s, 9 * s, 0.35, color);
     if (this.heat.length < 24) this.heat.push({ x: pos.x, y: pos.y + 1.5 * s, z: pos.z, r: 6 * s + 2, s: 0.18 * Math.sqrt(s), sz: s, t: 0, life: 1.8 });
+    if (s >= 0.6) this.shock(pos, 9 * s + 3, { life: 0.32 + 0.14 * s, s: 0.22 * Math.sqrt(s) });
     this.trauma = Math.min(1, this.trauma + 0.12 * s);
   }
 
@@ -526,6 +575,7 @@ export class FX {
   // heat haze (explosion columns) and lens-dirt glints (bright flash lights), read by main for the post pass
   heatOut(out) {
     for (const h of this.heat) { const k = h.t / h.life; out.push({ x: h.x, y: h.y + k * 5 * h.sz, z: h.z, r: h.r * (0.7 + 0.6 * k), s: h.s * (1 - k) * (1 - k) }); }
+    for (const S of this.shocks) { const k = S.t / S.life, r = S.R * (1 - Math.pow(1 - k, 2.4)); out.push({ x: S.x, y: S.y, z: S.z, ring: Math.max(0.3, r), w: S.w, r: r + 1, s: S.s * Math.pow(1 - k, 1.4) }); }
   }
   glintOut(out) {
     for (const L of this.lights) { const I = L.l.intensity; if (I > 18) out.push({ x: L.l.position.x, y: L.l.position.y, z: L.l.position.z, k: Math.min(1.1, (I - 18) / 100), c: L.l.color }); }
@@ -599,6 +649,7 @@ export class FX {
     if (o.ring !== false) this.ring(pos, null, 1, r * 1.6, 0.45, col);
     this.flash(_fv.set(pos.x, pos.y + 2, pos.z), col, 12 + r * 1.2, 10 + r * 2, 0.28);
     if (r >= 5) this.debris(pos, Math.round(r / 2), 0.55, 10 + r, 0.25);
+    this.shock(_fv.set(pos.x, pos.y + 1, pos.z), r * 2.2 + 4, { life: 0.42, s: 0.2 + r * 0.02, w: 0.16 });
     this.trauma = Math.min(1, this.trauma + 0.1 + r * 0.02);
   }
   // sky bolt: two lightning layers, and on the ground a charred, electric-blue crack with a flash and a ring
@@ -612,6 +663,7 @@ export class FX {
       this.crack(to, big ? 6 : 4.5, 0x8fd0ff, 1); this.decal(to, big ? 3.2 : 2.4);
       this.ring(to, null, 1, big ? 12 : 8, 0.35, 0x9fd8ff); this.dust(to, 8, 2.2, 9);
       this.emit('add', { x: to.x, y: to.y + 0.4, z: to.z, life: 0.18, s0: big ? 9 : 6, s1: 2, c0: 0xe8f6ff, c1: 0x4080ff, a0: 0.9 });
+      this.shock(_fv.set(to.x, to.y + 1.5, to.z), big ? 20 : 13, { life: 0.35, s: big ? 0.35 : 0.25 });
     }
     this.trauma = Math.min(1, this.trauma + (big ? 0.4 : 0.25));
   }
@@ -623,6 +675,187 @@ export class FX {
     this.sparks(_fv.set(pos.x, pos.y + 1, pos.z), { x: 0, y: 0.8, z: 0 }, 14, 0xe0f8ff, 12, 1, 0.5, 0.22);
     this.ring(pos, null, 0.5, r * 2.4, 0.4, 0x9fe8ff);
     this.flash(_fv.set(pos.x, pos.y + 2, pos.z), 0x9fe8ff, 22, 18, 0.3);
+  }
+
+  // ---------------- next tier: surfaces, sprays, shockwaves, trails, afterimages
+  // what a shot hits decides what flies off it. surf: metal | concrete | soft (sand / dirt / dust, tinted by col) |
+  // snow | water | ice | lava | energy. n = surface normal, k = size (1 = a rifle round)
+  surfHit(pos, n, surf, o = {}) {
+    const k = o.k ?? 1, R = Math.random, rn = (a) => (R() - 0.5) * a;
+    const x = pos.x + n.x * 0.15, y = pos.y + n.y * 0.15, z = pos.z + n.z * 0.15;
+    if (surf === 'metal' || surf === 'energy') {
+      const c = surf === 'energy' ? 0xb8f4ff : 0xfff0c0;
+      this.sparks(pos, n, Math.round(6 * k + 2), c, 22, 0.75, 0.22, 0.17);
+      this.emit('add', { x, y, z, life: 0.05, s0: 1.3 * k, s1: 0.5, c0: 0xffffff, c1: c, a0: 0.9 });
+      if (R() < 0.35) this.emit('add', { x, y, z, vx: n.x * 7 + rn(8), vy: n.y * 7 + 4 + R() * 4, vz: n.z * 7 + rn(8), grav: 26, drag: 0.6, life: 0.55, s0: 0.22, s1: 0.1, c0: 0xffe0a0, c1: 0xff5010 });
+    } else if (surf === 'concrete' || surf === 'soft') {
+      const soft = surf === 'soft', c = o.col ?? 0x9a958c;
+      _c1.set(c).multiplyScalar(soft ? 0.55 : 0.42); const dark = _c1.getHex();
+      for (let i = 0; i < (soft ? 3 : 2) + k; i++) {
+        const sp = soft ? 1.5 + R() * 2 : 2 + R() * 3;
+        this.emit('smoke', { x, y, z, vx: n.x * sp + rn(1.6), vy: n.y * sp + rn(1.2) + (soft ? 1.8 + R() * 2 : 0.5), vz: n.z * sp + rn(1.6),
+          life: (soft ? 1.1 : 0.8) + R() * 0.5, s0: 0.5 * k, s1: (soft ? 2.2 : 1.7) * k + R(), c0: c, c1: c, a0: soft ? 0.62 : 0.52, drag: 3 });
+      }
+      for (let i = 0; i < Math.round((soft ? 5 : 4) * k); i++) this.emit('smoke', { x, y, z, vx: n.x * 5 + rn(7), vy: n.y * 5 + rn(5) + 3.5, vz: n.z * 5 + rn(7), grav: 24, drag: 0.4,
+        life: 0.45 + R() * 0.35, s0: 0.13 + R() * 0.11, s1: 0.1, c0: dark, c1: dark, a0: 0.95, a1: 0.6 });
+      if (!soft) this.sparks(pos, n, 2, 0xffc070, 14, 0.7, 0.18, 0.15);
+    } else if (surf === 'snow') {
+      for (let i = 0; i < 3 + k; i++) this.emit('smoke', { x, y, z, vx: n.x * 2 + rn(2.4), vy: 1.5 + R() * 2.6, vz: n.z * 2 + rn(2.4), life: 1.2 + R() * 0.6, s0: 0.6 * k, s1: (2.4 + R()) * k, c0: 0xf6f9ff, c1: 0xe6eef8, a0: 0.72, drag: 2.6 });
+      for (let i = 0; i < 4; i++) this.emit('smoke', { x, y, z, vx: rn(6), vy: 3 + R() * 4, vz: rn(6), grav: 18, drag: 0.6, life: 0.6, s0: 0.2, s1: 0.12, c0: 0xffffff, a0: 0.95, a1: 0.5 });
+      this.emit('add', { x, y, z, vx: rn(2), vy: 2, vz: rn(2), life: 0.25, s0: 0.25, c0: 0xf0f8ff, a0: 0.6 });
+    } else if (surf === 'water') {
+      const wy = o.wy ?? pos.y;
+      this.ring(_fv.set(pos.x, wy + 0.05, pos.z), null, 0.2, 1.4 + 1.2 * k, 0.55, 0x3a5a74);
+      for (let i = 0; i < Math.round(6 * k + 2); i++) {
+        const a = R() * 6.283, h = 0.6 + R() * 1.4;
+        this.emit('smoke', { x: pos.x, y: wy + 0.1, z: pos.z, vx: Math.cos(a) * h * 1.6, vy: (5 + R() * 6) * Math.sqrt(k), vz: Math.sin(a) * h * 1.6, grav: 22, drag: 0.5,
+          life: 0.6 + R() * 0.3, s0: 0.24 + R() * 0.14, s1: 0.18, c0: 0xf2f8ff, c1: 0xd8e8f4, a0: 0.92, a1: 0.4 });
+      }
+      this.emit('smoke', { x: pos.x, y: wy + 0.4, z: pos.z, vy: 0.8, life: 0.9, s0: 0.6 * k, s1: 2.2 * k, c0: 0xeef6ff, a0: 0.32, drag: 2 });
+    } else if (surf === 'ice') {
+      this.sparks(pos, n, Math.round(4 * k + 2), 0xe4faff, 16, 0.8, 0.3, 0.16);
+      for (let i = 0; i < Math.round(4 * k); i++) this.emit('smoke', { x, y, z, vx: n.x * 5 + rn(7), vy: n.y * 5 + 3 + rn(4), vz: n.z * 5 + rn(7), grav: 24, drag: 0.4, life: 0.5 + R() * 0.3, s0: 0.14 + R() * 0.1, s1: 0.1, c0: 0xcfeaff, a0: 0.95, a1: 0.6 });
+      this.emit('smoke', { x, y, z, vx: n.x * 1.5, vy: n.y * 1.5 + 0.6, vz: n.z * 1.5, life: 0.9, s0: 0.5 * k, s1: 1.8 * k, c0: 0xe8f6ff, a0: 0.45, drag: 2.4 });
+    } else if (surf === 'lava') {
+      for (let i = 0; i < Math.round(5 * k + 2); i++) this.emit('add', { x, y, z, vx: rn(5), vy: 4 + R() * 6, vz: rn(5), grav: 16, drag: 0.5, life: 0.5 + R() * 0.4, s0: 0.3, s1: 0.12, c0: 0xffc060, c1: 0xff3008, a0: 0.9 });
+      this.emit('add', { x, y, z, vy: 1.4, life: 0.3, s0: 1.2 * k, s1: 2 * k, c0: 0xffa040, c1: 0x801804, a0: 0.6 });
+      if (R() < 0.5) this.emit('smoke', { x, y: y + 0.4, z, vy: 1.8, life: 1.1, s0: 0.6, s1: 2.2, c0: 0x3a3230, a0: 0.4, drag: 1.4 });
+    }
+  }
+  // what a ground blast throws up besides fire: a water column, a snow / sand plume, lava splash, ice crystals
+  groundBurst(pos, s, surf, o = {}) {
+    const R = Math.random, rn = (a) => (R() - 0.5) * a, sq = Math.sqrt(s);
+    if (surf === 'water') {
+      const wy = o.wy ?? pos.y;
+      for (let i = 0; i < Math.round(40 * s + 14); i++) {   // the column: big overlapping puffs, densest in the middle
+        const a = R() * 6.283, rr = R() * R() * 1.1 * s, up = R();
+        this.emit('smoke', { delay: up * 0.12, x: pos.x + Math.cos(a) * rr, y: wy + up * 1.5, z: pos.z + Math.sin(a) * rr, vx: Math.cos(a) * (0.3 + R() * 2) * s, vy: (6 + up * 11) * sq, vz: Math.sin(a) * (0.3 + R() * 2) * s,
+          grav: 13, drag: 0.9, life: 1.4 + R() * 0.7, s0: (1.4 + R()) * s, s1: (3.2 + R() * 1.6) * s, c0: 0xffffff, c1: 0xe4eef6, a0: 0.9, a1: 0 });
+      }
+      for (let i = 0; i < Math.round(18 * s + 6); i++) {   // the crown
+        const a = R() * 6.283, v = (6 + R() * 6) * sq;
+        this.emit('smoke', { x: pos.x, y: wy + 0.2, z: pos.z, vx: Math.cos(a) * v, vy: (4 + R() * 5) * sq, vz: Math.sin(a) * v, grav: 22, drag: 0.6, life: 0.8 + R() * 0.4, s0: 0.35 * s + 0.2, s1: 0.25, c0: 0xf2f8ff, a0: 0.92, a1: 0.3 });
+      }
+      for (let i = 0; i < Math.round(5 * s + 2); i++) this.emit('smoke', { delay: 0.3 + R() * 0.4, x: pos.x + rn(3 * s), y: wy + 1 + R() * 4 * s, z: pos.z + rn(3 * s), vx: rn(1.5), vy: 1 + R(), vz: rn(1.5),
+        life: 2.4 + R(), s0: 2.5 * s, s1: 7 * s, c0: 0xf0f6fc, c1: 0xd8e4ee, a0: 0.42, drag: 1 });
+      this.ring(_fv.set(pos.x, wy + 0.05, pos.z), null, 0.5, 9 * s, 0.8, 0x30506a);
+      this.ring(_fv.set(pos.x, wy + 0.05, pos.z), null, 0.3, 5 * s, 1.3, 0x405a70);
+    } else if (surf === 'snow' || surf === 'soft') {
+      const snow = surf === 'snow', c = snow ? 0xf4f8ff : (o.col ?? 0xb09a7c), c2 = snow ? 0xdde8f4 : (o.col ?? 0xb09a7c);
+      _c1.set(c).multiplyScalar(snow ? 0.92 : 0.5); const dark = _c1.getHex();
+      for (let i = 0; i < Math.round(12 * s + 5); i++) {   // the plume
+        const a = R() * 6.283, v = (2 + R() * 5) * sq;
+        this.emit('smoke', { delay: R() * 0.08, x: pos.x + rn(1.5 * s), y: pos.y + 0.4, z: pos.z + rn(1.5 * s), vx: Math.cos(a) * v, vy: (4 + R() * 7) * sq, vz: Math.sin(a) * v,
+          life: 1.8 + R() * 1.2, s0: 2.2 * s, s1: (6 + R() * 2.5) * s, c0: c, c1: c2, a0: snow ? 0.85 : 0.66, drag: 1.7 });
+      }
+      for (let i = 0; i < Math.round(14 * s + 4); i++) {   // clods / clumps
+        const a = R() * 6.283, v = (4 + R() * 8) * sq;
+        this.emit('smoke', { x: pos.x, y: pos.y + 0.5, z: pos.z, vx: Math.cos(a) * v, vy: (7 + R() * 9) * sq, vz: Math.sin(a) * v, grav: 24, drag: 0.3, life: 0.9 + R() * 0.5, s0: 0.22 + R() * 0.25 * s, s1: 0.15, c0: dark, a0: 0.95, a1: 0.7 });
+      }
+    } else if (surf === 'lava') {
+      for (let i = 0; i < Math.round(20 * s + 8); i++) {
+        const a = R() * 6.283, v = (3 + R() * 7) * sq;
+        this.emit('add', { x: pos.x, y: pos.y + 0.3, z: pos.z, vx: Math.cos(a) * v, vy: (8 + R() * 10) * sq, vz: Math.sin(a) * v, grav: 20, drag: 0.4, life: 0.9 + R() * 0.6, s0: 0.5 + R() * 0.4, s1: 0.2, c0: 0xffc860, c1: 0xff2a04, a0: 0.95 });
+      }
+      this.ring(_fv.set(pos.x, pos.y + 0.1, pos.z), null, 0.5, 7 * s, 0.6, 0x6a2008);
+    } else if (surf === 'ice') {
+      this.shards(pos, { kind: 'ice', n: Math.round(3 + 3 * s), r: 2.2 * s, h: 1.8 + 1.4 * s, lean: 0.5 });
+      for (let i = 0; i < 6; i++) this.emit('smoke', { x: pos.x + rn(3 * s), y: pos.y + 0.4, z: pos.z + rn(3 * s), vx: rn(4), vy: 1 + R(), vz: rn(4), life: 1.3, s0: 1.4 * s, s1: 4 * s, c0: 0xe4f4ff, c1: 0xc8dcec, a0: 0.45, drag: 2 });
+    }
+  }
+  // scorched ground under a flamethrower / acid stream (rate-limited so a stream lays a strip, not a pile)
+  scorch(pos, r = 1.2, color = 0xff6a20) {
+    if (this._scP.distanceToSquared(pos) < 1.1 * 1.1 && this.time - this._scT < 0.3) return;
+    this._scP.copy(pos); this._scT = this.time;
+    this.crack(_fv.set(pos.x, pos.y, pos.z), r * (0.85 + Math.random() * 0.3), color, 0.8, this.burns);
+  }
+  // expanding screen-space distortion ring (drawn by the atmosphere pass): R = final radius (m), s = push (m), w = band width (fraction of radius)
+  shock(pos, R, o = {}) {
+    if (this.shocks.length >= 8) this.shocks.shift();
+    this.shocks.push({ x: pos.x, y: pos.y, z: pos.z, R, t: 0, life: o.life ?? 0.45, s: o.s ?? 0.3, w: o.w ?? 0.2 });
+  }
+  // ribbon behind a moving point (thruster nozzle, dash). Call every frame with the same key while it should grow;
+  // once the calls stop the tail shrinks away over `life` seconds. o: w (half width m), color, core, life, a (alpha)
+  trail(key, p, o = {}) {
+    let T = this.trails.find((x) => x.key === key);
+    if (!T) { T = this.trails.find((x) => !x.key && !x.pts.length) || this.trails.reduce((a, b) => (a.seen < b.seen ? a : b)); T.key = key; T.pts.length = 0; }
+    T.seen = this.time; T.w = o.w ?? 0.4; T.life = o.life ?? 0.3; T.a = o.a ?? 1; T.col.set(o.color ?? 0x8fd0ff); T.core.set(o.core ?? 0xffffff);
+    const L = T.pts[T.pts.length - 1];
+    if (!L || (p.x - L.x) ** 2 + (p.y - L.y) ** 2 + (p.z - L.z) ** 2 > 0.12) { if (T.pts.length >= TRAIL_N) T.pts.shift(); T.pts.push({ x: p.x, y: p.y, z: p.z, t: this.time }); }
+    else { L.x = p.x; L.y = p.y; L.z = p.z; }
+  }
+  // afterimage of a model where it stands now (its last rendered pose). o: color, life, a
+  ghost(root, o = {}) {
+    if (!root) return;
+    const H = this.ghosts.find((g) => !g.m.visible) || this.ghosts.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+    const list = this._gl; list.length = 0; let nv = 0, ni = 0, noN = false;
+    root.traverseVisible((ob) => {
+      if (!ob.isMesh || ob.isInstancedMesh) return;
+      const m = ob.material; if (!m || Array.isArray(m) || m.transparent || m.isShaderMaterial) return;
+      const P = ob.geometry && ob.geometry.attributes.position; if (!P) return;
+      list.push(ob); nv += P.count; ni += ob.geometry.index ? ob.geometry.index.count : P.count;
+    });
+    if (!nv) return;
+    const geo = H.geo;
+    if (H.capV < nv) {
+      H.capV = Math.ceil(nv * 1.25);
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(H.capV * 3), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(H.capV * 3), 3));
+    }
+    if (H.capI < ni) { H.capI = Math.ceil(ni * 1.25); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(H.capI), 1)); }
+    const PA = geo.attributes.position.array, NA = geo.attributes.normal.array, IA = geo.index.array;
+    let v = 0, k = 0;
+    for (const ob of list) {
+      const g = ob.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index, M = ob.matrixWorld.elements;
+      _nm3.getNormalMatrix(ob.matrixWorld); const E = _nm3.elements;
+      for (let i = 0; i < P.count; i++) {
+        const px = P.getX(i), py = P.getY(i), pz = P.getZ(i), j = (v + i) * 3;
+        PA[j] = M[0] * px + M[4] * py + M[8] * pz + M[12]; PA[j + 1] = M[1] * px + M[5] * py + M[9] * pz + M[13]; PA[j + 2] = M[2] * px + M[6] * py + M[10] * pz + M[14];
+        if (N) {
+          const a = N.getX(i), b = N.getY(i), c = N.getZ(i);
+          const nx = E[0] * a + E[3] * b + E[6] * c, ny = E[1] * a + E[4] * b + E[7] * c, nz = E[2] * a + E[5] * b + E[8] * c, l = Math.hypot(nx, ny, nz) || 1;
+          NA[j] = nx / l; NA[j + 1] = ny / l; NA[j + 2] = nz / l;
+        } else noN = true;
+      }
+      if (I) for (let i = 0; i < I.count; i++) IA[k++] = I.getX(i) + v; else for (let i = 0; i < P.count; i++) IA[k++] = v + i;
+      v += P.count;
+    }
+    geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true; geo.index.needsUpdate = true;
+    geo.setDrawRange(0, k);
+    if (noN) geo.computeVertexNormals();
+    H.m.visible = true; H.t = 0; H.life = o.life ?? 0.32; H.a0 = o.a ?? 0.9;
+    H.m.material.uniforms.uC.value.set(o.color ?? 0x8fd0ff);
+  }
+  updateTrails() {
+    for (const T of this.trails) {
+      if (!T.pts.length) { if (T.m.visible) T.m.visible = false; continue; }
+      while (T.pts.length && this.time - T.pts[0].t > T.life) T.pts.shift();
+      if (this.time - T.seen > 0.05 && !T.pts.length) T.key = null;
+      const n = T.pts.length;
+      if (n < 2) { T.m.visible = false; continue; }
+      T.m.visible = true;
+      for (let i = n - 1, j = 0; i >= 0; i--, j++) {
+        const p = T.pts[i], q = T.pts[Math.max(0, i - 1)], r = T.pts[Math.min(n - 1, i + 1)];
+        _bd.set(r.x - q.x, r.y - q.y, r.z - q.z); if (_bd.lengthSq() < 1e-8) _bd.set(0, 0, 1);
+        _bp.set(p.x, p.y, p.z); _bv.subVectors(_bc, _bp); _bs.crossVectors(_bd, _bv);
+        const age = Math.min(1, (this.time - p.t) / T.life), hw = T.w * (1 - 0.55 * age), sl = _bs.length() || 1; _bs.multiplyScalar(hw / sl);
+        const o6 = j * 6, o4 = j * 4;
+        T.pos[o6] = p.x - _bs.x; T.pos[o6 + 1] = p.y - _bs.y; T.pos[o6 + 2] = p.z - _bs.z;
+        T.pos[o6 + 3] = p.x + _bs.x; T.pos[o6 + 4] = p.y + _bs.y; T.pos[o6 + 5] = p.z + _bs.z;
+        T.uv[o4] = age; T.uv[o4 + 2] = age;
+      }
+      T.geo.attributes.position.needsUpdate = true; T.geo.attributes.uv.needsUpdate = true;
+      T.geo.setDrawRange(0, (n - 1) * 6);
+      const U = T.m.material.uniforms; U.uC.value.copy(T.col); U.uCore.value.copy(T.core); U.uA.value = T.a;
+    }
+  }
+  updateGhosts(dt) {
+    for (const H of this.ghosts) {
+      if (!H.m.visible) continue;
+      H.t += dt; const k = H.t / H.life;
+      if (k >= 1) { H.m.visible = false; continue; }
+      const U = H.m.material.uniforms; U.uA.value = H.a0 * (1 - k) * (1 - k); U.uT.value = this.time;
+    }
   }
 
   // run fn after t seconds of effect time (secondary explosions in a breakup)
@@ -912,12 +1145,14 @@ export class FX {
     }
     this.updateRibbons(dt); this.updateCracks(dt); this.updateCracks(dt, this.burns); for (const k in this.shardPools) this.updateShards(this.shardPools[k], dt);
     this.updateBeams(dt, camera); this.updateHex(dt); this.updateChunks(dt);
+    this.updateTrails(); this.updateGhosts(dt);
+    for (let i = this.shocks.length - 1; i >= 0; i--) { const S = this.shocks[i]; S.t += dt; if (S.t >= S.life) this.shocks.splice(i, 1); }
     for (let i = this.timers.length - 1; i >= 0; i--) { const T = this.timers[i]; T.t -= dt; if (T.t <= 0) { this.timers.splice(i, 1); T.fn(); } }
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
   }
 
   updateBeams(dt, camera) {
-    if (camera) _bc.setFromMatrixPosition(camera.matrixWorld);
+    if (camera) _bc.setFromMatrixPosition(camera.matrixWorld);   // also used by updateTrails
     for (const B of this.beams) {
       if (!B.on) continue;
       const stale = this.time - B.seen > 0.05;
