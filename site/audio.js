@@ -96,6 +96,9 @@ export function sfx(name, d = 0, pan = 0) {
       case 'rifle': noise(t, 0.12, 'lowpass', 2600, 0.8, 0.5 * k, 0.1, pan, 600); tone(t, 'square', 180, 60, 0.12 * k, 0.07); break;
       case 'gatling': noise(t, 0.06, 'bandpass', 1800, 1.2, 0.32 * k, 0.05, pan); tone(t, 'square', 120, 70, 0.06 * k, 0.04); break;
       case 'spin': tone(t, 'sawtooth', 90, 260, 0.05, 0.35, 0.02); break;
+      case 'perfect': tone(t, 'square', 170, 52, 0.2 * k, 0.12); noise(t, 0.1, 'lowpass', 3200, 0.8, 0.42 * k, 0.09, pan, 500); tone(t, 'sine', 1568, 1568, 0.07, 0.25); tone(t + 0.035, 'sine', 2093, 2093, 0.05, 0.28); break;
+      case 'fever': OUT = sfxBus; PAN = 0; for (let i = 0; i < 6; i++) tone(t + i * 0.055, 'square', 440 * Math.pow(1.26, i), 440 * Math.pow(1.26, i), 0.045, 0.16); noise(t, 0.9, 'highpass', 4000, 0.7, 0.08, 0.8); break;
+      case 'zapfloor': tone(t, 'sawtooth', 130, 62, 0.06, 0.12); noise(t, 0.12, 'bandpass', 2600, 3, 0.1, 0.1); break;
       case 'tick': tone(t, 'square', 2600, 2500, 0.035 * k, 0.025); tone(t + 0.003, 'sine', 1300, 1250, 0.07 * k, 0.07); noise(t, 0.03, 'highpass', 5000, 1, 0.05 * k, 0.025, pan); break;
       case 'coil': noise(t, 0.3, 'highpass', 3000, 0.5, 0.35 * k, 0.25, pan); tone(t, 'sawtooth', 900, 120, 0.12 * k, 0.25); tone(t, 'square', 1400, 300, 0.05 * k, 0.15); break;
       case 'charge': tone(t, 'sawtooth', 120, 900, 0.07, 1.1, 0.05); tone(t, 'sine', 240, 1800, 0.05, 1.1, 0.05); break;
@@ -299,6 +302,10 @@ const THEMES = {
     arp: '0..4..7..9..7..4', arpT: 'sine', arpO: 24, arpG: 0.045, arpDec: 0.6, bell: true,
     bass: '0.......4.......', bassDec: 0.8, kick: 'x.......x.......', snare: '........x.......', hat: '..x...x...x...x.',
     lead: '9.......7...4...7.......9.b.9...' },
+  club: { bpm: 128, root: 41, sc: MIN, prog: [0, 0, 5, 3], pad: 'sawtooth', padCut: 1500, padG: 0.026,
+    arp: '0.7.4.7.0.7.4.9.', arpT: 'square', arpO: 24, arpG: 0.016, arpDec: 0.08, arpI: 0.2,
+    bass: '.0.0.0.0.0.0.5.4', bassDec: 0.14, kick: 'x...x...x...x...', kickG: 1.25, snare: '....x.......x...', hat: '..x...x...x...x.',
+    lead: '7.7.9.7...4.5.4.7.7.9.b.9.7.4...' },
   neon: { bpm: 118, root: 45, sc: MIN, prog: [0, 5, 3, 4], pad: 'sawtooth', padCut: 1300, padG: 0.03,
     arp: '0247024702470247', arpT: 'square', arpO: 12, arpG: 0.018, arpDec: 0.09,
     bass: '.0.0.0.0.0.0.0.7', bassDec: 0.12, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '.x.x.x.x.x.x.x.x',
@@ -311,6 +318,7 @@ for (const [th, keys] of Object.entries({
   heat: 'desert dune forge ash heatwave noon haze quake twister salt beh flare refinery scrap',
   cold: 'snow icelake abyss lunar sky1 sky2 sky3 sky4 overcast meteor aerie surge tsunami gale',
   neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom stadium',
+  club: 'club',
 })) for (const k of keys.split(' ')) THEME_OF[k] = th;
 export const themeFor = (env) => THEME_OF[env] || 'drive';
 
@@ -369,7 +377,7 @@ function musStep(T, t, I, boss) {
   }
 }
 // mode: a THEMES key or 'off'; I: 0..1 (1 = boss).  Call every frame in every state.
-export function music(mode, I = 0.3, menu = false) {
+export function music(mode, I = 0.3, menu = false, sync) {
   if (!ctx || !musLP) return;
   const now = ctx.currentTime;
   if (now < MS.hold) return;
@@ -382,6 +390,13 @@ export function music(mode, I = 0.3, menu = false) {
   if (MS.th !== mode) { if (!MS.th) { MS.th = mode; MS.step = 0; MS.t = now + 0.1; } else MS.next = mode; }
   MS.I += (I - MS.I) * 0.03;
   if (MS.t < now - 0.2) MS.t = now + 0.05;   // resync after the tab was throttled
+  if (sync !== undefined && MS.th === mode && !MS.next) {   // v89 pulse club: lock the step grid to the game's beat clock (sync = steps elapsed)
+    const T = THEMES[MS.th], st = 60 / T.bpm / 4;
+    if (MS.gn === undefined || MS.gn > sync + 4 || MS.gn < sync - 1) MS.gn = Math.ceil(sync);
+    while (MS.gn < sync + 0.3 / st) { const t = now + (MS.gn - sync) * st; if (t > now - 0.02 && MS.gn >= 0) { MS.step = MS.gn; musStep(T, Math.max(now, t), MS.I, MS.I > 0.93); } MS.gn++; }
+    MS.step = MS.gn; MS.t = now + (MS.gn - sync) * st; return;
+  }
+  MS.gn = undefined;
   while (MS.t < now + 0.3) {
     if (MS.next && MS.step % 16 === 0) { MS.th = MS.next; MS.next = null; MS.step = 0; }
     const T = THEMES[MS.th];
@@ -423,7 +438,7 @@ export function stinger(kind) {
 // mixed per environment.  `AMBS.surf` also picks the footstep sound.
 const AMB = {
   rain: 'storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
-  rumble: 'ash forge quake void cave', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery',
+  rumble: 'ash forge quake void cave', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery club',
   space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad stadium', city: 'day dusk dawn ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
   cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog liberate', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
   clank: 'factory scrap wreck refinery atom liberate', drip: 'creep abyss cave', foghorn: 'fog',

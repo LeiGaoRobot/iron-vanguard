@@ -1,7 +1,7 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
-import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE } from './world.js';
+import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
 import { cloneKit, nodes, find, recolor } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
@@ -40,6 +40,7 @@ export const WEAPONS = {
   splat: { slot: 'arm', name: T_('SP-4 泼溅炮'), en: 'SP-4 Splat Cannon', desc: T_('抛射大团青色涂料（有下坠）· 溅射 3.5 m · 被溅中的敌机 3 秒糊住镜头：射击大幅偏离（头目减半）、近身攻击伤害 −30% · 在「领地争夺」里一发涂出 4.5 m 青色'), type: 'bullet', grenade: true, goo: true, rate: 0.45, dmg: 46, splash: 3.5, speed: 62, grav: 16, spread: 0.004, mag: 12, reload: 2.4, color: 0x40d8ff, sfx: 'grenade', recoil: 0.45 },
   plorb: { slot: 'arm', name: T_('PL-3 等离子球'), en: 'PL-3 Plasma Orb', desc: T_('发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开'), type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
   isotope: { slot: 'arm', name: T_('IS-3 衰变枪'), en: 'IS-3 Isotope Rifle', desc: T_('绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机'), type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
+  cadence: { slot: 'arm', name: T_('RC-6 节拍炮'), en: 'RC-6 Cadence Cannon', desc: T_('0.45 秒一发 42 伤害的重弹 · 听到“咔哒”就绪后 0.12 秒内按下是完美射击（舞池里则要踩在节拍上），连续完美每发 +12%，最多 ×1.6 · 提前按会卡壳（多等 0.12 秒、连击清零）· 按住不放会晚一点自动开火，没有加成'), type: 'cadence', rate: 0.45, dmg: 42, speed: 210, spread: 0.004, win: 0.12, grace: 0.06, miss: 0.12, hold: 0.2, step: 0.12, max: 5, color: 0xffe07a, sfx: 'cannon', recoil: 0.45 },
   reverb: { slot: 'arm', name: T_('RV-2 回响步枪'), en: 'RV-2 Reverb Rifle', desc: T_('每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响'), type: 'bullet', rate: 0.14, dmg: 15, speed: 300, spread: 0.006, mag: 28, reload: 1.8, color: 0x7fe8ff, w: 0.24, len: 6, reverb: 0.6, delay: 0.55, jump: 10, sfx: 'rifle', recoil: 0.2 },
   rifle: { slot: 'arm', name: T_('AR-77 突击步枪'), en: 'AR-77 Rifle', desc: T_('全自动 · 精准 · 均衡'), type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
   gatling: { slot: 'arm', name: T_('GX-6 加特林'), en: 'GX-6 Gatling', desc: T_('需预转 · 高射速 · 散布大'), type: 'bullet', rate: 0.042, spinUp: 0.45, dmg: 8.5, speed: 290, spread: 0.022, mag: 200, reload: 3.0, color: 0xffb860, w: 0.18, len: 6, sfx: 'gatling', recoil: 0.08 },
@@ -100,7 +101,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['cadence', 'reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['bolas', 'kcap', 'jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -186,6 +187,7 @@ function dealDamage(ent, dmg, team, at, label) {
     if (h && !ent.isBarrel) { h._lastLbl = label || G.curLabel || ''; h._lastTeam = team; } }
   if (team === 'P' && G.player && !ent.isBarrel && !isAlly(label || G.curLabel)) {   // falcon airborne / bedrock brace / hunter head
     const pl = G.player, pf = pl.frame, h = ent.kind === 'cpart' ? ent.owner : ent, fb = G.stats.fb || (G.stats.fb = { air: 0, brace: 0, hunt: 0 });
+    if (G.club) dmg = clubDmg(dmg);   // pulse club: on-beat hits and fever
     if (pf.aerial && !pl.grounded) { fb.air += dmg * pf.aerial; dmg *= 1 + pf.aerial; }
     if (pl.stance) { fb.brace += dmg * (MECHX.braceDmg - 1); dmg *= MECHX.braceDmg; }
     if (pf.hunt > 1 && h.maxHp && h.hp < h.maxHp * MECHX.huntBelow) { fb.hunt += dmg * (pf.hunt - 1); dmg *= pf.hunt; }
@@ -305,6 +307,7 @@ export function explodeAt(pos, radius, dmg, team, size = 1, color) {
 export function spawnShot(o) {
   const s = { x: o.p.x, y: o.p.y, z: o.p.z, v: o.v.clone(), life: o.life ?? 2.5, dmg: o.dmg, team: o.team, kind: o.kind, splash: o.splash || 0,
     burn: o.burn || 0, burnT: o.burnT || 0, chill: o.chill || 0, label: o.label || G.curLabel || o.kind, color: o.color ?? 0xffd27a, w: o.w ?? 0.2, len: o.len ?? 6, target: o.target || null, aim: o.aim ? o.aim.clone() : null, age: 0, speed: o.v.length(), maxSpeed: o.maxSpeed || 0, size: o.size || 1, turn: o.turn || 5.5, grav: o.grav ?? 6 };
+  if (G.club && s.team === 'P') s.onb = clubOnBeat();   // pulse club: a shot is judged on the beat when it is fired, not when it lands
   if (o.flak) s.flak = o.flak; if (o.sticky) s.sticky = true;
   if (o.web) s.web = true; if (o.tick) s.tick = true;   // still time: metronome bolts keep normal time
   if (o.goo) s.goo = true; if (o.pglob) s.pglob = true; if (o.bub) s.bub = true; if (o.concuss) s.concuss = true;
@@ -393,7 +396,8 @@ function surfOf(p, sol) {
   return S;
 }
 
-function impact(s, at, ent) { if (!G.polar) { impact0(s, at, ent); return; } G.curPol = s.pol || 0; try { impact0(s, at, ent); } finally { G.curPol = undefined; } }
+function impact(s, at, ent) { if (G.club && s.team === 'P') { const o = G.curOnB; G.curOnB = !!s.onb; try { impactP(s, at, ent); } finally { G.curOnB = o; } return; } impactP(s, at, ent); }
+function impactP(s, at, ent) { if (!G.polar) { impact0(s, at, ent); return; } G.curPol = s.pol || 0; try { impact0(s, at, ent); } finally { G.curPol = undefined; } }
 function impact0(s, at, ent) {
   const fx = G.fx; G.curLabel = s.label;
   if (G.turf) turfShot(s, at);
@@ -1013,6 +1017,8 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
     if (pressed && ws.cd <= 0 && isP) { ws.cd = d.cd; fireHack(owner, slot, d, dmgMul, aim, target); if (me) G.stats.shots++; }
   } else if (d.type === 'ciws') {
     if (pressed && ws.cd <= 0 && isP) { ws.cd = d.cd; G.ciwsL = G.ciwsL.filter((c) => c.owner !== owner); G.ciwsL.push({ owner, slot, d, mul: dmgMul, t: d.dur, fT: 0, me }); sfx('repair', 0); if (me) G.stats.shots++; }
+  } else if (d.type === 'cadence') {
+    cadenceTick(dt, owner, slot, ws, held, pressed, aim, team, dmgMul, me, isP, dist);
   } else if (d.type === 'bolas') {
     if (pressed && ws.cd <= 0 && isP) { ws.cd = d.cd; fireTether(owner, slot, d, dmgMul, aim, target); if (me) G.stats.shots++; }
   } else if (d.type === 'net') {
@@ -12394,7 +12400,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt); updateClub(dt);
   if (HEX.on) updateShatter(dt);
   if (G.fire) updateFire(dt);
   if ((G.jpads && G.jpads.length) || (G.padsT && G.padsT.length)) updatePads(dt);   // tossed enemies still need to come down after their pad expires
@@ -15742,3 +15748,226 @@ function updateTethers(dt) {
   }
 }
 export function clearTethers() { for (const n of G.tbolas) G.scene.remove(n.m); G.tbolas.length = 0; G.tethers.length = 0; G.tetherPairs = G.tetherSolo = G.tetherKills = 0; G.screams = G.screamHits = G.screechBroken = 0; }   // per-run stats reset with the world
+
+// ======================================================================= v89 Pulse Club
+// ---- the beat: 128 bpm counted on the game clock (G.club.b = beats elapsed since the drop-in). Your damage that lands
+// within ±0.09 s of a beat hits ×1.3. Each beat scores your groove by the share of that beat's damage that landed on it
+// (holding the trigger lands about a third on the beat and only keeps the groove where it is; tapping with the beat fills
+// it). A full groove starts FEVER: 16 beats of ×1.5 damage. Every 32 beats the floor drops: 4 beats of warning, then 8
+// beats in which every other 8 m tile fires on the beat (the set flips each beat) - hop with it, or get off the floor.
+export const CLUB = { bpm: 128, win: 0.09, on: 1.3, fever: 1.5, feverBeats: 16, gain: 11, lose: 4, idle: 0.6, cyc: 32, warnAt: 20, dropAt: 24, tile: 8, pDmg: 12, eDmg: 38, high: 2.6 };
+export const beatLen = () => 60 / CLUB.bpm;
+export function beatNow() { return G.club ? G.club.b : G.time * CLUB.bpm / 60; }   // dancers keep time outside the club too
+export function startClub() {
+  G.club = { b: -2, half: -3, groove: 0, feverB: 0, fevers: 0, onD: 0, offD: 0, onTot: 0, totD: 0, zaps: 0, eZaps: 0, flash: 0, drop: 0, said: {} };
+  CLUBU.on = true; CLUBU.uB.value.set(-2, 0, 0, 0);
+}
+export function clearClub() { G.club = null; CLUBU.on = false; CLUBU.uB.value.set(0, 0, 0, 0); }
+export function clubOff() { const C = G.club; if (!C) return 9; return (C.b - Math.round(C.b)) * beatLen(); }   // seconds from the nearest beat
+export function clubOnBeat(w = CLUB.win) { return Math.abs(clubOff()) <= w; }
+export function clubHot(x, z, bi) { const t = CLUB.tile; return (((Math.floor(x / t) + Math.floor(z / t) + bi) % 2) + 2) % 2 === 0; }
+export function clubDrop(bi) { const c = ((bi % CLUB.cyc) + CLUB.cyc) % CLUB.cyc; return bi < 8 ? 0 : c >= CLUB.dropAt ? 2 : c >= CLUB.warnAt ? 1 : 0; }   // 0 none, 1 warning, 2 live
+function clubDmg(dmg) {   // called from dealDamage for your own hits
+  const C = G.club; if (!C || !(dmg > 0)) return dmg;
+  const on = G.curOnB ?? clubOnBeat();   // a projectile carries the judgement from when it was fired
+  C.totD += dmg; if (on) { C.onD += dmg; C.onTot += dmg; C.flash = 0.18; } else C.offD += dmg;
+  if (C.feverB > 0) { C.feverDmg = (C.feverDmg || 0) + dmg * (CLUB.fever - 1); dmg *= CLUB.fever; }
+  if (on) { C.onBonus = (C.onBonus || 0) + dmg * (CLUB.on - 1); dmg *= CLUB.on; }
+  return dmg;
+}
+function clubZap(bi) {   // the live floor fires on the beat: every grounded thing on a hot tile
+  const C = G.club, P = G.player; let n = 0;
+  if (P && P.alive && P.pos.y - groundAt(P.pos.x, P.pos.z, P.pos.y + 0.5) < CLUB.high && clubHot(P.pos.x, P.pos.z, bi)) {
+    G.curSrc = P.pos; G.curLabel = 'club-floor'; damagePlayer(CLUB.pDmg, P.pos, 'club-floor'); G.curLabel = null;
+    C.zaps++; G.fx.ring(new V3(P.pos.x, P.pos.y + 0.2, P.pos.z), null, 0.4, 3.2, 0.25, 0xff40d0); G.onClub && G.onClub('zap');
+  }
+  for (const e of G.enemies) {
+    if (!e.alive || e.dying || !e.pos || e.flying || e.isObjective || e.kind === 'cpart' || e.holo) continue;
+    if (e.pos.y - groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5) > CLUB.high || !clubHot(e.pos.x, e.pos.z, bi)) continue;
+    const k = e.maxHp > 3000 || e.kind === 'boss' || e.kind === 'raider' ? 0.35 : 1;
+    dealDamage(e, CLUB.eDmg * k, 'X', e.c || e.pos, 'club-floor'); C.eZaps++; n++;
+    if (n < 10) G.fx.sparks(new V3(e.pos.x, e.pos.y + 0.4, e.pos.z), null, 8, 0xff60e0, 9, 0.6, 0.3, 0.2);
+  }
+  if (P) { SRC.p = null; sfx('zapfloor', 0); }
+}
+function clubBeat(bi) {   // once per whole beat
+  const C = G.club, dr = clubDrop(bi);
+  if (dr !== C.drop) {
+    if (dr === 1) G.onClub && G.onClub('warn');
+    if (dr === 2) G.onClub && G.onClub('drop');
+    C.drop = dr;
+  }
+  if (dr === 2) clubZap(bi);
+  if (C.feverB > 0) { C.feverB--; if (C.feverB === 0) G.onClub && G.onClub('feverEnd'); }
+}
+function clubHalf() {   // between beats: score the beat that just ended
+  const C = G.club, tot = C.onD + C.offD;
+  if (C.feverB <= 0) {
+    if (tot > 0) C.groove += CLUB.gain * (C.onD / tot) - CLUB.lose;
+    else C.groove -= CLUB.idle;
+    C.groove = Math.max(0, Math.min(100, C.groove));
+    if (C.groove >= 100) { C.groove = 0; C.feverB = CLUB.feverBeats; C.fevers++; G.onClub && G.onClub('fever'); sfx('fever', 0); }
+  }
+  C.onD = C.offD = 0;
+}
+export function updateClub(dt) {
+  const C = G.club; if (!C) return;
+  C.b += dt / beatLen(); C.flash = Math.max(0, C.flash - dt);
+  const bi = Math.floor(C.b + 1e-6), hi = Math.floor(C.b - 0.5);
+  if (hi > C.half) { C.half = hi; clubHalf(); }
+  if (bi > (C.lastB ?? -99)) { C.lastB = bi; if (bi >= 0) clubBeat(bi); }
+  CLUBU.uB.value.set(C.b, clubDrop(Math.floor(C.b)), clubDrop(Math.floor(C.b) + 1), C.feverB > 0 ? 1 : 0);
+}
+
+// ---- Dancer: a lithe neon mech that moves only on the beat. On every beat it snaps 4-8 m sideways around you in
+// 0.13 s (it takes 30% damage mid-dash), then freezes in a pose until the next beat: shoot it between beats. Every second
+// beat it fires a pair of bolts; every eighth a five-bolt fan. In the club it also knows the floor: during a drop it
+// always lands on a tile that stays cold on the next beat.
+export const DANCE = { hp: 620, r: 2.0, hop: [4.5, 8], ring: [15, 30], dashT: 0.13, dashK: 0.3, v: 100, dmg: 4, fanN: 5, fanW: 0.5, far: 46 };
+const _dc1 = new V3(), _dc2 = new V3(), _dc3 = new V3();
+const POSES = [   // [armL, armR, legL, legR, lean] as shoulder / hip pitch & roll
+  [[-2.6, 0.4], [0.3, -0.2], [0.2, 0], [-0.3, 0], 0.15], [[0.3, 0.2], [-2.6, -0.4], [-0.3, 0], [0.2, 0], -0.15],
+  [[-1.4, 1.2], [-1.4, -1.2], [0, 0.35], [0, -0.35], 0], [[-0.6, 0.1], [-2.2, -0.9], [0.9, 0.1], [-0.2, 0], 0.2],
+  [[-2.2, 0.9], [-0.6, -0.1], [-0.2, 0], [0.9, -0.1], -0.2], [[0.6, 1.5], [0.6, -1.5], [0.4, 0.2], [0.4, -0.2], 0.05],
+];
+export function makeDancer() {
+  const g = new THREE.Group(), body = new THREE.Group(); body.position.y = 1.55; g.add(body);
+  const shell = new THREE.MeshStandardMaterial({ color: 0x22202e, roughness: 0.35, metalness: 0.7 }), pale = new THREE.MeshStandardMaterial({ color: 0xd8d4e6, roughness: 0.4, metalness: 0.35 });
+  const neonP = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3fc8).multiplyScalar(1.6), toneMapped: false }), neonC = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x30e8ff).multiplyScalar(1.5), toneMapped: false });
+  const rib = new THREE.MeshStandardMaterial({ color: 0x30e8ff, emissive: 0x1890c0, emissiveIntensity: 0.9, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+  const add = (geo, mat, x, y, z, par, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; par.add(m); return m; };
+  // torso: a narrow waist, a pale chest shell with a neon collar
+  add(new THREE.CylinderGeometry(0.28, 0.36, 0.5, 10), shell, 0, 0.1, 0, body);
+  const chest = add(new THREE.SphereGeometry(0.62, 14, 10), pale, 0, 0.72, 0, body); chest.scale.set(1, 0.85, 0.72);
+  add(new THREE.TorusGeometry(0.42, 0.05, 6, 20), neonP, 0, 1.12, 0, body, Math.PI / 2).castShadow = false;
+  add(new THREE.BoxGeometry(0.5, 0.08, 0.05), neonC, 0, 0.7, -0.45, body).castShadow = false;
+  // head: a smooth helmet with a wrap-around visor, front at -Z
+  const head = new THREE.Group(); head.position.set(0, 1.42, 0); body.add(head);
+  const hm = add(new THREE.SphereGeometry(0.34, 14, 10), shell, 0, 0, 0, head); hm.scale.set(0.92, 1.05, 1);
+  const vis = add(new THREE.TorusGeometry(0.3, 0.07, 6, 18, Math.PI * 1.1), neonC, 0, 0.02, 0, head, Math.PI / 2, 0, Math.PI * 0.95); vis.castShadow = false;
+  add(new THREE.ConeGeometry(0.06, 0.5, 6), neonP, 0, 0.38, 0.1, head, -0.5).castShadow = false;   // crest
+  // limbs: shoulder / hip groups so a pose is a pair of rotations per limb
+  const limb = (x, y, up, lo, mat, gun) => {
+    const s = new THREE.Group(); s.position.set(x, y, 0); body.add(s);
+    add(new THREE.CylinderGeometry(0.11, 0.09, up, 8), mat, 0, -up / 2, 0, s);
+    const k = new THREE.Group(); k.position.y = -up; s.add(k);
+    add(new THREE.SphereGeometry(0.12, 8, 6), neonP, 0, 0, 0, k).castShadow = false;
+    add(new THREE.CylinderGeometry(0.1, 0.07, lo, 8), mat, 0, -lo / 2, 0, k);
+    if (gun) { add(new THREE.BoxGeometry(0.16, 0.42, 0.2), shell, 0, -lo + 0.05, -0.06, k); add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 6), neonC, 0, -lo - 0.2, -0.06, k).castShadow = false; }
+    else add(new THREE.BoxGeometry(0.22, 0.08, 0.44), shell, 0, -lo - 0.02, -0.1, k);   // foot
+    return { s, k };
+  };
+  const arms = [limb(-0.72, 0.95, 0.7, 0.68, pale, true), limb(0.72, 0.95, 0.7, 0.68, pale, true)];
+  const legs = [limb(-0.24, -0.12, 0.78, 0.74, shell, false), limb(0.24, -0.12, 0.78, 0.74, shell, false)];
+  for (const a of arms) add(new THREE.SphereGeometry(0.2, 10, 8), shell, 0, 0, 0, a.s);   // shoulder balls
+  // two ribbons off the back of the collar that trail the dash
+  const ribbons = [];
+  for (const sx of [-1, 1]) {
+    const geo = new THREE.PlaneGeometry(0.22, 2.2, 1, 8); geo.translate(0, -1.1, 0);
+    const r = add(geo, rib, sx * 0.2, 1.15, 0.4, body); r.castShadow = false; ribbons.push(r);
+  }
+  g.userData = { body, head, arms, legs, ribbons, neonP, neonC };
+  g.scale.setScalar(1.45);   // a little taller than a walker, still slimmer than a mech
+  return g;
+}
+export class Dancer extends Enemy {
+  constructor(pos) {
+    super('dancer', makeDancer(), pos, DANCE.hp, DANCE.r); this.boom = 0.9;
+    this.pos.y = groundAt(pos.x, pos.z, pos.y + 2);
+    this.lastB = Math.floor(beatNow()); this.dashT = 0; this.from = new V3().copy(this.pos); this.to = new V3().copy(this.pos);
+    this.side = Math.random() < 0.5 ? -1 : 1; this.pose = 0; this.poseK = 1; this.fireAt = -1; this.fireN = 0; this.ph = Math.random() * 6; this.hops = 0;
+    this.c.set(this.pos.x, this.pos.y + 3.0, this.pos.z);
+  }
+  hit(dmg) { if (this.dashT > 0) { G.danceDodged = (G.danceDodged || 0) + dmg * (1 - DANCE.dashK); dmg *= DANCE.dashK; } super.hit(dmg); }
+  pickSpot(tg, bi) {
+    const ax = this.pos.x - tg.pos.x, az = this.pos.z - tg.pos.z, d = Math.hypot(ax, az) || 1, a0 = Math.atan2(az, ax);
+    const drop = G.club ? clubDrop(bi + 1) : 0;   // during a drop (or right before one): land on a tile that stays cold next beat
+    let best = null, bs = -1e9;
+    for (let k = 0; k < 10; k++) {
+      const hop = DANCE.hop[0] + Math.random() * (DANCE.hop[1] - DANCE.hop[0]) + (d > DANCE.far ? 5 : 0);
+      const want = Math.max(DANCE.ring[0], Math.min(DANCE.ring[1], d > DANCE.far ? d - hop : d + (Math.random() - 0.5) * 6));
+      const a = a0 + this.side * (hop / Math.max(8, d)) * (0.7 + Math.random() * 0.6);
+      const x = Math.max(-ARENA + 6, Math.min(ARENA - 6, tg.pos.x + Math.cos(a) * want)), z = Math.max(-ARENA + 6, Math.min(ARENA - 6, tg.pos.z + Math.sin(a) * want));
+      if (pointInSolid(_dc1.set(x, groundAt(x, z, 60) + 1.5, z), 1.4)) continue;
+      let s = -Math.abs(Math.hypot(x - this.pos.x, z - this.pos.z) - hop) - Math.random() * 2;
+      if (drop && clubHot(x, z, bi + 1)) s -= 50;
+      if (s > bs) { bs = s; best = [x, z]; }
+    }
+    return best;
+  }
+  update(dt) {
+    const tg = this.tg(); if (!tg) return;
+    const U = this.obj.userData, b = beatNow(), bi = Math.floor(b + 1e-6), ph = b - Math.floor(b);
+    const dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
+    if (bi > this.lastB) {   // a new beat: snap to the next spot and strike a new pose
+      this.lastB = bi; this.hops++;
+      const s = this.pickSpot(tg, bi);
+      if (s) { this.from.copy(this.pos); this.to.set(s[0], groundAt(s[0], s[1], this.pos.y + 4), s[1]); this.dashT = DANCE.dashT; }
+      if (Math.random() < 0.35) this.side = -this.side;
+      this.pose = (this.pose + 1 + Math.floor(Math.random() * (POSES.length - 1))) % POSES.length; this.poseK = 0;
+      if (bi % 2 === 0) { this.fireAt = 0.16; this.fireN = bi % 8 === 0 ? DANCE.fanN : 2; }
+      G.fx.ring(_dc1.set(this.pos.x, this.pos.y + 0.15, this.pos.z), null, 0.3, 2.6, 0.22, bi % 2 ? 0x30e8ff : 0xff3fc8);
+    }
+    if (this.dashT > 0) {
+      this.dashT -= dt; const k = 1 - Math.max(0, this.dashT) / DANCE.dashT, e = 1 - (1 - k) * (1 - k);
+      this.pos.lerpVectors(this.from, this.to, e); this.pos.y += Math.sin(k * Math.PI) * 0.8;
+      if (Math.random() < 0.7) G.fx.emit('add', { x: this.pos.x, y: this.pos.y + 2.6, z: this.pos.z, life: 0.22, s0: 1.8, s1: 0.2, c0: this.hops % 2 ? 0x30e8ff : 0xff3fc8 });
+      if (this.dashT <= 0) { this.pos.copy(this.to); collideCyl(this.pos, DANCE.r, 4.6); }
+    } else this.pos.y = groundAt(this.pos.x, this.pos.z, this.pos.y + 1.5);
+    this.c.set(this.pos.x, this.pos.y + 3.0, this.pos.z);
+    if (this.fireAt >= 0) {
+      this.fireAt -= dt;
+      if (this.fireAt < 0 && dist < 85 && this.checkLos(dt)) {
+        const n = this.fireN, mp = _dc2.set(this.pos.x, this.pos.y + 3.2, this.pos.z), aim = lead(mp, DANCE.v, _dc3, tg);
+        _d.subVectors(aim, mp).normalize(); const yaw = Math.atan2(_d.x, _d.z);
+        for (let k = 0; k < n; k++) {
+          const o = n > 2 ? (k / (n - 1) - 0.5) * DANCE.fanW : (k - 0.5) * 0.05, cy = yaw + o + (Math.random() - 0.5) * 0.03, h = Math.hypot(_d.x, _d.z);
+          const v = new V3(Math.sin(cy) * h, _d.y, Math.cos(cy) * h).normalize().multiplyScalar(DANCE.v);
+          spawnShot({ p: mp, v, dmg: DANCE.dmg, team: 'E', kind: 'ebullet', color: k % 2 ? 0x30e8ff : 0xff3fc8, w: 0.3, len: 3.4, label: 'dancer' });
+        }
+        G.fx.muzzle(mp, _d, 0xff70e0, 1.1); SRC.p = this.pos; sfx('eshot', dist); SRC.p = null;
+      }
+    }
+    // the pose: snap into it on the beat, then a small bounce in time
+    this.poseK = Math.min(1, this.poseK + dt * 14);
+    const P = POSES[this.pose], q = this.poseK, bounce = Math.exp(-ph * 6);
+    const set = (L, pr, sgn) => { L.s.rotation.x += (pr[0] - L.s.rotation.x) * q; L.s.rotation.z += (pr[1] * sgn - L.s.rotation.z) * q; L.k.rotation.x += (-Math.abs(pr[0]) * 0.35 - L.k.rotation.x) * q; };
+    set(U.arms[0], P[0], 1); set(U.arms[1], P[1], 1); set(U.legs[0], P[2], 1); set(U.legs[1], P[3], 1);
+    U.body.rotation.z = P[4] * q; U.body.position.y = 1.55 - bounce * 0.12; U.head.rotation.x = -0.1 + bounce * 0.15;
+    this.ph += dt;
+    for (const [k, r] of U.ribbons.entries()) { r.rotation.x = 0.4 + (this.dashT > 0 ? 0.9 : 0.15 * Math.sin(this.ph * 3 + k)); r.rotation.z = (k ? 1 : -1) * (0.1 + 0.1 * Math.sin(this.ph * 2.2 + k)); }
+    const glow = 1.2 + bounce * 1.4; U.neonP.color.setRGB(1.0 * glow, 0.25 * glow, 0.78 * glow); U.neonC.color.setRGB(0.19 * glow, 0.9 * glow, 1.0 * glow);
+    const yaw = Math.atan2(-dx, -dz); this.obj.rotation.y += angDiff(yaw, this.obj.rotation.y) * Math.min(1, dt * 9);
+  }
+}
+
+// ---- RC-6 Cadence Cannon: a heavy slug every 0.45 s. Press when it comes ready (the "tick", within 0.12 s - or on the
+// beat in the club) for a PERFECT shot: each perfect in a row adds 12% (up to five, ×1.6). Pressing early fumbles the
+// round (+0.12 s and the streak resets); holding the trigger fires late and plain. Enemies that carry it just hold.
+function cadenceTick(dt, owner, slot, ws, held, pressed, aim, team, dmgMul, me, isP, dist) {
+  const d = ws.d, fx = G.fx, mslot = owner.slots[slot];
+  ws.combo = ws.combo || 0;
+  if (ws.cd > 0) {
+    ws.readyT = -1;
+    if (pressed && me) { if (ws.cd <= (G.club ? CLUB.win + 0.03 : d.grace)) ws.buf = true; else { ws.combo = 0; ws.cd += d.miss; G.cadFumble = (G.cadFumble || 0) + 1; sfx('empty', 0); } }
+    return;
+  }
+  if (!(ws.readyT >= 0)) { ws.readyT = 0; if (me && !G.club) sfx('tick', 0); }   // the ready tick is your metronome
+  else ws.readyT += dt;
+  const late = held && ws.readyT >= d.hold;
+  if (!(pressed || ws.buf || late || (!me && held))) return;
+  const perfect = me && (pressed || ws.buf) && (G.club ? clubOnBeat(CLUB.win + 0.02) : ws.readyT <= d.win);
+  ws.buf = false;
+  if (perfect) ws.combo = Math.min(d.max, ws.combo + 1); else if (me) ws.combo = 0;
+  const k = 1 + d.step * ws.combo;
+  ws.cd = d.rate; ws.readyT = -1;
+  const mp = owner.muzzlePos(slot, _a); _d.subVectors(aim, mp).normalize();
+  _d.x += (Math.random() - 0.5) * d.spread; _d.y += (Math.random() - 0.5) * d.spread; _d.z += (Math.random() - 0.5) * d.spread; _d.normalize();
+  const col = perfect ? (ws.combo >= d.max ? 0xff50e0 : 0x60f0ff) : isP ? d.color : 0xff6a40;
+  spawnShot({ p: mp, v: _d.clone().multiplyScalar(d.speed), dmg: d.dmg * dmgMul * k, team, kind: isP ? 'bullet' : 'ebullet', color: col, w: 0.4 + 0.08 * ws.combo, len: 7 + ws.combo, life: 1.2 });
+  fx.muzzle(mp, _d, col, 1.6 + 0.25 * ws.combo);
+  if (perfect) { fx.ring(_b.copy(mp).addScaledVector(_d, 1.4), _d, 0.3, 1.6 + ws.combo * 0.35, 0.16, col); G.cadPerfect = (G.cadPerfect || 0) + 1; }
+  mslot.recoil = Math.min(0.9, (mslot.recoil || 0) + d.recoil);
+  if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.06 + 0.02 * ws.combo); G.cadShots = (G.cadShots || 0) + 1; }
+  sfx(perfect ? 'perfect' : d.sfx, dist);
+}

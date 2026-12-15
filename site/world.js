@@ -85,7 +85,8 @@ export const barrels = [];         // explosive props {obj, pos, hp, solid}
 export const relaySites = [];      // objective tower spots (snowfield)
 // magma forge: two winding lava rivers (same formula in JS and in the floor shader)
 export const LAVA = { on: false, W: 5, uT: { value: 0 } };
-export const CAVE = { on: false, ceil: 22 };   // v88 crystal caverns: a rock ceiling caps everything that flies
+export const CAVE = { on: false, ceil: 22 };
+export const CLUBU = { on: false, uB: { value: new THREE.Vector4() } };   // v89 pulse club: (beats elapsed, drop state now, drop state next beat, fever)   // v88 crystal caverns: a rock ceiling caps everything that flies
 // hive creep: up to 10 spreading biomass circles (x, z, radius, 1 = live) painted on the floor
 export const CREEP = { on: false, uC: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) } };
 // meltdown: up to 8 radiation zones (x, z, radius, strength 0-1) glowing on the floor
@@ -283,12 +284,12 @@ function panelMaterial(color, opts) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0.1 });
   m.customProgramCacheKey = () => 'panel|' + opts.frag + '|' + (opts.emit || '') + '|' + (opts.nrm || '') + '|' + (opts.rgh || '');   // day / night variants must not share a program
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = LAVA.uT; sh.uniforms.uZ = GRID.uZ; sh.uniforms.uC = CREEP.uC; sh.uniforms.uR = RADZ.uR; sh.uniforms.uP = PAINT.uP;
+    sh.uniforms.uT = LAVA.uT; sh.uniforms.uZ = GRID.uZ; sh.uniforms.uC = CREEP.uC; sh.uniforms.uR = RADZ.uR; sh.uniforms.uP = PAINT.uP; sh.uniforms.uB = CLUBU.uB;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uT; uniform vec4 uZ[4]; uniform vec4 uC[10]; uniform vec4 uR[8]; uniform sampler2D uP;
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uT; uniform vec4 uZ[4]; uniform vec4 uC[10]; uniform vec4 uR[8]; uniform sampler2D uP; uniform vec4 uB;
         float lavaD(vec2 p){ float fa = 55.0 * sin(p.x / 62.0 + 0.6) - 60.0; float da = abs(p.y - fa) / sqrt(1.0 + pow(55.0 / 62.0 * cos(p.x / 62.0 + 0.6), 2.0));
           float fb = 40.0 * sin(p.y / 50.0 + 1.8) + 60.0; float db = abs(p.x - fb) / sqrt(1.0 + pow(40.0 / 50.0 * cos(p.y / 50.0 + 1.8), 2.0)); return min(da, db); }
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -347,7 +348,7 @@ function buildCaveRoof(group, rnd, free) {
 }
 
 export function buildArena(scene, seed = 3, env = 'day', road = null, sites = null) {
-  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted' || env === 'stadium', stadium = env === 'stadium', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint', collapse = env === 'collapse', cave = env === 'cave';
+  const rnd = mulberry32(seed), night = env === 'night' || env === 'lockdown' || env === 'wanted' || env === 'stadium', stadium = env === 'stadium', icelake = env === 'icelake', gale = env === 'gale', salt = env === 'salt', scrap = env === 'scrap' || env === 'wreck', wreck = env === 'wreck', quake = env === 'quake', snow = env === 'snow', storm = env === 'storm' || env === 'thunder' || env === 'wanted', thunder = env === 'thunder', desert = env === 'desert' || env === 'dune', dune = env === 'dune', ash = env === 'ash', lunar = env === 'lunar', forge = env === 'forge', autumn = env === 'autumn', cyber = env === 'cyber' || env === 'club', abyss = env === 'abyss', jungle = env === 'jungle', toxic = env === 'toxic', grid = env === 'grid', twister = env === 'twister', creep = env === 'creep', atom = env === 'atom', glad = env === 'glad', paint = env === 'paint', collapse = env === 'collapse', cave = env === 'cave', club = env === 'club';
   LAVA.on = forge; CAVE.on = cave; GRID.on = grid; CREEP.on = creep; for (const v of CREEP.uC.value) v.set(0, 0, 0, 0); RADZ.on = atom; for (const v of RADZ.uR.value) v.set(0, 0, 0, 0); PAINT.on = paint; PAINT.data.fill(0); PAINT.tex.needsUpdate = true; const PR = PLAT.R;
   const roadD = (x, z) => {   // distance to the escort road polyline
     let best = 1e9;
@@ -480,7 +481,10 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
       float icrk = (1.0 - smoothstep(0.0, 0.014, icr1)) * 0.75 + (1.0 - smoothstep(0.0, 0.008, icr2)) * 0.4;
       icec = mix(icec, vec3(0.86, 0.93, 0.98), icrk);
       diffuseColor.rgb = mix(icec, diffuseColor.rgb, 0.08 + 0.7 * stripe);` : ''}${cyber ? `
-      diffuseColor.rgb = mix(vec3(0.035, 0.03, 0.06) * (0.8 + 0.4 * h21(floor(vWP.xz / 8.0))), diffuseColor.rgb * 0.3, stripe);` : ''}${grid ? `
+      diffuseColor.rgb = mix(vec3(0.035, 0.03, 0.06) * (0.8 + 0.4 * h21(floor(vWP.xz / 8.0))), diffuseColor.rgb * 0.3, stripe);` : ''}${club ? `
+      vec2 dtf = abs(fract(vWP.xz / 8.0) - 0.5); float dgap = smoothstep(0.43, 0.47, max(dtf.x, dtf.y));
+      vec3 dglass = vec3(0.05, 0.04, 0.08) * (0.85 + 0.3 * h21(floor(vWP.xz / 8.0) + 9.0)) * (0.92 + 0.08 * vn2(vWP.xz / 0.7));
+      diffuseColor.rgb = mix(mix(dglass, vec3(0.012, 0.01, 0.02), dgap), diffuseColor.rgb * 0.3, stripe);` : ''}${grid ? `
       diffuseColor.rgb *= vec3(0.42, 0.45, 0.5);` : ''}${PR ? `
       float rr = length(vWP.xz), aa = atan(vWP.z, vWP.x);
       diffuseColor.rgb *= vec3(0.86, 0.9, 0.96);
@@ -534,7 +538,20 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
       float cg32 = max(gridLine(vWP.x, 32.0, 0.22), gridLine(vWP.z, 32.0, 0.22));
       float cpl = 0.5 + 0.5 * sin(length(vWP.xz) * 0.06 - uT * 1.6);
       vec2 ccell = floor(vWP.xz / 8.0); float cblk = step(0.93, h21(ccell + floor(uT * 0.5)));
-      totalEmissiveRadiance += vec3(0.1, 0.7, 1.0) * cg8 * 0.28 + vec3(1.0, 0.18, 0.8) * cg32 * (0.35 + 0.65 * cpl) + vec3(0.1, 0.5, 0.9) * cblk * 0.05;` : grid ? `
+      totalEmissiveRadiance += vec3(0.1, 0.7, 1.0) * cg8 * 0.28 + vec3(1.0, 0.18, 0.8) * cg32 * (0.35 + 0.65 * cpl) + vec3(0.1, 0.5, 0.9) * cblk * 0.05;${club ? `
+      {
+        vec2 tc = floor(vWP.xz / 8.0); float bi = floor(uB.x), bp = uB.x - bi;
+        float pulse = exp(-max(bp, 0.0) * 5.0);
+        float lit = max(step(0.58, h21(tc + vec2(bi * 0.37, bi * 0.71))), uB.w);
+        vec3 hue = 0.5 + 0.5 * cos(6.2832 * (h21(tc + 3.1) + uB.w * bi * 0.13 + vec3(0.0, 0.33, 0.67)));
+        vec2 tf = abs(fract(vWP.xz / 8.0) - 0.5); float inner = 1.0 - smoothstep(0.38, 0.45, max(tf.x, tf.y));
+        float board = step(max(abs(vWP.x), abs(vWP.z)), ${(ARENA - 3).toFixed(1)});
+        float hotNow = step(mod(tc.x + tc.y + bi, 2.0), 0.5), hotNext = 1.0 - hotNow;
+        totalEmissiveRadiance += hue * inner * board * (0.035 + (0.2 + 0.5 * uB.w) * lit * pulse);
+        if (uB.y > 1.5) totalEmissiveRadiance += vec3(1.0, 0.22, 0.85) * inner * board * hotNow * (0.18 + 2.4 * pulse);
+        if (uB.z > 1.5) totalEmissiveRadiance += vec3(1.0, 0.08, 0.12) * inner * board * hotNext * smoothstep(0.3, 1.0, bp) * (0.55 + 0.45 * step(0.5, fract(bp * 8.0)));
+        else if (uB.y > 0.5) totalEmissiveRadiance += vec3(1.0, 0.1, 0.15) * inner * board * hotNow * 0.5 * pulse;
+      }` : ''}` : grid ? `
       float sl = max(gridLine(vWP.x, 40.0, 0.35), gridLine(vWP.z, 40.0, 0.35));
       totalEmissiveRadiance += vec3(0.2, 0.45, 0.8) * sl * 0.12;
       for (int k = 0; k < 4; k++) {
@@ -758,7 +775,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
       if (vWN.y > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.32, 0.12), 0.6);` : ''}${cyber ? `
       diffuseColor.rgb *= 0.3;` : ''}` });
     const roof = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(rg), roofMat); roof.castShadow = true; roof.receiveShadow = true; group.add(roof);
-    const dark = /night|lockdown|wanted|stadium|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse|cave/.test(env);
+    const dark = /night|lockdown|wanted|stadium|storm|thunder|grid|cyber|rift|meteor|ion|abyss|fog|lunar|eclipse|cave|club/.test(env);
     const lMat = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uK: { value: dark ? 1 : 0.4 } }]), fog: true, toneMapped: false,
       vertexShader: `attribute float aPh; varying float vPh;
