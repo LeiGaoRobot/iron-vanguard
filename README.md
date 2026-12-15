@@ -113,6 +113,21 @@ How the ground type is found (`floorSurf` in `combat.js`): the environment is no
 
 Other changes in the round: flame shots leave heat shimmer and embers and the FT-2 muzzle flickers its light; water-cannon droplets are drawn lit (they read as water in daylight, not as glow); acid hits sizzle. `mech.js` reaches the FX instance through the new `FXR.cur` export. Lab recipes: `surfaces`, `gb_water`, `gb_snow`, `gb_soft`, `gb_lava`, `gb_ice`, `shock`, `flamer`, `hose`, `dash`, `blinkfx` (the `flamer` and `hose` recipes are rough stand-ins: judge sprays in the game).
 
+Fourth round (telegraphs, damage, arrivals, ground contact, camera):
+
+| Method | What it draws | Used by |
+|---|---|---|
+| `warn(pos, r, life, kind)` | ground telegraph, now a shader disc: a bright ring closes from the rim to the centre as the hit nears (time left at a glance), the swept area fills with a pattern, the rim strobes white for the last 0.3 s. `kind`: `fire` (orange swirl), `elec` (blue inward rings), `ice` (cyan wedges), `void` (purple), `gold`, a colour number, or nothing for red hazard stripes (pool of 14) | every existing telegraph; typed: EMP / crane magnets `elec`, meteors / napalm lobs `fire`, ice holes `ice`, Blinker marks / Grav-Lock shells `void`, dropship landing zones `gold` |
+| `charge(pos, r, color, k)` | call every frame of a wind-up: motes drawn in from a shrinking shell and a core that swells and whitens with `k` (0..1) | any enemy in a `charge` / `wind` / `aim` / `lock` / `crouch` / `coil` state (Dazzler, Pulsar, Scorcher, Jailer, Prism, Stalker, Leaper, Nemesis... colour per kind in `CHARGE_COL`); not the Rammer's run |
+| `damaged(pos, sev, r, dt)` | smoke that darkens with `sev`, sparks, short arcs past 0.3, flames past 0.6 | enemies below 40% HP (`enemyFx` in `combat.js`); mechs through `mechTick` |
+| `mechDeath(root, c, { gy, still })` | inner pops, sparks and an arc for 0.55 s, then the mech breaks into 26 charred chunks with a big blast, shockwave, slam ring, flash and aberration. `still()` returning false (revived) cancels the rest | the player (`main.js`, with 1.1 s of slow motion) |
+| `spawnIn(root, c, style, color, gy)` | `beam`: a column from the sky, scan ring, dust and a hologram resolving over the model; `warp` (flyers): burst ring, inbound streaks, small shockwave; `boss`: a heavy beam with shockwave, slam and shake; `dig`: dust, debris and a crack | units from `spawnGroup` (marked by `spawnFx`, played after their first update so the position is right; first 6 per wave get the full effect, the rest a ring; within 170 m); every kind `boss` the first time it updates. Skipped: dropships, burrowers, eels, lurkers, stalkers, objectives and other things with their own entrance |
+| `warpOut(root, c, color)` | hologram lifting off in a column of light | enemies pulled back when a boss arrives (`main.js`) |
+| `mechTick(m, dt)` | per mech per frame: damage smoke below 40%; ripples, bow spray and mist in or just above water; thruster downwash (dust / snow / sand / spray / embers by surface, from `env.surf`) when hovering or boosting within 9 m of the ground; raindrops bursting on the shoulders when `fx.rain` | `Mech.update` (player, bosses, raiders, aces) |
+| `kickBlur(k)` / `kickAb(k)` / `kickSplit(k)` | radial blur toward the screen edges, chromatic aberration, a sideways colour split; decay in about 0.3 / 0.5 / 0.17 s. Sent to the atmosphere pass with `heatOut` (`out.post`), off when heat haze is off | quick boost / lunge (blur 0.32 while it lasts), BL-2 blink (blur + aberration), overdrive onset (aberration, blur, shockwave), hits of 18+ damage (split) |
+
+`fx.env` (`{ ground, surf, water }`) is set by `combat.js` on its first frame so `fx.js` can read the ground without importing the world; the lab sets its own in the `downwash` recipe. `fx.rain` is set by `main.js` when the environment loads. Lab recipes: `warns`, `charge`, `damaged`, `mechdeath`, `spawnin`, `warpout`, `downwash`, `screen` (category 预警 / 受损 / 出场 / 镜头).
+
 ## Controls
 
 | Input | Action |

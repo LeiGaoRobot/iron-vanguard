@@ -15,7 +15,7 @@
 //   L.light(pos, color, intensity, dist, life) = fx.flash
 // Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
 
-const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], proto: ['新特效试稿', 'Prototypes'] };
+const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], tele: ['预警 / 受损 / 出场 / 镜头', 'Telegraphs, damage, arrivals, camera'], proto: ['新特效试稿', 'Prototypes'] };
 export { CAT };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -328,5 +328,53 @@ export const RECIPES = [
         L.fx.streak(a, b, 2.2, 0x7a9cff, 0.18); L.fx.streak(a, b, 0.7, 0xe0f0ff, 0.18);
         L.fx.flash(a, 0x7a9cff, 30, 26, 0.25); L.fx.ring(p0.clone().setY(0.2), null, 1, 7, 0.35, 0x7a9cff);
       });
+    } },
+  // ---- round 4: telegraphs, damage states, arrivals, ground contact, screen kicks
+  { id: 'warns', name: '地面预警 · 五种类型', en: 'Telegraphs', cat: 'tele', dur: 2.6,
+    play(L) {
+      const kinds = [undefined, 'fire', 'elec', 'ice', 'void'];
+      kinds.forEach((k, i) => L.at(i * 0.08, () => L.fx.warn(L.V(-2 + i * 7, 0, 4 + (i % 2) * 6), 3.2, 2.2, k)));
+    } },
+  { id: 'charge', name: '敌人蓄力', en: 'Wind-up glow', cat: 'tele', dur: 2.2,
+    play(L) {
+      const cols = [0xff6040, 0xb060ff, 0x60e0ff];
+      L.tick(0, 1.4, (k) => L.T.forEach((t, i) => L.fx.charge(t, 1 + i * 0.4, cols[i], k)));
+      L.at(1.4, () => L.T.forEach((t, i) => { L.fx.flash(t, cols[i], 60, 20, 0.2); L.fx.ring(t, null, 0.3, 4, 0.3, cols[i]); }));
+    } },
+  { id: 'damaged', name: '受损冒烟 · 起火', en: 'Damage states', cat: 'tele', dur: 3,
+    play(L) { L.tick(0, 3, (k, dt) => L.T.forEach((t, i) => L.fx.damaged(t, [0.25, 0.6, 1][i], 1.6, dt))); } },
+  { id: 'mechdeath', name: '机甲阵亡', en: 'Mech death', cat: 'tele', dur: 3.4,
+    play(L) {
+      const m = L.mech(L.F.clone(), -0.6);
+      L.at(0.3, () => { m.root.updateMatrixWorld(true); L.fx.mechDeath(m.root, L.F.clone().setY(3), { gy: 0 }); });
+    } },
+  { id: 'spawnin', name: '出场 · 光柱 / 跃迁 / 头目', en: 'Spawn-in', cat: 'tele', dur: 2.4,
+    play(L) {
+      const w = L.prop('E_Walker', L.V(2, 0, 8)), d = L.prop('E_Drone', L.V(12, 7, 2)), b = L.mech(L.V(-4, 0, -4), 0.4);
+      L.at(0.1, () => L.fx.spawnIn(w, L.V(2, 2.5, 8), 'beam', 0xff5a3a, 0));
+      L.at(0.5, () => L.fx.spawnIn(d, L.V(12, 7, 2), 'warp', 0xff5a3a, 0));
+      L.at(0.9, () => { b.root.updateMatrixWorld(true); L.fx.spawnIn(b.root, L.V(-4, 3, -4), 'boss', 0xff4a30, 0); });
+    } },
+  { id: 'warpout', name: '撤离', en: 'Warp-out', cat: 'tele', dur: 1.6,
+    play(L) { const w = L.prop('E_Walker', L.V(5, 0, 4)); L.at(0.2, () => { w.updateMatrixWorld(true); L.fx.warpOut(w, L.V(5, 2.5, 4), 0x6fa8ff); w.visible = false; }); } },
+  { id: 'downwash', name: '悬停下洗 · 涉水尾迹', en: 'Downwash & wakes', cat: 'tele', dur: 3,
+    play(L) {
+      const env0 = L.fx.env;
+      const a = L.mech(L.V(0, 0, 6), 0), b = L.mech(L.V(10, 0, -2), -1.2);
+      const sand = { surf: 'soft', col: 0xc8a070 };
+      L.fx.env = { ground: () => 0, surf: () => sand, water: { on: false } };
+      L.tick(0, 2.8, (k, dt, t) => {
+        a.pos.y = 3.2 + Math.sin(t * 2) * 0.6; a.grounded = false; a.hoverLv = 1; a.thrustLv = 0; a.vel.set(0, 0, 0); a.root.updateMatrixWorld(true);
+        L.fx.env.water = { on: false }; L.fx.mechTick(a, dt);
+        b.pos.z = -2 + t * 9; b.pos.y = 0; b.grounded = true; b.hoverLv = 0; b.thrustLv = 0; b.vel.set(0, 0, 9); b.root.updateMatrixWorld(true);
+        L.fx.env.water = { on: true, y: 0.9 }; L.fx.mechTick(b, dt);
+      });
+      L.at(2.9, () => { L.fx.env = env0; });
+    } },
+  { id: 'screen', name: '镜头: 模糊 / 色差 / 分离', en: 'Screen kicks', cat: 'tele', dur: 2.4,
+    play(L) {
+      L.at(0.1, () => L.fx.kickBlur(1));
+      L.at(0.9, () => L.fx.kickAb(1.1));
+      L.at(1.7, () => L.fx.kickSplit(1));
     } },
 ];

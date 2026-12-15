@@ -531,6 +531,7 @@ export class Mech {
       }
       if (dash) { this.ghostT = (this.ghostT ?? 0) - dt; if (this.ghostT <= 0) { this.ghostT = fxr.lights.length < 8 ? 0.1 : 0.06; fxr.ghost(this.root, { color: this.fc, life: 0.3, a: 0.75 }); } }
       else this.ghostT = 0;
+      fxr.mechTick(this, dt);   // damage smoke, water wakes, thruster downwash, rain on the armour
     }
   }
 

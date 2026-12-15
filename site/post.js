@@ -71,6 +71,7 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
   uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; varying vec2 vUv;
   uniform vec4 hz[${HZ_N}]; uniform float hzZ[${HZ_N}]; uniform int hzN; uniform float aspect; uniform float uT;
   uniform vec4 sk[${SK_N}]; uniform float skW[${SK_N}]; uniform float skZ[${SK_N}]; uniform int skN;
+  uniform float mb; uniform float ab; uniform vec3 spl;
   uniform vec2 sunUV; uniform float flareK; uniform sampler2D tDirt; uniform float dirtOn; uniform vec4 dl[4]; uniform vec3 dlC[4];
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -103,7 +104,18 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
       }
       if (dot(off, off) > 1e-10) { vec2 u2 = clamp(vUv + off * vec2(1.0 / aspect, 1.0), 0.001, 0.999); if (vz(u2) >= zMin) uv = u2; }
     }
-    vec3 c = texture2D(tColor, uv).rgb;
+    vec3 c;
+    if (mb > 0.002 || ab > 0.002 || spl.x > 0.002) {   // dash blur (radial, edges only), overdrive aberration, hit colour split
+      vec2 dv = uv - 0.5; float rr = length(dv * vec2(aspect, 1.0));
+      float w = mb * smoothstep(0.1, 0.75, rr) * 0.09;
+      vec2 oa = dv * ab * 0.016 * (0.25 + rr) + spl.yz * spl.x * 0.006;
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < 8; i++) {
+        vec2 u = uv - dv * w * float(i) / 7.0;
+        acc += vec3(texture2D(tColor, clamp(u + oa, 0.001, 0.999)).r, texture2D(tColor, u).g, texture2D(tColor, clamp(u - oa, 0.001, 0.999)).b);
+      }
+      c = acc / 8.0;
+    } else c = texture2D(tColor, uv).rgb;
     if (aoStr > 0.0 && d < 0.99999) {   // bright emitters (glow strips, muzzle flashes) are not occluded
       float ao = texture2D(tAO, vUv).r, lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c *= mix(1.0, ao, aoStr * (1.0 - smoothstep(1.2, 3.0, lc)));
@@ -182,6 +194,7 @@ export class AtmospherePass extends Pass {
       aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
       sk: { value: Array.from({ length: SK_N }, () => new THREE.Vector4()) }, skW: { value: new Array(SK_N).fill(0.01) }, skZ: { value: new Array(SK_N).fill(0) }, skN: { value: 0 },
+      mb: { value: 0 }, ab: { value: 0 }, spl: { value: new THREE.Vector3() },
       sunUV: this.mU.sunUV, flareK: { value: 0 }, tDirt: { value: dirtTex() }, dirtOn: { value: 0 },
       dl: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, dlC: { value: Array.from({ length: 4 }, () => new THREE.Color()) } };
     this.rtO = new THREE.WebGLRenderTarget(1, 1, opt); this.rtO2 = new THREE.WebGLRenderTarget(1, 1, opt);
@@ -257,6 +270,8 @@ export class AtmospherePass extends Pass {
     K.sort((a, b) => b.a - a.a);
     const m = Math.min(SK_N, K.length); U.skN.value = m;
     for (let i = 0; i < m; i++) { U.sk.value[i].set(K[i].u, K[i].v, K[i].r, K[i].a); U.skW.value[i] = K[i].w; U.skZ.value[i] = K[i].z; }
+    const F = this.heat.post, on = this.hazeOn && F;   // screen kicks ride along with the heat list (fx.heatOut)
+    U.mb.value = on ? F.mb : 0; U.ab.value = on ? F.ab : 0; U.spl.value.set(on ? F.sp : 0, on ? F.sx : 1, on ? F.sy : 0);
     this.heat.length = 0;
   }
   // lens dirt lights up around bright on-screen flashes (explosions, muzzle blasts) as well as the sun

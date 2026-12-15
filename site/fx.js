@@ -212,6 +212,30 @@ function makeGhost(scene) {
 }
 const _nm3 = new THREE.Matrix3();
 
+// ground telegraphs: a closing ring sweeps from the rim to the centre as the hit nears, the area it has passed fills with
+// a pattern for the damage type, and the last 0.3 s the rim strobes white
+const WARN_VS = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const WARN_FS = `uniform vec3 uCol; uniform float uK, uT, uEnd, uPat, uA; varying vec2 vP;
+  void main(){
+    float r = length(vP); if (r > 1.0) discard;
+    float aa = max(fwidth(r) * 1.5, 0.004);
+    float edge = smoothstep(0.9 - aa, 0.93, r) * (1.0 - smoothstep(1.0 - aa, 1.0, r));
+    float blink = 0.5 + 0.5 * sin(uT * mix(8.0, 42.0, uEnd));
+    float fr = 1.0 - uK, filled = smoothstep(fr - aa, fr + aa, r);
+    float closing = exp(-pow((r - fr) * 20.0, 2.0)) * step(0.015, uK);
+    float ang = atan(vP.y, vP.x), pat;
+    if (uPat < 0.5) pat = step(0.5, fract((vP.x + vP.y) * 3.0 - uT * 0.7));            // hazard stripes
+    else if (uPat < 1.5) pat = step(0.78, fract(r * 6.0 + uT * 2.2));                   // electric: rings running inward
+    else if (uPat < 2.5) pat = step(0.55, fract(ang * 1.2732 + r * 1.6));               // ice: shard wedges
+    else pat = 0.5 + 0.5 * sin(ang * 5.0 + r * 9.0 - uT * 5.0);                         // fire: swirl
+    float a = edge * (0.6 + 0.4 * blink) + filled * (0.16 + 0.2 * pat) * (0.75 + 0.8 * uEnd) + closing * 0.9
+      + (1.0 - smoothstep(0.02, 0.06, r)) * 0.7;
+    vec3 c = uCol * (1.0 + 0.8 * closing) + vec3(1.0) * uEnd * blink * edge;
+    gl_FragColor = vec4(c, min(1.0, a) * uA);
+  }`;
+const WARN_KIND = { fire: [0xff7418, 3], elec: [0x5a8cff, 1], ice: [0x6fe0ff, 2], acid: [0x9aff30, 0], void: [0xb060ff, 1], gold: [0xffc040, 0] };
+const _t4a = new THREE.Vector3(), _t4b = new THREE.Vector3(), _t4c = new THREE.Vector3();
+
 // ------------------------------------------------------------------ particle system
 // Camera-facing instanced quads (not GL points): no max point size, per-particle rotation and seed, and the fragment
 // knows its world position, so smoke fades where it meets the ground and near the camera, and everything takes fog.
@@ -391,6 +415,8 @@ export class FX {
     this.ghosts = []; for (let i = 0; i < 8; i++) this.ghosts.push(makeGhost(scene));
     this.shocks = []; this._gl = []; this._scT = -1; this._scP = new THREE.Vector3(1e9, 0, 0);
     FXR.cur = this;
+    this.pfx = { mb: 0, ab: 0, sp: 0, sx: 1, sy: 0 };   // screen blur / aberration / split for the atmosphere pass (sent with heatOut)
+    this.env = null; this.rain = false;   // env: ground / surface / water hooks set by combat.js; rain: set by main.js
     // flash lights (fixed count so shaders never recompile); touch devices keep the old 5
     this.lights = [];
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -531,21 +557,23 @@ export class FX {
     if (normal) R.m.lookAt(this._v.copy(pos).add(normal)); else R.m.rotation.set(-Math.PI / 2, 0, 0);
     R.m.position.y = Math.max(R.m.position.y, 0.15);
   }
-  // ground warning for incoming shells: a thin red circle whose inner disc fills as impact nears
-  warn(pos, r, life) {
+  // ground telegraph. o: kind name (fire / elec / ice / acid / void / gold) or a colour; default red hazard stripes
+  warn(pos, r, life, o) {
     if (!this.warns) this.warns = [];
     let W = this.warns.find((w) => !w.g.visible);
     if (!W) {
-      if (this.warns.length >= 12) W = this.warns[0];
+      if (this.warns.length >= 14) W = this.warns.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
       else {
-        const mk = (geo, op) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3a20).multiplyScalar(1.6), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-        const g = new THREE.Group(); g.rotation.x = -Math.PI / 2;
-        const edge = mk(new THREE.RingGeometry(0.93, 1, 48), 0.8), fill = mk(new THREE.CircleGeometry(1, 40), 0.18);
-        g.add(edge, fill); this.scene.add(g);
-        W = { g, edge, fill }; this.warns.push(W);
+        const u = { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uT: { value: 0 }, uEnd: { value: 0 }, uPat: { value: 0 }, uA: { value: 0 } };
+        const g = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.ShaderMaterial({ uniforms: u, vertexShader: WARN_VS, fragmentShader: WARN_FS,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+        g.rotation.x = -Math.PI / 2; g.renderOrder = 2; this.scene.add(g);
+        W = { g, u }; this.warns.push(W);
       }
     }
-    W.g.visible = true; W.t = 0; W.life = life; W.g.position.set(pos.x, pos.y + 0.12, pos.z); W.g.scale.setScalar(r);
+    const K = typeof o === 'string' ? WARN_KIND[o] : null;
+    W.u.uCol.value.set(K ? K[0] : typeof o === 'number' ? o : 0xff3a20).multiplyScalar(1.6); W.u.uPat.value = K ? K[1] : 0;
+    W.g.visible = true; W.t = 0; W.life = Math.max(0.05, life); W.g.position.set(pos.x, pos.y + 0.12, pos.z); W.g.scale.setScalar(r);
   }
   decal(pos, r) {
     const i = this.decalN % this.decalCap; this.decalN++;
@@ -574,6 +602,7 @@ export class FX {
   footprint(pos, yaw, size, tint, str = 1, life = 26) { this.mark(this.prints, pos, _up0, size * 0.62, size, 1, tint, life, yaw, str); }
   // heat haze (explosion columns) and lens-dirt glints (bright flash lights), read by main for the post pass
   heatOut(out) {
+    out.post = this.pfx;
     for (const h of this.heat) { const k = h.t / h.life; out.push({ x: h.x, y: h.y + k * 5 * h.sz, z: h.z, r: h.r * (0.7 + 0.6 * k), s: h.s * (1 - k) * (1 - k) }); }
     for (const S of this.shocks) { const k = S.t / S.life, r = S.R * (1 - Math.pow(1 - k, 2.4)); out.push({ x: S.x, y: S.y, z: S.z, ring: Math.max(0.3, r), w: S.w, r: r + 1, s: S.s * Math.pow(1 - k, 1.4) }); }
   }
@@ -774,6 +803,109 @@ export class FX {
     if (this.shocks.length >= 8) this.shocks.shift();
     this.shocks.push({ x: pos.x, y: pos.y, z: pos.z, R, t: 0, life: o.life ?? 0.45, s: o.s ?? 0.3, w: o.w ?? 0.2 });
   }
+  // ---------------- screen kicks: radial blur from the centre, chromatic aberration, a sideways colour split
+  kickBlur(k) { this.pfx.mb = Math.min(1, Math.max(this.pfx.mb, k)); }
+  kickAb(k) { this.pfx.ab = Math.min(1.2, Math.max(this.pfx.ab, k)); }
+  kickSplit(k) { if (k > this.pfx.sp) { const a = Math.random() * 6.283; this.pfx.sx = Math.cos(a); this.pfx.sy = Math.sin(a) * 0.4; } this.pfx.sp = Math.min(1, Math.max(this.pfx.sp, k)); }
+
+  // per frame while something winds up an attack: motes drawn in from a shrinking shell and a core that swells with k (0..1)
+  charge(pos, r, color = 0xff6040, k = 0.5) {
+    const R = r * (2.6 - 1.3 * k), n = 1 + (Math.random() < 0.4 + 0.5 * k ? 1 : 0) + (k > 0.6 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, q = Math.sqrt(1 - u * u), x = q * Math.cos(a), y = u, z = q * Math.sin(a), L = 0.26 + Math.random() * 0.08;
+      this.emit('add', { x: pos.x + x * R, y: pos.y + y * R, z: pos.z + z * R, vx: -x * R / L, vy: -y * R / L, vz: -z * R / L, life: L, s0: 0.22 + 0.2 * Math.sqrt(r), s1: 0.4 + 0.35 * k, c0: color, c1: 0xffffff, a0: 0.6, a1: 1 });
+    }
+    this.emit('add', { x: pos.x, y: pos.y, z: pos.z, life: 0.07, s0: r * (0.6 + 1.6 * k * k), s1: r * (0.5 + 1.4 * k * k), c0: color, c1: color, a0: 0.45 + 0.55 * k, a1: 0.2 });
+    this.emit('add', { x: pos.x, y: pos.y, z: pos.z, life: 0.07, s0: r * (0.2 + 0.6 * k), c0: 0xffffff, a0: 0.3 + 0.6 * k, a1: 0.1 });
+    if (k > 0.82 && Math.random() < 0.25) this.emit('add', { x: pos.x, y: pos.y, z: pos.z, life: 0.05, s0: r * 0.5, c0: 0xffffff, a0: 0.8 });
+  }
+
+  // something badly hurt: smoke, sparks, short arcs, and fire once sev passes 0.6 (sev 0..1, r = body size)
+  damaged(pos, sev, r = 1.5, dt = 1 / 60) {
+    const j = () => (Math.random() - 0.5) * r;
+    if (Math.random() < dt * (2.5 + sev * 8)) this.emit('smoke', { x: pos.x + j() * 0.6, y: pos.y + r * 0.35, z: pos.z + j() * 0.6, vx: j() * 0.8, vy: 2.2 + sev * 2.4, vz: j() * 0.8,
+      life: 1.3 + sev * 1.1, s0: r * 0.45, s1: r * (1.5 + sev * 1.2), c0: sev > 0.6 ? 0x26221f : 0x55514c, c1: 0x6e6a66, a0: 0.42 + 0.3 * sev, a1: 0, drag: 0.5, grav: -0.6 });
+    if (Math.random() < dt * (1 + sev * 3.5)) this.sparks(_t4a.set(pos.x + j(), pos.y + j() * 0.6, pos.z + j()), null, 2 + Math.round(sev * 4), 0xffd8a0, 8, 1, 0.32, 0.15);
+    if (sev > 0.6 && Math.random() < dt * 16) this.emit('add', { x: pos.x + j() * 0.5, y: pos.y + r * 0.2, z: pos.z + j() * 0.5, vx: j() * 0.5, vy: 3 + Math.random() * 2, vz: j() * 0.5,
+      life: 0.5, s0: r * 0.5, s1: r * 0.1, c0: 0xffb04a, c1: 0xff3a10, a0: 0.85 });
+    if (sev > 0.3 && Math.random() < dt * 0.9) this.lightning(_t4a.set(pos.x + j(), pos.y + j() * 0.6, pos.z + j()), _t4b.set(pos.x + j(), pos.y + j() * 0.6, pos.z + j()), 0xa8dcff, 0.06, 0.07, 0.4);
+  }
+
+  // a mech dying: inner pops and sparks for half a second, then it blows apart. o.still(): false cancels (revived)
+  mechDeath(root, c, o = {}) {
+    const p = c.clone(), still = o.still || (() => true), col = o.color ?? 0xff8040;
+    this.sparks(p, null, 26, 0xffe0a0, 16, 1, 0.5, 0.22); this.flash(p, 0xffa060, 60, 30, 0.25); this.explosion(_t4a.copy(p).add(_t4b.set(0.8, 0.6, 0)), 0.7, col);
+    this.later(0.2, () => { if (!still()) return; this.explosion(_t4a.copy(p).add(_t4b.set(-0.9, 1.2, 0.5)), 0.8, col); this.sparks(p, null, 14, 0xffe0a0, 12, 1, 0.4, 0.2); });
+    this.later(0.36, () => { if (!still()) return; this.lightning(_t4a.copy(p).add(_t4b.set(-1.4, 1.5, 0)), _t4c.copy(p).add(_t4b.set(1.2, -0.8, 0.6)), 0xa8dcff, 0.12, 0.1, 0.8); });
+    this.later(0.55, () => {
+      if (!still()) return;
+      root.visible = true; this.breakup(root, { n: 26, power: 1.35, chain: 3, gy: o.gy ?? 0, color: col }); root.visible = false;
+      this.explosion(p, 2.6, col); this.shock(p, 34, { life: 0.5, s: 0.38 }); this.slam(_t4a.set(p.x, o.gy ?? 0, p.z), { r: 7 });
+      this.flash(p, 0xffc080, 160, 70, 0.6); this.kickAb(0.8); this.trauma = Math.min(1, (this.trauma || 0) + 0.8);
+    });
+  }
+
+  // arrival. style: beam (ground units: a column from the sky, scan ring, hologram resolving), warp (flyers: a burst ring
+  // and inbound streaks), dig (up through the ground), boss (a heavy beam drop with a shockwave)
+  spawnIn(root, c, style = 'beam', color = 0xff5a3a, gy = 0) {
+    if (!root || !c) return;
+    root.updateMatrixWorld(true);
+    const big = style === 'boss';
+    if (style === 'dig') {
+      this.dust(_t4a.set(c.x, gy, c.z), 10, 3, 9); this.debris(_t4a, 8, 0.9, 12, 0); this.crack(_t4a, 3.5, 0xff8a40, 0.5); return;
+    }
+    if (style === 'warp') {
+      this.ring(c, null, 0.2, 9, 0.45, color); this.flash(c, color, 50, 30, 0.3);
+      for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, e = (Math.random() - 0.5) * 1.4; _t4a.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); this.streak(_t4b.copy(c).addScaledVector(_t4a, 14 + Math.random() * 8), _t4c.copy(c).addScaledVector(_t4a, 1.5), 0.12, color, 0.18); }
+      this.ghost(root, { color, life: 0.6, a: 1 }); this.shock(c, 10, { life: 0.3, s: 0.15 });
+      return;
+    }
+    const top = _t4a.set(c.x, c.y + 70, c.z), bot = _t4b.set(c.x, gy + 0.1, c.z);
+    this.streak(top, bot, big ? 4.5 : 2.2, color, big ? 0.5 : 0.32); this.streak(top, bot, big ? 1.4 : 0.6, 0xffffff, big ? 0.4 : 0.25);
+    this.ring(bot, null, 0.5, big ? 26 : 7, big ? 0.8 : 0.5, color); this.dust(bot, big ? 16 : 6, big ? 4 : 2.5, big ? 16 : 9);
+    this.flash(_t4c.set(c.x, gy + 3, c.z), color, big ? 220 : 60, big ? 80 : 30, big ? 0.6 : 0.3);
+    this.ghost(root, { color, life: big ? 1 : 0.65, a: 1 });
+    if (big) { this.shock(bot, 40, { life: 0.6, s: 0.4 }); this.slam(bot, { r: 8 }); this.trauma = Math.min(1, (this.trauma || 0) + 0.7); }
+  }
+  // leaving: hologram lifts off in a column of light
+  warpOut(root, c, color = 0x6fa8ff) {
+    if (root) { root.updateMatrixWorld(true); this.ghost(root, { color, life: 0.5, a: 1 }); }
+    this.streak(c, _t4a.set(c.x, c.y + 60, c.z), 1.6, color, 0.3); this.ring(c, null, 0.6, 6, 0.45, color); this.flash(c, color, 40, 30, 0.3);
+  }
+
+  // per-frame contact with the world for a mech: damage smoke, water wakes, thruster downwash, rain on the armour
+  mechTick(m, dt) {
+    if (!m.alive || !m.root.visible) return;
+    const p = m.pos, sc = m.scale || 1, T = m.n && m.n.M_Torso;
+    const f = m.hp / m.maxHp;
+    if (T && f < 0.4) { _t4c.setFromMatrixPosition(T.matrixWorld); this.damaged(_t4c, (0.4 - f) / 0.4, 1.5 * sc, dt); }
+    const E = this.env; if (!E) return;
+    const gy = E.ground(p.x, p.z, p.y + 1), W = E.water, wy = W && W.on ? W.y : -1e9, sp = Math.hypot(m.vel.x, m.vel.z);
+    if (wy > gy - 0.2 && p.y < wy + 5 * sc) {   // in or just above the water: ripples, a bow spray, mist
+      m._wkT = (m._wkT ?? 0) - dt;
+      if (m._wkT <= 0 && (sp > 1.5 || m.hoverLv > 0.2)) { m._wkT = sp > 8 ? 0.11 : 0.25; this.ring(_t4a.set(p.x, wy + 0.04, p.z), null, 0.8 * sc, (3 + sp * 0.18) * sc, 0.9, 0x30506a); }
+      if (sp > 3 && p.y < wy + 1.5 && Math.random() < dt * (10 + sp * 1.5)) {
+        const ux = m.vel.x / sp, uz = m.vel.z / sp, sd = Math.random() < 0.5 ? -1 : 1;
+        this.emit('add', { x: p.x + ux * 1.2 * sc, y: wy + 0.1, z: p.z + uz * 1.2 * sc, vx: ux * sp * 0.4 - uz * sd * 3, vy: 2.5 + sp * 0.15, vz: uz * sp * 0.4 + ux * sd * 3,
+          life: 0.6, s0: 0.5, s1: 0.2, c0: 0xe4eef4, c1: 0xb8cad6, a0: 0.75, grav: 14, drag: 0.6 });
+      }
+    }
+    const thr = Math.max(m.hoverLv, m.thrustLv * 0.6), h = p.y - Math.max(gy, wy), H = 9 * sc;
+    if (!m.grounded && thr > 0.2 && h > 0.2 && h < H && Math.random() < dt * 50 * thr * (1 - h / H)) {   // downwash
+      const k = thr * (1 - h / H), a = Math.random() * 6.283, v = 7 + Math.random() * 7, onW = wy >= gy;
+      const S = onW ? null : E.surf(_t4a.set(p.x, gy, p.z)), su = onW ? 'water' : S.surf;
+      const col = su === 'water' ? 0xe6eef2 : su === 'snow' ? 0xf2f6fa : su === 'ice' ? 0xdff4ff : su === 'soft' || su === 'concrete' ? S.col : 0x8a8a88;
+      if (su === 'lava') this.emit('add', { x: p.x, y: gy + 0.3, z: p.z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 3, vz: Math.sin(a) * v, life: 0.5, s0: 0.25, s1: 0.06, c0: 0xffa040, c1: 0xff3010, grav: 6 });
+      else this.emit('smoke', { x: p.x + Math.cos(a) * 0.8, y: Math.max(gy, wy) + 0.3, z: p.z + Math.sin(a) * 0.8, vx: Math.cos(a) * v, vy: 0.6 + Math.random(), vz: Math.sin(a) * v,
+        life: 0.8 + Math.random() * 0.5, s0: 1.4 * sc, s1: 4.4 * sc, c0: col, c1: col, a0: (su === 'metal' ? 0.24 : 0.55) * Math.min(1, k * 1.8), a1: 0, drag: 2.2 });
+    }
+    if (this.rain && T && Math.random() < dt * 30) {   // drops bursting on the shoulders and head
+      _t4c.setFromMatrixPosition(T.matrixWorld);
+      const x = _t4c.x + (Math.random() - 0.5) * 2.6 * sc, y = _t4c.y + (0.6 + Math.random() * 1.4) * sc, z = _t4c.z + (Math.random() - 0.5) * 2.6 * sc;
+      for (let i = 0; i < 3; i++) this.emit('add', { x, y, z, vx: (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 1.5, vz: (Math.random() - 0.5) * 3, life: 0.22, s0: 0.1, s1: 0.04, c0: 0xd8e6f0, a0: 0.55, grav: 12 });
+    }
+  }
+
   // ribbon behind a moving point (thruster nozzle, dash). Call every frame with the same key while it should grow;
   // once the calls stop the tail shrinks away over `life` seconds. o: w (half width m), color, core, life, a (alpha)
   trail(key, p, o = {}) {
@@ -1112,9 +1244,10 @@ export class FX {
       if (!W.g.visible) continue;
       W.t += dt; const k = W.t / W.life;
       if (k >= 1) { W.g.visible = false; continue; }
-      W.fill.scale.setScalar(Math.max(0.01, k));
-      W.edge.material.opacity = 0.55 + 0.35 * Math.sin(W.t * 18);
+      const U = W.u; U.uK.value = k; U.uT.value = W.t; U.uEnd.value = Math.max(0, Math.min(1, 1 - (W.life - W.t) / 0.3)); U.uA.value = Math.min(1, W.t / 0.08);
     }
+    // screen blur / aberration / split decay
+    const F = this.pfx; F.mb = Math.max(0, F.mb - dt * 3.2); F.ab = Math.max(0, F.ab - dt * 2.2); F.sp = Math.max(0, F.sp - dt * 6);
     // decals fade back to white over 25 s; embers cool over the first 4 s
     let any = false, hot = false;
     for (let i = 0; i < this.decals.count; i++) {

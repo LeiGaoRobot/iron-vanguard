@@ -246,6 +246,7 @@ function damagePlayer(dmg, src, label) {
   if (G.kcap && G.kcap.t > 0) { const a = dmg * G.kcap.d.cut; G.kcap.stored += a; dmg -= a; G.kcap.hitT = 0.08; }   // KC-1: half of the hit goes into the capacitor
   if (G.burn && G.burn.t > 0) dmg *= 1 - G.burn.d.cut;   // afterburner   // reflector: what it can't bounce, it softens
   if (G.curShooter && G.curShooter.burnT > 0) dmg *= BURN_WEAK;   // direct hits (melee, beams) from a burning enemy
+  if (dmg >= 18) G.fx.kickSplit(Math.min(1, (dmg - 10) / 50));   // a heavy hit splits the colours for a moment
   let d = dmg * G.diff.dmg * p.frame.armor * (1 - blk) * (G.od && G.od.t > 0 ? OD.armor : 1) * (G.rl ? G.rl.taken : 1);   // rl: endless draft cards
   if (p.stance) { G.stats.braced = (G.stats.braced || 0) + d * (1 - MECHX.braceCut); d *= MECHX.braceCut; }   // bedrock frame: braced
   if (p.frame.reactive && d >= MECHX.react.min && !(G.time - (G.reactT ?? -99) < MECHX.react.cd)) {   // reactive armour: the brick goes off
@@ -1523,6 +1524,7 @@ function updateDiscs(dt) {
 // blink drive: hop up to `dist` along the move direction (aim direction when standing), stopping short of walls.
 // Brief invulnerability, snaps any tether, and the afterimage left behind bursts after 0.3 s.
 function blinkJump(owner, d, mul) {
+  if (owner === G.player) { G.fx.kickBlur(1); G.fx.kickAb(0.5); }
   const p = owner.pos, h = Math.hypot(owner.vel.x, owner.vel.z);
   let dx, dz; if (h > 4) { dx = owner.vel.x / h; dz = owner.vel.z / h; } else { dx = -Math.sin(owner.aimYaw); dz = -Math.cos(owner.aimYaw); }
   const from = p.clone(); _d.set(dx, 0, dz);
@@ -2452,7 +2454,7 @@ export class Relay extends Enemy {
       }
     } else {
       this.empT -= dt;
-      if (this.empT <= 0 && dist < 15) { this.empT = 5.5; this.empArm = 1.1; G.fx.warn(new V3(this.pos.x, groundAt(this.pos.x, this.pos.z, 2), this.pos.z), 15, 1.1); sfx('warn', dist); }
+      if (this.empT <= 0 && dist < 15) { this.empT = 5.5; this.empArm = 1.1; G.fx.warn(new V3(this.pos.x, groundAt(this.pos.x, this.pos.z, 2), this.pos.z), 15, 1.1, 'elec'); sfx('warn', dist); }
     }
   }
 }
@@ -3849,7 +3851,7 @@ function dropMeteor(at, split) {
   const d = G.meteorDir || (G.meteorDir = new V3(0.55, 0, 0.35));
   const from = new V3(at.x - d.x * 200, 240, at.z - d.z * 200);
   const o = new THREE.Mesh(meteorGeo, meteorMat); o.position.copy(from); G.scene.add(o);
-  G.fx.warn(at, METEOR.R, METEOR.fall);
+  G.fx.warn(at, METEOR.R, METEOR.fall, 'fire');
   G.meteors.push({ o, from, to: at.clone(), t: 0, split });
   if (G.player) sfx('meteor', G.player.pos.distanceTo(at) * 0.6);
   G.meteorN = (G.meteorN || 0) + 1;
@@ -4355,7 +4357,7 @@ export class Dropship extends Enemy {
       const ty = Math.max(38, groundAt(this.pos.x, this.pos.z, 99) + 22);
       _a.multiplyScalar(Math.min(spd, L * 0.6) / (L || 1)); _a.y = (ty - this.pos.y) * 0.8;
       this.vel.lerp(_a, 1 - Math.exp(-1.0 * dt));
-      if (this.lz && L < 4) { this.st = 'down'; G.fx.warn(this.lz, 9, 5); G.onDropWarn && G.onDropWarn(this); }
+      if (this.lz && L < 4) { this.st = 'down'; G.fx.warn(this.lz, 9, 5, 'gold'); G.onDropWarn && G.onDropWarn(this); }
     } else if (this.st === 'down') {
       const ty = this.lz.y + 13;
       _a.set((this.lz.x - this.pos.x) * 0.8, (ty - this.pos.y) * 1.1, (this.lz.z - this.pos.z) * 0.8);
@@ -4862,7 +4864,7 @@ export class Blinker extends Enemy {
         sp.x = Math.max(-ARENA + 6, Math.min(ARENA - 6, sp.x)); sp.z = Math.max(-ARENA + 6, Math.min(ARENA - 6, sp.z));
         sp.y = groundAt(sp.x, sp.z, p.pos.y + 6) + 3.5; if (pointInSolid(sp, 1.5)) sp.y += 5;
         this.spot.copy(sp); this.st = 'mark'; this.stT = BLINK.mark; this.lockOn = p; G.blinkMarks = (G.blinkMarks || 0) + 1;
-        G.fx.warn(new V3(sp.x, groundAt(sp.x, sp.z, sp.y), sp.z), 3, BLINK.mark);
+        G.fx.warn(new V3(sp.x, groundAt(sp.x, sp.z, sp.y), sp.z), 3, BLINK.mark, 'void');
         { const g0 = groundAt(sp.x, sp.z, sp.y); G.fx.streak(new V3(sp.x, g0, sp.z), new V3(sp.x, g0 + 14, sp.z), 0.5, 0xc060ff, BLINK.mark + 0.1); }
         sfx('warn', p === G.player ? 0 : 30); G.onBlink && G.onBlink(this);
       }
@@ -5070,7 +5072,7 @@ function openHole() {
     const crack = new THREE.Mesh(holeGeo, new THREE.MeshBasicMaterial({ map: crackTex, transparent: true, opacity: 0, depthWrite: false, color: 0xf4fbff }));
     crack.position.set(x, y + 0.03, z); crack.scale.setScalar(R * 1.25); crack.rotation.y = Math.random() * 6.28; G.scene.add(crack);
     G.holes.push({ x, z, y, R, st: 'crack', t: ICE.warn, meshes: [crack], crack });
-    G.fx.warn(new V3(x, y, z), R, ICE.warn); sfx('snap', Math.hypot(x - p.pos.x, z - p.pos.z)); G.holeN = (G.holeN || 0) + 1;
+    G.fx.warn(new V3(x, y, z), R, ICE.warn, 'ice'); sfx('snap', Math.hypot(x - p.pos.x, z - p.pos.z)); G.holeN = (G.holeN || 0) + 1;
     return;
   }
 }
@@ -5484,7 +5486,7 @@ function updateCranes(dt) {
       for (const e of G.enemies) if (e instanceof Enemy && e.alive && !e.dying && e.maxHp <= 1500 && e.kind !== 'boss' && e.pos) { if (pull(e, e.pos, false) && e.c) e.c.copy(e.pos); }
       if (c.t <= 0) {   // power cut: the load comes down
         c.st = 'fall'; c.t = MAGNET.drop; setGlow(c, 0.3);
-        G.fx.warn(new V3(c.x, gy + 0.05, c.z), MAGNET.dropR, MAGNET.drop); sfx('warn', p ? p.pos.distanceTo(mp) : 0);
+        G.fx.warn(new V3(c.x, gy + 0.05, c.z), MAGNET.dropR, MAGNET.drop, 'elec'); sfx('warn', p ? p.pos.distanceTo(mp) : 0);
       }
     } else if (c.st === 'fall') {
       if (c.t <= 0) {
@@ -9725,7 +9727,7 @@ export class Anchor extends Enemy {
           aim.x += (Math.random() - 0.5) * 6; aim.z += (Math.random() - 0.5) * 6; aim.y = groundAt(aim.x, aim.z, aim.y + 1);
           const v = new V3((aim.x - mp.x) / Tf, (aim.y - mp.y + 0.5 * g * Tf * Tf) / Tf, (aim.z - mp.z) / Tf);
           G.curShooter = this; spawnShot({ p: mp, v, dmg: ANCHOR.dmg, team: 'E', kind: 'shell', splash: ANCHOR.splash, life: Tf + 1, grav: g, label: 'anchor-mortar', color: 0xc070ff }); G.curShooter = null;
-          G.fx.warn(aim, ANCHOR.splash, Tf); G.fx.muzzle(mp, _d.copy(v).normalize(), 0xc080ff, 1.6); sfx('eshell', dl);
+          G.fx.warn(aim, ANCHOR.splash, Tf, 'void'); G.fx.muzzle(mp, _d.copy(v).normalize(), 0xc080ff, 1.6); sfx('eshell', dl);
         } });
       }
     }
@@ -10384,7 +10386,7 @@ export class Torcher extends Enemy {
         const gy = groundAt(aim.x, aim.z, aim.y + 1), hit = aim.y - gy < 4 ? (aim.y = gy, true) : false;
         const v = new V3((aim.x - mp.x) / Tf, (aim.y - mp.y + 0.5 * g * Tf * Tf) / Tf, (aim.z - mp.z) / Tf);
         G.curShooter = this; spawnShot({ p: mp, v, dmg: TORCH.lobDmg, team: 'E', kind: 'shell', splash: TORCH.lobR, life: Tf + 1, grav: g, label: 'torcher-napalm', color: 0xff7020, size: 1.4 }); G.curShooter = null;
-        if (hit) { G.fx.warn(aim, TORCH.lobR, Tf); G.queue.push({ label: 'napalm', t: Tf, fn: () => addFire(aim.x, aim.z, aim.y) }); }
+        if (hit) { G.fx.warn(aim, TORCH.lobR, Tf, 'fire'); G.queue.push({ label: 'napalm', t: Tf, fn: () => addFire(aim.x, aim.z, aim.y) }); }
         G.fx.muzzle(mp, _d.copy(v).normalize(), 0xff9040, 1.8); sfx('eshell', dl);
       }
     } else if (this.st === 'spray') {
@@ -12281,8 +12283,50 @@ export function clearTBeams() {
   G.tbeams.length = 0;
 }
 
+// ---------------- telegraphs, damage states and arrivals (fx.charge / fx.damaged / fx.spawnIn)
+const CHARGE_COL = { dazzler: 0xfff0c0, designator: 0xff3030, dribbler: 0xff5040, eel: 0x60b0ff, forklift: 0xffa040, grappler: 0xffc040, gyro: 0xffd060, jailer: 0xb060ff,
+  leaper: 0xff6040, mason: 0x60e0ff, nemesis: 0xff3040, prism: 0xc0f0ff, pulsar: 0xffa040, rammer: 0xff5030, scorch: 0xff7a20, scrambler: 0x7aff6a, screecher: 0x9fd8ff,
+  shatterer: 0xff8a40, splitter: 0xff60c0, stalker: 0xff2020, swapper: 0xb070ff, swatter: 0xff5040 };
+const WIND_ST = new Set(['charge', 'wind', 'aim', 'lock', 'crouch', 'coil']);
+const SPAWN_SKIP = new Set(['dropship', 'burrower', 'eel', 'lurker', 'stalker', 'cruise', 'swarm', 'dummy', 'train', 'beast', 'colossus', 'leviathan', 'courier', 'tumor', 'jaillock', 'jailcell']);
+let _odWas = false, _spN = 0;
+const _sfxc = new V3();
+function fxFrame() {
+  const fx = G.fx; if (!fx) return;
+  if (!fx.env) fx.env = { ground: groundAt, surf: floorSurf, water: WATER };
+  _spN = 0;
+  const P = G.player; if (!P || !P.alive) { _odWas = false; return; }
+  if (P.qbT > 0 || P.lungeT > 0) fx.kickBlur(0.32);
+  const od = !!(G.od && G.od.t > 0);
+  if (od && !_odWas) { fx.kickAb(1.1); fx.kickBlur(0.7); fx.shock(P.center(_sfxc), 26, { life: 0.5, s: 0.3 }); }
+  _odWas = od;
+}
+// mark new arrivals; the effect plays after their first update, once their position is set
+export function spawnFx(list) { for (const e of list) if (e && !SPAWN_SKIP.has(e.kind) && !e.isObjective) e._spFx = 1; }
+function enemyFx(e, dt) {
+  const fx = G.fx, hid = e.cloaked || (e.obj && !e.obj.visible) || e.st === 'under' || e.st === 'sleep';
+  if (e.kind === 'boss' && e._spFx === undefined && e.type !== 'shard') e._spFx = 2;
+  if (e._spFx) {
+    const kind = e._spFx; e._spFx = 0;
+    const root = e.obj || (e.mech && e.mech.root), c = e.mech ? e.mech.center(_sfxc) : e.c, P = G.player;
+    if (root && c && !hid && P && c.distanceTo(P.pos) < 170) {
+      const gy = groundAt(c.x, c.z, c.y + 1);
+      if (kind === 2) fx.spawnIn(root, c, 'boss', 0xff4a30, gy);
+      else if (_spN++ < 6) fx.spawnIn(root, c, c.y - gy > 4 ? 'warp' : 'beam', 0xff5a3a, gy);
+      else fx.ring(_sfxa.set(c.x, gy + 0.1, c.z), null, 0.5, 5, 0.4, 0xff5a3a);
+    }
+  }
+  if (hid || !e.c || e.mech) return;   // mechs smoke through Mech.update (fx.mechTick)
+  if (WIND_ST.has(e.st) && !(e.kind === 'rammer' && e.st === 'charge')) {
+    if (e._chS !== e.st) { e._chS = e.st; e._chT = 0; }
+    e._chT += dt; fx.charge(e.c, Math.max(0.6, (e.r || 1.5) * 0.55), CHARGE_COL[e.kind] ?? 0xff6040, Math.min(1, e._chT / 0.9));
+  } else e._chS = null;
+  if (e.kind !== 'dummy' && e.maxHp > 0 && e.hp < e.maxHp * 0.4) fx.damaged(e.c, (0.4 - e.hp / e.maxHp) / 0.4, Math.max(0.8, (e.r || 1.5) * 0.8), dt);
+}
+const _sfxa = new V3();
 export function updateCombat(dt) {
   RAYF.skipIce = false;
+  fxFrame();
   updateHitFlash(dt);
   if (G.still) updateStill(dt);
   for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= G.still && q.sh ? dt * stillK(q.sh) : dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || q.sh.shrinkK < 1 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }
@@ -12309,6 +12353,7 @@ export function updateCombat(dt) {
     const fzD = G.hf && G.hf.h === e && fuseDrives(e), fx0 = fzD ? e.pos.x : 0, fy0 = fzD ? e.pos.y : 0, fz0 = fzD ? e.pos.z : 0;
     G.curShooter = e; SRC.p = e.pos || e.c; e.update((e.chill > 0 ? dt * (1 - 0.4 * e.chill / 100) : dt) * sk * (G.still ? stillK(e) : 1) * (e.rally ? HERALD.spd : 1) * (netBig ? 0.6 : 1) * (e.bubSlow > 0 ? BUB.slow : 1) * (e.tripT > 0 ? WEAPONS.trip.slow : 1)); G.curShooter = null; SRC.p = null; if (e.tripT > 0) e.tripT -= dt;
     if (fzD && e.alive && !e.dying) fuseDrive(e, dt, fx0, fy0, fz0);
+    if (e.alive && !e.dying) enemyFx(e, dt);
     if (e.netT > 0) { e.netT -= dt; if (netted && !netBig && e.pos && e.alive) { e.pos.x = nx; e.pos.z = nz; } netVisual(e); } else if (e.netMesh) netVisual(e);
     if (e.flash > 0) e.flash -= dt;
   }
