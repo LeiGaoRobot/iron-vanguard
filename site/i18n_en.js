@@ -1856,5 +1856,22 @@ export const EN_DICT = {
 "KC-1 动能电容": "KC-1 Kinetic Capacitor",
 "展开 3 秒动能电容，期间受到的伤害减半，挡下的那一半存进电容 · 时间到或再按一次，存量以 15 m 冲击波放出：50 + 存量 ×2.6（上限 650），震开轻型敌机，清掉范围内的敌方弹药 · 冷却 12 秒": "Opens a 3 s kinetic capacitor: damage you take is halved and the half it stops is stored · when time runs out, or on a second press, the store comes out as a 15 m shockwave: 50 + store ×2.6 (650 max), throwing light enemies and wiping enemy shots in range · 12 s cooldown",
 "满载放电": "Full Discharge",
-"用 KC-1 动能电容放出一次至少 450 伤害的冲击波": "Release a KC-1 Kinetic Capacitor shockwave of 450 damage or more"
+"用 KC-1 动能电容放出一次至少 450 伤害的冲击波": "Release a KC-1 Kinetic Capacitor shockwave of 450 damage or more",
+"晶洞 · 共鸣": "Crystal Caverns",
+"地下晶洞 · 洞顶只有 22 m，飞不高 · 洞顶挂满水晶钟乳石：附近的爆炸、地震和尖啸者的叫声会把它们震落，地上的红圈就是落点，砸到谁伤谁 · 射中钟乳石能主动把它打下来砸敌人 · 尖啸者倒挂在洞顶，张翅蓄力时打它 140 伤害就能把它打下来 · 头目「暴君」": "Underground crystal cavern · the roof is only 22 m up, so you cannot fly high · crystal stalactites hang everywhere: nearby blasts, tremors and Screecher screams shake them loose, the red ring on the ground marks where one lands, and it hurts whoever it hits · shoot a stalactite to drop it on the enemies below · Screechers hang upside down from the roof; deal 140 while one spreads its wings to wind up and it drops · boss: Tyrant",
+"看到红圈就离开 · 射钟乳石砸下面的敌机": "Leave the red rings · shoot stalactites onto the enemies below",
+"尖啸者倒挂在洞顶 · 它张开翅膀时打断它": "Screechers hang from the roof · interrupt them when they spread their wings",
+"把敌人引到钟乳石下面": "Lure enemies under the stalactites",
+"击破「暴君」 · 晶簇照样砸它": "Defeat the Tyrant · falling crystals hurt it too",
+"TH-2 系缚弹": "TH-2 Tether Bolas",
+"射出追踪系缚弹 · 缠住第一台敌机，把它和 22 m 内最近的另一台敌机拉到一起猛撞：两边各 130 伤害并瘫痪 1.6 秒 · 重型 / 头目只当锚点，不会被拉动、受一半伤害 · 附近没有别的敌机就把它砸向地面（110）· 冷却 8 秒": "Fires a homing bolas · it wraps the first enemy it hits and yanks it into the nearest other enemy within 22 m: both take 130 and are stunned 1.6 s · heavies and bosses only act as the anchor: they do not move and take half · with no other enemy nearby the target is slammed into the ground (110) · 8 s cooldown",
+"洞顶只有 22 m · 爆炸会震落水晶钟乳石，地上的红圈就是落点 · 射中钟乳石能把它打下来砸敌人": "The roof is only 22 m up · blasts shake crystal stalactites loose and the red ring on the ground marks where one lands · shoot a stalactite to drop it on enemies",
+"洞顶在晃 · 地震要来了": "The roof is shaking · a tremor is coming",
+"地震": "Tremor",
+"晶簇在松动 · 离开地上的红圈": "Crystals are coming loose · get out of the red rings",
+"晶簇砸毁了敌机 · 射中钟乳石就能把它打下来": "A falling crystal crushed an enemy · shoot a stalactite to bring it down",
+"尖啸者的叫声会震落你身边的晶簇 · 它张开翅膀蓄力时打它 140 伤害就能把它打下来": "A Screecher's scream shakes loose the crystals around you · deal 140 while it spreads its wings to wind up and it drops",
+"落石如雨": "Rockfall",
+"赢得「晶洞 · 共鸣」且坠落的晶簇砸中敌机至少 12 次": "Win Crystal Caverns with falling crystals hitting enemies at least 12 times",
+"剩余敌机 {0} · 落石砸中 {1}": "Enemies left {0} · Crystal hits {1}"
 };

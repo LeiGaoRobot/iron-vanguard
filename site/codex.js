@@ -95,6 +95,7 @@ export const CODEX = [
   ['shatterer', 'E_Shatter', 'a', '碎裂机，钻头俯冲砸碎地面石板。', 'Shatterer: dives drill-first and smashes the floor tiles.', 'collapse'],
   ['firebug', '@firebug', 'a', '纵火机，悬停在楼顶点火。打断它，或先把楼浇湿。', 'Firebug: hovers on rooftops setting fires. Interrupt it, or soak the building first.', 'inferno'],
   ['metronome', '@metronome', 'a', '守时者，不受时滞影响，地上光圈 22 m 内时间照常流动。三连发时间弹也不会变慢。', 'Metronome: immune to the time lag; within its 22 m ground ring time runs normally. Its three-bolt bursts never slow down.', 'still'],
+  ['screecher', '@screecher', 'a', '尖啸者，倒挂在洞顶，你靠近时张开翅膀蓄力 1 秒尖叫：伤害你，并震落你身边的晶簇。蓄力时打它 140 伤害它就会掉下来，落地后受伤 +50%。', 'Screecher: hangs upside down from the cave roof. When you come close it spreads its wings and winds up a 1 s scream that hurts you and shakes loose the crystals around you. Deal 140 during the wind-up and it drops, taking +50% while it lies stunned.', 'cave'],
   ['boarder', '@boarder', 'a', '登舰钩，扑向友军飞艇钩住船体钻孔，9 秒后爆破。钻孔时受伤 +40%。', 'Boarder: grapples onto a friendly skyship and drills; breaches after 9 s. Takes +40% while drilling.', 'skyship'],
 ];
 export const CODEX_CAT = { g: ['地面', 'Ground'], a: ['空中', 'Air'], s: ['设施', 'Structure'], b: ['头目', 'Boss'] };
