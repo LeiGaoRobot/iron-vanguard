@@ -68,7 +68,7 @@ const AOBLUR_FS = `uniform sampler2D tAO; uniform vec2 res; varying vec2 vUv;
 // rising value noise; the displaced fetch is rejected when it would pull a foreground object into the background.
 const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tRays; uniform sampler2D tAO; uniform float aoStr;
   uniform mat4 projInv; uniform mat4 camWorld; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 hiTint; uniform vec3 loTint;
-  uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; varying vec2 vUv;
+  uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; uniform float gSat; uniform float gCon; uniform vec3 gGain; uniform vec3 gLift; varying vec2 vUv;
   uniform vec4 hz[${HZ_N}]; uniform float hzZ[${HZ_N}]; uniform int hzN; uniform float aspect; uniform float uT;
   uniform vec4 sk[${SK_N}]; uniform float skW[${SK_N}]; uniform float skZ[${SK_N}]; uniform int skN;
   uniform float mb; uniform float ab; uniform vec3 spl;
@@ -132,6 +132,11 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
     c *= mix(vec3(1.0), mix(loTint, hiTint, smoothstep(0.03, 0.8, l)), grade);   // split tone: cool shadows, warm highlights
     c = max(mix(vec3(l), c, 1.0 + 0.08 * grade), 0.0);
     c = 0.18 * pow(c / 0.18, vec3(1.0 + 0.1 * grade));   // a touch more contrast around mid grey
+    c *= gGain;   // per-mission look (GRADES): temperature / tint, saturation, contrast, a tinted shadow lift
+    float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = max(mix(vec3(lg), c, gSat), 0.0);
+    c = 0.18 * pow(c / 0.18, vec3(gCon));
+    c += gLift * (1.0 - smoothstep(0.0, 0.3, lg));
     // lens: ghosts mirrored through the centre, a chromatic halo, an anamorphic streak and dirt lit by the sun / flashes
     if (dirtOn > 0.5) {
       vec3 dt = texture2D(tDirt, vUv * vec2(aspect, 1.0) * 0.75).rgb;
@@ -182,6 +187,23 @@ function dirtTex() {
 }
 const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
+// per-mission look on top of the sky-derived split tone. s saturation, c contrast (gamma about mid grey), t temperature
+// (+ warm / - cool), g tint (+ green / - magenta), l shadow lift (linear rgb). Missing keys keep the neutral look.
+const GRADES = {
+  storm: { s: 0.82, c: 1.06, t: -0.25, l: [0, 0.004, 0.01] }, thunder: { s: 0.8, c: 1.08, t: -0.3, l: [0, 0.004, 0.012] }, surge: { s: 0.84, c: 1.05, t: -0.25, l: [0, 0.006, 0.01] },
+  snow: { s: 0.86, c: 1.02, t: -0.35, l: [0.004, 0.008, 0.016] }, icelake: { s: 0.84, c: 1.03, t: -0.4, l: [0.004, 0.008, 0.018] },
+  desert: { s: 1.1, c: 1.06, t: 0.35, l: [0.012, 0.006, 0] }, dune: { s: 1.12, c: 1.07, t: 0.4, l: [0.014, 0.006, 0] }, salt: { s: 0.95, c: 1.04, t: 0.15 },
+  flare: { s: 1.06, c: 1.08, t: 0.35, l: [0.012, 0.004, 0] }, noon: { s: 1.05, c: 1.1, t: 0.15 }, heatwave: { s: 1.1, c: 1.08, t: 0.45, l: [0.014, 0.004, 0] },
+  dusk: { s: 1.12, c: 1.05, t: 0.25, l: [0.01, 0.004, 0.008] }, sprint: { s: 1.08, c: 1.04, t: 0.15 }, front: { s: 0.95, c: 1.06, t: 0.25, l: [0.01, 0.006, 0] }, evac: { s: 1.06, c: 1.05, t: 0.25, l: [0.01, 0.004, 0.008] },
+  night: { s: 0.85, c: 1.08, t: -0.3, l: [0, 0.006, 0.014] }, lockdown: { s: 0.8, c: 1.1, t: -0.25, l: [0, 0.006, 0.014] }, wanted: { s: 0.9, c: 1.08, t: -0.2, g: -0.15, l: [0.006, 0, 0.014] }, fog: { s: 0.78, c: 0.98, t: -0.15, g: 0.1, l: [0.006, 0.01, 0.01] },
+  toxic: { s: 1.05, c: 1.06, t: 0.05, g: 0.3, l: [0.004, 0.012, 0] }, creep: { s: 1.06, c: 1.05, g: -0.2, l: [0.008, 0, 0.01] }, atom: { s: 1.02, c: 1.05, t: 0.1, g: 0.28, l: [0.004, 0.012, 0] },
+  ash: { s: 0.88, c: 1.12, t: 0.3, l: [0.014, 0.004, 0] }, forge: { s: 0.95, c: 1.12, t: 0.35, l: [0.016, 0.004, 0] }, inferno: { s: 1.0, c: 1.12, t: 0.4, l: [0.018, 0.004, 0] }, quake: { s: 0.9, c: 1.08, t: 0.25, l: [0.01, 0.006, 0.002] },
+  cyber: { s: 1.18, c: 1.1, t: -0.1, g: -0.2, l: [0.006, 0, 0.016] }, club: { s: 1.2, c: 1.12, g: -0.25, l: [0.01, 0, 0.016] }, rift: { s: 1.12, c: 1.08, t: -0.1, g: -0.2, l: [0.008, 0, 0.016] }, void: { s: 1.05, c: 1.12, t: -0.15, g: -0.15, l: [0.004, 0, 0.014] }, ion: { s: 1.12, c: 1.06, g: -0.2, l: [0.008, 0, 0.014] },
+  abyss: { s: 0.9, c: 1.0, t: -0.45, g: 0.15, l: [0, 0.01, 0.014] }, lunar: { s: 0.8, c: 1.14, t: -0.1, l: [0, 0, 0.006] }, sky4: { s: 0.85, c: 1.12, t: -0.15, l: [0, 0, 0.008] }, eclipse: { s: 0.85, c: 1.12, t: -0.05, g: -0.1, l: [0.004, 0, 0.01] },
+  jungle: { s: 1.12, c: 1.04, t: 0.05, g: 0.15, l: [0, 0.008, 0.002] }, autumn: { s: 1.15, c: 1.04, t: 0.3, l: [0.01, 0.004, 0] }, dawn: { s: 1.05, c: 1.03, t: 0.15, l: [0.006, 0.002, 0.008] }, overcast: { s: 0.9, c: 1.0, t: -0.1 },
+  gale: { s: 0.9, c: 1.04, t: -0.1 }, twister: { s: 0.88, c: 1.08, t: 0.1, g: 0.05 }, scrap: { s: 0.92, c: 1.06, t: 0.2 }, wreck: { s: 0.86, c: 1.06, t: 0.1 }, refinery: { s: 1.05, c: 1.06, t: 0.3, l: [0.01, 0.004, 0] },
+  stadium: { s: 1.12, c: 1.06, g: -0.05 }, glad: { s: 1.08, c: 1.06, t: 0.2 }, paint: { s: 1.15, c: 1.04 }, polar: { s: 1.1, c: 1.08, g: -0.2, l: [0.006, 0, 0.012] }, tloop: { s: 1.06, c: 1.06, t: -0.1, g: -0.15, l: [0.004, 0, 0.012] },
+};
 export class AtmospherePass extends Pass {
   constructor(w, h) {
     super();
@@ -191,7 +213,7 @@ export class AtmospherePass extends Pass {
     this.bU = { tMask: { value: this.rtA.texture }, sunUV: this.mU.sunUV, density: { value: 0.92 }, decay: { value: 0.965 } };
     this.cU = { tColor: { value: null }, tDepth: { value: null }, tRays: { value: this.rtB.texture }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, hiTint: { value: new THREE.Color(1, 1, 1) }, loTint: { value: new THREE.Color(1, 1, 1) },
-      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, tAO: { value: null }, aoStr: { value: 0 },
+      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, gSat: { value: 1 }, gCon: { value: 1 }, gGain: { value: new THREE.Vector3(1, 1, 1) }, gLift: { value: new THREE.Vector3() }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
       sk: { value: Array.from({ length: SK_N }, () => new THREE.Vector4()) }, skW: { value: new Array(SK_N).fill(0.01) }, skZ: { value: new Array(SK_N).fill(0) }, skN: { value: 0 },
       mb: { value: 0 }, ab: { value: 0 }, spl: { value: new THREE.Vector3() },
@@ -224,6 +246,9 @@ export class AtmospherePass extends Pass {
     const norm = (c, k) => { const l = Math.max(1e-3, lumOf(c)); return new THREE.Color(Math.pow(c.r / l, k), Math.pow(c.g / l, k), Math.pow(c.b / l, k)); };
     this.cU.hiTint.value.copy(norm(sunColor, 0.32)); this.cU.loTint.value.copy(norm(top, 0.28));
     this.cU.grade.value = E.grade ?? 0.55;
+    { const g = GRADES[this.envKey] || {}, t = g.t || 0, gt = g.g || 0, l = g.l || [0, 0, 0];
+      this.cU.gSat.value = g.s ?? 1; this.cU.gCon.value = g.c ?? 1; this.cU.gLift.value.set(l[0], l[1], l[2]);
+      this.cU.gGain.value.set(1 + 0.09 * t - 0.03 * gt, 1 + 0.01 * t + 0.06 * gt, 1 - 0.09 * t - 0.03 * gt); }
     this.env.ao = E.ao ?? 0.7;
     this.env.flare = E.flare ?? (vacuum ? 0.7 : Math.min(1, disc) * 0.55);
   }

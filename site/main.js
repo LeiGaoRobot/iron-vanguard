@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { loadKit, loadParts, cloneKit } from './kit.js';
+import { loadKit, loadParts, cloneKit, WEAR_WX, WEAR_WXC } from './kit.js';
 import { buildArena, addSolid, ARENA, solids, raySolids, groundAt, pointInSolid, clearLine, relaySites, mulberry32, STORM_RODS, LAVA, lavaAt, PLAT, WATER, GRID, HEX, hexIdx, CAVE } from './world.js';
 import { FX, TEX } from './fx.js';
 import { AtmospherePass, ImpactPass, makeRidge } from './post.js';
@@ -762,8 +762,19 @@ function applyEnv(key) {
   snowFx.visible = !!(E.snow || E.ash || E.leaves || E.dust || E.bubbles || E.sand || E.pollen || E.spores); rainFx.visible = fx.rain = !!E.rain;
   snowFx.material.color.set(E.spores ? 0xc8e060 : E.pollen ? 0xe8f0a0 : E.sand ? 0xd8b080 : E.bubbles ? 0x8fdcec : E.dust ? 0xa890d8 : E.leaves ? 0xd0782a : E.ember ? 0xff8a40 : E.ash ? 0x6a605a : 0xffffff); snowFx.userData.k = E.spores ? -0.12 : E.pollen ? -0.06 : E.sand ? 0.18 : E.bubbles ? -0.45 : E.dust ? -0.15 : E.leaves ? 0.22 : E.ash ? 0.35 : 1;
   storm.on = !!(E.rain || E.bolts); storm.hemi = E.hemi[2]; storm.top.set(E.top); storm.k = 0; storm.t = 4 + Math.random() * 6;
+  if (typeof key === 'string') { atmo.envKey = key; wearWeather(key, E); }
   applyAtmo(E);
 }
+// rain soaks, snow settles and dust coats every kit model (mechs, enemies, props): kit.js WEAR_WX
+const DUSTY = { dune: 0.85, desert: 0.7, haze: 0.45, salt: 0.35, quake: 0.55, chase: 0.3, noon: 0.3, sprint: 0.25, twister: 0.45, wreck: 0.35, scrap: 0.3, heatwave: 0.35, front: 0.3, flare: 0.25 };
+const WET = { surge: 0.75, tsunami: 0.75, abyss: 0.55, fog: 0.35, toxic: 0.2, jungle: 0.25 };
+function wearWeather(key, E) {
+  WEAR_WX.value.x = E.rain ? 0.85 : WET[key] || 0;
+  WEAR_WX.value.y = E.snow ? 0.9 : key === 'icelake' ? 0.45 : 0;
+  WEAR_WX.value.z = DUSTY[key] || 0;
+  WEAR_WXC.value.set(E.hor).lerp(_wxDust, 0.55);
+}
+const _wxDust = new THREE.Color(0xb89a70);
 // clouds, light shafts / aerial perspective / grade and the distant ridge follow the preset's sky and sun colours
 function applyAtmo(E) {
   const U = sky.material.uniforms, hl = lumOf(HORIZON);
@@ -939,7 +950,7 @@ G.scene = scene; G.camera = camera; G.renderer = renderer; G.composer = composer
 // Whatever a run takes off the scene (dead enemies, mission props, one-off effect meshes) is remembered here, and
 // clearWorld() frees the GPU buffers of what is still detached. Mission code only has to scene.remove() its objects.
 { const rm = scene.remove.bind(scene); scene.remove = (...a) => { for (const o of a) if (o && o.isObject3D) gone.add(o); return rm(...a); }; }
-const fx = new FX(scene); G.fx = fx; fx.lightRefs = { sun, hemi, dir: SUN_DIR };
+const fx = new FX(scene); G.fx = fx; fx.lightRefs = { sun, hemi, dir: SUN_DIR }; if (!GFX_HI) fx.setQuality(Math.min(fx.q, 0.75));   // phones: thinner long-lived particles
 
 // footprints: [strength, r, g, b] - strong in snow / sand / dust, faint scuffs on hard ground; rgb is the print colour
 const FOOT = { snow: [1, 0.36, 0.44, 0.6], icelake: [0.55, 0.5, 0.6, 0.75], dune: [1, 0.6, 0.47, 0.34], desert: [0.9, 0.6, 0.48, 0.36], salt: [0.75, 0.62, 0.55, 0.5],
@@ -1153,8 +1164,31 @@ if (canvas && canvas.addEventListener) canvas.addEventListener('webglcontextlost
 const cam = { yaw: 0, pitch: -0.05, dist: 11, fov: 68 };
 let gYaw = 0.6, gDrag = false;
 const _p = new V3(), _q = new V3(), _r = new V3();
+// the last boss falls: the camera swings round the wreck for a moment, letterboxed (real time, so slow motion does not stretch it)
+const KCAM = { life: 2.6 }, _kc = new V3(), _kd = new V3();
+function killCam(e) {
+  if (!G.player || !G.player.alive || state !== 'play') return;
+  const other = G.enemies.some((x) => x !== e && x.alive && !x.dying && (x.kind === 'boss' || x.isColossus || x.isTrain || x.isBeast || x.isLev) && x.type !== 'shard');
+  if (other) return;
+  const c = e.mech ? e.mech.center(new V3()) : (e.c || e.pos).clone(), sz = e.mech ? e.mech.scale : Math.max(1, (e.r || 4) / 3.5);
+  G.kcam = { t0: performance.now(), c, r: Math.max(16, Math.min(62, 13 + 7 * sz)), yaw0: cam.yaw + 0.5, pitch: 0.3 };
+  G.impact(c, null, 1.5);
+  $('kbars').classList.add('on');
+}
+function killCamera() {
+  const K = G.kcam, p = G.player;
+  const t = (performance.now() - K.t0) / 1000;
+  if (t > KCAM.life || !p || !p.alive || state !== 'play') { G.kcam = null; $('kbars').classList.remove('on'); return false; }
+  const k = t / KCAM.life, e = 1 - Math.pow(1 - k, 2), yaw = K.yaw0 + 0.75 * e, pitch = K.pitch + 0.08 * e;
+  _kd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const w = raySolids(K.c, _kd, K.r, true), d = Math.max(5, Math.min(K.r * (1.08 - 0.12 * e), w.t - 1));
+  camera.position.copy(K.c).addScaledVector(_kd, d); if (camera.position.y < 0.8) camera.position.y = 0.8;
+  camera.lookAt(_kc.copy(K.c));
+  return true;
+}
 function updateCamera(dt) {
   const p = G.player; if (!p) return;
+  if (G.kcam && killCamera()) return;
   if (G.camYawKick) { cam.yaw += G.camYawKick; G.camYawKick = 0; }
   G.camYaw = cam.yaw; G.camPitch = cam.pitch;
   const s = p.scale;
@@ -1379,6 +1413,7 @@ function makePlayer() {
 const wingOn = () => !!(save.wing && cfg.wing);
 function clearWorld() {
   if (G.wing) G.wing.dispose(); if (G.core) G.core.dispose();
+  fx.clearMarks(); G.kcam = null; killMarks.length = 0; hurtArcs.length = 0;
   clearDecoys(); clearWells(); clearChill(); clearStrikes(); clearDiscs(); clearMeteors(); clearHooks(); clearSmokes(); clearStasis(); clearAcid(); clearGrid(); clearTwisters(); clearBarrage(); clearIce(); clearWind(); clearStickies(); clearCranes(); clearPMines(); clearQuakes(); clearFlares(); resetNeedles(); clearThunder(); clearRods(); clearTraffic(); clearRifts(); clearSupply(); clearDepots(); clearSalvage(); clearFort(); clearRefl(); clearKcap(); clearLane(); clearRBeam(); clearBeacon(); clearBurn(); clearLance(); clearPursuit(); clearFires(); clearNets(); clearDecap(); clearLinkB(); clearMaze(); clearRings(); clearBWalls(); clearFactory(); clearTBeams(); clearTsunami(); clearNano(); clearBio(); clearPlOrbs(); clearAtom(); clearGlad(); clearSaws(); clearTurf(); clearFuse(); clearBubbles(); clearPolar(); clearCTF(); clearBH(); clearAerie(); clearAG(); clearHunted(); G.xswaps = 0; clearHeatwave(); clearTrips(); clearJail(); clearWhips(); clearHill(); clearMasonWalls(); clearAirstrikes(); clearWanted(); clearShrink(); clearBall(); clearKnocks(); clearShatter(); clearPads(); G.shatHits = 0; G.shatSlams = 0; G.shatBossFalls = 0; G.shatDropped = 0; G.padJumps = 0; G.padTossed = 0; G.padSlams = 0; G.shQSaid = false; clearStill(); clearCave(); clearTethers(); clearClub(); G.caveSaid = null; G.boardBreach = 0; G.boardLatch = 0; G.boardTrick = 0; clearFire(); G.fireDoused = 0; G.fireNearT = 0; G.fireSpread = 0; G.fireBugAbort = 0; G.fireBugFizzle = 0; G.wetBonus = 0; G.fireSaid = {}; G.knockN = 0; G.knockSlam = 0; G.knockSlamDmg = 0; G.knockBowl = 0; G.ballBlast = 0; G.dribGrab = 0; G.dribFumble = 0; G.dribShots = 0; G.slamSaid = false; G.desigT = 0; G.desigBy = null; G.desigN = 0; G.desigTime = 0; G.desigBroke = 0; G.desigDodge = 0; G.desigBonus = 0; G.shrinkBonus = 0; G.shrinkSaved = 0; G.shrinkN = 0; G.shrinkSmall = 0; G.crushN = 0; G.desigSaid = false; G.desigBreakSaid = false; G.shrinkSaid = false; G.mwallN = 0; G.mwallDmg = 0; G.mwallBroke = 0; G.masonCharges = 0; G.asCalls = 0; G.asDmg = 0; G.asHits = 0; G.hillSaidE = 0; G.jailHits = 0; G.jailBroke = 0; G.jailCharges = 0; G.jailOrbs = 0; G.whipLashes = 0; G.whipHits = 0; G.whipPulls = 0; G.libSaid = false; G.cellSaid = false; clearTLoop(); clearSeismic(); G.beast = null; G.sdWaves = 0; G.sdHits = 0; G.icptKills = 0; G.icptShots = 0; G.icptOver = 0; G.bhSaid = false; G.bhWarnSaid = false; G.lagT = 0; G.lagN = 0; G.lagHits = 0; G.lagTime = 0; G.lagBolts = 0; G.revertN = 0; G.revertHeal = 0; G.haltVolleys = 0; G.tlSaid = false; G.heatBonus = 0; G.scorchN = 0; G.scorchT = 0; G.tripDmg = 0; G.tripsCast = 0; G.hwSaid = false; G.swatHits = 0; G.swatSlams = 0; G.swatSaid = false; G.agLifted = 0; G.agDrops = 0; G.aerPadSaid = false; G.gyroBounces = 0; G.gyroHits = 0; G.gyroRuns = 0; G.gyroWobbles = 0; G.gyroSaid = false; G.chgPierce = 0; G.bhEaten = 0; G.arcChains = 0; G.raptorHops = 0; G.raptorHopSaid = false; G.dySweeps = 0; G.dyRebuilt = 0; G.javN = 0; G.javHits = 0; G.javPins = 0; G.javMulti = 0; G.dySaid = false; G.scramT = 0; G.scrams = 0; G.scramDodge = 0; G.scramBreak = 0; G.scramCharges = 0; G.scramTime = 0; G.bubbled = 0; G.bubDrops = 0; G.bubSlows = 0; G.scrSaid = false; G.pressCrush = 0; G.pwSaid = false; G.fpSaid = false; G.fbSaid = false; G.mzSaid = false; G.cnSaid = false; G.puSaid = false; G.bwSaid = false; G.dazzleT = 0; G.dazzled = 0; G.dazzleDodge = 0; G.linkUses = 0; G.linkDmg = 0; G.linkedN = 0; G.linkFizz = 0; G.decoysOut = 0; G.vipBoarded = false; G.shroudBlocked = 0; G.dazSaid = false; G.dcSaid = false; G.lkSaid = false; clearCamo(); clearWrecks(); clearSabot(); G.camoUses = 0; G.camoT = 0; G.camoBonus = 0; G.camoLost = 0; G.wrecksMade = 0; G.wrecksBroken = 0; G.revived = 0; G.reviveBreaks = 0; G.sabPlanted = 0; G.sabCamoPlant = 0; G.sabDefused = 0; G.sabSaid = false; G.revSaid = false; G.camoSaid = false; G.defSaid = false; clearWebs(); clearHacks(); clearEvac(); G.webHits = 0; G.webBroke = 0; G.webbedT = 0; G.websMade = 0; G.websBurnt = 0; G.webShots = 0; G.hacked = 0; G.hackTries = 0; G.hackFail = 0; G.hackShots = 0; G.civDmg = 0; G.civLog = {}; G.rescueSaid = false; G.civSaid = false; G.webSaid = false; G.hackSaid = false; G.shuttleSaid = 0; clearSky(); G.ciwsL.length = 0; G.cruiseN = 0; G.cruiseDown = 0; G.ciwsEat = 0; G.ciwsHit = 0; G.skySaid = false; G.cruiseSaid = false; G.netHits = 0; G.torchHit = 0; G.fireT = 0; G.courierUp = null; G.pursuitSaid = false; G.jamSaid = false; G.lanceSaid = false; G.gravSaid = false; G.gravT = 0; G.drillThru = 0; G.drillWallHits = 0; G.welded = 0; G.withdrawn = 0; G.engSaid = false; G.planted = 0; G.defused = 0; G.detonated = 0; G.tanksLost = 0; G.meltPeak = 0; G.plantSaid = false; clearFog(); resetRewind(); G.lampsLit = 0; G.lurkers = 0; G.lurkWakes = 0; G.lurkWokenHit = 0; G.lurkSniped = 0; G.lurkHides = 0; G.lurkSaid = false; G.fogSaid = false; G.pound = null; G.pBoostT = 0; G.crates = 0; G.cratesP = 0; G.cratesE = 0; G.empowered = 0; G.snatched = 0; G.snatchDeliver = 0; G.pounds = 0; G.poundHits = 0; G.poundMaxH = 0; G.supplySaid = false; G.empSaid = false; G.snatchSaid = false; G.jam.R = G.jam.L = G.jam.S = 0; G.jamHits = 0; G.jamOrbs = 0; G.jamSaid2 = false; G.riftP = 0; G.riftE = 0; G.riftShots = 0; G.riftSaid = false; G.siphonHeal = 0; G.leechOn = 0; G.leechLatch = 0; G.leechShaken = 0; G.leechT = 0; G.leechSaid = false; G.trucks = 0; G.truckHits = 0; G.truckE = 0; G.roadkill = 0; G.corrStacks = 0; G.corrBonus = 0; G.boltSaid = false; G.hornHintSaid = false; G.heraldSaid = false; G.bolts = 0; G.boltLocks = 0; G.boltHits = 0; G.boltDodged = 0; G.boltE = 0; G.boltRod = 0; G.rodZaps = 0; G.rodsUsed = 0; G.horns = 0; G.hornBlocked = 0; G.rallyHits = 0; G.leapSaid = false; G.leapDownSaid = false; G.flareSaid = false; G.leaps = 0; G.leapDowned = 0; G.leapHits = 0; G.flares = 0; G.flareT = 0; G.flareE = 0; G.needleBursts = 0; G.ramSaid = false; G.ramStunSaid = false; G.quakeSaid = false; G.ramCharges = 0; G.ramHits = 0; G.ramStuns = 0; G.ramBlocked = 0; G.quakes = 0; G.fisT = 0; G.ricochets = 0; G.ricoSeek = 0; G.defl = []; G.deflected = 0; G.magnetOn = 0; G.scrapDrops = 0; G.pmBlown = 0; G.deflDown = 0; G.magSaid = false; G.deflSaid = false; G.holoSpawned = 0; G.holoPopped = 0; G.stuckN = 0; G.holoSaid = false; G.bombsDropped = 0; G.windSaid = false; G.bombSaid = false; G.frozeSaid = false; G.holeSaid = false; G.spotSaid = false; G.twistSaid = false; G.blinkSaid = false; G.gridSaid = false; G.hiveSaid = false; G.levSaid = false; G.levSwimSaid = false; G.smokeN = 0; G.levBreaches = 0; G.meteorSaid = false; G.wadeSaid = false; G.tether = null; G.blinkInv = 0; G.eelSaid = false; G.jetSaid = false; G.train = null; G.hornSaid = false; G.wing = null; G.core = null; G.friends.length = 0;
   for (const e of G.enemies) e.remove ? e.remove() : null;
   G.enemies.length = 0; G.shots.length = 0; G.queue.length = 0; clearMinis(); clearMines(); snipeSaid = false; G.mendSaid = false; G.mineSaid = false; G.jamSaid = false; G.jammed = null; clearZones();
@@ -1743,6 +1778,8 @@ G.onKill = (e) => {
   else if (e.kind === 'drone' && Math.random() < 0.12) dropRepair(e.c);
   else if (e.kind === 'turret' && Math.random() < 0.2) dropRepair(e.c);
   if (e.kind === 'boss') { fx.trauma = 1; timeScaleT = 1.6; }
+  if ((e.kind === 'boss' || e.isColossus || e.isTrain || e.isBeast || e.isLev) && e.type !== 'shard') killCam(e);
+  if (e.c || e.pos) killMarks.push({ p: (e.c || e.pos).clone(), t: performance.now(), big: e.kind === 'boss' || (e.maxHp || 0) >= 3000 });
   if (G.salv && !run.finalOn) dropCores(e.c || e.pos, SALV.drops[e.kind] ?? 1);
   if (G.fort) G.fort.pts += FORT.pts[e.kind] ?? FORT.ptsDef;
   if (G.beacon && G.beacon.i > 0) beaconTime(BCN_SMALL.has(e.kind) ? 'small' : null);
@@ -5078,6 +5115,35 @@ function buildWeaponPanel() {
   }
 }
 const lockPool = [], markPool = [], objPool = [];
+// kill confirmations (a cross that bursts where the target died) and damage-direction arcs round the screen centre
+const killMarks = [], hurtArcs = [], kmPool = [], hdPool = []; let hurtSeen = 0;
+function hudMarks() {
+  const now = performance.now(), KM = $('kmarks'), HD = $('hdirs'); let i = 0;
+  for (let j = killMarks.length - 1; j >= 0; j--) {
+    const m = killMarks[j], k = (now - m.t) / 650;
+    if (k >= 1) { killMarks.splice(j, 1); continue; }
+    _sp.copy(m.p).project(camera); if (_sp.z > 1 || Math.abs(_sp.x) > 1.1 || Math.abs(_sp.y) > 1.1) continue;
+    const d = kmPool[i] || poolEl(kmPool, KM, 'kmark'); i++;
+    d.style.display = ''; d.className = 'kmark' + (m.big ? ' big' : '');
+    d.style.left = ((_sp.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - _sp.y) / 2 * innerHeight) + 'px';
+    d.style.transform = `rotate(45deg) scale(${(0.6 + 1.1 * Math.sqrt(k)).toFixed(3)})`; d.style.opacity = (k < 0.15 ? 1 : 1 - (k - 0.15) / 0.85).toFixed(2);
+  }
+  for (; i < kmPool.length; i++) kmPool[i].style.display = 'none';
+  if ((G.hud.hurtN || 0) !== hurtSeen) {
+    hurtSeen = G.hud.hurtN || 0;
+    if (G.hud.hurtDir !== undefined && G.player) hurtArcs.push({ a: G.hud.hurtDir, t: now, k: Math.min(1, 0.35 + (G.hud.hurtK || 0) / 40) });
+    while (hurtArcs.length > 4) hurtArcs.shift();
+  }
+  i = 0; const fy = cam.yaw;
+  for (let j = hurtArcs.length - 1; j >= 0; j--) {
+    const h = hurtArcs[j], k = (now - h.t) / 1100;
+    if (k >= 1) { hurtArcs.splice(j, 1); continue; }
+    const dx = Math.sin(h.a), dz = Math.cos(h.a), f = -dx * Math.sin(fy) - dz * Math.cos(fy), r = dx * Math.cos(fy) - dz * Math.sin(fy);
+    const d = hdPool[i] || poolEl(hdPool, HD, 'hdir'); i++;
+    d.style.display = ''; d.style.transform = `translate(-50%, -50%) rotate(${Math.atan2(r, f).toFixed(3)}rad)`; d.style.opacity = (h.k * (1 - k * k)).toFixed(2);
+  }
+  for (; i < hdPool.length; i++) hdPool[i].style.display = 'none';
+}
 function poolEl(pool, parent, cls) { const d = document.createElement('div'); d.className = cls; parent.appendChild(d); pool.push(d); return d; }
 let bannerT = 0, hintT = 0;
 function banner(t, sub, warn) { const b = $('banner'); b.innerHTML = `${t}<small>${sub || ''}</small>`; b.classList.toggle('warn', !!warn); b.classList.add('show'); bannerT = 2.8; }
@@ -5157,8 +5223,13 @@ function drawHUD(dt) {
     const d = lockPool[li] || poolEl(lockPool, L, 'lock'); li++;
     d.style.display = ''; d.className = 'lock' + (e === G.lockTarget ? ' primary' : '');
     d.style.left = e.sx + 'px'; d.style.top = e.sy + 'px';
+    { const now = performance.now(); if (d._tg !== e) { d._tg = e; d._t0 = now; }   // a new lock spins in and snaps tight; the primary breathes
+      const k = Math.min(1, (now - d._t0) / 260), q = 1 - k;
+      d.style.transform = `rotate(${(45 + 135 * q * q).toFixed(1)}deg) scale(${(k < 1 ? 1 + 1.6 * q * q : e === G.lockTarget ? 1 + 0.06 * Math.sin(now / 130) : 1).toFixed(3)})`;
+      d.style.opacity = (0.35 + 0.65 * k).toFixed(2); }
   }
-  for (; li < lockPool.length; li++) lockPool[li].style.display = 'none';
+  for (; li < lockPool.length; li++) { lockPool[li].style.display = 'none'; lockPool[li]._tg = null; }
+  hudMarks();
   // off-screen markers
   const M = $('marks'); let mi = 0;
   const cx = innerWidth / 2, cy = innerHeight / 2;

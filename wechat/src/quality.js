@@ -44,6 +44,7 @@ export function applyTier(t) {
     }
   });
   thinParticles(G);
+  if (G.fx && G.fx.setQuality) G.fx.setQuality(T.fx);   // effect budget: thins long-lived particles, drops distortion and afterimages below 0.5
   return true;
 }
 // rain, snow, dust, embers: big Points / LineSegments pools get a shorter draw range

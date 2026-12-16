@@ -34,6 +34,13 @@ canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block;
 #reticle { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; }
 #reticle svg { width: 100%; height: 100%; overflow: visible; }
 #reticle .hm { opacity: 0; transition: opacity 0.05s; }
+.kmark { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; }
+.kmark::before, .kmark::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: #ff5a3a; box-shadow: 0 0 6px #ff5a3a; }
+.kmark::after { transform: rotate(90deg); }
+.kmark.big::before, .kmark.big::after { width: 3px; margin-left: -1.5px; background: #ffd24a; box-shadow: 0 0 10px #ffb040; }
+.hdir { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; border-radius: 50%; border: 7px solid transparent; border-top-color: rgba(255, 64, 32, 0.9); filter: drop-shadow(0 0 6px rgba(255, 40, 10, 0.8)); pointer-events: none; }
+#kbars { position: fixed; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 0 0 #000; transition: box-shadow 0.35s; }
+#kbars.on { box-shadow: inset 0 11vh 0 0 #000, inset 0 -11vh 0 0 #000; }
 #reticle.hit .hm { opacity: 1; }
 #reticle.kill .hm { stroke: var(--red); }
 #chargeRing { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; }
@@ -420,6 +427,7 @@ body.touchmode #mAlert { top: 30%; }
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="kbars"></div>
 <div id="hud" class="hidden">
   <div id="hurt"></div>
   <div id="acidVig"></div>
@@ -432,6 +440,8 @@ body.touchmode #mAlert { top: 30%; }
   <div id="spotTag" data-en="SPOTTED · SHELLS INCOMING">已被发现 · 炮击来袭 · SPOTTED</div>
   <div id="stormVig"></div>
   <div id="locks"></div>
+  <div id="kmarks"></div>
+  <div id="hdirs"></div>
   <div id="marks"></div>
   <svg id="chargeRing" viewBox="-35 -35 70 70"><circle r="30" fill="none" stroke="rgba(200,150,255,0.25)" stroke-width="2"/><circle id="chargeArc" r="30" fill="none" stroke="#d0a0ff" stroke-width="3" stroke-dasharray="0 999" transform="rotate(-90)"/></svg>
   <div id="reticle"><svg viewBox="-23 -23 46 46">

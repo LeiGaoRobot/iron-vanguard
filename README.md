@@ -128,6 +128,27 @@ Fourth round (telegraphs, damage, arrivals, ground contact, camera):
 
 `fx.env` (`{ ground, surf, water }`) is set by `combat.js` on its first frame so `fx.js` can read the ground without importing the world; the lab sets its own in the `downwash` recipe. `fx.rain` is set by `main.js` when the environment loads. Lab recipes: `warns`, `charge`, `damaged`, `mechdeath`, `spawnin`, `warpout`, `downwash`, `screen` (category 预警 / 受损 / 出场 / 镜头).
 
+Fifth round (budgets, weapon signatures, hit reactions, scars, weather, presentation):
+
+| Method / system | What it does | Used by |
+|---|---|---|
+| `setQuality(k)` / `stats()` | effect budget 0.3..1: below 1 long-lived particles are thinned (smoke puffs grow a little to keep the look), debris, casings and breakup chunks scale down, shockwaves and afterimages drop below 0.5. `stats()` counts live particles, debris, chunks, ghosts, shocks and lights | phones get 0.75 at most (`main.js`, `GFX_HI`); WeChat tiers pass `T.fx` from `quality.js` |
+| `hitSig(sig, pos, n, { ent, v, col })` | what a weapon leaves at the hit: `kin` a ricochet streak off walls or a metal ping on bodies, `en` a molten spot that cools with drips, `ice` crystals and frost, `acid` bubbling fumes and drips, `elec` three short residual arcs | player bullets by weapon key (`SIG_HIT` in `combat.js`) |
+| `muzzleSig(kind, pos, dir, { right, col, k })` | per-weapon muzzle: `gat` a long tongue, `shot` a wide fan and a red hull, `rifle` a cross flash and a brass casing, `en` a coloured bloom without casings, `rail` a ring with vented sparks, `missile` a back-blast | `weaponTick` bullet branch (`MZ_SIG` by key), railgun, missile pods |
+| `chips(pos, dir, n, color)` | lit armour flakes in the target's colour plus sparks | hits of 18+ damage (`hitReact`) |
+| recoil tilt | a hit tips the body away from the shot for a moment (visual only: applied after `update`, removed at the start of the next fx frame) | every non-huge enemy (`hitReact` / `flinch` / `unflinch`) |
+| `scar(pos, n, r)` / `crater(pos, r)` / `hole(..., life)` | soot splash on walls, a crater with a lit rim on the ground (15 min); player bullet holes on walls stay 5 min | `explodeAt` size >= 0.7 (`blastScars`: ground crater when it touched the ground, up to two walls within reach); `clearMarks()` on `clearWorld` |
+| part breakup | a destroyed boss part comes off as charred chunks (`breakup`) instead of just vanishing | colossus pods, behemoth parts, armoured train cars |
+| `flicker(root, sev)` | glow materials of a mech below 35% stutter and dim | `mechTick` (mechs only: some enemies keep references to their glow materials) |
+| heat haze | shimmer over lava near the player, burning ground (`G.fires`) and furnaces | `heatSources()` every 0.15 s in `fxFrame` |
+| learned wind-ups | the wind-up glow peaks when the attack actually fires: the length of each kind's wind-up is averaged as it happens (`WIND_LEARN`) | `enemyFx` |
+| weather on models | `WEAR_WX` (kit.js): wet darkens and makes armour glossy, snow settles on up-facing surfaces, dust coats the lower half; set per environment by `wearWeather()` in `applyEnv` | every kit model |
+| per-mission grade | `GRADES` in `post.js`: saturation, contrast, temperature, tint and a tinted shadow lift per environment, on top of the sky split tone (`atmo.envKey`) | all missions |
+| boss kill cam | when the last boss falls the camera swings round the wreck for 2.6 s (real time), letterboxed, with an impact frame | `killCam()` / `killCamera()` in `main.js` |
+| HUD | new locks spin in and snap tight, the primary lock breathes; a cross bursts where a target dies (gold for bosses and 3000+ HP); red arcs round the centre point to where damage came from | `hudMarks()` in `main.js`, `#kmarks` / `#hdirs` / `#kbars` in `index.html` |
+
+Lab recipes: `sigs`, `muzzles`, `chips`, `scars`, `flicker`, `wet`, `snowy`, `dusty`.
+
 ## Controls
 
 | Input | Action |

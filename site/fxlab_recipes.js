@@ -15,7 +15,8 @@
 //   L.light(pos, color, intensity, dist, life) = fx.flash
 // Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
 
-const CAT = { weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], tele: ['预警 / 受损 / 出场 / 镜头', 'Telegraphs, damage, arrivals, camera'], proto: ['新特效试稿', 'Prototypes'] };
+import { WEAR_WX } from './kit.js';
+const CAT = { sig: ['武器特征 / 受击 / 痕迹 / 天气', 'Signatures, hits, scars, weather'], weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], tele: ['预警 / 受损 / 出场 / 镜头', 'Telegraphs, damage, arrivals, camera'], proto: ['新特效试稿', 'Prototypes'] };
 export { CAT };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -377,4 +378,48 @@ export const RECIPES = [
       L.at(0.9, () => L.fx.kickAb(1.1));
       L.at(1.7, () => L.fx.kickSplit(1));
     } },
+  // ---- round 5: weapon signatures, hit reactions, scars, failing lights, weather on the armour
+  { id: 'sigs', name: '命中特征 · 五类武器', en: 'Hit signatures', cat: 'sig', dur: 2.8,
+    play(L) {
+      const S = [['kin', 0xffd27a], ['en', 0xff3050], ['ice', 0x9fe8ff], ['acid', 0x90ff30], ['elec', 0x7fe8ff]], up = L.V(0, 1, 0);
+      S.forEach(([sig, col], i) => {
+        const g = L.V(5 + (i - 2) * 3.2, 0, 2.5 + (i - 2) * 2.3);
+        for (let t = 0.1 + i * 0.05; t < 1.6; t += 0.32) L.at(t, () => {
+          const mp = L.muzzle('R'), tg = g.clone(); tg.x += rnd(-0.3, 0.3); tg.z += rnd(-0.3, 0.3);
+          L.shot({ from: mp, to: tg, speed: 260, color: col, w: 0.2, len: 6, onHit: (p, d) => { L.fx.surfHit(p, up, 'concrete', { k: 1 }); L.fx.hitSig(sig, p, up, { v: L.V(d.x * 200, d.y * 200, d.z * 200), col }); } });
+        });
+      });
+    } },
+  { id: 'muzzles', name: '枪口特征 · 加特林 / 霰弹 / 步枪 / 能量 / 磁轨 / 导弹', en: 'Muzzle signatures', cat: 'sig', dur: 3,
+    play(L) {
+      const K = [['gat', 0.0, 0.7], ['shot', 0.85, 0.86], ['rifle', 1.1, 1.5], ['en', 1.65, 2.0], ['rail', 2.15, 2.16], ['missile', 2.45, 2.46]];
+      for (const [k, t0, t1] of K) for (let t = t0; t <= t1; t += k === 'gat' ? 0.06 : 0.2) L.at(t, () => {
+        const mp = L.muzzle('R'), d = L.dir(mp, L.T[1]); L.fx.muzzle(mp, d, 0xffd27a, k === 'shot' ? 1.9 : k === 'gat' ? 0.9 : 1.1);
+        L.fx.muzzleSig(k, mp, d, { right: L.V(-d.z, 0, d.x), col: k === 'en' ? 0xff3050 : 0xffc060, k: 1 });
+      });
+    } },
+  { id: 'chips', name: '受击装甲碎片', en: 'Armour chips', cat: 'sig', dur: 2.4,
+    play(L) { [0.1, 0.5, 0.9, 1.3].forEach((t, i) => L.at(t, () => { const p = L.T[i % 3].clone(), d = L.dir(L.caster, p).negate(); L.fx.chips(p, d, 3 + i, [0x8a8f96, 0x5a6a4a, 0x9a4030][i % 3]); L.fx.explosion(p, 0.3); })); } },
+  { id: 'scars', name: '弹坑 · 墙面焦痕', en: 'Craters & wall soot', cat: 'sig', dur: 4,
+    play(L) {
+      const wall = new L.THREE.Mesh(new L.THREE.BoxGeometry(14, 8, 1), new L.THREE.MeshStandardMaterial({ color: 0x8e8a84, roughness: 0.9 }));
+      wall.position.set(9, 4, -4); wall.castShadow = wall.receiveShadow = true; L.add(wall);
+      L.at(0.2, () => { const p = L.V(7, 1.2, -3.2); L.fx.explosion(p, 1.2); L.fx.scar(L.V(7, 1.6, -3.49), L.V(0, 0, 1), 2.4); L.fx.crater(L.V(7, 0, -1.6), 2.2); });
+      L.at(1.0, () => { const p = L.V(2, 0.4, 6); L.fx.explosion(p, 1.6); L.fx.crater(L.V(2, 0, 6), 2.9); });
+      L.at(1.6, () => { const p = L.V(11, 3.5, -3.2); L.fx.explosion(p, 0.8); L.fx.scar(L.V(11, 3.5, -3.49), L.V(0, 0, 1), 1.6); });
+      for (let t = 2; t < 3.4; t += 0.08) L.at(t, () => { const p = L.V(rnd(4, 14), rnd(0.8, 6.5), -3.49); L.fx.hole(p, L.V(0, 0, 1), 0.7, 300); });
+    } },
+  { id: 'flicker', name: '机甲重伤 · 灯光闪烁', en: 'Failing lights', cat: 'sig', dur: 3,
+    play(L) {
+      const m = L.mech(L.F.clone(), -0.6);
+      L.tick(0, 3, (k, dt) => { m.root.updateMatrixWorld(true); L.fx.flicker(m.root, 0.3 + 0.7 * k); L.fx.damaged(L.F.clone().setY(3.4), 0.5 + 0.5 * k, 1.5, dt); });
+    } },
+  ...[['wet', '雨湿装甲', 'Wet armour', [0.9, 0, 0]], ['snowy', '积雪装甲', 'Snow on armour', [0, 0.9, 0]], ['dusty', '沙尘装甲', 'Dusty armour', [0, 0, 0.85]]].map(([id, zh, en, w]) => ({
+    id, name: zh, en, cat: 'sig', dur: 3,
+    play(L) {
+      L.mech(L.F.clone(), -0.6); L.prop('E_Walker', L.V(1, 0, 8));
+      L.at(0, () => { WEAR_WX.value.x = w[0]; WEAR_WX.value.y = w[1]; WEAR_WX.value.z = w[2]; });
+      L.tick(0, 3, (k, dt, t) => { WEAR_WX.value.w = t; });
+      L.at(2.95, () => { WEAR_WX.value.set(0, 0, 0, 0); });
+    } })),
 ];

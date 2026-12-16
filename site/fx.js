@@ -148,14 +148,43 @@ const markTex = (() => {
   g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 })();
+// blast scars, alpha-blended like markTex. left tile: soot splash for walls; right tile: crater (churned apron, a raised
+// rim lit on one side and a shaded bowl, so it reads as a dent; placed with its lit side toward the sun)
+const scarTex = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  let sd = 11; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  let cx = 64; const cy = 64;
+  let gr = g.createRadialGradient(cx, cy, 0, cx, cy, 60); gr.addColorStop(0, 'rgba(8,7,6,0.9)'); gr.addColorStop(0.35, 'rgba(14,12,10,0.66)'); gr.addColorStop(0.7, 'rgba(24,21,18,0.24)'); gr.addColorStop(1, 'rgba(30,26,22,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.lineCap = 'round';
+  for (let i = 0; i < 44; i++) {
+    const a = r() * 6.283, d0 = 8 + r() * 14, L = 18 + r() * 34, d1 = Math.min(62, d0 + L);
+    g.strokeStyle = 'rgba(10,9,8,' + (0.16 + r() * 0.3) + ')'; g.lineWidth = 1.5 + r() * 4;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0); g.lineTo(cx + Math.cos(a) * d1, cy + Math.sin(a) * d1); g.stroke();
+  }
+  cx = 192;
+  gr = g.createRadialGradient(cx, cy, 18, cx, cy, 62); gr.addColorStop(0, 'rgba(46,41,36,0)'); gr.addColorStop(0.45, 'rgba(52,47,41,0.5)'); gr.addColorStop(1, 'rgba(52,47,41,0)');
+  g.fillStyle = gr; g.fillRect(128, 0, 128, 128);
+  for (let i = 0; i < 80; i++) {
+    const a = r() * 6.283, d = 32 + r() * 28, s = 0.8 + r() * 3, v = r() < 0.55 ? 26 + r() * 30 : 120 + r() * 70;
+    g.fillStyle = 'rgba(' + (v | 0) + ',' + ((v * 0.95) | 0) + ',' + ((v * 0.88) | 0) + ',' + (0.3 + r() * 0.45) + ')';
+    g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, s, 0, 6.283); g.fill();
+  }
+  g.lineWidth = 7; g.strokeStyle = 'rgba(196,188,176,0.6)'; g.beginPath(); g.arc(cx, cy, 28, Math.PI * 0.85, Math.PI * 1.9); g.stroke();
+  g.strokeStyle = 'rgba(18,16,14,0.6)'; g.beginPath(); g.arc(cx, cy, 28, Math.PI * -0.1, Math.PI * 0.85); g.stroke();
+  gr = g.createLinearGradient(cx - 22, cy - 22, cx + 22, cy + 22); gr.addColorStop(0, 'rgba(12,10,9,0.88)'); gr.addColorStop(1, 'rgba(86,78,70,0.62)');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 25, 0, 6.283); g.fill();
+  gr = g.createRadialGradient(cx, cy, 0, cx, cy, 15); gr.addColorStop(0, 'rgba(6,5,4,0.95)'); gr.addColorStop(1, 'rgba(6,5,4,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 15, 0, 6.283); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
 const _z0 = new THREE.Vector3(0, 0, 1);
 // uLum dims the (unlit) marks with the scene light so pale chips do not glow at night
-function makeMarks(cap) {
+function makeMarks(cap, tex = markTex) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const aT = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), aF = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
   geo.setAttribute('aT', aT); geo.setAttribute('aF', aF);
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: markTex }, uFogN: { value: 1e4 }, uFogF: { value: 2e4 }, uLum: { value: 1 } },
+    uniforms: { map: { value: tex }, uFogN: { value: 1e4 }, uFogF: { value: 2e4 }, uLum: { value: 1 } },
     vertexShader: `attribute vec4 aT; attribute float aF; uniform float uFogN, uFogF; varying vec2 vUv; varying vec3 vTint; varying float vF;
       void main(){ vUv = vec2((uv.x + aT.x) * 0.5, uv.y); vTint = aT.yzw; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vF = aF * (1.0 - smoothstep(uFogN, uFogF, length(mv.xyz))); gl_Position = projectionMatrix * mv; }`,
@@ -388,8 +417,8 @@ export class FX {
     this.embers.instanceMatrix = this.decals.instanceMatrix;   // same placements
     scene.add(this.embers);
     // bullet strikes on walls / floor and mech footprints (separate pools so a firefight does not wipe the trail)
-    this.holes = makeMarks(420); this.prints = makeMarks(260);
-    scene.add(this.holes.mesh, this.prints.mesh);
+    this.holes = makeMarks(420); this.prints = makeMarks(260); this.scars = makeMarks(140, scarTex);
+    scene.add(this.holes.mesh, this.prints.mesh, this.scars.mesh);
     this.heat = [];   // heat-haze sources left by explosions (read by main for the post pass)
     // debris: lit, shadow-casting chunks that tumble, bounce and trail smoke
     this.debCap = 260;
@@ -425,16 +454,19 @@ export class FX {
       this.lights.push({ l, t: 0, life: 1, i0: 0 });
     }
     this.trauma = 0;
+    this.q = coarse ? 0.65 : 1;   // effect budget: 1 = desktop, lower thins long-lived particles and drops the costly extras
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3();
   }
 
   // ---------------- particles
   emit(sys, o) {
+    if (this.q < 1 && !o.keep && (o.life || 0.5) > 0.18 && Math.random() > this.q) return;   // budget: thin the long-lived ones, keep per-frame glows whole
     const S = sys === 'smoke' ? this.smk : this.add;
     const p = S.P[S.next]; S.next = (S.next + 1) % S.cap;
     p.alive = true; p.t = 0; p.delay = o.delay || 0;
     p.x = o.x; p.y = o.y; p.z = o.z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0;
     p.life = o.life || 0.5; p.s0 = o.s0 ?? 1; p.s1 = o.s1 ?? p.s0;
+    if (this.q < 1 && sys === 'smoke' && p.life > 0.18) { const g = 1 + (1 - this.q) * 0.4; p.s0 *= g; p.s1 *= g; }   // fewer, slightly bigger puffs cover the same area
     _c0.set(o.c0 ?? 0xffffff); _c1.set(o.c1 ?? o.c0 ?? 0xffffff);
     p.r0 = _c0.r; p.g0 = _c0.g; p.b0 = _c0.b; p.r1 = _c1.r; p.g1 = _c1.g; p.b1 = _c1.b;
     p.a0 = o.a0 ?? 1; p.a1 = o.a1 ?? 0; p.drag = o.drag ?? 0; p.grav = o.grav ?? 0;
@@ -478,6 +510,7 @@ export class FX {
 
   // tumbling chunks; `hot` ones trail fire + smoke for their first second
   debris(pos, n, size = 1, speed = 14, hot = 0.35) {
+    if (this.q < 1) n = Math.round(n * (0.35 + 0.65 * this.q));
     for (let i = 0; i < n; i++) {
       let d = this.deb.length < this.debCap ? null : this.deb.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
       if (!d) { d = {}; this.deb.push(d); }
@@ -593,9 +626,9 @@ export class FX {
     M.aT.setXYZW(i, tile, tint.r, tint.g, tint.b); M.aT.needsUpdate = true;
     M.age[i] = 0; M.life[i] = life; M.str[i] = str; M.mesh.count = Math.min(M.cap, M.n);
   }
-  hole(pos, n, size = 0.7) {
+  hole(pos, n, size = 0.7, life = 30) {
     const s = size * (0.8 + Math.random() * 0.45);
-    this.mark(this.holes, pos, n, s, s, 0, _c1.setRGB(1, 1, 1), 30);
+    this.mark(this.holes, pos, n, s, s, 0, _c1.setRGB(1, 1, 1), life);
     this.emit('add', { x: pos.x + n.x * 0.08, y: pos.y + n.y * 0.08, z: pos.z + n.z * 0.08, life: 0.5, s0: s * 0.55, s1: s * 0.2, c0: 0xff9040, c1: 0x6a1000, a0: 0.8 });   // glowing hot for a moment
     if (Math.random() < 0.5) this.emit('smoke', { x: pos.x + n.x * 0.3, y: pos.y + n.y * 0.3, z: pos.z + n.z * 0.3, vx: n.x * 1.2, vy: n.y * 1.2 + 0.4, vz: n.z * 1.2, life: 0.9, s0: s * 0.8, s1: s * 2.6, c0: 0x9a948a, c1: 0xb0aaa0, a0: 0.4, drag: 2.2 });
   }
@@ -800,6 +833,7 @@ export class FX {
   }
   // expanding screen-space distortion ring (drawn by the atmosphere pass): R = final radius (m), s = push (m), w = band width (fraction of radius)
   shock(pos, R, o = {}) {
+    if (this.q < 0.5) return;
     if (this.shocks.length >= 8) this.shocks.shift();
     this.shocks.push({ x: pos.x, y: pos.y, z: pos.z, R, t: 0, life: o.life ?? 0.45, s: o.s ?? 0.3, w: o.w ?? 0.2 });
   }
@@ -879,6 +913,7 @@ export class FX {
     const p = m.pos, sc = m.scale || 1, T = m.n && m.n.M_Torso;
     const f = m.hp / m.maxHp;
     if (T && f < 0.4) { _t4c.setFromMatrixPosition(T.matrixWorld); this.damaged(_t4c, (0.4 - f) / 0.4, 1.5 * sc, dt); }
+    if (f < 0.35) this.flicker(m.root, (0.35 - f) / 0.35); else if (m.root.userData.flk) this.flicker(m.root, 0);
     const E = this.env; if (!E) return;
     const gy = E.ground(p.x, p.z, p.y + 1), W = E.water, wy = W && W.on ? W.y : -1e9, sp = Math.hypot(m.vel.x, m.vel.z);
     if (wy > gy - 0.2 && p.y < wy + 5 * sc) {   // in or just above the water: ripples, a bow spray, mist
@@ -918,7 +953,7 @@ export class FX {
   }
   // afterimage of a model where it stands now (its last rendered pose). o: color, life, a
   ghost(root, o = {}) {
-    if (!root) return;
+    if (!root || (this.q < 0.5 && !o.must)) return;
     const H = this.ghosts.find((g) => !g.m.visible) || this.ghosts.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
     const list = this._gl; list.length = 0; let nv = 0, ni = 0, noN = false;
     root.traverseVisible((ob) => {
@@ -988,6 +1023,145 @@ export class FX {
       if (k >= 1) { H.m.visible = false; continue; }
       const U = H.m.material.uniforms; U.uA.value = H.a0 * (1 - k) * (1 - k); U.uT.value = this.time;
     }
+  }
+
+  // ---------------- round 5: budget, weapon signatures, hit reactions, scars, failing lights
+  setQuality(k) { this.q = Math.max(0.2, Math.min(1, +k || 1)); }
+  stats() {
+    return { add: this.add.geo.instanceCount, smoke: this.smk.geo.instanceCount, streaks: this.streakMesh.count, debris: this.deb.length, chunks: this.chunks.length,
+      ghosts: this.ghosts.filter((g) => g.m.visible).length, shocks: this.shocks.length, lights: this.lights.filter((l) => l.l.intensity > 0).length, q: this.q };
+  }
+  // what a weapon leaves on what it hits, on top of the surface reaction. sig: kin (ricochets off walls, a metal ping
+  // on armour) | en (a molten spot that glows and cools, drips) | ice (frost crystals that cling) | acid (bubbling,
+  // fuming, dripping) | elec (arcs that keep crawling over the spot). n = surface normal, v = shot velocity, ent = hit a body
+  hitSig(sig, pos, n, o = {}) {
+    const R = Math.random, rn = (a) => (R() - 0.5) * a, ent = !!o.ent, col = o.col ?? 0xffd27a;
+    const x = pos.x + n.x * 0.06, y = pos.y + n.y * 0.06, z = pos.z + n.z * 0.06;
+    if (sig === 'kin') {
+      if (!ent && o.v && R() < 0.4) {   // ricochet: a tracer skips off at a glancing angle
+        const vl = o.v.length() || 1, vx = o.v.x / vl, vy = o.v.y / vl, vz = o.v.z / vl, dn = vx * n.x + vy * n.y + vz * n.z;
+        _t4a.set(vx - 2 * dn * n.x + rn(0.5), vy - 2 * dn * n.y + rn(0.4) + 0.15, vz - 2 * dn * n.z + rn(0.5)).normalize();
+        this.streak(_t4b.set(x, y, z), _t4c.set(x + _t4a.x * 3.4, y + _t4a.y * 3.4, z + _t4a.z * 3.4), 0.09, 0xffe2a8, 0.07);
+        this.emit('add', { x, y, z, vx: _t4a.x * 34, vy: _t4a.y * 34, vz: _t4a.z * 34, life: 0.14, s0: 0.22, s1: 0.08, c0: 0xfff0c8, c1: 0xff8030, drag: 1 });
+      }
+      if (ent) { this.sparks(pos, n, 3, 0xfff4d0, 22, 0.45, 0.16, 0.13); this.emit('add', { x, y, z, life: 0.04, s0: 0.9, c0: 0xffffff, a0: 0.8 }); }
+    } else if (sig === 'en') {
+      this.emit('add', { x, y, z, life: ent ? 0.5 : 1.3, s0: 0.62, s1: 0.22, c0: 0xffe2a0, c1: 0x5a0e02, a0: 0.95, a1: 0, keep: true });   // molten spot cooling
+      this.emit('add', { x, y, z, life: 0.1, s0: 1.4, s1: 0.5, c0: col, c1: col, a0: 0.8 });
+      if (R() < 0.55) this.emit('add', { x, y, z, vx: n.x * 1.5 + rn(1), vy: n.y * 1.5 + 0.5, vz: n.z * 1.5 + rn(1), grav: 15, drag: 0.4, life: 0.55 + R() * 0.3, s0: 0.14, s1: 0.06, c0: 0xffc060, c1: 0xff3a08 });
+      if (!ent && R() < 0.5) this.emit('smoke', { x, y, z, vx: n.x * 0.6, vy: 0.9, vz: n.z * 0.6, life: 0.9, s0: 0.3, s1: 1.2, c0: 0x4e4844, c1: 0x6e6862, a0: 0.3, drag: 1.4 });
+    } else if (sig === 'ice') {
+      for (let i = 0; i < 4; i++) this.emit('add', { x: x + rn(0.5), y: y + rn(0.5), z: z + rn(0.5), life: 0.9 + R() * 0.6, s0: 0.2 + R() * 0.12, s1: 0.05, c0: 0xf0fcff, c1: 0x8fd8ff, a0: 0.9, a1: 0 });
+      this.emit('smoke', { x, y, z, vx: n.x * 0.8, vy: 0.3, vz: n.z * 0.8, life: 1, s0: 0.5, s1: 1.8, c0: 0xeaf8ff, a0: 0.4, drag: 2 });
+      if (!ent && n.y > 0.7 && R() < 0.4) this.shards(_t4a.set(pos.x, pos.y, pos.z), { kind: 'ice', n: 2, r: 0.4, h: 0.6, lean: 0.7, life: 2.4 });
+    } else if (sig === 'acid') {
+      for (let i = 0; i < 4; i++) this.emit('add', { delay: i * 0.16, x: x + rn(0.6), y: y + rn(0.3), z: z + rn(0.6), vy: 0.6, life: 0.3, s0: 0.12, s1: 0.32, c0: 0xc8ff60, c1: 0x5a9a10, a0: 0.85, a1: 0 });   // bubbles popping
+      this.emit('smoke', { delay: 0.05, x, y, z, vx: n.x * 0.5, vy: 1.2, vz: n.z * 0.5, life: 1.4, s0: 0.4, s1: 1.9, c0: 0x9ac850, c1: 0x6a7a48, a0: 0.34, drag: 1.2 });
+      if (R() < 0.6) this.emit('add', { x, y, z, vx: rn(0.6), vy: -0.4, vz: rn(0.6), grav: 9, life: 0.7, s0: 0.12, s1: 0.06, c0: 0xb0ff40, c1: 0x407010 });
+    } else if (sig === 'elec') {
+      const p = pos.clone();
+      for (let k = 0; k < 3; k++) this.later(0.04 + k * 0.1 + R() * 0.05, () => this.arcAt(p, 0.6 + R() * 0.5, 0x9fd8ff));
+      this.emit('add', { x, y, z, life: 0.08, s0: 1.2, c0: 0xc8ecff, a0: 0.8 });
+    }
+  }
+  // a short crawling spark (no flash light), r = reach
+  arcAt(p, r, color = 0x9fd8ff) {
+    const j = () => (Math.random() - 0.5) * 2 * r;
+    const pts = boltPath(_t4a.set(p.x + j(), p.y + j(), p.z + j()), _t4b.set(p.x + j(), p.y + j(), p.z + j()), r * 0.4, 2);
+    for (let i = 1; i < pts.length; i++) { this.streak(pts[i - 1], pts[i], 0.05, color, 0.06); this.streak(pts[i - 1], pts[i], 0.16, 0x2a4a88, 0.06); }
+  }
+  // how a gun fires, on top of fx.muzzle. kind: gat (a long flame tongue, vents, a stream of casings) | shot (a cone of
+  // short flames, a thick smoke puff) | rifle (casings, a wisp) | en (a soft ring, no smoke) | rail (ring, distortion,
+  // vented heat) | missile (backblast). o: right (unit vector to eject casings to), col, k (size)
+  muzzleSig(kind, pos, dir, o = {}) {
+    const R = Math.random, rn = (a) => (R() - 0.5) * a, k = o.k ?? 1, col = o.col ?? 0xffc060;
+    if (kind === 'gat') {
+      const L = 1.4 + R() * 1.2;
+      this.streak(pos, _t4a.copy(pos).addScaledVector(dir, L), 0.55 * k, col, 0);
+      this.streak(pos, _t4a.copy(pos).addScaledVector(dir, L * 0.55), 0.18 * k, 0xfff4d8, 0);
+      if (R() < 0.5) this.casing(pos, dir, o.right, 0.7);
+      if (R() < 0.12) this.emit('smoke', { x: pos.x, y: pos.y, z: pos.z, vx: dir.x * 2, vy: 0.8, vz: dir.z * 2, life: 0.8, s0: 0.4, s1: 1.6, c0: 0x8a8680, a0: 0.22, drag: 2 });
+    } else if (kind === 'shot') {
+      for (let i = 0; i < 6; i++) {
+        _t4a.set(dir.x + rn(0.5), dir.y + rn(0.35), dir.z + rn(0.5)).normalize();
+        this.streak(pos, _t4b.copy(pos).addScaledVector(_t4a, 1 + R() * 1.1), 0.3 * k, col, 0);
+      }
+      for (let i = 0; i < 3; i++) this.emit('smoke', { x: pos.x + dir.x * (0.6 + i * 0.6), y: pos.y + dir.y * (0.6 + i * 0.6), z: pos.z + dir.z * (0.6 + i * 0.6), vx: dir.x * (5 - i) + rn(1.5), vy: 0.6 + rn(1), vz: dir.z * (5 - i) + rn(1.5),
+        life: 0.9 + R() * 0.5, s0: 0.7, s1: 2.6, c0: 0xa09a90, c1: 0x8a8680, a0: 0.38, drag: 3 });
+      this.casing(pos, dir, o.right, 1.25, 0x9a2a1a);
+    } else if (kind === 'rifle') {
+      this.casing(pos, dir, o.right, 0.85);
+      if (R() < 0.3) this.emit('smoke', { x: pos.x, y: pos.y, z: pos.z, vx: dir.x * 2.5, vy: 0.5, vz: dir.z * 2.5, life: 0.6, s0: 0.25, s1: 1.1, c0: 0x9a958c, a0: 0.22, drag: 2.5 });
+    } else if (kind === 'en') {
+      this.ring(_t4a.copy(pos).addScaledVector(dir, 0.6), dir, 0.15, 1.1 * k, 0.14, col);
+      this.emit('add', { x: pos.x, y: pos.y, z: pos.z, life: 0.09, s0: 1.5 * k, s1: 0.6, c0: 0xffffff, c1: col, a0: 0.75 });
+    } else if (kind === 'rail') {
+      this.shock(_t4a.copy(pos).addScaledVector(dir, 1.2), 5 + 5 * k, { life: 0.25, s: 0.1 + 0.1 * k, w: 0.3 });
+      for (let i = 0; i < 4; i++) this.emit('smoke', { x: pos.x, y: pos.y, z: pos.z, vx: rn(5) - dir.x * 2, vy: 1.5 + R() * 2, vz: rn(5) - dir.z * 2, life: 0.9, s0: 0.4, s1: 1.8, c0: 0xd8d0ec, a0: 0.3, drag: 2.5 });
+    } else if (kind === 'missile') {
+      for (let i = 0; i < 3; i++) this.emit('smoke', { x: pos.x - dir.x * 0.6, y: pos.y - dir.y * 0.6, z: pos.z - dir.z * 0.6, vx: -dir.x * (6 + R() * 4) + rn(2), vy: -dir.y * 3 + rn(1.5), vz: -dir.z * (6 + R() * 4) + rn(2),
+        life: 0.8 + R() * 0.4, s0: 0.6, s1: 2.4, c0: 0xd0ccc4, c1: 0xa8a49c, a0: 0.4, drag: 2.6 });
+      this.emit('add', { x: pos.x - dir.x * 0.5, y: pos.y - dir.y * 0.5, z: pos.z - dir.z * 0.5, life: 0.07, s0: 1.4, c0: 0xffd8a0, a0: 0.8 });
+    }
+  }
+  // a spent case flicked out of the breech: brass (or a red shotgun hull), lit, bounces. Uses at most 40% of the debris pool.
+  casing(pos, dir, right, s = 1, color = 0xc8a040) {
+    if (this.deb.length > this.debCap * 0.4 || this.q < 0.5) return;
+    let rx = right ? right.x : -dir.z, rz = right ? right.z : dir.x; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
+    const v = 3 + Math.random() * 2.5;
+    _c0.set(color);
+    this.deb.push({ x: pos.x - dir.x * 0.8 + rx * 0.4, y: pos.y + 0.25, z: pos.z - dir.z * 0.8 + rz * 0.4, vx: rx * v + (Math.random() - 0.5), vy: 3 + Math.random() * 2.5, vz: rz * v + (Math.random() - 0.5),
+      rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - 0.5) * 30, wy: (Math.random() - 0.5) * 30, wz: (Math.random() - 0.5) * 30,
+      s: 0.13 * s, t: 0, life: 1.4 + Math.random() * 0.6, hot: false, rest: false, r: _c0.r * 0.9, g: _c0.g * 0.9, b: _c0.b * 0.9 });
+  }
+  // armour flakes knocked off by a heavy hit: small lit chips in the target's own colour, a spark or two. dir = away from the shot
+  chips(pos, dir, n, color = 0x8a8f96) {
+    if (this.q < 1) n = Math.max(1, Math.round(n * this.q));
+    _c0.set(color);
+    for (let i = 0; i < n; i++) {
+      let d = this.deb.length < this.debCap ? null : this.deb.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+      if (!d) { d = {}; this.deb.push(d); }
+      const v = 6 + Math.random() * 7;
+      d.x = pos.x; d.y = pos.y; d.z = pos.z;
+      d.vx = dir.x * v + (Math.random() - 0.5) * 6; d.vy = Math.abs(dir.y) * v + 2 + Math.random() * 4; d.vz = dir.z * v + (Math.random() - 0.5) * 6;
+      d.rx = Math.random() * 6; d.ry = Math.random() * 6; d.rz = Math.random() * 6; d.wx = (Math.random() - 0.5) * 22; d.wy = (Math.random() - 0.5) * 22; d.wz = (Math.random() - 0.5) * 22;
+      d.s = 0.16 + Math.random() * 0.2; d.t = 0; d.life = 2 + Math.random(); d.hot = false; d.rest = false;
+      const g = 0.75 + Math.random() * 0.35; d.r = _c0.r * g; d.g = _c0.g * g; d.b = _c0.b * g;
+    }
+    this.sparks(pos, dir, 2, 0xfff0c0, 16, 0.6, 0.2, 0.15);
+  }
+  // soot splash on a wall (n = face normal) and a crater in the ground. Both last the whole sortie (clearMarks resets them).
+  scar(pos, n, r) { this.mark(this.scars, pos, n, r * 2, r * 2, 0, _c1.setRGB(1, 1, 1), 900, null, 0.9); }
+  crater(pos, r) {
+    const L = this.lightRefs, d = L && L.dir;
+    const yaw = d ? Math.atan2(d.x, d.z) + 2.4 : Math.random() * 6.283;   // the lit rim and wall face the sun
+    this.mark(this.scars, pos, _up0, r * 2, r * 2, 1, _c1.setRGB(1, 1, 1), 900, yaw, 1);
+  }
+  clearMarks() {
+    for (const M of [this.holes, this.prints, this.scars]) { M.n = 0; M.mesh.count = 0; }
+    this.decalN = 0; this.decals.count = this.embers.count = 0;
+  }
+  // failing lights on a badly hurt mech: its glow materials (cloned once per model) stutter and drop out. sev 0..1, 0 restores
+  flicker(root, sev) {
+    if (!root) return;
+    let F = root.userData.flk;
+    if (!F) {
+      if (sev <= 0) return;
+      F = root.userData.flk = { list: [], t: -1, k: 1 };
+      const own = new Map();
+      root.traverse((ob) => {
+        const m = ob.material; if (!ob.isMesh || !m || Array.isArray(m) || !m.userData.glow || !m.emissive) return;
+        let c = own.get(m);
+        if (!c) { c = m.clone(); own.set(m, c); F.list.push({ m: c, e: m.emissiveIntensity, col: m.color ? m.color.clone() : null }); }
+        ob.material = c;
+      });
+    }
+    if (!F.list.length) return;
+    if (this.time - F.t > 0.055) {
+      F.t = this.time; const r = Math.random();
+      F.k = sev <= 0 ? 1 : r < 0.1 + 0.4 * sev ? 0.04 + Math.random() * 0.18 : r < 0.45 ? 0.55 + Math.random() * 0.3 : 1;
+    }
+    for (const L of F.list) { L.m.emissiveIntensity = L.e * F.k; if (L.col) L.m.color.copy(L.col).multiplyScalar(0.35 + 0.65 * F.k); }
   }
 
   // run fn after t seconds of effect time (secondary explosions in a breakup)
@@ -1077,7 +1251,7 @@ export class FX {
     });
     if (!parts.length) return;
     parts.sort((x, y) => y.rad - x.rad);
-    const N = Math.min(parts.length, o.n ?? 20), pw = o.power ?? 1, gy = o.gy ?? 0;
+    const N = Math.min(parts.length, Math.max(3, Math.round((o.n ?? 20) * (0.45 + 0.55 * this.q)))), pw = o.power ?? 1, gy = o.gy ?? 0;
     const cx = parts.reduce((a, p) => a + p.p.x, 0) / parts.length, cy = parts.reduce((a, p) => a + p.p.y, 0) / parts.length, cz = parts.reduce((a, p) => a + p.p.z, 0) / parts.length;
     const mats = new Map();
     for (let i = 0; i < N; i++) {
@@ -1263,7 +1437,7 @@ export class FX {
     if (hot) { this.embers.instanceColor.needsUpdate = true; this.embers.material.uniforms.uT.value = this.time; }
     for (let i = this.heat.length - 1; i >= 0; i--) { const h = this.heat[i]; h.t += dt; if (h.t >= h.life) this.heat.splice(i, 1); }
     const fog = this.scene.fog;
-    for (const M of [this.holes, this.prints]) {
+    for (const M of [this.holes, this.prints, this.scars]) {
       if (!M.mesh.count) continue;
       const F = M.aF.array;
       for (let i = 0; i < M.mesh.count; i++) { const a = (M.age[i] += dt); F[i] = M.str[i] * Math.min(1, a * 10) * (1 - Math.min(1, Math.max(0, (a - M.life[i]) / 6))); }

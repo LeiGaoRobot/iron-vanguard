@@ -2,7 +2,7 @@
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
-import { cloneKit, nodes, find, recolor } from './kit.js';
+import { cloneKit, nodes, find, recolor, WEAR_WX } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
 
@@ -211,6 +211,7 @@ function dealDamage(ent, dmg, team, at, label) {
   if (!Number.isFinite(dmg)) { nanHit(ent, dmg, label || G.curLabel); return; }   // a NaN hit would leave hp NaN: the enemy can never die and the wave never ends
   ent.hit(dmg, at, label || G.curLabel);
   if (dmg >= 4) hitFlash(ent.kind === 'cpart' ? ent.owner : ent);
+  if (team === 'P' && at && dmg >= 6) hitReact(ent, at, dmg);
   if (team === 'P' && !ent.isBarrel && G.lgroups.length && (label || G.curLabel) !== 'link') { const h = ent.kind === 'cpart' ? ent.owner : ent; if (h.linkG && h.linkG.t > 0 && !isAlly(label || G.curLabel)) linkShare(h, dmg, h.linkG); }
   if (team === 'P' && !ent.isBarrel && !isAlly(label || G.curLabel)) { if (!turncoat(label || G.curLabel)) G.stats.hits++; G.stats.dmgDealt += dmg; G.hud.hit = 0.14; if (G.od && !(G.od.t > 0) && !ent.isCore) G.od.k = Math.min(1, G.od.k + dmg / OD.fill * (G.odGain || 1)); }
 }
@@ -265,7 +266,7 @@ function damagePlayer(dmg, src, label) {
   }
   G.dmgLog = G.dmgLog || {}; G.dmgLog[label || '?'] = (G.dmgLog[label || '?'] || 0) + d;
   p.hit(d); G.stats.dmgTaken += d; if (p.frame.nanite) G.nanBank = Math.min(p.maxHp * 0.25, (G.nanBank || 0) + d * p.frame.nanite); if (G.salv) salvHit(d); G.hud.hurt = Math.min(1, G.hud.hurt + d / 120); G.hurtAt = G.time;
-  if (src) G.hud.hurtDir = Math.atan2(src.x - p.pos.x, src.z - p.pos.z);
+  if (src) { G.hud.hurtDir = Math.atan2(src.x - p.pos.x, src.z - p.pos.z); G.hud.hurtN = (G.hud.hurtN || 0) + 1; G.hud.hurtK = d; }   // main draws a direction arc
   G.onPlayerHit && G.onPlayerHit(d);
 }
 
@@ -281,6 +282,7 @@ function hitBarrel(b, dmg) {
 // splash: team 'P' hurts enemies, 'E' hurts player, 'X' hurts everyone
 export function explodeAt(pos, radius, dmg, team, size = 1, color) {
   G.fx.explosion(pos, size, color);
+  if (size >= 0.7 && G.fx.scar) blastScars(pos, radius, size);
   if (G.cave) caveNoise(pos, Math.min(1.3, 0.25 + radius * 0.07), radius * 1.6 + 7);   // crystal caverns: blasts shake the stalactites
   if (pos.y < 2) G.fx.decal(pos, radius * 0.9);
   if (pos.y < 2 && size >= 1.5) G.fx.crack(new V3(pos.x, groundAt(pos.x, pos.z, pos.y + 0.5), pos.z), radius * 0.6, 0xff7a30, 0.9);
@@ -356,7 +358,7 @@ function unflash(e) { for (let i = HF.length - 1; i >= 0; i--) if (HF[i].e === e
 function updateHitFlash(dt) { for (let i = HF.length - 1; i >= 0; i--) { HF[i].t -= dt; if (HF[i].t <= 0 || !HF[i].e.alive) unflashAt(i); } }
 // bullet strikes leave a mark on static walls and the floor (normal = the nearest box face)
 const MARK_KINDS = new Set(['building', 'wall', 'pillar']), _mn = new THREE.Vector3();
-function wallMark(p, sol) {
+function wallMark(p, sol, life = 30) {
   if (!G.fx || !G.fx.hole) return;
   if (sol === 'floor') { if ((WATER.on && p.y < WATER.y + 0.2) || PLAT.R) return; _mn.set(0, 1, 0); }
   else {
@@ -365,7 +367,7 @@ function wallMark(p, sol) {
     let k = 0; for (let i = 1; i < 6; i++) if (d[i] < d[k]) k = i;
     _mn.set(0, 0, 0); _mn.setComponent(k >> 1, k & 1 ? 1 : -1);
   }
-  G.fx.hole(p, _mn);
+  G.fx.hole(p, _mn, 0.7, sol === 'floor' ? 30 : life);
 }
 // what a shot or blast lands on. The ground type comes from the loaded environment's footprint settings (strong, bluish
 // prints = snow; strong prints = sand / dust, tinted; none = metal platforms), ice from the traction, plus water and lava.
@@ -436,6 +438,8 @@ function impact0(s, at, ent) {
     if (s.chill && ent && ent.alive && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly) { chillAdd(ent.kind === 'cpart' ? ent.owner : ent, s.chill); fx.sparks(at, null, 3, 0xd8f6ff, 6, 0.8, 0.3, 0.2); }
     if (!ent && s.hitSolid && fx.surfHit) { const S = surfOf(at, s.hitSolid); fx.surfHit(at, S.n, S.surf, { k: Math.min(1.6, 0.7 + s.dmg / 60), col: S.col, wy: S.wy }); }
     else fx.sparks(at, _a.copy(s.v).normalize().multiplyScalar(-1), ent ? 6 : 4, s.team === 'P' ? 0xffd27a : 0xff7a50, 14, 0.8, 0.25, 0.22);
+    { const sg = s.team === 'P' && s.label ? SIG_HIT[s.label.slice(2)] : null;   // what this weapon leaves behind
+      if (sg && fx.hitSig && (ent || s.hitSolid)) fx.hitSig(sg, at, !ent ? surfOf(at, s.hitSolid).n : _a.copy(s.v).normalize().negate(), { ent: !!ent, v: s.v, col: s.color }); }
     fx.emit('add', { x: at.x, y: at.y, z: at.z, life: 0.08, s0: ent ? 1.4 : 0.9, c0: s.color });
     if (ent && ent.isPlayer) sfx('hurt');
     if (s.frostP && ent && ent.isPlayer) addPChill(s.frostP);
@@ -577,7 +581,7 @@ function updateShots(DT) {
       _c.copy(_a).addScaledVector(_d, w.t);
       if (s.bounce > 0 && w.solid.kind !== 'icewall' && w.solid.kind !== 'barrel') { ricochet(s, _c.clone(), w.solid); continue; }
       s.hitSolid = w.solid; impact(s, _c.clone(), null);
-      if (s.kind === 'bullet' || s.kind === 'ebullet') wallMark(_c, w.solid);
+      if (s.kind === 'bullet' || s.kind === 'ebullet') wallMark(_c, w.solid, s.team === 'P' ? 300 : 40);
       if (w.solid.isBarrel === undefined && w.solid.ref && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, s.dmg);
       if (w.solid.kind === 'icewall') hitIceWall(w.solid.ref, s.dmg, _c);
       if (w.solid.kind === 'mwall' && s.team === 'P') hitMasonWall(w.solid.ref, s.dmg, _c);
@@ -668,6 +672,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
         }
         if (n > 1 && me) fx.trauma = Math.min(1, fx.trauma + 0.12);
         fx.muzzle(mp, _d, d.chill ? 0x9fe8ff : isP ? 0xffd27a : 0xff8a50, n > 1 ? 1.9 : d.spinUp ? 0.9 : 1.1);
+        if (fx.muzzleSig) { const sd = slot === 'L' ? -1 : 1, ay = owner.aimYaw || 0; fx.muzzleSig(MZ_SIG[ws.key] || (n > 1 ? 'shot' : d.spinUp ? 'gat' : 'rifle'), mp, _d, { right: _mzR.set(Math.cos(ay) * sd, 0, -Math.sin(ay) * sd), col: isP ? d.color : 0xff8a50 }); }
         mslot.recoil = Math.min(0.5, (mslot.recoil || 0) + d.recoil);
         if (me) G.stats.shots += n;
         if (Math.random() < 0.6 || !d.spinUp) sfx(d.sfx, dist);
@@ -845,7 +850,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
       const wd = 0.4 + k * 1.1;
       fx.streak(mp, end, wd * 2.6, 0x6a2cff, 0.35);
       fx.streak(mp, end, wd, 0xf0e0ff, 0.25);
-      fx.ring(mp, _d, 0.3, 2 + k * 3, 0.3, 0xc890ff);
+      fx.ring(mp, _d, 0.3, 2 + k * 3, 0.3, 0xc890ff); if (fx.muzzleSig) fx.muzzleSig('rail', mp, _d, { k });
       fx.sparks(end, null, 20, 0xd0a0ff, 18, 1, 0.5, 0.35);
       fx.flash(mp, 0xb070ff, 30 * k + 6, 20, 0.2); fx.flash(end, 0xb070ff, 30 * k + 6, 20, 0.25);
       if (w.solid && w.solid !== 'floor' && w.solid.kind === 'barrel') hitBarrel(w.solid.ref, dmg);
@@ -961,7 +966,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
         const fwd = new V3(-Math.sin(owner.aimYaw), 0, -Math.cos(owner.aimYaw));
         const v = fwd.multiplyScalar(26).add(new V3((Math.random() - 0.5) * 10, 14 + Math.random() * 6, (Math.random() - 0.5) * 10));
         spawnShot({ p: mp, v, dmg: d.dmg * dmgMul, team, kind: 'missile', splash: d.splash, target: tg.length ? tg[i % tg.length] : null, aim, life: isP ? 4 : 6, maxSpeed: isP ? 95 : 62, turn: isP ? 5.5 : 1.9 });
-        fx.muzzle(mp, v.clone().normalize(), 0xffc070, 0.8);
+        fx.muzzle(mp, v.clone().normalize(), 0xffc070, 0.8); if (fx.muzzleSig) fx.muzzleSig('missile', mp, v.clone().normalize());
         owner.slots.S.recoil = 0.4;
         sfx('missile', dist);
       } });
@@ -2622,7 +2627,7 @@ export class Colossus {
     if (pt.hp > 0) return;
     pt.alive = false; pt.hp = 0;
     if (pt.key === 'core') { this.die(); return; }
-    G.fx.explosion(pt.c, 2.6); G.fx.flash(pt.c, 0xff8040, 60, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c));
+    G.fx.explosion(pt.c, 2.6); G.fx.flash(pt.c, 0xff8040, 60, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c)); partBreak(pt.node, pt.c);
     G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.5);
     if (pt.node) pt.node.visible = false;
     G.onHint && G.onHint(pt.key === 'podL' ? T_('导弹舱已摧毁') : T_('炮舱已摧毁'), 2);
@@ -2821,7 +2826,7 @@ export class Train {
     G.fx.explosion(pt.c, 2.4); G.fx.flash(pt.c, 0xff8040, 60, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c));
     G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.4);
     C.tilt = (Math.random() < 0.5 ? -1 : 1) * 0.06; C.wreck = true;
-    for (const nn of ['E_TGTurret', 'E_TMPod', 'E_TCHatchL', 'E_TCHatchR']) if (C.n[nn]) C.n[nn].visible = false;
+    for (const nn of ['E_TGTurret', 'E_TMPod', 'E_TCHatchL', 'E_TCHatchR']) if (C.n[nn]) { partBreak(C.n[nn], pt.c, 5); C.n[nn].visible = false; }
     G.onHint && G.onHint({ gun: T_('炮塔车已摧毁'), carrier: T_('无人机母车已摧毁'), missile: T_('导弹车已摧毁') }[pt.key], 2);
     if (this.parts.every((p) => p.key === 'loco' || !p.alive)) { this.phase = 2; G.onBossPhase && G.onBossPhase(this); }
   }
@@ -6637,6 +6642,7 @@ export class Behemoth {
     pt.alive = false; pt.hp = 0;
     if (pt.key === 'core') { this.die(); return; }
     G.fx.explosion(pt.c, 2.2); G.fx.flash(pt.c, 0xff8040, 50, 40, 0.4); sfx('bigboom', G.player.pos.distanceTo(pt.c)); G.fx.trauma = Math.min(1, (G.fx.trauma || 0) + 0.35);
+    partBreak(pt.node, pt.c);
     if (pt.node) pt.node.visible = false;
     if (pt.key === 'vent') { pt.burn = true; const nl = this.vents.filter((v) => v.alive).length; G.onBeast && G.onBeast('vent', nl); }
     else G.onHint && G.onHint(T_('甲板炮塔已摧毁'), 1.8);
@@ -12295,12 +12301,14 @@ const CHARGE_COL = { dazzler: 0xfff0c0, designator: 0xff3030, dribbler: 0xff5040
   shatterer: 0xff8a40, splitter: 0xff60c0, stalker: 0xff2020, swapper: 0xb070ff, swatter: 0xff5040 };
 const WIND_ST = new Set(['charge', 'wind', 'aim', 'lock', 'crouch', 'coil']);
 const SPAWN_SKIP = new Set(['dropship', 'burrower', 'eel', 'lurker', 'stalker', 'cruise', 'swarm', 'dummy', 'train', 'beast', 'colossus', 'leviathan', 'courier', 'tumor', 'jaillock', 'jailcell']);
-let _odWas = false, _spN = 0;
+let _odWas = false, _spN = 0, _hzT = -9;
 const _sfxc = new V3();
 function fxFrame() {
   const fx = G.fx; if (!fx) return;
   if (!fx.env) fx.env = { ground: groundAt, surf: floorSurf, water: WATER };
-  _spN = 0;
+  _spN = 0; WEAR_WX.value.w = G.time;
+  for (const e of G.enemies) if (e._flOn) unflinch(e);   // the recoil tilt is visual only: off before anything reads the pose
+  if (G.time - _hzT > 0.15 || G.time < _hzT) { _hzT = G.time; heatSources(); }
   const P = G.player; if (!P || !P.alive) { _odWas = false; return; }
   if (P.qbT > 0 || P.lungeT > 0) fx.kickBlur(0.32);
   const od = !!(G.od && G.od.t > 0);
@@ -12311,6 +12319,7 @@ function fxFrame() {
 export function spawnFx(list) { for (const e of list) if (e && !SPAWN_SKIP.has(e.kind) && !e.isObjective) e._spFx = 1; }
 function enemyFx(e, dt) {
   const fx = G.fx, hid = e.cloaked || (e.obj && !e.obj.visible) || e.st === 'under' || e.st === 'sleep';
+  if ((e._flx || e._flz) && e.alive && !e.dying) flinch(e, dt);
   if (e.kind === 'boss' && e._spFx === undefined && e.type !== 'shard') e._spFx = 2;
   if (e._spFx) {
     const kind = e._spFx; e._spFx = 0;
@@ -12325,11 +12334,99 @@ function enemyFx(e, dt) {
   if (hid || !e.c || e.mech) return;   // mechs smoke through Mech.update (fx.mechTick)
   if (WIND_ST.has(e.st) && !(e.kind === 'rammer' && e.st === 'charge')) {
     if (e._chS !== e.st) { e._chS = e.st; e._chT = 0; }
-    e._chT += dt; fx.charge(e.c, Math.max(0.6, (e.r || 1.5) * 0.55), CHARGE_COL[e.kind] ?? 0xff6040, Math.min(1, e._chT / 0.9));
-  } else e._chS = null;
+    e._chT += dt; fx.charge(e.c, Math.max(0.6, (e.r || 1.5) * 0.55), CHARGE_COL[e.kind] ?? 0xff6040, Math.min(1, e._chT / (WIND_LEARN[e.kind + e.st] || 0.9)));
+  } else {
+    if (e._chS && e._chT > 0.15 && e.alive && !e.dying && !(e.stunT > 0)) {   // learn how long this kind's wind-up really is, so the glow peaks as it fires
+      const key = e.kind + e._chS, o = WIND_LEARN[key], t = Math.max(0.25, Math.min(4, e._chT));
+      WIND_LEARN[key] = o ? o * 0.6 + t * 0.4 : t;
+    }
+    e._chS = null;
+  }
   if (e.kind !== 'dummy' && e.maxHp > 0 && e.hp < e.maxHp * 0.4) fx.damaged(e.c, (0.4 - e.hp / e.maxHp) / 0.4, Math.max(0.8, (e.r || 1.5) * 0.8), dt);
 }
 const _sfxa = new V3();
+// ---------------- round 5: weapon signatures, hit recoil and chips, blast scars, heat haze, learned wind-ups
+const WIND_LEARN = {};
+const SIG_HIT = { rifle: 'kin', gatling: 'kin', shotgun: 'kin', flak: 'kin', frag: 'kin', drill: 'kin', ricochet: 'kin', javelin: 'kin',
+  siphon: 'en', needler: 'en', cadence: 'en', halt: 'en', reverb: 'elec', cryo: 'ice', bubble: 'ice', acid: 'acid', isotope: 'acid' };
+const MZ_SIG = { siphon: 'en', needler: 'en', reverb: 'en', cadence: 'en', cryo: 'en', acid: 'en', isotope: 'en', bubble: 'en', splat: 'en', halt: 'en', ricochet: 'rifle', drill: 'rifle' };
+const _mzR = new V3(), _flQ = new THREE.Quaternion(), _flA = new V3(), _flD = new V3();
+const FLINCH = { k: 1.6, max: 0.2, back: 9 };
+const BIG_BODY = (h) => h.isColossus || h.isTrain || h.isBeast || h.isLev || h.isObjective || (h.maxHp || 0) >= 6000;
+function chipColor(h) {
+  const root = h.obj || (h.mech && h.mech.root); let col = 0x8a8f96, best = 0;
+  if (root) root.traverse((o) => {
+    const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || !m.color || m.userData.glow || m.transparent) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const r = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 0; if (r > best) { best = r; col = m.color.getHex(); }
+  });
+  return col;
+}
+// a body recoils away from the hit (a short tilt, visual only) and heavy hits knock armour flakes off it
+function hitReact(ent, at, dmg) {
+  const h = ent.kind === 'cpart' ? ent.owner : ent;
+  if (!h || h.isBarrel || h.isMine || h.isPlayer || h.isAlly || h.holo || !h.alive || h.dying) return;
+  const c = ent.c || h.c; if (!c) return;
+  let dx = c.x - at.x, dz = c.z - at.z; const L = Math.hypot(dx, dz);
+  if (L < 1e-3) { dx = Math.random() - 0.5; dz = Math.random() - 0.5; }
+  const l2 = Math.hypot(dx, dz) || 1; dx /= l2; dz /= l2;
+  const root = h.obj || (h.mech && h.mech.root);
+  if (root && !BIG_BODY(h)) {
+    const k = Math.min(FLINCH.max, 0.02 + dmg / Math.max(80, h.maxHp || 100) * FLINCH.k) * (h.mech ? 0.4 : 1);
+    h._flx = Math.max(-FLINCH.max, Math.min(FLINCH.max, (h._flx || 0) + dx * k)); h._flz = Math.max(-FLINCH.max, Math.min(FLINCH.max, (h._flz || 0) + dz * k));
+  }
+  if (dmg >= 18 && Math.random() < Math.min(0.85, dmg / 70) && G.fx.chips) {
+    if (h._chipC === undefined) h._chipC = chipColor(h);
+    _flD.set(at.x - c.x, at.y - c.y, at.z - c.z); if (_flD.lengthSq() < 1e-4) _flD.set(-dx, 0.3, -dz); _flD.normalize();
+    G.fx.chips(at, _flD, dmg >= 60 ? 5 : dmg >= 30 ? 3 : 2, h._chipC);
+  }
+}
+function flinch(e, dt) {
+  const root = e.obj || (e.mech && e.mech.root); if (!root) { e._flx = e._flz = 0; return; }
+  const d = Math.exp(-FLINCH.back * dt); e._flx *= d; e._flz *= d;
+  const m = Math.hypot(e._flx, e._flz);
+  if (m < 0.002) { e._flx = e._flz = 0; return; }
+  _flA.set(e._flz / m, 0, -e._flx / m);   // tip the top along the push
+  (e._flQ || (e._flQ = new THREE.Quaternion())).setFromAxisAngle(_flA, m);
+  root.quaternion.premultiply(e._flQ); e._flOn = true;
+}
+function unflinch(e) {
+  const root = e.obj || (e.mech && e.mech.root);
+  if (root && e._flQ) root.quaternion.premultiply(_flQ.copy(e._flQ).invert());
+  e._flOn = false;
+}
+// soot on the walls next to a blast, a crater where it touched the ground
+const _scD = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], _scV = new V3(), _scP = new V3();
+function blastScars(pos, radius, size) {
+  const fx = G.fx, gy = groundAt(pos.x, pos.z, pos.y + 0.5);
+  if (pos.y - gy < 2.2 && !PLAT.R && !(WATER.on && pos.y < WATER.y + 1.2) && !(LAVA.on && lavaAt(pos.x, pos.z)) && !(gy > 0.3))
+    fx.crater(_scP.set(pos.x, gy, pos.z), Math.min(4.5, 0.8 + size * 1.3));
+  const R = Math.min(7, Math.max(2.5, radius * 0.7)); let n = 0;
+  for (const q of _scD) {
+    const w = raySolids(pos, _scV.set(q[0], q[1], q[2]), R, true);
+    if (!w.solid || w.solid === 'floor' || !MARK_KINDS.has(w.solid.kind)) continue;
+    _scP.copy(pos).addScaledVector(_scV, w.t);
+    if (_scP.y > (w.solid.max ? w.solid.max.y - 0.3 : 99) || (w.solid.kind === 'wall' && _scP.y > 13.6)) continue;
+    fx.scar(_scP, _scV.multiplyScalar(-1), Math.min(3.6, 0.9 + size * 1.1) * (1 - w.t / R * 0.5));
+    if (++n >= 2) break;
+  }
+}
+// pieces of a multi-part boss come off as real, charred wreckage
+function partBreak(node, c, n = 8) {
+  if (!node || !node.visible || !G.fx.breakup) return;
+  G.fx.breakup(node, { n, power: 0.85, chain: 0, gy: groundAt(c.x, c.z, c.y), life: 4.5 });
+}
+// heat haze over lava, burning ground and furnaces (fed into the same post pass as blast heat)
+function heatSources() {
+  const fx = G.fx, P = G.player; if (!P || !fx.heat) return;
+  const add = (x, y, z, r, s, sz, life) => { if (fx.heat.length < 30) fx.heat.push({ x, y, z, r, s, sz, t: 0, life }); };
+  if (LAVA.on) for (let k = 0; k < 3; k++) {
+    const a = Math.random() * 6.283, d = 6 + Math.random() * 42, x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d;
+    if (lavaAt(x, z)) add(x, groundAt(x, z, 5) + 0.6, z, 6 + Math.random() * 3, 0.07, 0.45, 1.3);
+  }
+  if (G.fires) for (const f of G.fires) if (Math.random() < 0.5 && Math.hypot(f.x - P.pos.x, f.z - P.pos.z) < 70) add(f.x, (f.y || 0) + 0.5, f.z, f.R * 1.1, 0.06, 0.3, 1);
+  for (const e of G.enemies) if (e.kind === 'furnace' && e.alive && !e.dying && e.c && e.c.distanceTo(P.pos) < 100) add(e.c.x, e.c.y + 2, e.c.z, 8, 0.08, 0.7, 1.2);
+}
 export function updateCombat(dt) {
   RAYF.skipIce = false;
   fxFrame();

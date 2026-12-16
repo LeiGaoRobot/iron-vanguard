@@ -63,6 +63,17 @@ const CAMO_FRAG = `
         vec3 kcBase = max(diffuse, vec3(0.012));
         vec3 kcT = mix(vec3(1.0), uCa / kcBase, kcA);
         diffuseColor.rgb *= mix(kcT, uCb / kcBase, kcB);`;
+// weather on every kit model (mechs, enemies, props): x = wet (rain, surf: darker, glossy, running streaks), y = snow (settles
+// on upward faces), z = dust (a sandy coat, heavier low down), w = time. WEAR_WXC = dust colour. Set per environment by main.
+export const WEAR_WX = { value: new THREE.Vector4(0, 0, 0, 0) };
+export const WEAR_WXC = { value: new THREE.Color(0xb89a70) };   // separate export: build_dist only picks up the first name of a multi-declaration export
+const WX_FRAG = `
+        float kxS = uWx.y * smoothstep(0.3, 0.75, vKU + (kn(vKO * 3.1) - 0.5) * 0.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.97), kxS * 0.88);
+        float kxD = uWx.z * (0.4 + 0.6 * (1.0 - smoothstep(0.0, 3.5, vKY))) * (0.55 + 0.45 * kn(vKO * 5.0 + 7.0)) * (1.0 - kxS);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uWxC, kxD * 0.5);
+        float kxW = uWx.x * (1.0 - kxS) * (0.7 + 0.3 * kn(vec3(vKO.x * 7.0, vKO.y * 0.7 + uWx.w * 0.9, vKO.z * 7.0)));
+        diffuseColor.rgb *= 1.0 - 0.3 * kxW;`;
 export function addWear(m, panel = false, camo = 0, cols = null) {
   if (!m || !m.isMeshStandardMaterial || m.userData.glow || m.userData.wear) return m;
   m.userData.wear = true;
@@ -71,21 +82,24 @@ export function addWear(m, panel = false, camo = 0, cols = null) {
   const PV = ' varying vec3 vKL; varying vec3 vKN; varying vec3 vKS;';
   m.onBeforeCompile = (sh) => {
     if (camo) { sh.uniforms.uCa = { value: cols.a }; sh.uniforms.uCb = { value: cols.b }; }
+    sh.uniforms.uWx = WEAR_WX; sh.uniforms.uWxC = WEAR_WXC;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKO; varying float vKY;' + (panel ? PV : ''))
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvKO = transformed; vKY = (modelMatrix * vec4(transformed, 1.0)).y;' +
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKO; varying float vKY; varying float vKU;' + (panel ? PV : ''))
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKO = transformed; vKY = (modelMatrix * vec4(transformed, 1.0)).y; vKU = normalize(mat3(modelMatrix) * objectNormal).y;' +
         (panel ? ' vKS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vKL = transformed * vKS; vKN = objectNormal;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + WEAR_PARS + (panel ? PV : '') + (camo ? `\n#define CAMO ${camo}\nuniform vec3 uCa; uniform vec3 uCb;` : ''))
+      .replace('#include <common>', '#include <common>\n' + WEAR_PARS + '\nvarying float vKU; uniform vec4 uWx; uniform vec3 uWxC;' + (panel ? PV : '') + (camo ? `\n#define CAMO ${camo}\nuniform vec3 uCa; uniform vec3 uCb;` : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
         float kwA = kn(vKO * 2.3) * 0.55 + kn(vKO * 7.1 + 11.0) * 0.3 + kn(vKO * 19.0 + 5.0) * 0.15;
         float kwL = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
         diffuseColor.rgb *= 1.0 - (0.04 + 0.06 * kwL) * smoothstep(0.35, 0.8, kwA);
         float kwD = (1.0 - smoothstep(0.0, 0.8, vKY)) * (0.55 + 0.45 * kn(vKO * 4.0 + 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.3, 0.27) * (0.6 + 0.4 * kwL), kwD * 0.22);
-        float kpSeam = 0.0;` + (panel ? PANEL_FRAG : '') + (camo ? CAMO_FRAG : ''))
+        float kpSeam = 0.0;` + (panel ? PANEL_FRAG : '') + (camo ? CAMO_FRAG : '') + WX_FRAG)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * kwA) + kwD * 0.2 + kpSeam * 0.3, 0.04, 1.0);`);
+        roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * kwA) + kwD * 0.2 + kpSeam * 0.3, 0.04, 1.0);
+        roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.3, kxW);
+        roughnessFactor = mix(roughnessFactor, 0.92, max(kxS * 0.85, kxD * 0.6));`);
   };
   m.needsUpdate = true;
   return m;
