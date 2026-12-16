@@ -41,6 +41,7 @@ export const WEAPONS = {
   plorb: { slot: 'arm', name: T_('PL-3 等离子球'), en: 'PL-3 Plasma Orb', desc: T_('发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开'), type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
   isotope: { slot: 'arm', name: T_('IS-3 衰变枪'), en: 'IS-3 Isotope Rifle', desc: T_('绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机'), type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
   cadence: { slot: 'arm', name: T_('RC-6 节拍炮'), en: 'RC-6 Cadence Cannon', desc: T_('0.45 秒一发 42 伤害的重弹 · 听到“咔哒”就绪后 0.12 秒内按下是完美射击（舞池里则要踩在节拍上），连续完美每发 +12%，最多 ×1.6 · 提前按会卡壳（多等 0.12 秒、连击清零）· 按住不放会晚一点自动开火，没有加成'), type: 'cadence', rate: 0.45, dmg: 42, speed: 210, spread: 0.004, win: 0.12, grace: 0.06, miss: 0.12, hold: 0.2, step: 0.12, max: 5, color: 0xffe07a, sfx: 'cannon', recoil: 0.45 },
+  marksman: { slot: 'arm', name: T_('DM-8 精确射手步枪'), en: 'DM-8 Marksman Rifle', desc: T_('半自动 · 弹速极快 · 子弹飞得越远伤害越高：15 m 内只有 55%，110 m 外翻倍 · 远距离命中有金色闪光'), type: 'bullet', rate: 0.38, dmg: 66, speed: 560, spread: 0.0015, mag: 8, reload: 1.8, color: 0xfff0a0, w: 0.2, len: 9, reach: [15, 110, 0.55, 2.0], sfx: 'snipe', recoil: 0.35 },
   reverb: { slot: 'arm', name: T_('RV-2 回响步枪'), en: 'RV-2 Reverb Rifle', desc: T_('每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响'), type: 'bullet', rate: 0.14, dmg: 15, speed: 300, spread: 0.006, mag: 28, reload: 1.8, color: 0x7fe8ff, w: 0.24, len: 6, reverb: 0.6, delay: 0.55, jump: 10, sfx: 'rifle', recoil: 0.2 },
   rifle: { slot: 'arm', name: T_('AR-77 突击步枪'), en: 'AR-77 Rifle', desc: T_('全自动 · 精准 · 均衡'), type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
   gatling: { slot: 'arm', name: T_('GX-6 加特林'), en: 'GX-6 Gatling', desc: T_('需预转 · 高射速 · 散布大'), type: 'bullet', rate: 0.042, spinUp: 0.45, dmg: 8.5, speed: 290, spread: 0.022, mag: 200, reload: 3.0, color: 0xffb860, w: 0.18, len: 6, sfx: 'gatling', recoil: 0.08 },
@@ -101,7 +102,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['cadence', 'reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['marksman', 'cadence', 'reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['bolas', 'kcap', 'jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -120,6 +121,7 @@ function entsFor(team) {
     for (const m of G.mines) if (m.alive) out.push(m);
     for (const w of G.wrecks) if (w.alive) out.push(w.ent);
     if (G.ball && G.ball.ent && !G.ball.carrier && !(G.ball.freeze > 0)) out.push(G.ball.ent);
+    if (G.lens) for (const m of G.lens.mirrors) out.push(m.ent);   // v90 mirror array: shoot a pylon core to turn its mirror
   } else {
     const p = G.player;
     if (p && p.alive) { p._ent = p._ent || { isPlayer: true, c: new V3(), r: 2.1 * p.scale, get alive() { return p.alive; }, hit: (dmg, src, label) => damagePlayer(dmg, src, label) }; p.center(p._ent.c); out.push(p._ent); }
@@ -427,6 +429,10 @@ function impact0(s, at, ent) {
     if (!ent && s.hitSolid === 'floor' && fx.scorch && !(WATER.on && at.y < WATER.y + 0.3)) fx.scorch(at, 1.15);
   }
   else {
+    if (s.reach && s.o) {   // DM-8 marksman: x0.55 inside 15 m up to x2 past 110 m, a gold flash on long hits
+      const r = s.reach, L0 = s.o.distanceTo(at), f = Math.max(0, Math.min(1, (L0 - r[0]) / (r[1] - r[0]))); s.dmg *= r[2] + (r[3] - r[2]) * f;
+      if (ent && !ent.isBarrel) { G.dmShots = (G.dmShots || 0) + 1; G.dmFar = Math.max(G.dmFar || 0, L0); if (f >= 0.6) { G.dmLong = (G.dmLong || 0) + 1; fx.emit('add', { x: at.x, y: at.y, z: at.z, life: 0.12, s0: 3.2, c0: 0xfff0a0 }); fx.ring(at.clone(), null, 0.3, 2.2 + f * 1.5, 0.2, 0xffe080); } }
+    }
     if (ent) dealDamage(ent, s.dmg, s.team, at);
     if (s.needle && ent && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly) embedNeedle(ent, at);
     if (s.reverb && s.team === 'P' && ent && ent.alive !== false && !ent.isBarrel && !ent.isPlayer && !ent.isMine && !ent.isAlly && !ent.holo) reverbAdd(ent, at, s.dmg * s.reverb);
@@ -664,6 +670,7 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
           if (d.split && team === 'P') { sh.split = d.split; sh.fragN = d.fragN; sh.fragDmg = d.fragDmg * dmgMul; }
           if (d.bounce && team === 'P') sh.bounce = d.bounce;
           if (d.reverb && team === 'P') sh.reverb = d.reverb;
+          if (d.reach && team === 'P') { sh.reach = d.reach; sh.o = mp.clone(); }   // DM-8: damage grows with the distance flown
           if (d.drill && team === 'P') { sh.drill = d.drill; sh.splash = d.splash; }
           if (d.acid && team === 'P') sh.acid = true;
           if (d.decay && team === 'P') sh.decay = true;
@@ -2497,7 +2504,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { bolas: 'missile', kcap: 'missile', reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { marksman: 'rifle', bolas: 'missile', kcap: 'missile', reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12347,9 +12354,9 @@ function enemyFx(e, dt) {
 const _sfxa = new V3();
 // ---------------- round 5: weapon signatures, hit recoil and chips, blast scars, heat haze, learned wind-ups
 const WIND_LEARN = {};
-const SIG_HIT = { rifle: 'kin', gatling: 'kin', shotgun: 'kin', flak: 'kin', frag: 'kin', drill: 'kin', ricochet: 'kin', javelin: 'kin',
+const SIG_HIT = { marksman: 'kin', rifle: 'kin', gatling: 'kin', shotgun: 'kin', flak: 'kin', frag: 'kin', drill: 'kin', ricochet: 'kin', javelin: 'kin',
   siphon: 'en', needler: 'en', cadence: 'en', halt: 'en', reverb: 'elec', cryo: 'ice', bubble: 'ice', acid: 'acid', isotope: 'acid' };
-const MZ_SIG = { siphon: 'en', needler: 'en', reverb: 'en', cadence: 'en', cryo: 'en', acid: 'en', isotope: 'en', bubble: 'en', splat: 'en', halt: 'en', ricochet: 'rifle', drill: 'rifle' };
+const MZ_SIG = { marksman: 'rail', siphon: 'en', needler: 'en', reverb: 'en', cadence: 'en', cryo: 'en', acid: 'en', isotope: 'en', bubble: 'en', splat: 'en', halt: 'en', ricochet: 'rifle', drill: 'rifle' };
 const _mzR = new V3(), _flQ = new THREE.Quaternion(), _flA = new V3(), _flD = new V3();
 const FLINCH = { k: 1.6, max: 0.2, back: 9 };
 const BIG_BODY = (h) => h.isColossus || h.isTrain || h.isBeast || h.isLev || h.isObjective || (h.maxHp || 0) >= 6000;
@@ -12497,7 +12504,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt); updateClub(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt); updateClub(dt); updateLens(dt);
   if (HEX.on) updateShatter(dt);
   if (G.fire) updateFire(dt);
   if ((G.jpads && G.jpads.length) || (G.padsT && G.padsT.length)) updatePads(dt);   // tossed enemies still need to come down after their pad expires
@@ -16067,4 +16074,352 @@ function cadenceTick(dt, owner, slot, ws, held, pressed, aim, team, dmgMul, me, 
   mslot.recoil = Math.min(0.9, (mslot.recoil || 0) + d.recoil);
   if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.06 + 0.02 * ws.combo); G.cadShots = (G.cadShots || 0) + 1; }
   sfx(perfect ? 'perfect' : d.sfx, dist);
+}
+
+// ---- v90 Mirror Array: a captured solar lance on the east wall fires a beam west along the middle lane. Nine mirror
+// pylons stand on the lane crossings (x and z = -80 / 0 / 80); shoot a pylon's core to turn it: lowered -> "/" -> "\" ->
+// lowered. Route the beam into the three shielded generators at the lane ends: nothing else can hurt them. The beam
+// pulses (on 6 s, off 3 s; a thin guide line always shows the route) and burns whatever it touches, you included.
+export const LENS = { emit: [163, 0], y: 5, grid: [-80, 0, 80], gens: [[0, -158], [-158, 80], [-158, -80]], genHp: 7500, genR: 4.2,
+  on: 6, off: 3, warm: 1.0, pDmg: 42, eDmg: 140, bigDmg: 55, gDmg: 220, coreY: 10.6, coreR: 1.8, turnCd: 0.45, segMax: 8, burnR: 1.3 };
+export const LENS_COL = [0x7a96b8, 0x5fe8ff, 0xffb84a];   // lowered, "/", "\"
+export const lensLanes = () => Object.assign([[0, -166], [0, 166], [-80, -166], [-80, 166], [80, -166], [80, 166], [-166, -80], [166, -80], [-166, 0], [166, 0], [-166, 80], [166, 80]], { skip: [1, 3, 5, 7, 9] });
+export const lensSites = () => [...LENS.gens, LENS.emit];
+G.lens = null;
+const _ln1 = new V3(), _ln2 = new V3(), _ln3 = new V3(), _ln4 = new V3();
+let lensMats = null;
+function lensMat() {
+  if (lensMats) return lensMats;
+  lensMats = {
+    dark: new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: 0.55, metalness: 0.65 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x8a949e, roughness: 0.35, metalness: 0.8 }),
+    mirror: new THREE.MeshStandardMaterial({ color: 0xdcecff, roughness: 0.04, metalness: 1, envMapIntensity: 1.6 }),
+    back: new THREE.MeshStandardMaterial({ color: 0x3a4652, roughness: 0.6, metalness: 0.5 }),
+    shield: new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+  };
+  return lensMats;
+}
+const glowM = (c, k = 1.4) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+function makeMirror() {
+  const M = lensMat(), g = new THREE.Group();
+  const add = (geo, mat, x, y, z, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m; };
+  add(new THREE.CylinderGeometry(2.4, 2.8, 2.4, 6), M.dark, 0, 1.2, 0);
+  add(new THREE.CylinderGeometry(1.5, 1.7, 0.5, 6), M.steel, 0, 2.6, 0);
+  add(new THREE.CylinderGeometry(0.24, 0.24, 8.4, 8), M.steel, 0, 6.6, 0);   // the axle the mirror turns on
+  const pv = new THREE.Group(); pv.position.y = LENS.y; g.add(pv);
+  const face = add(new THREE.BoxGeometry(7, 5.2, 0.16), M.mirror, 0, 0, 0.1, pv);
+  add(new THREE.BoxGeometry(7, 5.2, 0.14), M.back, 0, 0, -0.08, pv);
+  const edge = glowM(0x5fe8ff, 1.2), edges = [];
+  for (const y of [-2.7, 2.7]) edges.push(add(new THREE.BoxGeometry(7.3, 0.22, 0.42), edge, 0, y, 0, pv));
+  for (const x of [-3.6, 3.6]) edges.push(add(new THREE.BoxGeometry(0.22, 5.6, 0.42), edge, x, 0, 0, pv));
+  for (const e of edges) e.castShadow = false;
+  const coreM = glowM(0x7a96b8, 1.5), core = add(new THREE.SphereGeometry(0.9, 16, 12), coreM, 0, LENS.coreY, 0); core.castShadow = false;
+  const ring = add(new THREE.TorusGeometry(1.55, 0.12, 6, 28), edge, 0, LENS.coreY, 0); ring.castShadow = false;
+  const pad = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.9, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7a96b8, transparent: true, opacity: 0.45, depthWrite: false, fog: false }));
+  pad.position.y = 0.08; g.add(pad);
+  g.userData = { pv, face, edge, coreM, ring, pad };
+  return g;
+}
+export function makeLensGen() {
+  const M = lensMat(), g = new THREE.Group();
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(3.4, 3.8, 1.6, 8), M.dark, 0, 0.8, 0);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, s = add(new THREE.BoxGeometry(0.5, 7.5, 0.5), M.steel, Math.cos(a) * 2.6, 4.6, Math.sin(a) * 2.6); s.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16); }
+  const cm = glowM(0xb070ff, 1.3), core = add(new THREE.CylinderGeometry(1.0, 1.3, 5.6, 6), cm, 0, 4.6, 0); core.castShadow = false;
+  add(new THREE.CylinderGeometry(0.6, 1.6, 1.2, 8), M.dark, 0, 8.4, 0);
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(LENS.genR + 0.3, 28, 18), M.shield.clone()); sh.position.y = LENS.y; g.add(sh);
+  g.userData = { core, cm, sh };
+  return g;
+}
+function makeEmitter() {
+  const M = lensMat(), g = new THREE.Group();
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  add(new THREE.BoxGeometry(9, 3.2, 14), M.dark, 3, 1.6, 0);
+  add(new THREE.BoxGeometry(6, 7.5, 9), M.back, 3.5, 5.5, 0);
+  const barrel = add(new THREE.CylinderGeometry(2.1, 2.6, 9, 16), M.steel, -2.5, LENS.y, 0); barrel.rotation.z = Math.PI / 2;
+  for (const x of [-5.6, -3.2, -0.8]) { const r = add(new THREE.TorusGeometry(2.45, 0.22, 6, 24), M.dark, x, LENS.y, 0); r.rotation.y = Math.PI / 2; }
+  const lm = glowM(0xffc850, 1.0), lens = add(new THREE.CircleGeometry(1.9, 24), lm, -7.05, LENS.y, 0); lens.rotation.y = -Math.PI / 2; lens.castShadow = false;
+  for (const z of [-5.5, 5.5]) add(new THREE.BoxGeometry(2, 9, 1.4), M.steel, 4, 4.5, z);
+  g.userData = { lm };
+  return g;
+}
+export function startLens() {
+  clearLens();
+  const L = G.lens = { mirrors: [], gens: [], st: [], meshes: [], segs: [], path: [], scr: [], ph: 'off', t: 3.5, gen: -1, end: 'wall', turns: 0, pTurns: 0, tTurns: 0, kills: 0, pHurt: 0, genDmg: 0, deflect: 0, planT: 0, plan: undefined, onT: 0, frame: new Set(), warned: false, broken: 0 };
+  for (const x of LENS.grid) for (const z of LENS.grid) {
+    const y = groundAt(x, z, 99), o = makeMirror(); o.position.set(x, y, z); G.scene.add(o); L.meshes.push(o);
+    const m = { i: L.mirrors.length, x, z, y, o, cd: 0, ang: -Math.PI / 4, up: 0, claim: null, solid: addSolid(x, z, 4.4, 4.4, 2.6, y, 'lens') };
+    m.ent = { isBarrel: true, isMirror: true, m, c: new V3(x, y + LENS.coreY, z), r: LENS.coreR, get alive() { return G.lens === L; }, hit: () => lensTurn(m, 'p') };
+    L.mirrors.push(m); L.st.push(0);
+  }
+  { const [x, z] = LENS.emit, y = groundAt(x, z, 99), o = makeEmitter(); o.position.set(x, y, z); G.scene.add(o); L.meshes.push(o); L.emitter = o; L.solids = [addSolid(x + 3, z, 9, 14, 9.5, y, 'lens')]; }
+  L.gens = LENS.gens.map(([x, z]) => new LensGen(new V3(x, 0, z)));
+}
+export function clearLens() {
+  const L = G.lens; if (!L) return;
+  for (const o of L.meshes) o.parent && o.parent.remove(o);
+  for (const m of L.mirrors) removeSolid(m.solid);
+  for (const s of L.solids || []) removeSolid(s);
+  G.lens = null;
+}
+export function lensTurn(m, who) {
+  const L = G.lens; if (!L || m.cd > 0) return false;
+  m.cd = LENS.turnCd; L.st[m.i] = (L.st[m.i] + 1) % 3; L.turns++;
+  if (who === 'p') L.pTurns++; else L.tTurns++;
+  L.planT = 0;
+  const c = LENS_COL[L.st[m.i]];
+  G.fx.ring(m.ent.c.clone(), null, 0.6, 3.6, 0.3, c); G.fx.sparks(m.ent.c.clone(), null, 8, c, 9, 0.7, 0.25, 0.2);
+  SRC.p = m.ent.c; sfx('prism', G.player ? G.player.pos.distanceTo(m.ent.c) : 30); SRC.p = null;
+  G.onLens && G.onLens(who === 'p' ? 'turn' : 'tuned', L.turns);
+  return true;
+}
+// trace the beam over the mirror states st. out gets [ax, az, bx, bz, ...]; returns the index of the live generator it
+// ends on, or -1. solid: stop at buildings too (the live beam); planning only checks mirrors, generators and the walls.
+function lensTrace(L, st, out, solid) {
+  out.length = 0; if (solid) L.path.length = 0;
+  let x = LENS.emit[0] - 7.2, z = LENS.emit[1], dx = -1, dz = 0, gen = -1; const B = ARENA - 0.5;
+  L.endSolid = null;
+  for (let k = 0; k < LENS.segMax; k++) {
+    let tm = 1e9, mi = -1;
+    for (let i = 0; i < L.mirrors.length; i++) { if (!st[i]) continue; const m = L.mirrors[i], ax = m.x - x, az = m.z - z, al = ax * dx + az * dz; if (al > 0.5 && Math.abs(ax * dz - az * dx) < 0.6 && al < tm) { tm = al; mi = i; } }
+    let tg = 1e9, gi = -1;
+    for (let j = 0; j < L.gens.length; j++) { const g = L.gens[j]; if (!g.alive || g.dying) continue; const ax = g.pos.x - x, az = g.pos.z - z, al = ax * dx + az * dz, pp = Math.abs(ax * dz - az * dx); if (al > 0 && pp < LENS.genR) { const t = al - Math.sqrt(LENS.genR * LENS.genR - pp * pp); if (t > 0 && t < tg) { tg = t; gi = j; } } }
+    let tw = dx > 0 ? (B - x) / dx : dx < 0 ? (-B - x) / dx : dz > 0 ? (B - z) / dz : (-B - z) / dz;
+    if (solid) {
+      const lim = Math.min(tm, tg, tw); _ln1.set(x, LENS.y, z); _ln2.set(dx, 0, dz);
+      const h = raySolids(_ln1, _ln2, lim, true);
+      if (h.solid && h.solid !== 'floor' && h.t < lim && h.solid.kind !== 'lens') { tw = h.t; L.endSolid = h.solid; }
+    }
+    const t = Math.min(tm, tg, tw);
+    out.push(x, z, x + dx * t, z + dz * t);
+    if (t === tg && gi >= 0) { gen = gi; break; }
+    if (t === tm && mi >= 0) {
+      const m = L.mirrors[mi], s = st[mi]; x = m.x; z = m.z;
+      const nx = s === 1 ? dz : -dz, nz = s === 1 ? dx : -dx; dx = nx; dz = nz;
+      if (solid) L.path.push(mi);
+      continue;
+    }
+    break;
+  }
+  return gen;
+}
+// autopilot: the mirror to shoot next so the beam reaches a live generator (one or two changes), or null
+export function lensPlan(px, pz) {
+  const L = G.lens; if (!L) return null;
+  if (L.planT > 0 && L.plan !== undefined) return L.plan;
+  L.planT = 0.6;
+  const st = L.st.slice(), n = st.length, hits = () => lensTrace(L, st, L.scr, false) >= 0;
+  if (hits()) return (L.plan = null);
+  const cost = (i, s) => (s - L.st[i] + 3) % 3, far = (i) => Math.hypot(L.mirrors[i].x - px, L.mirrors[i].z - pz) / 60;
+  let best = -1, bc = 1e9;
+  for (let i = 0; i < n; i++) for (let s = 0; s < 3; s++) {
+    if (s === L.st[i]) continue; st[i] = s;
+    if (hits()) { const c = cost(i, s) + far(i); if (c < bc) { bc = c; best = i; } }
+    st[i] = L.st[i];
+  }
+  if (best < 0) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+    if (a === L.st[i] || b === L.st[j]) continue; st[i] = a; st[j] = b;
+    if (hits()) { const c = cost(i, a) + cost(j, b) + Math.min(far(i), far(j)); if (c < bc) { bc = c; best = far(i) <= far(j) ? i : j; } }
+    st[i] = L.st[i]; st[j] = L.st[j];
+  }
+  return (L.plan = best >= 0 ? L.mirrors[best] : null);
+}
+const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+// autopilot: a sideways step out of the beam when it is on (or about to be) and you stand in it
+export function lensDanger(x, z, y, h) {
+  const L = G.lens; if (!L || !(L.ph === 'on' || L.t < 1.6)) return null;
+  if (y > LENS.y + 0.8 || y + h < LENS.y - 0.8) return null;
+  const s = L.segs;
+  for (let k = 0; k < s.length; k += 4) {
+    if (segD(x, z, s[k], s[k + 1], s[k + 2], s[k + 3]) > 5) continue;
+    const dx = s[k + 2] - s[k], dz = s[k + 3] - s[k + 1], l = Math.hypot(dx, dz) || 1; let nx = -dz / l, nz = dx / l;
+    if ((x - s[k]) * nx + (z - s[k + 1]) * nz < 0) { nx = -nx; nz = -nz; }
+    return { nx, nz };
+  }
+  return null;
+}
+export function updateLens(dt) {
+  const L = G.lens; if (!L) return;
+  const P = G.player, fx = G.fx, U = L.emitter.userData;
+  L.planT -= dt; L.t -= dt;
+  if (L.t <= 0) {
+    if (L.ph === 'on') { L.ph = 'off'; L.t = LENS.off; L.warned = false; }
+    else { L.ph = 'on'; L.t = LENS.on; L.onT++; SRC.p = _ln3.set(LENS.emit[0] - 7, LENS.y, LENS.emit[1]); sfx('laser', P ? P.pos.distanceTo(SRC.p) * 0.5 : 30); SRC.p = null; G.onLens && G.onLens('on', L.onT); }
+  }
+  const warm = L.ph === 'off' && L.t < LENS.warm, k = L.ph === 'on' ? 1 : warm ? 0.35 + 0.65 * (1 - L.t / LENS.warm) : 0.18;
+  U.lm.color.setRGB(1.0 * (0.6 + 1.6 * k), 0.78 * (0.6 + 1.6 * k), 0.31 * (0.6 + 1.6 * k));
+  if (warm && !L.warned) { L.warned = true; SRC.p = _ln3.set(LENS.emit[0] - 7, LENS.y, LENS.emit[1]); sfx('charge', P ? P.pos.distanceTo(SRC.p) : 30); SRC.p = null; }
+  if (warm && Math.random() < 0.6) fx.emit('add', { x: LENS.emit[0] - 7.3 + (Math.random() - 0.5), y: LENS.y + (Math.random() - 0.5) * 3, z: LENS.emit[1] + (Math.random() - 0.5) * 3, vx: 2, life: 0.25, s0: 0.8, s1: 0.2, c0: 0xffe0a0 });
+  for (const m of L.mirrors) {   // turn / raise the panels toward their state
+    m.cd -= dt;
+    const s = L.st[m.i], U2 = m.o.userData, upT = s ? 1 : 0;
+    if (s) { const ta = s === 1 ? -Math.PI / 4 : Math.PI / 4; m.ang += angDiff(ta, m.ang) * Math.min(1, dt * 10); }
+    m.up += (upT - m.up) * Math.min(1, dt * 8);
+    U2.pv.rotation.y = m.ang; U2.pv.position.y = 1.4 + (LENS.y - 1.4) * m.up; U2.pv.scale.set(1, 0.06 + 0.94 * m.up, 1);
+    const c = LENS_COL[s]; U2.coreM.color.setHex(c).multiplyScalar(1.5 + (m.cd > 0 ? 1.2 : 0)); U2.edge.color.setHex(c).multiplyScalar(1.2); U2.pad.material.color.setHex(c);
+    U2.ring.rotation.x = Math.PI / 2; U2.ring.rotation.z += dt * (m.claim ? 9 : 1.2);
+  }
+  L.gen = lensTrace(L, L.st, L.segs, true);
+  if (L.gen >= 0 && !L.gens[L.gen].alive) L.gen = -1;
+  const s = L.segs, on = L.ph === 'on';
+  for (let i = 0; i < s.length; i += 4) {   // draw: the burning beam, or a thin guide line while it cools
+    _ln1.set(s[i], LENS.y, s[i + 1]); _ln2.set(s[i + 2], LENS.y, s[i + 3]);
+    fx.beam('lens' + i, _ln1, _ln2, on ? { w: 0.5, color: 0xff8a20, core: 0xfff0c0, pulse: 0.5, flare: i === 0 ? 0.8 : 0.4 } : { w: warm ? 0.16 : 0.07, color: 0xffb050, core: 0xffe8c0, pulse: 0.2, flare: false });
+  }
+  if (!on || !P) return;
+  const ex = s[s.length - 2], ez = s[s.length - 1]; _ln4.set(ex, LENS.y, ez);
+  if (Math.random() < 0.5) fx.sparks(_ln4.clone(), null, 3, 0xffd080, 10, 0.5, 0.25, 0.2);
+  if (L.gen < 0 && L.endSolid && Math.random() < dt * 4 && fx.scorch) fx.scorch(_ln4.clone().setY(groundAt(ex, ez, LENS.y) + 0.05), 1.0);
+  // burn: you, the enemies, the generator at the end
+  const F = L.frame; F.clear(); let hitP = false;
+  for (let i = 0; i < s.length; i += 4) {
+    const ax = s[i], az = s[i + 1], bx = s[i + 2], bz = s[i + 3];
+    if (!hitP && P.alive && P.pos.y < LENS.y + 0.8 && P.pos.y + P.height > LENS.y - 0.8 && segD(P.pos.x, P.pos.z, ax, az, bx, bz) < LENS.burnR + 0.9 * (P.scale || 1)) {
+      hitP = true; hurtPlayer(LENS.pDmg * dt, 'lens'); L.pHurt += LENS.pDmg * dt;
+      if (!L.saidBurn) { L.saidBurn = true; G.onLens && G.onLens('burn'); }
+    }
+    for (const e of G.enemies) {
+      if (!e.alive || e.dying || !e.c || e.isObjective || e.kind === 'cpart' || e.holo || F.has(e)) continue;
+      const r = e.r || 1.5; if (Math.abs(e.c.y - LENS.y) > r + 1) continue;
+      if (segD(e.c.x, e.c.z, ax, az, bx, bz) > r * 0.7 + LENS.burnR) continue;
+      F.add(e); const big = e.kind === 'boss' || e.kind === 'raider' || e.maxHp > 3000;
+      const h0 = G.stats.hits; dealDamage(e, (big ? LENS.bigDmg : LENS.eDmg) * dt, 'P', e.c, 'lens'); G.stats.hits = h0;
+      if (!e.alive || e.dying) { L.kills++; G.onLens && G.onLens('kill', L.kills); }
+      else if (Math.random() < dt * 8) fx.sparks(e.c.clone(), null, 3, 0xffc060, 8, 0.6, 0.25, 0.2);
+    }
+  }
+  if (L.gen >= 0) {
+    const g = L.gens[L.gen], h0 = G.stats.hits; dealDamage(g, LENS.gDmg * dt, 'P', _ln4, 'lens'); G.stats.hits = h0; L.genDmg += LENS.gDmg * dt;
+    if (fx.shieldHit && Math.random() < dt * 10) { _ln3.set(ex - g.pos.x, 0, ez - g.pos.z).normalize(); fx.shieldHit(_ln4.clone(), _ln3.clone(), 2.6, 0xffc060, 0.35); }
+  }
+}
+export class LensGen extends Enemy {
+  constructor(pos) {
+    super('lensgen', makeLensGen(), pos, LENS.genHp, LENS.genR); this.boom = 2.2; this.isObjective = true; this.ph = Math.random() * 6; this.heatK = 0;
+    this.pos.y = groundAt(pos.x, pos.z, 99); this.solid = addSolid(pos.x, pos.z, 7, 7, 1.6, this.pos.y, 'lensgen');
+    this.c.set(pos.x, this.pos.y + LENS.y, pos.z);
+  }
+  hit(dmg, at, label) {
+    if (!this.alive || this.dying) return;
+    if (label === 'lens') { super.hit(dmg); this.heatK = 1; return; }
+    if (G.lens) G.lens.deflect++;   // the shield shrugs off everything else
+    if ((this._shT || 0) < G.time && G.fx.shieldHit) { this._shT = G.time + 0.12; const p = at || this.c; _ln3.subVectors(p, this.c).normalize(); G.fx.shieldHit(_ln4.copy(this.c).addScaledVector(_ln3, LENS.genR), _ln3.clone(), 1.6, 0x7fe0ff, 0.35); }
+    if (!G.lens || !G.lens.saidShield) { if (G.lens) G.lens.saidShield = true; G.onLens && G.onLens('shield'); }
+  }
+  die() {
+    removeSolid(this.solid);
+    this.dying = true; this.alive = false; G.stats.kills++; G.onKill && G.onKill(this);
+    explodeAt(this.c, 10, 40, 'P', 2.4, 0xb070ff); G.fx.flash && G.fx.flash(this.c, 0xc090ff, 80, 34, 0.6);
+    for (let k = 0; k < 3; k++) G.queue.push({ label: 'lensgen', t: 0.25 + k * 0.3, fn: () => explodeAt(new V3(this.pos.x + (Math.random() - 0.5) * 4, this.pos.y + 2 + k * 3, this.pos.z + (Math.random() - 0.5) * 4), 0, 0, 'P', 1.2, 0xb070ff) });
+    G.onLens && G.onLens('gen', G.lens ? G.lens.gens.filter((g) => g.alive).length : 0);
+    this.remove();
+  }
+  update(dt) {
+    this.ph += dt; this.heatK = Math.max(0, this.heatK - dt * 2);
+    const U = this.obj.userData, f = this.hp / this.maxHp;
+    U.core.rotation.y += dt * (0.6 + this.heatK * 3);
+    U.cm.color.setRGB(0.69 + 0.5 * this.heatK, 0.44 + 0.3 * this.heatK, 1.0 - 0.4 * this.heatK).multiplyScalar(1.3 * (0.5 + 0.5 * f));
+    U.sh.material.opacity = 0.08 + 0.05 * Math.sin(this.ph * 3) + this.heatK * 0.14;
+    U.sh.material.color.setHex(this.heatK > 0.1 ? 0xffb060 : 0x5fd8ff);
+    if (f < 0.4 && Math.random() < dt * 3) G.fx.emit('smoke', { x: this.c.x, y: this.c.y + 3, z: this.c.z, vy: 2, life: 1.2, s0: 1, s1: 3, c0: 0x4a4048, c1: 0x2a2428, a0: 0.4, drag: 1.2 });
+  }
+}
+
+// ---- Tuner: a tuning-fork drone. Orbits you 24-40 m firing three-round bursts; while the beam is burning a generator
+// it flies to a mirror on the beam's path, hovers over the core and tunes it for 2 s, then turns it. Deal 200 while
+// it tunes to break it off (it reels, stunned). Each Tuner waits 5-7 s between tunings.
+export const TUNER = { hp: 620, r: 1.8, hover: 10, speed: 17, near: 24, far: 40, tune: 2.0, breakDmg: 200, stun: 1.6, cd: [5, 7], burst: 3, gap: 0.14, bdmg: 7, v: 110, gun: [1.6, 2.4], gunR: 70 };
+export function makeTuner() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const hull = new THREE.MeshStandardMaterial({ color: 0x3a4a52, roughness: 0.45, metalness: 0.7 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.5, metalness: 0.6 });
+  const glow = glowM(0xffb84a, 1.5);
+  const add = (geo, mat, x, y, z, par = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+  const shell = add(new THREE.SphereGeometry(1.1, 16, 12), hull, 0, 0, 0); shell.scale.set(1, 0.7, 1);
+  add(new THREE.CylinderGeometry(0.55, 0.75, 0.6, 10), dark, 0, -0.75, 0);
+  add(new THREE.SphereGeometry(0.36, 10, 8), glow, 0, -1.05, 0).castShadow = false;
+  for (const sx of [-1, 1]) {   // the two prongs of the fork
+    add(new THREE.BoxGeometry(0.22, 2.6, 0.32), hull, sx * 0.42, 1.7, 0);
+    add(new THREE.SphereGeometry(0.16, 8, 6), glow, sx * 0.42, 3.05, 0).castShadow = false;
+  }
+  add(new THREE.BoxGeometry(1.1, 0.24, 0.34), hull, 0, 0.45, 0);
+  const ring = add(new THREE.TorusGeometry(1.7, 0.1, 6, 26), glowM(0xffb84a, 1.1), 0, -0.1, 0); ring.rotation.x = Math.PI / 2; ring.castShadow = false;
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.3, 0.3, 0.9), dark, sx * 1.15, -0.1, -0.5);   // guns
+  g.userData = { body, ring, glow };
+  return g;
+}
+const _tu1 = new V3(), _tu2 = new V3();
+export class Tuner extends Enemy {
+  constructor(pos) {
+    super('tuner', makeTuner(), pos, TUNER.hp, TUNER.r); this.boom = 0.9; this.flying = true;
+    this.pos.y = groundAt(pos.x, pos.z, 60) + TUNER.hover; this.st = 'roam'; this.t = 0; this.cd = 4 + Math.random() * 3; this.gunT = 1.5 + Math.random(); this.ph = Math.random() * 6;
+    this.orbit = Math.random() < 0.5 ? 1 : -1; this.rad = TUNER.near + Math.random() * (TUNER.far - TUNER.near); this.m = null; this.dmgW = 0; this.beamKey = {};
+    this.c.copy(this.pos);
+  }
+  hit(dmg, at, label) {
+    super.hit(dmg, at, label);
+    if (this.st === 'tune' && this.alive && !this.dying) { this.dmgW += dmg; if (this.dmgW >= TUNER.breakDmg) this.breakOff(); }
+  }
+  release() { if (this.m && this.m.claim === this) this.m.claim = null; this.m = null; }
+  breakOff() {
+    this.release(); this.st = 'stun'; this.t = TUNER.stun; this.cd = 3; G.tunerBroke = (G.tunerBroke || 0) + 1; if (G.lens) G.lens.broken++;
+    G.fx.sparks(this.c.clone(), null, 14, 0xffb84a, 12, 1, 0.4, 0.25); G.fx.ring(this.c.clone(), null, 0.4, 4, 0.3, 0xffb84a);
+    SRC.p = this.pos; sfx('snap', G.player ? G.player.pos.distanceTo(this.pos) : 30); SRC.p = null;
+    G.onLens && G.onLens('tunebreak');
+  }
+  die() { this.release(); super.die(); }
+  remove() { this.release(); super.remove(); }
+  pick() {   // a reflecting mirror on the live beam's path while it burns a generator, nearest first
+    const L = G.lens; if (!L || L.gen < 0) return null;
+    let best = null, bd = 1e9;
+    for (const i of L.path) { const m = L.mirrors[i]; if (m.claim || !L.st[i]) continue; const d = Math.hypot(m.x - this.pos.x, m.z - this.pos.z); if (d < bd) { bd = d; best = m; } }
+    return best;
+  }
+  update(dt) {
+    const tg = this.tg(); if (!tg) return;
+    const U = this.obj.userData; this.ph += dt;
+    let spin = 1.5, tx = this.pos.x, ty = this.pos.y, tz = this.pos.z, sp = TUNER.speed;
+    const dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, hd = Math.hypot(dx, dz), dist = tg.pos.distanceTo(this.pos);
+    if (this.st === 'roam') {
+      this.cd -= dt;
+      if (this.cd <= 0) { const m = this.pick(); if (m) { this.m = m; m.claim = this; this.st = 'go'; } else this.cd = 1.2; }
+      const a = Math.atan2(this.pos.z - tg.pos.z, this.pos.x - tg.pos.x) + this.orbit * 0.5;
+      tx = tg.pos.x + Math.cos(a) * this.rad; tz = tg.pos.z + Math.sin(a) * this.rad; ty = groundAt(tx, tz, 60) + TUNER.hover + Math.sin(this.ph * 0.9) * 1.5;
+      this.gunT -= dt;
+      if (this.gunT <= 0 && dist < TUNER.gunR && this.checkLos(dt)) {
+        this.gunT = TUNER.gun[0] + Math.random() * (TUNER.gun[1] - TUNER.gun[0]);
+        for (let k = 0; k < TUNER.burst; k++) G.queue.push({ t: k * TUNER.gap, label: 'tuner', sh: this, fn: () => {
+          if (!this.alive || this.dying) return; const mp = _tu2.copy(this.pos); mp.y -= 0.2;
+          const aim = lead(mp, TUNER.v, new V3(), tg); _tu1.subVectors(aim, mp).normalize(); _tu1.x += (Math.random() - 0.5) * 0.045; _tu1.z += (Math.random() - 0.5) * 0.045; _tu1.normalize();
+          spawnShot({ p: mp, v: _tu1.clone().multiplyScalar(TUNER.v), dmg: TUNER.bdmg, team: 'E', kind: 'ebullet', color: 0xffb84a, w: 0.3, len: 3.4, label: 'tuner' });
+          G.fx.muzzle(mp, _tu1, 0xffc870, 0.9); sfx('eshot', dist);
+        } });
+      }
+    } else if (this.st === 'go') {
+      const m = this.m; if (!m || !G.lens || !G.lens.st[m.i]) { this.release(); this.st = 'roam'; this.cd = 2; }
+      else { tx = m.x; tz = m.z; ty = m.ent.c.y + 3.4; sp = TUNER.speed * 1.15; if (Math.hypot(tx - this.pos.x, ty - this.pos.y, tz - this.pos.z) < 1.6) { this.st = 'tune'; this.t = TUNER.tune; this.dmgW = 0; SRC.p = this.pos; sfx('warn', dist); SRC.p = null; G.onLens && G.onLens('tune'); } }
+    } else if (this.st === 'tune') {
+      const m = this.m; spin = 9;
+      if (!m || !G.lens || !G.lens.st[m.i]) { this.release(); this.st = 'roam'; this.cd = 2; }
+      else {
+        tx = m.x; tz = m.z; ty = m.ent.c.y + 3.4; this.t -= dt;
+        G.fx.beam(this.beamKey, _tu1.set(this.pos.x, this.pos.y - 1, this.pos.z), m.ent.c, { w: 0.14, color: 0xffb84a, core: 0xfff0d0, pulse: 0.9, wobble: 0.2, flare: 0.4 });
+        if (Math.random() < dt * 10) G.fx.emit('add', { x: m.ent.c.x + (Math.random() - 0.5) * 2, y: m.ent.c.y + (Math.random() - 0.5) * 2, z: m.ent.c.z + (Math.random() - 0.5) * 2, life: 0.2, s0: 0.6, s1: 0.1, c0: 0xffd080 });
+        if (this.t <= 0) { m.cd = 0; lensTurn(m, 'tuner'); this.release(); this.st = 'roam'; this.cd = TUNER.cd[0] + Math.random() * (TUNER.cd[1] - TUNER.cd[0]); G.tunerTurns = (G.tunerTurns || 0) + 1; }
+      }
+    } else if (this.st === 'stun') {
+      this.t -= dt; spin = 0.2; ty = this.pos.y - 2 * dt;
+      if (this.t <= 0) { this.st = 'roam'; this.cd = Math.max(this.cd, 3); }
+    }
+    if (this.st !== 'stun') {
+      _tu1.set(tx - this.pos.x, ty - this.pos.y, tz - this.pos.z); const L = _tu1.length();
+      if (L > 0.05) this.pos.addScaledVector(_tu1, Math.min(L, sp * dt) / L);
+      const gy = groundAt(this.pos.x, this.pos.z, this.pos.y + 1); if (this.pos.y < gy + 4) this.pos.y = gy + 4;
+    } else this.pos.y = Math.max(groundAt(this.pos.x, this.pos.z, this.pos.y + 1) + 3, ty);
+    collideCyl(this.pos, 1.8, 1.4);
+    U.ring.rotation.z += dt * spin; U.body.rotation.y += angDiff(Math.atan2(-dx, -dz), U.body.rotation.y) * Math.min(1, dt * 3);
+    U.body.rotation.z = this.st === 'stun' ? Math.sin(this.ph * 14) * 0.4 : 0;
+    U.glow.color.setHex(this.st === 'tune' ? 0xffe090 : this.st === 'stun' ? 0x604020 : 0xffb84a).multiplyScalar(this.st === 'tune' ? 2.2 + Math.sin(this.ph * 30) * 0.6 : 1.5);
+    this.c.copy(this.pos);
+    void hd;
+  }
 }
