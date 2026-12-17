@@ -1,7 +1,7 @@
 // Arena: floor, buildings, props, AABB collision and ray queries.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
-import { cloneKit, bakeStatic } from './kit.js';
+import { cloneKit, bakeStatic, VLIGHT, VL_PARS, VL_FRAG, DENT } from './kit.js';
 
 export const RAYF = { skipIce: false };   // ice walls stop enemy fire only: rays traced for the player's side skip them
 export const WATER = { on: false, y: -50 };   // storm surge: flat water plane at height y (mechs wade slower below it)
@@ -287,12 +287,15 @@ function panelMaterial(color, opts) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0.1 });
   m.customProgramCacheKey = () => 'panel|' + opts.frag + '|' + (opts.emit || '') + '|' + (opts.nrm || '') + '|' + (opts.rgh || '');   // day / night variants must not share a program
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uVL = VLIGHT.uVL; sh.uniforms.uVC = VLIGHT.uVC; sh.uniforms.uVN = VLIGHT.uVN; sh.uniforms.uDent = DENT.uD; sh.uniforms.uDB = DENT.uDB;
     sh.uniforms.uT = LAVA.uT; sh.uniforms.uZ = GRID.uZ; sh.uniforms.uC = CREEP.uC; sh.uniforms.uR = RADZ.uR; sh.uniforms.uP = PAINT.uP; sh.uniforms.uB = CLUBU.uB;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uT; uniform vec4 uZ[4]; uniform vec4 uC[10]; uniform vec4 uR[8]; uniform sampler2D uP; uniform vec4 uB;
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uT; uniform vec4 uZ[4]; uniform vec4 uC[10]; uniform vec4 uR[8]; uniform sampler2D uP; uniform vec4 uB; uniform sampler2D uDent; uniform vec4 uDB;
+        ${VL_PARS}
+        float dentH(vec2 p){ vec2 u = (p - uDB.xy) / uDB.z; return (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) ? 0.0 : texture2D(uDent, u).r; }
         float lavaD(vec2 p){ float fa = 55.0 * sin(p.x / 62.0 + 0.6) - 60.0; float da = abs(p.y - fa) / sqrt(1.0 + pow(55.0 / 62.0 * cos(p.x / 62.0 + 0.6), 2.0));
           float fb = 40.0 * sin(p.y / 50.0 + 1.8) + 60.0; float db = abs(p.x - fb) / sqrt(1.0 + pow(40.0 / 50.0 * cos(p.y / 50.0 + 1.8), 2.0)); return min(da, db); }
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -300,11 +303,18 @@ function panelMaterial(color, opts) {
         float gridLine(float x, float s, float w){ float f = abs(fract(x / s + 0.5) - 0.5) * s; return 1.0 - smoothstep(w * 0.5, w, f); }
         ${opts.nrm || ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${opts.frag}`)
+        ${opts.frag}
+        float dnH = uDB.w > 0.0 && vWN.y > 0.7 && vWP.y < 1.5 ? dentH(vWP.xz) : 0.0;
+        diffuseColor.rgb *= 1.0 - 0.28 * dnH;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${opts.emit || ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        ${opts.rgh || ''}`);   // opts.rgh may read variables declared in opts.frag (same scope)
+        ${opts.rgh || ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (uDB.w > 0.0 && vWN.y > 0.7 && vWP.y < 1.5) { const float de = 0.45;
+          vec2 dg = vec2(dentH(vWP.xz + vec2(de, 0.0)) - dentH(vWP.xz - vec2(de, 0.0)), dentH(vWP.xz + vec2(0.0, de)) - dentH(vWP.xz - vec2(0.0, de))) / (2.0 * de);
+          normal = normalize(normal + (viewMatrix * vec4(dg.x, 0.0, dg.y, 0.0)).xyz * 0.9); }`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + VL_FRAG);   // opts.rgh may read variables declared in opts.frag (same scope)
     // opts.nrm defines float surfH(vec2 xz, float fade): a world-space height field shaded through the normal
     if (opts.nrm) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float fd = 1.0 - smoothstep(35.0, 150.0, length(vViewPosition)); vec2 q = vWP.xz; const float e = 0.06;

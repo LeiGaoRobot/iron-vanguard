@@ -406,8 +406,17 @@ function surfOf(p, sol) {
 
 function impact(s, at, ent) { if (G.club && s.team === 'P') { const o = G.curOnB; G.curOnB = !!s.onb; try { impactP(s, at, ent); } finally { G.curOnB = o; } return; } impactP(s, at, ent); }
 function impactP(s, at, ent) { if (!G.polar) { impact0(s, at, ent); return; } G.curPol = s.pol || 0; try { impact0(s, at, ent); } finally { G.curPol = undefined; } }
+// round 7: shots that land on a mech (you, a boss, a raider) leave a dent or a burn on its armour (fx.mechScar)
+const _scv = new V3();
+function scarMech(ent, at, burn, dmg) {
+  const fx = G.fx; if (!ent || !fx.mechScar || Math.random() > Math.min(1, (dmg || 0) / 35)) return;
+  const m = ent.isPlayer ? G.player : ent.mech && ent.mech.root ? ent.mech : null; if (!m) return;
+  const c = ent.c || m.pos; _scv.copy(at).sub(c).multiplyScalar(0.55).add(c);
+  fx.mechScar(m, _scv, burn, burn ? 0.65 : 0.45);
+}
 function impact0(s, at, ent) {
   const fx = G.fx; G.curLabel = s.label;
+  if (ent && (ent.isPlayer || ent.mech)) scarMech(ent, at, s.kind === 'missile' || s.kind === 'plasma' || s.kind === 'flame' || s.kind === 'ebullet', s.dmg);
   if (G.turf) turfShot(s, at);
   if (s.goo) { gooSplash(s, at); return; }
   if (s.bub) { bubbleHit(s, at, ent); return; }

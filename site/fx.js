@@ -1,6 +1,7 @@
 // Visual effects: particles (additive + lit smoke), streaks (tracers / beams / lightning),
 // shock rings, scorch decals with cooling embers, tumbling debris, flash lights, camera trauma.
 import * as THREE from 'three';
+import { VLIGHT, FOLI, WEAR_K, DENT, ownMats } from './kit.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -168,7 +169,7 @@ const trackTex = (() => {
   g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 7; g.lineCap = 'butt';
   for (let y = -16; y < 144; y += 18) { g.beginPath(); g.moveTo(28, y + 14); g.lineTo(64, y); g.lineTo(100, y + 14); g.stroke(); }
   g.restore();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapT = THREE.RepeatWrapping; return t;   // v runs along the track in world metres
 })();
 // blast scars, alpha-blended like markTex. left tile: soot splash for walls; right tile: crater (churned apron, a raised
 // rim lit on one side and a shaded bowl, so it reads as a dent; placed with its lit side toward the sun)
@@ -204,11 +205,12 @@ const _z0 = new THREE.Vector3(0, 0, 1);
 function makeMarks(cap, tex = markTex) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const aT = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), aF = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
-  geo.setAttribute('aT', aT); geo.setAttribute('aF', aF);
+  const aV = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2).map((_, i) => i & 1), 2);   // v offset, v scale (tracks: continuous along the ground)
+  geo.setAttribute('aT', aT); geo.setAttribute('aF', aF); geo.setAttribute('aV', aV);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, uFogN: { value: 1e4 }, uFogF: { value: 2e4 }, uLum: { value: 1 } },
-    vertexShader: `attribute vec4 aT; attribute float aF; uniform float uFogN, uFogF; varying vec2 vUv; varying vec3 vTint; varying float vF;
-      void main(){ vUv = vec2((uv.x + aT.x) * 0.5, uv.y); vTint = aT.yzw; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    vertexShader: `attribute vec4 aT; attribute float aF; attribute vec2 aV; uniform float uFogN, uFogF; varying vec2 vUv; varying vec3 vTint; varying float vF;
+      void main(){ vUv = vec2((uv.x + aT.x) * 0.5, aV.x + uv.y * aV.y); vTint = aT.yzw; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vF = aF * (1.0 - smoothstep(uFogN, uFogF, length(mv.xyz))); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D map; uniform float uLum; varying vec2 vUv; varying vec3 vTint; varying float vF;
       void main(){ vec4 t = texture2D(map, vUv); gl_FragColor = vec4(t.rgb * vTint * uLum, t.a * vF); }`,
@@ -216,7 +218,7 @@ function makeMarks(cap, tex = markTex) {
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   });
   const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 0;
-  return { mesh, aT, aF, cap, n: 0, age: new Float32Array(cap), life: new Float32Array(cap), str: new Float32Array(cap) };
+  return { mesh, aT, aF, aV, cap, n: 0, age: new Float32Array(cap), life: new Float32Array(cap), str: new Float32Array(cap) };
 }
 export const TEX = { softTex, smokeTex, lineTex };
 // handle for modules that have no FX reference of their own (mech.js: boost trails, quick-boost afterimages)
@@ -377,6 +379,7 @@ const ADD_FS = `uniform sampler2D map; uniform float boost; uniform vec3 uCam; u
     gl_FragColor = vec4(vC.rgb * t * boost * fog, a);
   }`;
 const SMOKE_FS = `uniform sampler2D map; uniform vec3 uCam, uL, uSunC, uAmb, uFogC; uniform float uFogN, uFogF, uT;
+  uniform vec4 uSP[8]; uniform vec3 uSC[8]; uniform int uSN;
   varying vec2 vUv; varying vec2 vQ; varying vec4 vC; varying float vSeed; varying vec3 vW; varying float vSize;
   ${NOISE}
   void main(){
@@ -394,6 +397,11 @@ const SMOKE_FS = `uniform sampler2D map; uniform vec3 uCam, uL, uSunC, uAmb, uFo
     float a = vC.a * t;
     a *= smoothstep(0.0, vSize * 0.32, vW.y);                    // soft where it meets the ground
     a *= smoothstep(0.4, 0.4 + vSize * 0.9, d);                   // and in front of the lens
+    for (int i = 0; i < 8; i++) {   // fire, flashes and projectiles light the smoke from inside: thin edges glow most
+      if (i >= uSN) break;
+      vec4 L = uSP[i]; float la = clamp(1.0 - distance(vW, L.xyz) / L.w, 0.0, 1.0);
+      col += (vC.rgb * 0.6 + 0.22) * uSC[i] * la * la * (0.5 + 0.9 * (1.0 - thick));
+    }
     col = mix(col, uFogC, smoothstep(uFogN, uFogF, d));
     gl_FragColor = vec4(col, a);
   }`;
@@ -413,6 +421,7 @@ function makeParts(cap, tex, blending) {
       map: { value: tex }, boost: { value: add ? 3.2 : 1.0 }, uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) },
       uK: { value: 0.7 }, uCam: { value: new THREE.Vector3() }, uT: { value: 0 }, uFogN: { value: 90 }, uFogF: { value: 560 },
       uFogC: { value: new THREE.Color() }, uL: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0.75, 0.72, 0.66) }, uAmb: { value: new THREE.Color(0.45, 0.47, 0.5) },
+      uSP: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uSC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uSN: { value: 0 },
     },
     vertexShader: PART_VS, fragmentShader: add ? ADD_FS : SMOKE_FS,
     transparent: true, depthWrite: false, blending,
@@ -422,6 +431,26 @@ function makeParts(cap, tex, blending) {
   const P = [];
   for (let i = 0; i < cap; i++) P.push({ alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, delay: 0, s0: 1, s1: 1, r0: 1, g0: 1, b0: 1, r1: 1, g1: 1, b1: 1, a0: 1, a1: 0, drag: 0, grav: 0, rot: 0, spin: 0, seed: 0 });
   return { pts: mesh, P, cap, next: 0, geo, iP, iC, iR };
+}
+
+// round 7: flat foam patches on water (mech wakes, blasts): instanceColor = alpha, seed, ring
+function makeFoam(scene, cap) {
+  const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uB: { value: 1 } }, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: `varying vec2 vUv; varying vec3 vI; void main(){ vUv = uv; vI = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uT, uB; varying vec2 vUv; varying vec3 vI;
+      ${NOISE}
+      void main(){ vec2 q = vUv - 0.5; float r = length(q) * 2.0;
+        float n = fbm(vUv * 4.5 + vI.y * 17.0 + uT * 0.12) * 0.7 + fn(vUv * 17.0 + vI.y * 5.0 - uT * 0.3) * 0.3;
+        float shape = vI.z > 0.5 ? exp(-pow((r - 0.78) / 0.16, 2.0)) : 1.0 - smoothstep(0.3, 1.0, r);
+        float lace = smoothstep(0.42, 0.62, n * (0.5 + shape)) * (0.55 + 0.45 * smoothstep(0.55, 0.75, fn(vUv * 9.0 + vI.y * 9.0)));
+        float a = lace * shape * vI.x;
+        gl_FragColor = vec4(vec3(0.86, 0.92, 0.95) * uB, a * 0.7); }` });
+  const im = new THREE.InstancedMesh(g, mat, cap); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+  im.count = 0; im.frustumCulled = false; im.renderOrder = 1; scene.add(im);
+  const F = []; for (let i = 0; i < cap; i++) F.push({ t: 1, life: 1, x: 0, y: 0, z: 0, r0: 1, r1: 2, yaw: 0, ring: 0, seed: 0, a: 1 });
+  return { im, mat, F, n: 0, cap };
 }
 
 const _c0 = new THREE.Color(), _c1 = new THREE.Color(), _qI = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _wq2 = new THREE.Quaternion(), _wa = new THREE.Vector3(), _wv = new THREE.Vector3();
@@ -527,6 +556,11 @@ export class FX {
     this.trails = []; for (let i = 0; i < 12; i++) this.trails.push(makeTrail(scene));
     this.ghosts = []; for (let i = 0; i < 8; i++) this.ghosts.push(makeGhost(scene));
     this.shocks = []; this._gl = []; this._scT = -1; this._scP = new THREE.Vector3(1e9, 0, 0);
+    // round 7: virtual lights (projectiles / beams light mechs, buildings and smoke), foliage pushes, wake foam,
+    // lens splats, weather build-up, snow / sand dents, per-mech scars and barrel heat
+    this.vlSrc = []; this.pushes = []; this.splats = []; this.lensOn = true; this.wxT = 0; this._dentT = 0; this._mxN = 0; this.camPos = new THREE.Vector3(0, 1e4, 0);
+    this.vlN = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 8;
+    this.foam = makeFoam(scene, 160);
     FXR.cur = this;
     this.pfx = { mb: 0, ab: 0, sp: 0, sx: 1, sy: 0 };   // screen blur / aberration / split for the atmosphere pass (sent with heatOut)
     this.env = null; this.rain = false;   // env: ground / surface / water hooks set by combat.js; rain: set by main.js
@@ -601,6 +635,7 @@ export class FX {
 
   // a pool of light on the ground under a glowing projectile at height y above gy; call every frame (r = radius at the ground)
   groundGlow(x, y, z, gy, color, k = 1, r = 3) {
+    if (this.vlSrc.length < 240) this.vlSrc.push(x, y, z, r * 2.6 + 2, color, k);
     const h = y - gy; if (h > 14 || h < -1 || this.glows.length >= 96) return;
     const f = (1 - Math.max(0, h) / 14); this.glows.push(x, gy + 0.06, z, r * (1 + Math.max(0, h) * 0.12), color, k * f * f);
   }
@@ -728,6 +763,8 @@ export class FX {
     if (this.heat.length < 24) this.heat.push({ x: pos.x, y: pos.y + 1.5 * s, z: pos.z, r: 6 * s + 2, s: 0.18 * Math.sqrt(s), sz: s, t: 0, life: 1.8 });
     if (s >= 0.6) this.shock(pos, 9 * s + 3, { life: 0.32 + 0.14 * s, s: 0.22 * Math.sqrt(s) });
     this.trauma = Math.min(1, this.trauma + 0.12 * s);
+    this.pushAt(pos.x, pos.z, 9 * s + 4, 1.6 * Math.min(1.5, s), 0.9);
+    this.lensSplat(pos, s, null);
   }
 
   // ---------------- streaks
@@ -790,13 +827,16 @@ export class FX {
     this.decals.instanceMatrix.needsUpdate = true;
   }
   // oriented multiply decal: n = surface normal, tile 0 = strike / 1 = footprint, yaw rolls it about n (null = random)
-  mark(M, pos, n, w, h, tile, tint, life, yaw = null, str = 1) {
+  mark(M, pos, n, w, h, tile, tint, life, yaw = null, str = 1, vrep = 0) {
     const i = M.n % M.cap; M.n++;
     this._q.setFromUnitVectors(_z0, n); this._q2.setFromAxisAngle(_z0, yaw ?? Math.random() * 6.283); this._q.multiply(this._q2);
     const off = 0.025 + (i % 5) * 0.004;
     this._m.compose(this._v.set(pos.x + n.x * off, pos.y + n.y * off, pos.z + n.z * off), this._q, this._s.set(w, h, 1));
     M.mesh.setMatrixAt(i, this._m); M.mesh.instanceMatrix.needsUpdate = true;
     M.aT.setXYZW(i, tile, tint.r, tint.g, tint.b); M.aT.needsUpdate = true;
+    if (vrep > 0) { _t4b.set(0, 1, 0).applyQuaternion(this._q); M.aV.setXY(i, (pos.x * _t4b.x + pos.y * _t4b.y + pos.z * _t4b.z - h * 0.5) / vrep, h / vrep); }
+    else M.aV.setXY(i, 0, 1);
+    M.aV.needsUpdate = true;
     M.age[i] = 0; M.life[i] = life; M.str[i] = str; M.mesh.count = Math.min(M.cap, M.n);
   }
   hole(pos, n, size = 0.7, life = 30) {
@@ -805,9 +845,65 @@ export class FX {
     this.emit('add', { x: pos.x + n.x * 0.08, y: pos.y + n.y * 0.08, z: pos.z + n.z * 0.08, life: 0.5, s0: s * 0.55, s1: s * 0.2, c0: 0xff9040, c1: 0x6a1000, a0: 0.8 });   // glowing hot for a moment
     if (Math.random() < 0.5) this.emit('smoke', { x: pos.x + n.x * 0.3, y: pos.y + n.y * 0.3, z: pos.z + n.z * 0.3, vx: n.x * 1.2, vy: n.y * 1.2 + 0.4, vz: n.z * 1.2, life: 0.9, s0: s * 0.8, s1: s * 2.6, c0: 0x9a948a, c1: 0xb0aaa0, a0: 0.4, drag: 2.2 });
   }
-  footprint(pos, yaw, size, tint, str = 1, life = 26) { this.mark(this.prints, pos, _up0, size * 0.62, size, 1, tint, life, yaw, str); }
+  footprint(pos, yaw, size, tint, str = 1, life = 26) { this.mark(this.prints, pos, _up0, size * 0.62, size, 1, tint, life, yaw, str); this.dentAt(pos, yaw, size * 0.62, size, 0.9 * str); }
   // one segment of a tread or tyre track (w wide, h long along yaw)
-  trackMark(pos, yaw, w, h, tint, str = 1, life = 40, tyre = false) { this.mark(this.tracks, pos, _up0, w, h, tyre ? 1 : 0, tint, life, yaw, str * 0.85); }
+  trackMark(pos, yaw, w, h, tint, str = 1, life = 40, tyre = false) { this.mark(this.tracks, pos, _up0, w, h / 1.05, tyre ? 1 : 0, tint, life, yaw, str * 0.85, tyre ? 0.9 : 1.15); this.dentAt(pos, yaw, w * 0.9, h * 1.2, 0.75 * str); }
+  // press a print / groove / crater into snow or sand (DENT height map, read by the ground shader)
+  dentAt(pos, yaw, w, h, d) {
+    const E = this.env; if (!E || !E.surf) return;
+    const S = E.surf(pos); if (!S || (S.surf !== 'snow' && S.surf !== 'soft')) return;
+    this.dentStamp(pos.x, pos.z, yaw, w, h, Math.min(1, d));
+  }
+  dentStamp(x, z, yaw, w, h, d = 1) {
+    const D = DENT, N = D.N, B = D.uDB.value, s = N / B.z;
+    const cx = (x - B.x) * s, cz = (z - B.y) * s, rw = Math.max(0.6, w * 0.5 * s), rh = Math.max(0.6, h * 0.5 * s), R = Math.ceil(Math.max(rw, rh)) + 1;
+    const c = Math.cos(yaw), sn = Math.sin(yaw), ix = Math.round(cx), iz = Math.round(cz);
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const px = ix + i, pz = iz + j; if (px < 0 || pz < 0 || px >= N || pz >= N) continue;
+      const dx = px - cx, dz = pz - cz, lx = (dx * c - dz * sn) / rw, lz = (dx * sn + dz * c) / rh, e = lx * lx + lz * lz;
+      if (e >= 1) continue;
+      const v = Math.round(255 * d * (1 - e * e)), k = pz * N + px; if (v > D.data[k]) D.data[k] = v;
+    }
+    D.dirty = true; B.w = 1;
+  }
+  // foliage push: x, z, radius, strength for `life` s (key: refresh one entry each frame instead of adding)
+  pushAt(x, z, R, k, life = 0.6, key = null) {
+    const P = this.pushes;
+    if (key) { const e = P.find((p) => p.key === key); if (e) { e.x = x; e.z = z; e.R = R; e.k = k; e.t = 0; e.life = life; return; } }
+    if (P.length >= 16) P.shift();
+    P.push({ x, z, R, k, t: 0, life, key });
+  }
+  foamAt(x, y, z, r0, r1, life, ring = false, a = 1) {
+    const F = this.foam, f = F.F[F.n % F.cap]; F.n++;
+    Object.assign(f, { x, y: y + 0.05, z, r0, r1, t: 0, life, ring: ring ? 1 : 0, seed: Math.random(), yaw: Math.random() * 6.283, a });
+  }
+  // something on the lens: mud, snow, soot or water thrown at the camera by a close blast (drawn by the post pass)
+  lensSplat(pos, s, surf) {
+    if (!this.lensOn) return;
+    const d = this.camPos.distanceTo(pos); if (d > 5 + 5 * s) return;
+    const col = surf === 'snow' ? 0xe8eef4 : surf === 'water' ? 0 : surf === 'soft' ? 0x6a5a44 : surf === 'lava' ? 0x2a1206 : 0x2a2622;
+    const n = Math.min(3, 1 + Math.floor(s * 1.5 * (1 - d / (5 + 5 * s)) + Math.random()));
+    for (let i = 0; i < n; i++) {
+      if (this.splats.length >= 6) this.splats.shift();
+      this.splats.push({ x: pos.x, y: pos.y, z: pos.z, u: null, v: null, s: (0.08 + Math.random() * 0.08) * Math.min(1.6, 0.6 + s * 0.5), t: 0, life: 2.6 + Math.random() * 1.6, col: new THREE.Color(col), water: col === 0, seed: Math.random() });
+    }
+  }
+  // per-mech material copies with scar / barrel-heat uniforms (at most 6 mechs a sortie)
+  mx(m) {
+    if (m._mx) return m._mx; if (this._mxN >= 6 || !m.root) return null;
+    const U = { uScar: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uScN: { value: 0 }, uScM: { value: new THREE.Matrix4() },
+      uHt: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uHa: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] } };
+    m._mxMats = ownMats(m.root, U); m._mx = U; this._mxN++;
+    return U;
+  }
+  // a scar where a shot hit a mech's armour: a dent with bright scraped metal, or a burn (energy / explosive)
+  mechScar(m, at, burn = false, r = 0.5) {
+    if (!m || !m.alive) return; const U = this.mx(m); if (!U) return;
+    const S = m._scI = (m._scI || 0) + 1, k = (S - 1) % 12;
+    _t4a.copy(at); m.root.updateMatrixWorld(); m.root.worldToLocal(_t4a);
+    U.uScar.value[k].set(_t4a.x, _t4a.y, _t4a.z, (burn ? -1.25 : 1) * r * (0.8 + Math.random() * 0.5) / (m.scale || 1));
+    U.uScN.value = Math.min(12, S);
+  }
   // rain puddles: dark glossy patches that pick up the sky, with ripples while it rains. list = [[x, y, z, r, rot], ...] or null
   setPuddles(list) {
     if (this.pud) { this.pud.parent && this.pud.parent.remove(this.pud); this.pud.geometry.dispose(); this.pud.material.dispose(); this.pud = null; }
@@ -977,6 +1073,8 @@ export class FX {
   // what a ground blast throws up besides fire: a water column, a snow / sand plume, lava splash, ice crystals
   groundBurst(pos, s, surf, o = {}) {
     const R = Math.random, rn = (a) => (R() - 0.5) * a, sq = Math.sqrt(s);
+    this.lensSplat(pos, s * 1.2, surf);
+    if (surf === 'water') { const wy = o.wy ?? pos.y; this.foamAt(pos.x, wy, pos.z, 1.5 * s, 7 * s + 3, 3.5, true); this.foamAt(pos.x, wy, pos.z, 1 * s, 4.5 * s + 2, 5, false); }
     if (surf === 'water') {
       const wy = o.wy ?? pos.y;
       for (let i = 0; i < Math.round(40 * s + 14); i++) {   // the column: big overlapping puffs, densest in the middle
@@ -1104,11 +1202,34 @@ export class FX {
     const f = m.hp / m.maxHp;
     if (T && f < 0.4) { _t4c.setFromMatrixPosition(T.matrixWorld); this.damaged(_t4c, (0.4 - f) / 0.4, 1.5 * sc, dt); }
     if (f < 0.35) this.flicker(m.root, (0.35 - f) / 0.35); else if (m.root.userData.flk) this.flicker(m.root, 0);
+    if (m._mx) { m.root.updateWorldMatrix(true, false); m._mx.uScM.value.copy(m.root.matrixWorld).invert(); }
+    if (m.slots) for (let i = 0; i < 2; i++) {   // barrel heat: rises with every shot (recoil kicks), glows, then steams as it cools
+      const side = i ? 'R' : 'L', sl = m.slots[side]; if (!sl || !sl.muzzles || !sl.muzzles.length) continue;
+      const rc = sl.recoil || 0, last = sl._rc0 ?? rc; sl._rc0 = rc;
+      if (rc > last + 0.001) { sl.heatV = Math.min(1, (sl.heatV || 0) + 0.035 + (rc - last) * 0.25); sl.heatT = 0; }
+      else { sl.heatT = (sl.heatT || 0) + dt; sl.heatV = Math.max(0, (sl.heatV || 0) - dt * (sl.heatT > 0.5 ? 0.16 : 0.05)); }
+      const hv = sl.heatV || 0;
+      if (hv > 0.08 && !m._mx) this.mx(m);
+      const U = m._mx; if (!U) continue;
+      const mz = sl.muzzles[0]; mz.getWorldPosition(_t4a);
+      const base = sl.models && sl.models[0]; if (base) { base.getWorldPosition(_t4b); U.uHa.value[i].copy(_t4a).sub(_t4b); const L = U.uHa.value[i].length(); if (L > 0.05) U.uHa.value[i].divideScalar(L); }
+      U.uHt.value[i].set(_t4a.x, _t4a.y, _t4a.z, hv > 0.3 ? (hv - 0.3) / 0.7 : 0);
+      if (hv > 0.35 && sl.heatT > 0.3 && Math.random() < dt * 14 * hv) {
+        const a = U.uHa.value[i], k = Math.random() * 1.6;
+        this.emit('smoke', { x: _t4a.x - a.x * k, y: _t4a.y - a.y * k + 0.15, z: _t4a.z - a.z * k, vx: (Math.random() - 0.5) * 0.4, vy: 1.4 + Math.random(), vz: (Math.random() - 0.5) * 0.4,
+          life: 0.9 + Math.random() * 0.5, s0: 0.35, s1: 1.4, c0: 0xdadfe2, c1: 0xc0c6ca, a0: 0.28 * hv, drag: 1.2 });
+      }
+    }
     const E = this.env; if (!E) return;
     const gy = E.ground(p.x, p.z, p.y + 1), W = E.water, wy = W && W.on ? W.y : -1e9, sp = Math.hypot(m.vel.x, m.vel.z);
     if (wy > gy - 0.2 && p.y < wy + 5 * sc) {   // in or just above the water: ripples, a bow spray, mist
       m._wkT = (m._wkT ?? 0) - dt;
       if (m._wkT <= 0 && (sp > 1.5 || m.hoverLv > 0.2)) { m._wkT = sp > 8 ? 0.11 : 0.25; this.ring(_t4a.set(p.x, wy + 0.04, p.z), null, 0.8 * sc, (3 + sp * 0.18) * sc, 0.9, 0x30506a); }
+      m._fmT = (m._fmT ?? 0) - dt;
+      if (m._fmT <= 0 && sp > 2 && p.y < wy + 2.5 * sc) {   // a V of foam spreading behind
+        m._fmT = 0.16; const ux = m.vel.x / sp, uz = m.vel.z / sp;
+        for (const sd of [-1, 1]) this.foamAt(p.x - ux * 1.4 * sc + uz * sd * 1.1 * sc, wy, p.z - uz * 1.4 * sc - ux * sd * 1.1 * sc, 0.6 * sc, (1.8 + sp * 0.1) * sc, 1.8 + Math.random() * 0.8, false, 0.45);
+      }
       if (sp > 3 && p.y < wy + 1.5 && Math.random() < dt * (10 + sp * 1.5)) {
         const ux = m.vel.x / sp, uz = m.vel.z / sp, sd = Math.random() < 0.5 ? -1 : 1;
         this.emit('add', { x: p.x + ux * 1.2 * sc, y: wy + 0.1, z: p.z + uz * 1.2 * sc, vx: ux * sp * 0.4 - uz * sd * 3, vy: 2.5 + sp * 0.15, vz: uz * sp * 0.4 + ux * sd * 3,
@@ -1116,6 +1237,10 @@ export class FX {
       }
     }
     const thr = Math.max(m.hoverLv, m.thrustLv * 0.6), h = p.y - Math.max(gy, wy), H = 9 * sc;
+    if (h < H) {   // thruster wash and the mech's own bulk push plants aside
+      const kw = !m.grounded && thr > 0.2 ? thr * (1 - Math.max(0, h) / H) * 1.5 : 0, kb = sp > 1 && h < 2 ? 0.7 : 0;
+      if (kw + kb > 0.05) this.pushAt(p.x, p.z, (kw > kb ? 9 : 3.5) * sc, Math.max(kw, kb), 0.2, m);
+    }
     if (!m.grounded && thr > 0.2 && h > 0.2 && h < H && Math.random() < dt * 50 * thr * (1 - h / H)) {   // downwash
       const k = thr * (1 - h / H), a = Math.random() * 6.283, v = 7 + Math.random() * 7, onW = wy >= gy;
       const S = onW ? null : E.surf(_t4a.set(p.x, gy, p.z)), su = onW ? 'water' : S.surf;
@@ -1327,6 +1452,7 @@ export class FX {
   // soot splash on a wall (n = face normal) and a crater in the ground. Both last the whole sortie (clearMarks resets them).
   scar(pos, n, r) { this.mark(this.scars, pos, n, r * 2, r * 2, 0, _c1.setRGB(1, 1, 1), 900, null, 0.9); }
   crater(pos, r) {
+    this.dentAt(pos, 0, r * 2.2, r * 2.2, 1);
     const L = this.lightRefs, d = L && L.dir;
     const yaw = d ? Math.atan2(d.x, d.z) + 2.4 : Math.random() * 6.283;   // the lit rim and wall face the sun
     this.mark(this.scars, pos, _up0, r * 2, r * 2, 1, _c1.setRGB(1, 1, 1), 900, yaw, 1);
@@ -1369,6 +1495,9 @@ export class FX {
     }
   }
   clearMarks() {
+    this.pushes.length = 0; this.splats.length = 0; this.wxT = 0; this._mxN = 0;
+    for (const f of this.foam.F) f.t = f.life; this.foam.im.count = 0;
+    DENT.data.fill(0); DENT.tex.needsUpdate = true; DENT.dirty = false; DENT.uDB.value.w = 0;
     for (const M of [this.holes, this.prints, this.scars, this.tracks]) { M.n = 0; M.mesh.count = 0; }
     this.decalN = 0; this.decals.count = this.embers.count = 0;
   }
@@ -1586,6 +1715,8 @@ export class FX {
 
   update(dt, camera) {
     this.time += dt;
+    if (camera) this.camPos.setFromMatrixPosition(camera.matrixWorld);
+    this.updateR7(dt, camera);
     if (this.pudList && this.rain && camera) {   // rain ripples on the puddles near the camera
       const L = this.pudList;
       for (let k = 0; k < 2; k++) {
@@ -1711,6 +1842,44 @@ export class FX {
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
   }
 
+  updateR7(dt, camera) {
+    this.wxT += dt;   // rain soaks in within ~20 s, dust in ~1 min, snow settles over two
+    WEAR_K.value.set(Math.min(1, 0.2 + this.wxT / 22), Math.min(1, 0.12 + this.wxT / 120), Math.min(1, 0.2 + this.wxT / 75));
+    if (DENT.dirty && this.time - this._dentT > 0.15) { DENT.tex.needsUpdate = true; DENT.dirty = false; this._dentT = this.time; }
+    { const W = FOLI.uWind.value; W.w = this.time; const P = this.pushes, A = FOLI.uPush.value;   // foliage
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t >= p.life) P.splice(i, 1); }
+      const ord = P.slice().sort((a, b) => b.k * b.R - a.k * a.R);
+      for (let i = 0; i < 6; i++) { const p = ord[i]; if (!p) { A[i].w = 0; continue; } const f = 1 - p.t / p.life; A[i].set(p.x, p.z, p.R * (0.7 + 0.3 * Math.min(1, p.t * 4)), p.k * f * (p.key ? 1 : Math.min(1, p.t * 8))); } }
+    { const F = this.foam, I = F.im; let n = 0; F.mat.uniforms.uT.value = this.time;   // foam
+      const L = this.lightRefs; if (L && L.sun) F.mat.uniforms.uB.value = Math.min(1.1, 0.2 + L.sun.intensity * 0.22 + L.hemi.intensity * 0.5);
+      for (const f of F.F) {
+        if (f.t >= f.life) continue; f.t += dt; const k = f.t / f.life, r = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 2.2));
+        this._m.compose(this._v.set(f.x, f.y, f.z), this._q.setFromAxisAngle(_up0, f.yaw + k * 0.3), this._s.set(r * 2, 1, r * 2));
+        I.setMatrixAt(n, this._m); I.instanceColor.setXYZ(n, (1 - k) * (1 - k) * Math.min(1, f.t * 6) * f.a, f.seed, f.ring); n++;
+      }
+      I.count = n; if (n) { I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; } }
+    { const S = this.vlSrc, C = [];   // virtual lights from projectiles and beams
+      for (let i = 0; i < S.length; i += 6) C.push({ x: S[i], y: S[i + 1], z: S[i + 2], R: S[i + 3], c: S[i + 4], k: S[i + 5] });
+      for (const B of this.beams) if (B.on && this.time - B.seen < 0.06) {
+        C.push({ x: B.b.x, y: B.b.y, z: B.b.z, R: 7 + B.w * 6, c: B.col.getHex(), k: 1.2 });
+        C.push({ x: (B.a.x + B.b.x) / 2, y: (B.a.y + B.b.y) / 2, z: (B.a.z + B.b.z) / 2, R: 5 + B.w * 5, c: B.col.getHex(), k: 0.7 });
+      }
+      S.length = 0;
+      const cp = this.camPos; for (const c of C) c.sc = c.k * c.R / (1 + Math.hypot(c.x - cp.x, c.y - cp.y, c.z - cp.z) / 35);
+      C.sort((a, b) => b.sc - a.sc);
+      const VL = VLIGHT, n = Math.min(this.vlN, C.length), gk = 0.55 + 0.75 * this.glowK;
+      for (let i = 0; i < n; i++) {
+        const c = C[i]; _t4a.set(c.x, c.y, c.z); if (camera) _t4a.applyMatrix4(camera.matrixWorldInverse);
+        VL.uVL.value[i].set(_t4a.x, _t4a.y, _t4a.z, c.R); _c0.set(c.c); VL.uVC.value[i].set(_c0.r, _c0.g, _c0.b).multiplyScalar(Math.min(1.6, c.k) * gk * 1.5);
+      }
+      VL.uVN.value = n;
+      const su = this.smk.pts.material.uniforms; let m = 0;   // smoke: real flash lights first, then the strongest virtual ones
+      for (const L of this.lights) if (L.l.intensity > 2 && m < 8) { su.uSP.value[m].set(L.l.position.x, L.l.position.y, L.l.position.z, Math.max(6, L.l.distance * 0.8)); _c0.copy(L.l.color); su.uSC.value[m].set(_c0.r, _c0.g, _c0.b).multiplyScalar(Math.min(2.2, L.l.intensity / 40)); m++; }
+      for (let i = 0; i < C.length && m < 8; i++) { const c = C[i]; su.uSP.value[m].set(c.x, c.y, c.z, c.R * 0.8); _c0.set(c.c); su.uSC.value[m].set(_c0.r, _c0.g, _c0.b).multiplyScalar(Math.min(1.4, c.k) * 0.8); m++; }
+      su.uSN.value = m; }
+    if (this.splats.length) for (let i = this.splats.length - 1; i >= 0; i--) { const s = this.splats[i]; s.t += dt; if (s.t >= s.life) this.splats.splice(i, 1); }
+    this.pfx.rain = this.rain; this.pfx.pud = this.pudList; this.pfx.splats = this.splats;
+  }
   updateBeams(dt, camera) {
     if (camera) _bc.setFromMatrixPosition(camera.matrixWorld);   // also used by updateTrails
     for (const B of this.beams) {

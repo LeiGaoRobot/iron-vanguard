@@ -550,5 +550,5 @@ export class Mech {
     if (this.hp <= 0) { this.hp = 0; this.alive = false; }
   }
 
-  dispose() { this.root.parent && this.root.parent.remove(this.root); }
+  dispose() { this.root.parent && this.root.parent.remove(this.root); if (this._mxMats) { for (const m of this._mxMats) m.dispose(); this._mxMats = null; } }   // fx.mx: per-mech scar / heat materials
 }

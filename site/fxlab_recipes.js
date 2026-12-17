@@ -16,7 +16,7 @@
 // Recipes run with Math.random seeded when the lab's seed lock is on, so a replay is identical.
 
 import { WEAR_WX } from './kit.js';
-const CAT = { sig: ['武器特征 / 受击 / 痕迹 / 天气', 'Signatures, hits, scars, weather'], weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], tele: ['预警 / 受损 / 出场 / 镜头', 'Telegraphs, damage, arrivals, camera'], proto: ['新特效试稿', 'Prototypes'] };
+const CAT = { sig: ['武器特征 / 受击 / 痕迹 / 天气', 'Signatures, hits, scars, weather'], weapon: ['武器', 'Weapons'], blast: ['爆炸', 'Blasts'], elem: ['电 / 能量', 'Energy'], world: ['环境', 'World'], shield: ['护盾', 'Shields'], death: ['击毁', 'Deaths'], surf: ['表面 / 冲击 / 残影', 'Surfaces & motion'], tele: ['预警 / 受损 / 出场 / 镜头', 'Telegraphs, damage, arrivals, camera'], proto: ['新特效试稿', 'Prototypes'], r7: ['第七轮 · 光照 / 磨损 / 环境 / 镜头', 'Round 7: light, wear, world, lens'] };
 export { CAT };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -471,4 +471,59 @@ export const RECIPES = [
       L.tick(0, 3, (k, dt, t) => { WEAR_WX.value.w = t; });
       L.at(2.95, () => { WEAR_WX.value.set(0, 0, 0, 0); });
     } })),
+  // ------------------------------------------------------------ round 7
+  { id: 'mechwear', name: '机体伤痕 · 枪管过热冒汽', en: 'Armour scars & barrel heat', cat: 'r7', dur: 4.5,
+    play(L) {
+      L.fx._mxN = 0;
+      const m = L.mech(L.V(6, 0, 0), -Math.PI / 2);
+      L.at(0.05, () => {
+        // world points on the side facing the 'mech' view (+x); the torso aims there, the legs may not
+        const pts = [[4.3, 0.4, 0], [3.6, -0.6, 1], [4.8, 1.6, 0], [4.5, -1.7, 1], [2.3, 0.3, 0], [5.1, -0.3, 0], [3.1, 1.0, 1]];
+        for (const q of pts) L.fx.mechScar(m, L.V(m.pos.x + 1.2, q[0], m.pos.z + q[1]), !!q[2], 0.55);
+      });
+      let n = 0;
+      L.tick(0.1, 4.4, (k, dt, t) => {
+        const sl = m.slots.L;
+        if (t < 2.3 && Math.floor(t * 14) > n) { n = Math.floor(t * 14); sl.recoil = (sl.recoil || 0) + 0.12; }
+        sl.recoil = Math.max(0, (sl.recoil || 0) - dt * 3);
+        m.root.updateMatrixWorld(true); L.fx.mechTick(m, dt);
+      });
+    } },
+  { id: 'vlight', name: '弹丸照亮机体 / 地面', en: 'Projectile light on mechs', cat: 'r7', dur: 3.2,
+    play(L) {
+      L.mech(L.V(2, 0, 1), -Math.PI / 2);
+      for (const [z, y, c, t0] of [[5, 3.5, 0xff8a40, 0], [-3, 2.5, 0x80c8ff, 0.8], [2, 5.5, 0xff60e0, 1.6]]) L.tick(t0, t0 + 1.4, (k, dt, t) => {
+        const x = -22 + k * 46; L.fx.groundGlow(x, y, z, 0, c, 1.3, 3);
+        L.fx.emit('add', { x, y, z, life: 0.05, s0: 1.6, c0: c, a0: 0.9 }); L.fx.emit('add', { x: x - 0.8, y, z, life: 0.25, s0: 0.9, s1: 0.3, c0: c, a0: 0.5 });
+      });
+    } },
+  { id: 'smokelit', name: '烟里的火光', en: 'Fire inside smoke', cat: 'r7', dur: 4,
+    play(L) {
+      const p = L.F.clone().setY(2);
+      for (let i = 0; i < 6; i++) L.at(i * 0.08, () => L.fx.smoke(p.clone().add(L.V(rnd(-2, 2), rnd(0, 2), rnd(-2, 2))), 6, 3.5, 3.6, 0x4a4744, 1.2, 0.7));
+      for (const t of [0.9, 1.6, 2.1, 2.7]) L.at(t, () => { const q = p.clone().add(L.V(rnd(-1.5, 1.5), rnd(0, 2.5), rnd(-1.5, 1.5))); L.fx.flash(q, 0xff7a28, 55, 22, 0.45); L.fx.emit('add', { x: q.x, y: q.y, z: q.z, life: 0.2, s0: 2.2, s1: 3.4, c0: 0xffb060, c1: 0x902a06, a0: 0.5 }); });
+    } },
+  { id: 'foliage', name: '植被 · 推进气流 / 爆炸压倒', en: 'Foliage push', cat: 'r7', dur: 4,
+    play(L) {
+      for (let i = 0; i < 5; i++) L.prop(i % 2 ? 'P_JTree2' : 'P_JTree', L.V(-6 + i * 3.4, 0, -5 + (i % 2) * 2.5), i);
+      for (let i = 0; i < 14; i++) L.prop('P_Fern', L.V(rnd(-8, 10), 0, rnd(-2, 6)), rnd(0, 6));
+      const m = L.mech(L.V(-2, 3.5, 2), -Math.PI / 2);
+      L.tick(0, 2, (k, dt, t) => { m.pos.set(-2 + t * 3, 3 + Math.sin(t * 2) * 0.5, 2); m.root.position.copy(m.pos); m.grounded = false; m.hoverLv = 1; m.thrustLv = 0; m.vel.set(3, 0, 0); m.root.updateMatrixWorld(true); L.fx.mechTick(m, dt); });
+      L.at(2.4, () => L.fx.explosion(L.V(2, 1, -2), 1.1));
+    } },
+  { id: 'foam', name: '涉水尾迹 · 水面爆炸泡沫', en: 'Wakes & blast foam', cat: 'r7', dur: 4.5,
+    play(L) {
+      const env0 = L.fx.env, m = L.mech(L.V(-10, 0, 2), -Math.PI / 2);
+      L.fx.env = { ground: () => 0, surf: () => ({ surf: 'water', col: 0x30506a }), water: { on: true, y: 0.6 } };
+      L.tick(0, 3, (k, dt, t) => { m.pos.set(-10 + t * 8, 0, 2); m.root.position.copy(m.pos); m.grounded = true; m.hoverLv = 0; m.thrustLv = 0; m.vel.set(8, 0, 0); m.root.updateMatrixWorld(true); L.fx.mechTick(m, dt); });
+      L.at(1.8, () => L.fx.groundBurst(L.V(6, 0.6, -4), 1.2, 'water', { wy: 0.6 }));
+      L.at(4.4, () => { L.fx.env = env0; });
+    } },
+  { id: 'lens', name: '镜头 · 泥点 / 雪 / 闪光拉丝', en: 'Lens splats & flash streaks', cat: 'r7', dur: 4,
+    play(L) {
+      const c = L.fx.camPos.clone(), d = L.dir(c, L.F.clone().setY(1.5)), at = (k) => c.clone().addScaledVector(d, k);
+      L.at(0.2, () => { const p = at(5); L.fx.explosion(p, 1); L.fx.groundBurst(p.clone().setY(0), 1, 'soft'); });
+      L.at(1.4, () => { const p = at(6).add(L.V(2, 0, 2)); L.fx.explosion(p, 0.8); L.fx.groundBurst(p.clone().setY(0), 1, 'snow'); });
+      L.at(2.4, () => L.fx.explosion(at(18).add(L.V(0, 3, 0)), 1.6));
+    } },
 ];

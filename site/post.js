@@ -73,10 +73,31 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
   uniform vec4 sk[${SK_N}]; uniform float skW[${SK_N}]; uniform float skZ[${SK_N}]; uniform int skN;
   uniform float mb; uniform float ab; uniform vec3 spl; uniform float dofF; uniform float dofK;
   uniform vec2 sunUV; uniform float flareK; uniform sampler2D tDirt; uniform float dirtOn; uniform vec4 dl[4]; uniform vec3 dlC[4];
+  uniform mat4 viewProj; uniform mat4 prevVP; uniform float mbK; uniform float mbZ; uniform float ssrK; uniform float wetK; uniform vec4 pd[48]; uniform int pdN;
+  uniform float rainL; uniform vec4 lsp[6]; uniform vec4 lspC[6]; uniform int lsN;
+  uniform float chK; uniform vec3 chG; uniform float chS; uniform float chC; uniform vec3 chL; uniform vec3 chSh; uniform vec3 chHi;
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
   float vz(vec2 uv){ float d = texture2D(tDepth, uv).x; if (d > 0.99999) return 1e5; vec4 p = projInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return -p.z / p.w; }
+  // rain on the lens: two layers of drops that bead, sit and (some) run down, refracting what is behind them
+  vec3 lensDrops(vec2 p){
+    vec2 q = p * vec2(aspect, 1.0) * 7.0; vec3 acc = vec3(0.0);
+    for (int L = 0; L < 2; L++) {
+      float fl = float(L), sc = L == 0 ? 1.0 : 1.9;
+      vec2 g = q * sc + fl * 7.3; g.y += (L == 0 ? 0.0 : uT * 0.05);
+      vec2 id = floor(g), f = fract(g) - 0.5; float h = h21(id + fl * 13.0);
+      float life = fract(uT * (0.07 + 0.09 * h) + h * 7.0);
+      vec2 c = vec2(h21(id + 3.1) - 0.5, h21(id + 5.7) - 0.5) * 0.55;
+      c.y -= h > 0.72 ? smoothstep(0.5, 1.0, life) * 0.95 : 0.0;
+      float r = (0.07 + 0.1 * h21(id + 9.2)) * (L == 0 ? 1.0 : 0.75);
+      vec2 dv = f - c; dv.y *= 1.0 + (h > 0.72 ? smoothstep(0.5, 1.0, life) * 0.6 : 0.0);
+      float d = length(dv);
+      float m = smoothstep(r, r * 0.8, d) * smoothstep(0.0, 0.06, life) * (1.0 - smoothstep(0.82, 1.0, life)) * step(L == 0 ? 0.8 : 0.86, h);
+      acc.xy -= dv / r * m * 0.035 / sc; acc.z = max(acc.z, m * smoothstep(0.55, 1.0, d / r));
+    }
+    return acc;
+  }
   vec3 ghost(vec2 ax, float k, float r, vec3 col, float ring){
     float d = length((vUv - sunUV - ax * k) * vec2(aspect, 1.0));
     float disc = smoothstep(r, r * 0.55, d) * (0.55 + 0.45 * d / r);
@@ -104,14 +125,36 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
       }
       if (dot(off, off) > 1e-10) { vec2 u2 = clamp(vUv + off * vec2(1.0 / aspect, 1.0), 0.001, 0.999); if (vz(u2) >= zMin) uv = u2; }
     }
+    float dropM = 0.0, sM = 0.0; vec3 sC = vec3(0.0);
+    if (rainL > 0.01) { vec3 dr = lensDrops(vUv); uv = clamp(uv + dr.xy * rainL, 0.001, 0.999); dropM = dr.z * rainL; }
+    for (int i = 0; i < 6; i++) {   // mud / snow / soot / water thrown onto the lens by a close blast
+      if (i >= lsN) break;
+      vec4 S = lsp[i]; vec2 q = (vUv - S.xy) * vec2(aspect, 1.0);
+      float n = vh(q * 38.0 + lspC[i].w * 40.0) * 0.6 + vh(q * 11.0 + lspC[i].w * 9.0) * 0.4;
+      float rl = length(q) / S.z;
+      float m = (1.0 - smoothstep(0.55, 1.0, rl + (n - 0.5) * 0.75)) * S.w;
+      vec2 fg = q / S.z * 5.0 + lspC[i].w * 31.0, fid = floor(fg), ff = fract(fg) - 0.5;   // round flecks thrown around the blob
+      float fh = fract(sin(dot(fid, vec2(12.9898, 78.233))) * 43758.5453), fr = 0.12 + 0.18 * fract(fh * 7.3);
+      float sat = step(0.72, fh) * (1.0 - smoothstep(fr * 0.6, fr, length(ff - (vec2(fract(fh * 3.1), fract(fh * 5.7)) - 0.5) * 0.4))) * (1.0 - smoothstep(1.2, 2.3, rl)) * step(0.8, rl) * S.w * 0.85;
+      m = max(m, sat);
+      if (lspC[i].r < 0.0) uv = clamp(uv + q / S.z * m * 0.02, 0.001, 0.999);
+      else { uv = clamp(uv - q / S.z * m * 0.008, 0.001, 0.999); if (m > sM) { sM = m; sC = lspC[i].rgb; } }
+    }
+    vec2 mv = vec2(0.0);
+    if (mbK > 0.001) {   // camera motion blur: reproject this pixel with last frame's camera; the near field (your mech) stays sharp
+      float dd = min(texture2D(tDepth, uv).x, 0.99999);
+      vec4 pv = projInv * vec4(uv * 2.0 - 1.0, dd * 2.0 - 1.0, 1.0); pv.xyz /= pv.w;
+      vec4 pp = prevVP * (camWorld * vec4(pv.xyz, 1.0));
+      if (pp.w > 0.05) { mv = (uv - (pp.xy / pp.w * 0.5 + 0.5)) * mbK * smoothstep(mbZ, mbZ + 9.0, -pv.z); float ml = length(mv); if (ml > 0.03) mv *= 0.03 / ml; if (ml < 0.0012) mv = vec2(0.0); }
+    }
     vec3 c;
-    if (mb > 0.002 || ab > 0.002 || spl.x > 0.002) {   // dash blur (radial, edges only), overdrive aberration, hit colour split
+    if (mb > 0.002 || ab > 0.002 || spl.x > 0.002 || dot(mv, mv) > 0.0) {   // dash blur (radial, edges only), camera motion blur, overdrive aberration, hit colour split
       vec2 dv = uv - 0.5; float rr = length(dv * vec2(aspect, 1.0));
       float w = mb * smoothstep(0.1, 0.75, rr) * 0.09;
       vec2 oa = dv * ab * 0.016 * (0.25 + rr) + spl.yz * spl.x * 0.006;
       vec3 acc = vec3(0.0);
       for (int i = 0; i < 8; i++) {
-        vec2 u = uv - dv * w * float(i) / 7.0;
+        vec2 u = clamp(uv - dv * w * float(i) / 7.0 - mv * (float(i) / 7.0 - 0.5), 0.001, 0.999);
         acc += vec3(texture2D(tColor, clamp(u + oa, 0.001, 0.999)).r, texture2D(tColor, u).g, texture2D(tColor, clamp(u - oa, 0.001, 0.999)).b);
       }
       c = acc / 8.0;
@@ -134,6 +177,39 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
     vec4 vp = projInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vp.xyz /= vp.w;
     vec3 wd = normalize((camWorld * vec4(vp.xyz, 0.0)).xyz);
     float mu = max(dot(wd, sunDir), 0.0);
+    if (ssrK > 0.0) {   // screen-space reflections on puddles (pd) and, while it rains, the wet streets
+      vec3 W = (camWorld * vec4(vp.xyz, 1.0)).xyz;
+      vec3 nW = normalize(cross(dFdx(W), dFdy(W))); if (nW.y < 0.0) nW = -nW;
+      if (d < 0.99999 && nW.y > 0.5 && abs(W.y) < 0.4 && (pdN > 0 || wetK > 0.0)) {   // street level only (the derivative normal is noisy at grazing angles)
+        float pm = 0.0;
+        for (int i = 0; i < 48; i++) {
+          if (i >= pdN) break;
+          vec4 P = pd[i]; vec2 q = W.xz - P.xy; float cs = cos(P.w), sn = sin(P.w);
+          vec2 l = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs) / vec2(P.z, P.z * 0.75);
+          pm = max(pm, 1.0 - smoothstep(0.42, 0.85, dot(l, l) + (vh(W.xz * 1.3 + float(i)) - 0.5) * 0.3));
+        }
+        float wet = max(pm, wetK * 0.3 * smoothstep(0.35, 0.65, vh(W.xz * 0.16) * 0.7 + vh(W.xz * 0.7) * 0.3));
+        if (wet > 0.01) {
+          vec2 rp = vec2(0.0);
+          if (wetK > 0.0) { vec2 g = W.xz * 1.7; vec2 id = floor(g), f = fract(g) - 0.5; float h = h21(id), ph = fract(uT * 1.4 + h);
+            vec2 o = f - (vec2(h21(id + 1.3), h21(id + 2.7)) - 0.5) * 0.5; float rr = length(o);
+            rp = o / max(rr, 1e-3) * sin((rr - ph * 0.45) * 46.0) * exp(-abs(rr - ph * 0.45) * 16.0) * (1.0 - ph) * 0.07; }
+          vec3 R = reflect(wd, normalize(vec3(rp.x, 1.0, rp.y)));
+          vec3 hc = vec3(0.0); float hk = 0.0, t = 0.35; vec2 lu = vUv;
+          for (int i = 0; i < 22; i++) {
+            vec4 cp = viewProj * vec4(W + R * t, 1.0); if (cp.w <= 0.05) break;
+            vec2 su = cp.xy / cp.w * 0.5 + 0.5; if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) break;
+            lu = su; float sz = vz(su);
+            if (cp.w > sz + 0.04 && cp.w - sz < 0.7 + t * 0.3) { hc = texture2D(tColor, su).rgb; vec2 e = smoothstep(0.0, 0.07, su) * smoothstep(1.0, 0.93, su); hk = e.x * e.y * (1.0 - smoothstep(22.0, 40.0, t)); break; }
+            t = t * 1.22 + 0.12;
+          }
+          if (hk == 0.0 && texture2D(tDepth, lu).x > 0.99999) { hc = texture2D(tColor, lu).rgb; hk = 0.8; }
+          float fres = 0.05 + 0.95 * pow(1.0 - max(-wd.y, 0.0), 5.0);
+          float k = clamp(hk * (pm * 0.9 + (1.0 - pm) * 0.7) * wet * ssrK, 0.0, 1.0);
+          c = mix(c, mix(c * 0.55, hc, 0.4 + 0.55 * fres), k);
+        }
+      }
+    }
     if (d < 0.99999) {   // geometry: hazy forward-scatter glow toward the sun grows with distance
       float fa = 1.0 - exp(-length(vp.xyz) * aDen);
       c += sunCol * (pow(mu, 7.0) * 0.8 + pow(mu, 2.0) * 0.22) * fa * aStr;
@@ -148,6 +224,12 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
     c = max(mix(vec3(lg), c, gSat), 0.0);
     c = 0.18 * pow(c / 0.18, vec3(gCon));
     c += gLift * (1.0 - smoothstep(0.0, 0.3, lg));
+    if (chK > 0.0) {   // optional per-chapter film look: gain, saturation, contrast, lifted shadows, split tone
+      vec3 cc = c * chG; float lc = dot(cc, vec3(0.2126, 0.7152, 0.0722));
+      cc = max(mix(vec3(lc), cc, chS), 0.0); cc = 0.18 * pow(cc / 0.18, vec3(chC)); cc += chL * (1.0 - smoothstep(0.0, 0.3, lc));
+      cc *= mix(chSh, chHi, smoothstep(0.04, 0.7, lc));
+      c = mix(c, cc, chK);
+    }
     // lens: ghosts mirrored through the centre, a chromatic halo, an anamorphic streak and dirt lit by the sun / flashes
     if (dirtOn > 0.5) {
       vec3 dt = texture2D(tDirt, vUv * vec2(aspect, 1.0) * 0.75).rgb;
@@ -171,10 +253,16 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
       }
       for (int i = 0; i < 4; i++) {
         vec4 g = dl[i]; if (g.w <= 0.0) continue;
-        float dd = length((vUv - g.xy) * vec2(aspect, 1.0));
+        vec2 dq = (vUv - g.xy) * vec2(aspect, 1.0); float dd = length(dq);
         c += dt * dlC[i] * g.w * exp(-dd / g.z);
+        c += dlC[i] * g.w * (exp(-abs(dq.y) * 170.0) * exp(-abs(dq.x) * 3.2) * 0.3 + exp(-dd * 26.0) * 0.12);   // anamorphic streak + bloom core
+        vec2 gq = (vUv - (vec2(1.0) - g.xy)) * vec2(aspect, 1.0);
+        c += dlC[i] * g.w * 0.07 * (1.0 - smoothstep(0.025, 0.045, length(gq)));   // a ghost mirrored through the centre
       }
     }
+    if (dropM > 0.0) c *= 1.0 - 0.3 * dropM;   // a thin dark rim; the refraction does the rest
+    if (sM > 0.0) { float lb = dot(c, vec3(0.2126, 0.7152, 0.0722)); float rim = smoothstep(0.15, 0.5, sM) * (1.0 - smoothstep(0.5, 0.9, sM));
+      c = mix(c, sC * (0.35 + 0.55 * min(lb, 1.2)), sM * 0.85) + vec3(0.9, 0.85, 0.75) * rim * 0.12 * min(lb + 0.3, 1.0); }   // wet edge catches light
     if (desat > 0.0) { float lm = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(lm) * vec3(0.88, 0.96, 1.12), desat); }   // still time
     vec2 q = (vUv - 0.5) * vec2(1.0, 0.82); c *= 1.0 - vig * pow(length(q) * 1.32, 2.6);
     gl_FragColor = vec4(c, 1.0);
@@ -215,6 +303,18 @@ const GRADES = {
   gale: { s: 0.9, c: 1.04, t: -0.1 }, twister: { s: 0.88, c: 1.08, t: 0.1, g: 0.05 }, scrap: { s: 0.92, c: 1.06, t: 0.2 }, wreck: { s: 0.86, c: 1.06, t: 0.1 }, refinery: { s: 1.05, c: 1.06, t: 0.3, l: [0.01, 0.004, 0] },
   stadium: { s: 1.12, c: 1.06, g: -0.05 }, glad: { s: 1.08, c: 1.06, t: 0.2 }, paint: { s: 1.15, c: 1.04 }, polar: { s: 1.1, c: 1.08, g: -0.2, l: [0.006, 0, 0.012] }, tloop: { s: 1.06, c: 1.06, t: -0.1, g: -0.15, l: [0.004, 0, 0.012] },
 };
+// optional film looks per campaign chapter (settings: Chapter look). g gain, s saturation, c contrast, l shadow lift,
+// sh / hi split-tone multipliers for shadows / highlights. 0 = special ops, 1..7 = chapters in order.
+const CH_LOOK = [
+  { g: [1, 1, 1], s: 1.02, c: 1.04, sh: [0.97, 0.99, 1.03], hi: [1.03, 1.01, 0.97] },
+  { g: [1.03, 1, 0.96], s: 1.08, c: 1.06, sh: [0.9, 1.0, 1.08], hi: [1.08, 1.0, 0.9] },          // First Light: warm teal-orange
+  { g: [0.95, 1, 1.06], s: 0.84, c: 1.08, sh: [0.88, 0.96, 1.1], hi: [1.0, 1.0, 1.04] },         // Far Reaches: cold, thin
+  { g: [1, 1, 1], s: 0.7, c: 1.16, l: [0.01, 0.01, 0.012], sh: [0.95, 1.0, 1.02], hi: [1.04, 1.02, 0.96] },   // Weather War: bleach bypass
+  { g: [1, 0.98, 1.03], s: 1.15, c: 1.1, sh: [0.9, 0.92, 1.15], hi: [1.1, 0.95, 1.05] },          // City of Steel: neon noir
+  { g: [1, 1.02, 0.94], s: 0.9, c: 1.07, sh: [0.95, 1.02, 0.92], hi: [1.06, 1.02, 0.9] },         // Deep Strike: khaki
+  { g: [1, 0.98, 1.02], s: 1.12, c: 1.05, sh: [0.92, 0.98, 1.12], hi: [1.08, 0.94, 1.08] },       // Anomaly: magenta / cyan
+  { g: [1.02, 0.99, 0.95], s: 0.95, c: 1.16, sh: [0.92, 0.9, 0.95], hi: [1.12, 0.98, 0.86] },     // Endgame: hard red-amber
+];
 export class AtmospherePass extends Pass {
   constructor(w, h) {
     super();
@@ -224,6 +324,10 @@ export class AtmospherePass extends Pass {
     this.bU = { tMask: { value: this.rtA.texture }, sunUV: this.mU.sunUV, density: { value: 0.92 }, decay: { value: 0.965 } };
     this.cU = { tColor: { value: null }, tDepth: { value: null }, tRays: { value: this.rtB.texture }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, hiTint: { value: new THREE.Color(1, 1, 1) }, loTint: { value: new THREE.Color(1, 1, 1) },
+      viewProj: { value: new THREE.Matrix4() }, prevVP: { value: new THREE.Matrix4() }, mbK: { value: 0 }, mbZ: { value: 12 }, ssrK: { value: 0 }, wetK: { value: 0 },
+      pd: { value: Array.from({ length: 48 }, () => new THREE.Vector4()) }, pdN: { value: 0 }, rainL: { value: 0 },
+      lsp: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, lspC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, lsN: { value: 0 },
+      chK: { value: 0 }, chG: { value: new THREE.Vector3(1, 1, 1) }, chS: { value: 1 }, chC: { value: 1 }, chL: { value: new THREE.Vector3() }, chSh: { value: new THREE.Vector3(1, 1, 1) }, chHi: { value: new THREE.Vector3(1, 1, 1) },
       aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, dofF: { value: 10 }, dofK: { value: 0 }, gSat: { value: 1 }, gCon: { value: 1 }, gGain: { value: new THREE.Vector3(1, 1, 1) }, gLift: { value: new THREE.Vector3() }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
       sk: { value: Array.from({ length: SK_N }, () => new THREE.Vector4()) }, skW: { value: new Array(SK_N).fill(0.01) }, skZ: { value: new Array(SK_N).fill(0) }, skN: { value: 0 },
@@ -238,6 +342,7 @@ export class AtmospherePass extends Pass {
     this.qMask = mk(this.mU, MASK_FS); this.qBlur = mk(this.bU, BLUR_FS); this.qComp = mk(this.cU, COMP_FS);
     this.qAO = mk(this.oU, AO_FS); this.qAOB = mk(this.obU, AOBLUR_FS);
     this.env = { rays: 0.5, air: 0.5, ao: 0.7, flare: 0.5 }; this.rayK = 0; this.raysOn = true; this.aoOn = true; this.hazeOn = true; this.flareOn = true;
+    this.ssrOn = true; this.mbOn = 0; this.lensOn = true; this.rainK = 0; this._vpOK = false;   // round 7: reflections, motion blur strength (0..1), lens drops / splats
     this.heat = []; this.glints = [];   // filled by main each frame: heat sources {x,y,z,r,s} (world) and bright flashes {x,y,z,k,c}
     this.setSize(w, h);
   }
@@ -281,6 +386,36 @@ export class AtmospherePass extends Pass {
     const inView = su > -0.05 && su < 1.05 && sv > -0.05 && sv < 1.05;
     this.cU.flareK.value = this.flareOn && inView ? facing * THREE.MathUtils.smoothstep(sunDir.y, -0.03, 0.08) * this.env.flare : 0;
     this.packHeat(camera); this.packGlints(camera);
+    { const U = this.cU;   // round 7
+      if (this._vpOK) U.prevVP.value.copy(U.viewProj.value); U.viewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (!this._vpOK) { U.prevVP.value.copy(U.viewProj.value); this._vpOK = true; }
+      U.mbK.value = this.mbOn; U.mbZ.value = this.mbNear || 12; }
+  }
+  // chapter film look (index into CH_LOOK, or -1 / off)
+  setLook(i) {
+    const L = i >= 0 ? CH_LOOK[i % CH_LOOK.length] : null, U = this.cU;
+    U.chK.value = L ? 1 : 0; if (!L) return;
+    U.chG.value.set(...L.g); U.chS.value = L.s; U.chC.value = L.c; U.chL.value.set(...(L.l || [0, 0, 0])); U.chSh.value.set(...L.sh); U.chHi.value.set(...L.hi);
+  }
+  resetMotion() { this._vpOK = false; }
+  // puddles, wet streets, lens rain and splats (from fx.pfx, riding on the heat list)
+  packWet(camera, F) {
+    const U = this.cU, on = this.ssrOn && F;
+    const P = on && F.pud ? F.pud : null; let n = 0;
+    if (P) { const cx = camera.position.x, cz = camera.position.z, L = P.slice().sort((a, b) => ((a[0] - cx) ** 2 + (a[2] - cz) ** 2) - ((b[0] - cx) ** 2 + (b[2] - cz) ** 2));
+      for (; n < Math.min(48, L.length); n++) U.pd.value[n].set(L[n][0], L[n][2], L[n][3], L[n][4]); }
+    U.pdN.value = n;
+    this.rainK += ((F && F.rain ? 1 : 0) - this.rainK) * 0.03;
+    U.wetK.value = on ? this.rainK : 0; U.ssrK.value = on && (n > 0 || this.rainK > 0.01) ? 1 : 0;
+    U.rainL.value = this.lensOn && camera.position.y > -1 ? this.rainK * (this.roofed ? 0 : 1) : 0;
+    let m = 0;
+    if (this.lensOn && F && F.splats) for (const S of F.splats) {
+      if (m >= 6) break;
+      if (S.u === null) { _v.set(S.x, S.y, S.z).project(camera); const k = Math.abs(_v.z) < 1 ? 0.55 : 0; S.u = 0.5 + _v.x * 0.5 * k + (Math.random() - 0.5) * 0.6; S.v = 0.42 + _v.y * 0.5 * k + (Math.random() - 0.5) * 0.4; }
+      const a = Math.min(1, S.t * 12) * (1 - THREE.MathUtils.smoothstep(S.t / S.life, 0.55, 1));
+      U.lsp.value[m].set(S.u, S.v, S.s, a); if (S.water) U.lspC.value[m].set(-1, 0, 0, S.seed); else U.lspC.value[m].set(S.col.r, S.col.g, S.col.b, S.seed); m++;
+    }
+    U.lsN.value = m;
   }
   // heat shimmer: project the world-space sources, keep the HZ_N that cover the most screen
   packHeat(camera) {
@@ -307,6 +442,7 @@ export class AtmospherePass extends Pass {
     const m = Math.min(SK_N, K.length); U.skN.value = m;
     for (let i = 0; i < m; i++) { U.sk.value[i].set(K[i].u, K[i].v, K[i].r, K[i].a); U.skW.value[i] = K[i].w; U.skZ.value[i] = K[i].z; }
     const F = this.heat.post, on = this.hazeOn && F;   // screen kicks ride along with the heat list (fx.heatOut)
+    this.packWet(camera, F);
     U.mb.value = on ? F.mb : 0; U.ab.value = on ? F.ab : 0; U.spl.value.set(on ? F.sp : 0, on ? F.sx : 1, on ? F.sy : 0);
     this.heat.length = 0;
   }

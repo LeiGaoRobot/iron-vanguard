@@ -166,6 +166,30 @@ Sixth round (GPU particles, destruction, light, ground, deaths, camera):
 
 Lab recipes: `sigs_close`, `gpu`, `wallbreak`, `collapse`, `puddles`, `tracks`, `wrecks`.
 
+Seventh round (light, wear, world, lens, tools; 2026-12-17):
+
+| Method / system | What it does | Used by |
+|---|---|---|
+| virtual lights (`VLIGHT` in `kit.js`) | 8 view-space point lights (4 on touch screens) added after `lights_fragment_end` in every kit and building material, so projectiles, beams and blasts light mechs and walls without new three.js lights or shader recompiles; picked each frame by strength over distance from `groundGlow` sources and live beams, stronger in the dark | `fx.updateR7`, `panelMaterial`, `addWear` |
+| lit smoke | smoke billows pick up the nearest flash / virtual lights (thin edges glow most), so fire inside a smoke column shows | `SMOKE_FS` (`uSP` / `uSC`) |
+| flash streaks | bright flashes get an anamorphic horizontal streak, a bloom core and a faint mirrored ghost in the composite | the `dl` glint loop in `post.js` |
+| `mechScar(m, at, burn, r)` | dents (scraped bare metal, a dark rim) and burns build up on a mech's armour where shots land, projected from the mech's own vertical axis so they sit on whatever armour faces that way; up to 12 per mech, 6 mechs a sortie (`fx.mx` gives a mech its own material copies via `ownMats`) | `scarMech` in `combat.js` (player, bosses, enemy mechs; burns for missiles / plasma / flame / energy shots) |
+| barrel heat | sustained fire (each recoil kick) heats the barrel: it glows orange-red near the muzzle and steams as it cools | `mechTick` (works without a scene env too, e.g. in the lab) |
+| weather build-up | `WEAR_K` ramps the kit weather layer over the sortie: rain wetness (plus rivulets running down side faces), snow on top faces, dust low down | `fx.updateR7` |
+| foliage sway / push | leaves, vines, bark and hay sway in a shared wind and bend away from blasts and thruster wash (`FOLI` uniforms, up to 6 pushes) | `pushAt` from `explosion` and `mechTick` |
+| `dentAt` / `dentStamp` | footprints, tracks and craters press into snow and sand: a 512x512 height map around the arena darkens and bends the ground normal | `footprint`, `trackMark`, `crater` (surface `snow` / `soft` only) |
+| `foamAt` | lacy foam rings and patches on water: wakes behind wading mechs, rings round blasts on water | `mechTick`, `groundBurst` |
+| `lensSplat(pos, s, surf)` | mud, snow, soot or water thrown onto the lens by a blast within 5-10 m of the camera (round flecks around a blob, wet edge); rain drops run down the lens on rain maps | `explosion`, `groundBurst`; drawn in the `post.js` composite |
+| puddle / wet-street reflections | screen-space reflections on puddles and, while it rains, on wet flat ground (desktop only, `atmo.ssrOn`) | `packWet` in `post.js` |
+| motion blur | camera reprojection blur (your own mech stays sharp); settings: light / strong / off (`cfg.mblur`) | `post.js`, settings row "Motion blur / film look" |
+| chapter film look | per-chapter grade (`CH_LOOK`, special ops neutral) applied after the mission grade; off by default (`cfg.look`) | `atmo.setLook` at sortie |
+| tracks | tread and tyre tracks now run on continuously: the texture's v follows the ground along the track instead of restarting per segment, and segments no longer overlap | `trackMark` |
+| victory camera | swings round the mech from the gameplay camera instead of cutting through it | `cinematic()` in `main.js` |
+
+Lab recipes: `mechwear` (use the new `mech` view), `vlight`, `smokelit`, `foliage`, `foam`, `lens`.
+
+**Baseline screenshots** (`tools/fxshots.mjs`): `node tools/fxshots.mjs --save` renders every lab recipe at 35% and 70% of its length (seed locked, `Math.random` seeded before the page loads so the stage is identical) into `tools/out/fxbase/`; after an effects change, `node tools/fxshots.mjs` renders again, compares in the page and writes `tools/out/fxshots/report.html` with base / new / diff for every frame past the threshold (mean absolute difference 2.5; run-to-run noise is under 1.6, mostly the lens drops). `--only a,b`, `--views side,chase`, `--light night`. `--budget` also checks the effect tiers: on a phone (touch + Android UA) the lab and the game must use 4 virtual lights and the smaller GPU particle pool, and SSR / AO must be off. Baselines are local (same machine and Chrome).
+
 ## Controls
 
 | Input | Action |

@@ -930,7 +930,7 @@ function updateSnow(dt) {
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(innerWidth, innerHeight) }));
 composer.addPass(new RenderPass(scene, camera));
 const atmo = new AtmospherePass(innerWidth, innerHeight); composer.addPass(atmo); G.atmo = atmo;
-atmo.aoOn = GFX_HI;   // SSAO is a desktop extra (a WeChat quality tier may turn it on)
+atmo.aoOn = GFX_HI; atmo.ssrOn = GFX_HI; atmo.mbOn = [0, 0.45, 0.9][cfg.mblur ?? 1] ?? 0.45;   // round 7: puddle / wet-street reflections (desktop), camera motion blur   // SSAO is a desktop extra (a WeChat quality tier may turn it on)
 const ridge = makeRidge(7); scene.add(ridge); G.ridge = ridge;
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.45, 2.6);
 composer.addPass(bloom);
@@ -1006,6 +1006,7 @@ function stepPrint(m) {
 }
 // heat haze sources (thrusters, explosions, burning ground) and lens-dirt glints for the atmosphere pass
 function feedPost() {
+  atmo.mbNear = G.player && state === 'play' ? camera.position.distanceTo(G.player.pos) + 2 : 12;
   atmo.cU.desat.value = G.still && (state === 'play' || state === 'pause') ? (1 - G.still.k) * 0.62 : 0;   // still time: the world drains of colour while its clock is slow
   for (const m of MECHS) { if (!m.root.parent) { if (m._seen) MECHS.delete(m); continue; } m._seen = true; m.heat(atmo.heat); if (state === 'play') trackPrint(m); }
   fx.heatOut(atmo.heat);
@@ -1285,6 +1286,12 @@ function cinematic() {
     _cD.set(Math.sin(a), 0.16, Math.cos(a)).normalize();
     const hit = raySolids(c, _cD, R, true); _cP.copy(c).addScaledVector(_cD, Math.max(4, Math.min(R, hit.t - 1)));
     _cL.copy(c); _cL.y += 0.8 * s; w = 1 - THREE.MathUtils.smoothstep(k, 0, 0.3);
+    if (w > 0.001) {   // swing round the mech from the gameplay camera, not straight through it
+      const g = camera.position, ga = Math.atan2(g.x - c.x, g.z - c.z), pa = Math.atan2(_cP.x - c.x, _cP.z - c.z);
+      let da = pa - ga; da -= Math.round(da / (Math.PI * 2)) * Math.PI * 2;
+      const u = 1 - w, gr = Math.hypot(g.x - c.x, g.z - c.z), pr = Math.hypot(_cP.x - c.x, _cP.z - c.z), r = Math.max(4 * s, gr + (pr - gr) * u), an = ga + da * u;
+      _cP.set(c.x + Math.sin(an) * r, g.y + (_cP.y - g.y) * u, c.z + Math.cos(an) * r); _cL.lerp(_gT, w); w = 0;
+    }
   }
   if (_cP.y < 0.8) _cP.y = 0.8;
   if (CAVE.on && _cP.y > CAVE.ceil - 0.9) _cP.y = CAVE.ceil - 0.9;
@@ -4400,6 +4407,7 @@ function sortie() {
   initAudio(); if (cfg.mission === 'custom') MISSIONS.custom = customMission(); saveCfg();
   newGame();
   setState('play'); cineStart('intro');
+  { const c = chapOf(cfg.mission); atmo.setLook((cfg.look ?? 0) ? (c && !c.special ? CHAPTERS.indexOf(c) + 1 : 0) : -1); atmo.resetMotion(); }   // optional chapter film look
   if (touch.active) { freeMouse = true; showHint(T_('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定'), 4); }
   else if (!pad.active) requestLock(); else { freeMouse = true; showHint(T_('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填'), 4); }
 }
@@ -4587,6 +4595,8 @@ $('sApply').onclick = () => {
 $('sens').oninput = (e) => { cfg.sens = +e.target.value; saveCfg(); };
 $('vol').oninput = (e) => { cfg.vol = +e.target.value; setVolume(cfg.vol); saveCfg(); };
 $('mus').value = cfg.mus; $('mus').oninput = (e) => { cfg.mus = +e.target.value; setMusicVolume(cfg.mus); saveCfg(); };
+$('mblurSel').value = String(cfg.mblur ?? 1); $('mblurSel').onchange = (e) => { cfg.mblur = +e.target.value; atmo.mbOn = [0, 0.45, 0.9][cfg.mblur] ?? 0; saveCfg(); };
+$('lookSel').value = String(cfg.look ?? 0); $('lookSel').onchange = (e) => { cfg.look = +e.target.value; saveCfg(); };
 $('impactSel').value = String(cfg.impact ?? 2); $('impactSel').onchange = (e) => { cfg.impact = +e.target.value; impact.mode = cfg.impact; saveCfg(); };
 $('invY').onchange = (e) => { cfg.invY = e.target.checked; saveCfg(); };
 setVolume(cfg.vol); setMusicVolume(cfg.mus); applyCvd();

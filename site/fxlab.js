@@ -145,6 +145,7 @@ function makeFx() {
   fxObjs.clear();
   const before = new Set(scene.children);
   fx = new FXmod.FX(scene); fx.lightRefs = { sun, hemi, dir: SUN_DIR };
+  if (fx.camPos) fx.camPos.copy(camera.position);   // recipes that aim at the lens read it before the first update
   for (const o of scene.children) if (!before.has(o)) fxObjs.add(o);
   // fx.warn() adds its meshes lazily: catch those too
   const add = scene.add.bind(scene); fx.scene = { add: (...a) => { for (const o of a) fxObjs.add(o); return add(...a); }, remove: scene.remove.bind(scene), get fog() { return scene.fog; } };
@@ -239,6 +240,7 @@ const VIEWS = {
   chase: { zh: '追尾', p: [-21, 8.5, 3.5], t: [0, 2.5, 1] },   // roughly where the game's third-person camera sits
   front: { zh: '正面', p: [30, 6, 10], t: [0, 3, 0] },
   close: { zh: '近景', p: [-1, 3.6, 11], t: [7, 2.6, 0] },
+  mech: { zh: '机体特写', p: [15.5, 4.6, 3.5], t: [6, 3.6, 0] },   // the mechwear recipe's mech, three-quarter front
   top: { zh: '俯视', p: [3, 46, 16], t: [3, 0, 0] },
   wide: { zh: '远景', p: [-46, 20, 40], t: [4, 3, -2] },
 };
