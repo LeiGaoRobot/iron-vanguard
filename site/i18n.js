@@ -9,8 +9,8 @@ function pickLang() {
   try { const q = /[?&]lang=(zh|en)\b/.exec(location.search); if (q) return q[1]; } catch (e) { /* no location */ }
   try { const c = JSON.parse(localStorage.getItem('ironvanguard.cfg.v1') || '{}'); if (c.lang === 'zh' || c.lang === 'en') return c.lang; } catch (e) { /* no storage */ }
   try { if (typeof wx !== 'undefined') return 'zh'; } catch (e) { /* not WeChat */ }
-  try { const n = (navigator.languages && navigator.languages[0]) || navigator.language || ''; if (n && !/^zh/i.test(n)) return 'en'; } catch (e) { /* no navigator */ }
-  return 'zh';
+  try { const n = (navigator.languages && navigator.languages[0]) || navigator.language || ''; if (/^zh(?:[-_]|$)/i.test(n)) return 'zh'; } catch (e) { /* no navigator */ }
+  return 'en';
 }
 export const LANG = pickLang();
 const isEN = LANG === 'en';

@@ -686,7 +686,7 @@ function setBind(a, code) {   // swap with whatever action had this key
 // ------------------------------------------------------------------ renderer / scene
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, navigator.maxTouchPoints > 0 ? 1.15 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r184 deprecated PCFSoft and used PCF anyway; asking for it directly drops the console warning
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
@@ -1153,7 +1153,10 @@ function setTouch(on) {
   $('touch').classList.toggle('hidden', !(on && state === 'play'));
   if (on) { freeMouse = true; layoutTouch(); }
 }
-function layoutTouch() { const k = Math.max(0.62, Math.min(1, (innerHeight - 40) / 330)); $('tBtns').style.transform = `scale(${k.toFixed(3)})`; }
+function layoutTouch() {
+  const k = Math.max(0.55, Math.min(1, innerWidth / 430, (innerHeight - 34) / 310));
+  $('tBtns').style.transform = `scale(${k.toFixed(3)})`;
+}
 addEventListener('resize', layoutTouch);
 addEventListener('touchstart', () => { if (!touch.active) setTouch(true); initAudio(); }, { capture: true, passive: true });
 const stickEl = $('tStick'), knob = $('tKnob'), base = $('tBase');
@@ -1164,12 +1167,26 @@ stickEl.addEventListener('touchstart', (e) => {
   base.style.left = (t.clientX - r.left) + 'px'; base.style.top = (t.clientY - r.top) + 'px';
 }, { passive: false });
 const STICK_R = 52;
+function releaseTouch() {
+  if (!touch.active) return;
+  touch.stick = touch.look = null;
+  touch.mx = touch.my = touch.dx = touch.dy = 0;
+  knob.style.transform = base.style.left = base.style.top = '';
+  for (const b of document.querySelectorAll('#tBtns button')) {
+    touch.b[b.dataset.k] = false;
+    b.classList.remove('on');
+  }
+}
+addEventListener('blur', releaseTouch);
+addEventListener('resize', releaseTouch);
 function stickMove(e) {
   for (const t of e.changedTouches) {
     if (t.identifier === touch.stick) {
       let dx = t.clientX - touch.ox, dy = t.clientY - touch.oy; const L = Math.hypot(dx, dy);
       if (L > STICK_R) { dx *= STICK_R / L; dy *= STICK_R / L; }
-      touch.mx = dx / STICK_R; touch.my = dy / STICK_R;
+      const strength = Math.max(0, Math.min(1, (L - 5) / (STICK_R - 5)));
+      const divisor = Math.max(1, Math.min(STICK_R, L));
+      touch.mx = dx / divisor * strength; touch.my = dy / divisor * strength;
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
     } else if (t.identifier === touch.look) {
       touch.dx += t.clientX - touch.lx; touch.dy += t.clientY - touch.ly; touch.lx = t.clientX; touch.ly = t.clientY;
@@ -1251,7 +1268,8 @@ function updateCamera(dt) {
   camera.rotation.z += (Math.random() - 0.5) * tr * 0.05;
   const fovT = 68 + (p.thrustLv > 0.5 ? 9 * p.thrustLv : 0);
   cam.fov += (fovT - cam.fov) * (1 - Math.exp(-6 * dt));
-  if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  const viewFov = Math.min(112, cam.fov + Math.max(0, 1-camera.aspect)*62);
+  if (Math.abs(camera.fov - viewFov) > 0.01) { camera.fov = viewFov; camera.updateProjectionMatrix(); }
   if (run.won && !G.vdone && !G.kcam && p.alive) { G.vdone = true; G.cine = { kind: 'win', t: 0, life: 3.4 }; }   // the victory pose
   if (G.cine) cinematic();
 }
@@ -1595,6 +1613,10 @@ function newGame() {
   run.capture = !!M.capture; run.zones = M.capture ? makeZones(M.zones) : M.extract ? makeZones(M.zones, { R: 8, kind: 'cache' }) : []; run.up = 0; run.finalOn = false; run.trickT = 22; run.zoneWarnT = {}; run.spotC = null;
   Object.assign(run, { dropSaid: false, gauntlet: !!M.gauntlet, escort: !!M.convoy, stops: M.stops || [], driving: false, harT: 8, waitSaid: 0, wave: -1, defense: !!M.defense, coreWarnT: -99, coreLowSaid: false, breakT: 1.5, t: 0, over: false, deathT: 0, won: false, droneT: 0, cr: 0, msslT: 0, boss2: null, relayHintT: 0, waves: M.endless ? [] : M.waves, endless: !!M.endless, retreat: false });
   if (M.fortify) run.breakT = 9;
+  run.coach = cfg.mission === 'drill' && cfg.diff === 'easy' && !G.xp &&
+    !Object.keys(save.best).some(k => k.startsWith('drill.') && save.best[k]);
+  run.lesson = 0;
+  if (run.coach) run.breakT = 0.35;
   if (M.range) startRange();
   G.boss = null; G.bosses = [];
   $('bossBox').classList.add('hidden');
@@ -1640,7 +1662,14 @@ function startWave(i) {
   const n0 = G.enemies.length;
   let goalZ = null;
   if (run.capture && W.at) { goalZ = attackZone(); run.spotC = goalZ.pos; }
-  spawnGroup(S, R, b0);
+  if (run.coach && i === 0 && S.drone >= 2) {
+    // Keep the wave budget intact. Lead with two visible targets in the starting lane.
+    for (const [x,z] of [[-3,48],[9,61]]) {
+      const p = G.player.pos;
+      new Drone(new V3(p.x+x, groundAt(p.x+x,p.z-z,99)+10, p.z-z));
+    }
+    spawnGroup({...S, drone:S.drone-2}, R, b0);
+  } else spawnGroup(S, R, b0);
   run.spotC = null;
   if ((run.capture || run.extract) && W.zoneDef) for (const z of run.zones) {
     const m0 = G.enemies.length;
@@ -2053,6 +2082,23 @@ function waveLogic(dt) {
   const p = G.player;
   if (run.over) return;
   run.t += dt;
+  if (run.coach && run.t < 30 && !run.won && G.player.alive && hintT <= 0 && !auto.on) {
+    const key = (action, button, gamepad) => touch.active ? button : pad.active ? gamepad : kl(action);
+    if (run.lesson === 0 && run.t > 2.5) {
+      run.lesson++;
+      const fire = touch.active ? tx('右臂','R ARM') : pad.active ? 'RT' : tx('鼠标左键','LMB');
+      showHint(tx('瞄准无人机 · 按住','Track a drone · Hold ') + fire, 3.5);
+    } else if (run.lesson === 1 && (run.t > 10 || G.stats.kills > 0)) {
+      run.lesson++;
+      showHint((G.stats.kills ? tx('击毁！','Target down! ') : '') + key('boost',tx('推进','BOOST'),'B') + tx(' + 移动方向闪避',' + move to dash'), 3);
+    } else if (run.lesson === 2 && run.t > 16) {
+      run.lesson++;
+      showHint(tx('按住悬浮 · ','Hover · Hold ') + key('jump',tx('跳跃','JUMP'),'A'), 3);
+    } else if (run.lesson === 3 && run.t > 23) {
+      run.lesson++;
+      showHint(tx('肩部武器 · ','Shoulder · ') + key('sh',tx('肩部','SHLDR'),'RB'), 3);
+    }
+  }
   if (run.range) { rangeLogic(dt); return; }
   if (run.ring) stormLogic(dt);
   aceLogic();
@@ -4373,6 +4419,7 @@ function manualReload() {
 const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract', 'codex', 'story'];
 let panelFrom = 'title';
 function setState(s) {
+  if (state === 'play' && s !== 'play') releaseTouch();
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
   // (kit front is -Z), where the twin-pod backpack reads as a second head, and the WeChat hangar has no drag-to-rotate
   if (s === 'garage' && state !== 'garage' && !gDrag) gYaw = Math.PI - 0.55;
