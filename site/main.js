@@ -4868,7 +4868,7 @@ function buildGarage() {
   buildUpgrades(); buildSlots();
   const opt = (html, on, fn, cls = '') => { const d = document.createElement('div'); d.className = 'opt ' + cls + (on ? ' on' : ''); d.innerHTML = html; d.onclick = () => { sfx('ui'); fn(); saveCfg(); buildGarage(); }; return d; };
   const fill = (id, items) => { const el = $(id); el.innerHTML = ''; items.forEach((i) => el.appendChild(i)); };
-  fill('gPaint', Object.entries(PALETTES).filter(([k, p]) => k !== 'tyrant' && !p.enemy && (!p.ace || aceWon(p.ace))).map(([k, p]) =>
+  fill('gPaint', Object.entries(PALETTES).filter(([k, p]) => k !== 'tyrant' && !p.enemy && (!p.milestone || (save.wxPaint && save.wxPaint[k])) && (!p.ace || aceWon(p.ace))).map(([k, p]) =>
     opt(`<i style="background:linear-gradient(135deg, ${p.Armor} 0 55%, ${p.Accent} 55% 75%, ${p.Armor2} 75%)"></i>`, cfg.palette === k, () => { cfg.palette = k; G.player.setPalette(k); }, 'sw')));
   if ($('gCamo')) {   // camouflage: bought once with credits, then free to switch
     if (!save.pats) save.pats = {};
@@ -6055,7 +6055,7 @@ window.__iv = {
 
   contracts: { view: () => { const C = ctToday(); return { d: C.d, rr: C.rr, bonus: C.bonus, total: C.total || 0, need: CT_BONUS, L: C.L.map((c) => ({ desc: ctDesc(c), p: c.p, n: c.n, cr: c.cr, done: !!c.done })) }; }, swap: (i) => ctReroll(i) },
   draft: { open: () => openDraft(), pick: (i) => pickDraft(i), reroll: () => rerollDraft(), sel: (d) => draftSel(d), view: () => draftView(), give: (k) => { if (G.rl) applyCard(k, draftCtx()); } },
-  save, MISSIONS, ensureArena, applyEnv, writeSave, finish: (w) => finish(w),
+  save, MISSIONS, ensureArena, applyEnv, writeSave, saveCfg, finish: (w) => finish(w),
   mouse, pad, setPadActive, pollPad, touch, setTouch,
 };
 

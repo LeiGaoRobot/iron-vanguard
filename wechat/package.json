@@ -2,6 +2,16 @@
   "name": "iron-vanguard-wechat",
   "private": true,
   "description": "WeChat mini-game build of Iron Vanguard (prototype)",
-  "scripts": { "build": "node build.mjs" },
-  "devDependencies": { "esbuild": "0.25.10", "three": "0.184.0" }
+  "scripts": {
+    "build": "node build.mjs",
+    "ci:ip": "node ci.mjs ip",
+    "ci:check": "node ci.mjs check",
+    "ci:preview": "node ci.mjs preview",
+    "ci:upload": "node ci.mjs upload"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "miniprogram-ci": "2.1.31",
+    "three": "0.184.0"
+  }
 }

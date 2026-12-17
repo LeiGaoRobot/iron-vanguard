@@ -17,6 +17,8 @@ import { initQuality, monitor, resetMonitor, thinParticles } from './quality.js'
 import { WX, saveWX } from './store.js';
 import { INTRO, INTRO_KEY, STEPS, OD_STEP } from './intro.js';
 import { snapRun, topSources } from './recap.js';
+import { settle, frameGoal, unlockPaints } from './progress.js';
+import { journalOpen, closeJournal, journalTouch, drawJournal, drawTabs } from './journal.js';
 import * as stats from './stats.js';
 
 const iv = () => window.__iv;
@@ -41,7 +43,7 @@ const stickHome = () => ({ x: unit() * 2.3, y: innerHeight - unit() * 2.4 });
 // story missions in main.js order, with the tutorial first
 function missions() {
   const M = iv().MISSIONS;
-  const ks = Object.keys(M).filter((k) => !M[k].endless && !M[k].daily && !M[k].range && !M[k].custom && k !== INTRO_KEY);
+  const ks = Object.keys(M).filter((k) => k !== 'daily' && !M[k].endless && !M[k].daily && !M[k].range && !M[k].custom && k !== INTRO_KEY);
   return M[INTRO_KEY] ? [INTRO_KEY, ...ks] : ks;
 }
 function menuRects() {
@@ -51,9 +53,10 @@ function menuRects() {
     next: { x: W / 2 + 4.6 * u, y: H * 0.52, r: 0.7 * u },
     garage: { x: W / 2 - 4.1 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
     go: { x: W / 2 + 0.2 * u, y: H * 0.68, w: 3.9 * u, h: 1.15 * u },
-    daily: { x: W / 2 - 4.1 * u, y: H * 0.68 + 1.4 * u, w: 3.3 * u, h: 0.9 * u },
-    exp: { x: W / 2 - 0.6 * u, y: H * 0.68 + 1.4 * u, w: 2.5 * u, h: 0.9 * u },
-    cust: { x: W / 2 + 2.1 * u, y: H * 0.68 + 1.4 * u, w: 2.0 * u, h: 0.9 * u },
+    daily: { x: W / 2 - 5.2 * u, y: H * 0.82, w: 2.9 * u, h: u },
+    exp: { x: W / 2 - 2.1 * u, y: H * 0.82, w: 2.3 * u, h: u },
+    endless: { x: W / 2 + 0.4 * u, y: H * 0.82, w: 2.4 * u, h: u },
+    cust: { x: W / 2 + 3 * u, y: H * 0.82, w: 2.2 * u, h: u },
     quit: { x: W / 2 - 2.2 * u, y: H * 0.68, w: 4.4 * u, h: 1.15 * u },
     age: { x: 0.5 * u, y: 1.0 * u, w: 2.4 * u, h: 0.62 * u },
   };
@@ -67,6 +70,13 @@ const isOpen = (i) => i <= frontier() + AHEAD;
 // how many more clears (each opening AHEAD further) until mission i opens
 const clearsToOpen = (i) => Math.ceil((i - AHEAD - frontier()) / AHEAD);
 const dailyOpen = () => frontier() >= 1;   // after the tutorial and the proving ground
+// Resolve once at settlement. The live mission stays unchanged for sharing, stats and replay.
+function nextStory(I) {
+  if (!I.run.won || xpResult(I) || I.G.wk != null) return null;
+  const ks = missions(), idx = ks.indexOf(I.cfg.mission);
+  if (idx < 0 || idx + 1 >= ks.length || !isOpen(idx + 1)) return null;
+  return ks[idx + 1];
+}
 function goCurrent() {
   const ks = missions(), i = misIdx % ks.length;
   if (!isOpen(i)) { toast(`尚未解锁 · 再通关 ${clearsToOpen(i)} 场前面的任务`); return; }
@@ -76,6 +86,19 @@ function goCurrent() {
 function gridRects() {
   const W = innerWidth, H = innerHeight, u = unit(), w = 4.4 * u, h = 1.1 * u, y0 = H * 0.56, x0 = W / 2 - w - 0.2 * u, x1 = W / 2 + 0.2 * u;
   return { a: { x: x0, y: y0, w, h }, b: { x: x1, y: y0, w, h }, c: { x: x0, y: y0 + h + 0.35 * u, w, h }, d: { x: x1, y: y0 + h + 0.35 * u, w, h } };
+}
+
+function resultRects() {
+  const q = gridRects(), u = unit();
+  if (RW.next) {
+    q.a.w = 3.2 * u;
+    q.b.x = q.a.x + 3.4 * u; q.b.w = 2.8 * u;
+    q.replay = { ...q.b, x: q.b.x + 3 * u };
+  }
+  if (!xpResult(iv())) {
+    q.c.w += u; q.d.x += u; q.d.w -= u;
+  }
+  return q;
 }
 
 // ---------------------------------------------------------------- per-run state: rewards, tutorial, stats
@@ -107,16 +130,16 @@ function setVol(r, x) {
 }
 const TU = { on: false, i: 0, stepT: 0, p0: new THREE.Vector3(), od: false, odT: 0 };
 function newRun(I) {
-  Object.assign(RW, { revived: false, didRevive: false, doubled: false, earned: 0, rank: '', recap: [], logged: false, addCard: false });
+  Object.assign(RW, { next: null, revived: false, didRevive: false, doubled: false, earned: 0, rank: '', recap: [], logged: false, addCard: false });
   snapRun(I.G); resetMonitor(); thinParticles(I.G);
-  stats.missionStart(I.cfg.mission);
+  stats.missionStart(I.cfg.mission, I.cfg);
   TU.on = I.cfg.mission === INTRO_KEY; TU.i = 0; TU.stepT = 0; TU.od = false; TU.odT = 0; TU.p0.copy(I.G.player.pos);
 }
 function logEnd(I, result) {
   if (RW.logged) return; RW.logged = true;
   const top = topSources(I.G, I.run.coreLost ? 'core' : 'player', 1)[0];
   stats.missionEnd(I.cfg.mission, { result, wave: Math.max(0, I.run.wave) + 1, seconds: I.run.t, killer: result === 'win' ? '' : top ? top.kind : '', revived: RW.didRevive });
-  if (I.cfg.mission === INTRO_KEY && !WX.introDone) { WX.introDone = true; saveWX(); }
+  if (result === 'win' && I.cfg.mission === INTRO_KEY && !WX.introDone) { WX.introDone = true; saveWX(); }
 }
 // the death countdown is running and the mech is down: offer one revive per run
 function canRevive(I) {
@@ -137,6 +160,8 @@ const adOutcome = (ok) => (adMode() === 'free' ? 'free' : ok ? 'ended' : 'skippe
 const onAd = (kind, ok) => stats.adReward(kind === 'supply' ? 'garage' : iv().cfg.mission, kind, adOutcome(ok));
 // result screen: read this run's pay from the result panel main.js just filled in
 function readResult(I) {
+  RW.next = nextStory(I);
+  RW.notes = settle(I, missions(), xpResult(I));
   const h = el('rStats').innerHTML || '';
   const n = (re) => { const m = h.match(re); return m ? +m[1] : 0; };
   RW.earned = n(/击毁报酬<\/span><b class="cr">(\d+) C/) + n(/任务报酬[^<]*<\/span><b class="cr">(\d+) C/);
@@ -211,6 +236,7 @@ function onStart(res) {
     if (st === 'title') {
       if (splashOn()) continue;
       if (UI.age) { UI.age = false; continue; }   // any tap closes the 适龄提示 panel
+      if (journalTouch(I, x, y, misIdx)) return;
       const R = menuRects(), n = missions().length;
       if (hit(R.prev, x, y, 1.6)) misIdx = (misIdx + n - 1) % n;
       else if (hit(R.next, x, y, 1.6)) misIdx = (misIdx + 1) % n;
@@ -218,6 +244,7 @@ function onStart(res) {
       else if (inRect(R.garage, x, y)) I.setState('garage');
       else if (inRect(R.daily, x, y)) { if (dailyOpen()) startMission('daily'); else toast('通关「演习场」后开放每日挑战'); }
       else if (inRect(R.exp, x, y)) { if (dailyOpen()) I.setState('exped'); else toast('通关「演习场」后开放远征'); }
+      else if (inRect(R.endless, x, y)) { if (dailyOpen()) startMission('endless'); else toast('通关「演习场」后开放无尽防线'); }
       else if (inRect(R.cust, x, y)) { if (dailyOpen()) openCustom(); else toast('通关「演习场」后开放自定义战斗'); }
       else if (inRect(R.age, x, y)) UI.age = true;
       continue;
@@ -242,14 +269,23 @@ function onStart(res) {
     }
     if (st === 'result') {
       if (adBusy()) continue;
-      if (RW.addCard) { RW.addCard = false; continue; }   // first tap dismisses the add-to-My-Mini-Programs card
-      const Q = gridRects();
+      const Q = resultRects();
       if (inRect(Q.a, x, y)) doubleReward();
       else if (inRect(Q.b, x, y)) shareMission(curMission());
       else if (xpResult(I) && inRect({ x: Q.c.x, y: Q.c.y, w: Q.d.x + Q.d.w - Q.c.x, h: Q.c.h }, x, y)) I.xp.map();   // expedition: claim the reward / back to the map
-      else if (inRect(Q.c, x, y)) { I.setTouch(true); I.start({}); }   // same mission again, no interstitial
-      else if (inRect(Q.d, x, y)) I.setState(RW.earned > 0 ? 'garage' : 'title');   // money to spend -> hangar
-      continue;
+      else if (RW.next && inRect(Q.c, x, y)) {
+        stats.resultAction(I.cfg.mission, 'next', RW.next);
+        startMission(RW.next);
+      } else if (inRect(Q.replay || Q.c, x, y)) {
+        stats.resultAction(I.cfg.mission, 'retry', I.cfg.mission);
+        I.setTouch(true); I.start({});
+      } else if (inRect(Q.d, x, y)) {
+        if (RW.next) misIdx = missions().indexOf(RW.next);
+        const dest = RW.earned > 0 ? 'garage' : 'title';
+        stats.resultAction(I.cfg.mission, dest, missions()[misIdx]);
+        I.setState(dest);
+      }
+      return;   // ignore other fingers in the same event after changing screens
     }
     if (st === 'draft') {
       const R = draftRects(), i = R.cards.findIndex((r) => inRect(r, x, y)), D = I.draft && I.draft.view();
@@ -312,11 +348,13 @@ function tutorStep(I, dt) {
   if (!TU.od && I.G.od && I.G.od.k >= 1 && TU.i >= 2) { TU.od = true; TU.odT = 6; }
   if (TU.odT > 0) { TU.odT -= dt; if (I.G.od && I.G.od.t > 0) TU.odT = 0; }
   const s = STEPS[TU.i];
-  if (s && s.done(I, TU)) { TU.i++; TU.stepT = 0; }
+  if (s && s.done(I, TU)) { TU.i++; TU.stepT = 0; stats.tutorialStep(TU.i); }
 }
 function drawTutor() {
   const I = iv(); if (!TU.on || I.run.over) return;
   const s = TU.odT > 0 ? OD_STEP : STEPS[TU.i]; if (!s) return;
+  const hint = TU.odT > 0 ? s.t : TU.i === 0 && I.save.wxGraduate ? '左手按住摇杆向前推，移动机甲' : TU.i === 0 && TU.stepT > 5 ? '按住左侧圆圈往前推，移动一小段即可'
+    : TU.i === 1 && TU.stepT > 6 ? '拖动右侧找到目标，按住红色「右臂」持续开火' : s.t;
   const W = innerWidth, H = innerHeight, u = unit(), pulse = 0.5 + 0.5 * Math.sin(frameN * 0.15);
   const bx = W * 0.16, bw = W * 0.68, by = u * 2.05;   // under the vitals / wave counter, clear of the touch controls
   g.fillStyle = 'rgba(6,14,22,0.72)'; g.fillRect(bx, by - u * 0.42, bw, u * 0.84);
@@ -324,9 +362,9 @@ function drawTutor() {
   flat(`训练 ${Math.min(TU.i + 1, STEPS.length)}/${STEPS.length}`, bx + u * 0.3, by, u * 0.28, PAL.amber, 'left', 700);
   // shrink long hints to fit (16:9 screens are narrower in units than 19.5:9 phones)
   const room = bw - u * 2.3; let fs = u * 0.32;
-  g.font = `600 ${Math.round(fs)}px ${FONT}`; const tw = g.measureText(s.t).width;
+  g.font = `600 ${Math.round(fs)}px ${FONT}`; const tw = g.measureText(hint).width;
   if (tw > room) fs = Math.max(u * 0.22, fs * room / tw);
-  flat(s.t, bx + u * 2.0, by, fs, PAL.ink, 'left', 600, room);
+  flat(hint, bx + u * 2.0, by, fs, PAL.ink, 'left', 600, room);
   // ring the control this step is about
   let q = null;
   if (s.btn === 'stick') { const h0 = stickHome(); q = { x: h0.x, y: h0.y, r: STICK_R }; }
@@ -442,6 +480,12 @@ const xpReward = (I) => !!(I.G.xp && I.G.xp.pend && I.state() === 'draft');
 const xpResult = (I) => !!(I.xp && I.xp.result && I.xp.result());
 function drawTitle() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), ks = missions(), k = ks[misIdx % ks.length], M = I.MISSIONS[k];
+  if (journalOpen()) {
+    const maxOpen = frontier() + AHEAD;
+    drawJournal(I, ks, misIdx, i => i <= maxOpen, cleared, i => { misIdx = i; closeJournal(); },
+      () => { closeJournal(); garageState.tab = 'frame'; I.setState('garage'); });
+    return;
+  }
   panel(GAME_NAME, '横屏操作 · 左侧摇杆移动 · 右侧拖动转视角');
   const R = menuRects(), i = misIdx % ks.length, open = isOpen(i), done = cleared(k);
   text(`${M.name}${done ? ' ✓' : ''}`, W / 2, H * 0.48, u * 0.6, open ? PAL.amber : PAL.dim, 'center', 700);
@@ -466,10 +510,13 @@ function drawTitle() {
   fitButton(R.daily, dailyOpen() ? `每日挑战 · ${dEnv}${dk ? ' ✓' : ''}` : '每日挑战 · 未开放', dailyOpen() ? PAL.amber : PAL.off, 0.38);
   const xs = I.xp && I.xp.load ? xpSaved(I) : null;
   fitButton(R.exp, !dailyOpen() ? '远征 · 未开放' : xs && !xs.over ? `继续远征 ${xs.path.length}/12` : '远征', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
+  const bestWave = I.save.best['endless.' + I.cfg.diff] || 0;
+  fitButton(R.endless, !dailyOpen() ? '无尽 · 未开放' : bestWave ? `无尽 · ${bestWave} 波` : '无尽防线', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
   fitButton(R.cust, dailyOpen() ? '自定义战斗' : '自定义 · 未开放', dailyOpen() ? PAL.cyan : PAL.off, 0.38);
   text(money(I.save.cr), u * 0.5, u * 0.6, u * 0.34, PAL.amber, 'left', 700);
   const mc = (el('btnMedals').textContent || '').replace(/^\S+\s*/, '');
   if (mc) text(`勋章 ${mc}`, W - 0.5 * u, H - 0.5 * u, u * 0.28, PAL.dim, 'right');
+  drawTabs();
   drawAgeBadge(R.age);
   if (club) { const c = clubPos(); circle(c.x, c.y, 19, 'rgba(10,20,28,0.6)', PAL.line); text('游戏圈', c.x, c.y + 30, u * 0.24, PAL.dim); }   // the native icon sits on the ring
   if (UI.age) drawAgePanel();
@@ -678,7 +725,7 @@ function drawRevive() {
   button(Q.b, '放弃', PAL.dim);
 }
 function drawResult() {
-  const I = iv(), W = innerWidth, H = innerHeight, u = unit(), Q = gridRects();
+  const I = iv(), W = innerWidth, H = innerHeight, u = unit(), Q = resultRects();
   const bst = RW.best && RW.best !== '—' ? ` · ${RW.newBest ? '新纪录 ' : '最佳 '}${RW.best}` : '';
   // endless never ends in a win: name it like the web (LINE BROKEN) and say how many waves held, which is its score
   const held = I.run.endless ? `坚守 ${Math.max(0, I.run.wave)} 波 · ` : '';
@@ -692,19 +739,27 @@ function drawResult() {
   { const ex = [...(RW.medals || []).map((m) => [`新勋章「${m[0]}」`, m[1]]), ...(RW.ct || [])];   // medals, daily contracts and weekly ops this run finished
     const nm = (RW.medals || []).length, nc = (RW.ct || []).length, what = ex.length <= 2 ? ex.map((c) => c[0]).join('、') : [nm ? `新勋章 ${nm} 枚` : '', nc ? `委托 / 周常 ${nc} 项` : ''].filter(Boolean).join(' · ');
     if (ex.length) flat(`本局完成：${what} · +${ex.reduce((a, c) => a + c[1], 0)} 资金`, W / 2, H * 0.372, u * 0.27, PAL.amber, 'center', 600, W * 0.9); }
+  if (!RW.recap.length && !xpResult(I)) {
+    const hint = RW.notes.length ? RW.notes.join(' · ') : I.run.endless ? '下次目标 · 坚守 ' + ((I.save.best['endless.' + I.cfg.diff] || 0) + 1) + ' 波' : frameGoal(I.save);
+    flat(hint, W/2, H*0.49, u*0.34, RW.notes.length ? PAL.green : PAL.cyan, 'center', 700, Math.min(12*u, W*0.92));
+  }
   const canDouble = !RW.doubled && RW.earned > 0;
-  button(Q.a, canDouble ? `${VID()}报酬翻倍` : '报酬翻倍', canDouble ? PAL.amber : PAL.off);
-  button(Q.b, '分享给好友', PAL.cyan);
+  fitButton(Q.a, canDouble ? `${VID()}报酬翻倍` : '报酬翻倍', canDouble ? PAL.amber : PAL.off, 0.38);
+  button(Q.b, '分享给好友', PAL.dim, 0.36);
   if (xpResult(I)) {
     const seg = (el('rSub').textContent || '').split(' · '), i0 = seg.findIndex((t) => /远征|任务失败/.test(t)), line = i0 < 0 ? '' : seg.slice(i0).join(' · ');
     if (line) text(line, W / 2, H * 0.49 + (RW.recap.length ? u * 0.5 : 0), u * 0.3, PAL.cyan);
     button({ x: Q.c.x, y: Q.c.y, w: Q.d.x + Q.d.w - Q.c.x, h: Q.c.h }, el('rExp').textContent || '返回远征', PAL.amber);
   } else {
-    button(Q.c, '再来一次', PAL.cyan);
+    if (RW.next) {
+      button(Q.replay, '重玩本关', PAL.dim, 0.36);
+      fitButton(Q.c, '下一关 · ' + I.MISSIONS[RW.next].name, PAL.cyan, 0.42);
+    } else button(Q.c, I.run.won ? '重玩本关' : '立即重试', PAL.cyan);
     button(Q.d, RW.earned > 0 ? '去机库' : '返回标题', PAL.dim);
   }
   drawBuild(I.G.rl, Q.d.y + Q.d.h + 0.32 * u, 2);
-  if (RW.addCard) drawAddCard();
+  if (RW.addCard) flat('首胜！点右上角「···」添加到我的小程序，明天继续挑战', W/2, u*0.72, u*0.29, PAL.amber, 'center', 600, W*0.68);
+  if (RW.notes.length && (RW.recap.length || xpResult(I))) flat(RW.notes.join(' · '), W/2, u*1.12, u*0.32, PAL.green, 'center', 700, W*0.85);
 }
 // the endless / expedition card build (main.js #rBuild chips): one chip per card in the order first taken, ×n when stacked,
 // border in the card's rarity colour; centred rows below the result buttons, the overflow counted on the last chip
@@ -731,20 +786,6 @@ function drawBuild(rl, y0, maxRows) {
     for (const c of r) { box({ x, y, w: c.w, h }, 'rgba(8,14,20,0.8)', c.c, 1.5); flat(c.t, x + c.w / 2, y + h / 2, fs, PAL.ink, 'center', 600); x += c.w + gap; }
   });
 }
-// points at the top-right capsule (···) where 添加到我的小程序 lives
-function drawAddCard() {
-  const W = innerWidth, H = innerHeight, u = unit();
-  let mb = null; try { mb = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect(); } catch (e) { mb = null; }
-  const ax = mb && mb.width ? mb.left + mb.width * 0.3 : W - 2.2 * u, ay = mb && mb.height ? mb.bottom + 4 : 1.3 * u;
-  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, W, H);
-  const w = Math.min(W * 0.5, 12 * u), h = 2.6 * u, x = Math.min(W - w - 0.4 * u, ax - w * 0.75), y = ay + 0.9 * u;
-  box({ x, y, w, h }, 'rgba(8,16,22,0.97)', PAL.amber, 2);
-  g.strokeStyle = PAL.amber; g.lineWidth = 3; g.beginPath(); g.moveTo(ax, y); g.lineTo(ax, ay + 6); g.moveTo(ax - 8, ay + 16); g.lineTo(ax, ay + 6); g.lineTo(ax + 8, ay + 16); g.stroke();
-  text(`首胜！把「${GAME_NAME}」添加到我的小程序`, x + w / 2, y + 0.55 * u, u * 0.36, PAL.ink, 'center', 700);
-  text('点右上角「···」→「添加到我的小程序」', x + w / 2, y + 1.2 * u, u * 0.3, PAL.amber);
-  text('下次在微信首页下拉就能找到，每日挑战天天换新', x + w / 2, y + 1.7 * u, u * 0.26, PAL.dim);
-  text('点击任意位置继续', x + w / 2, y + h - 0.32 * u, u * 0.22, PAL.dim);
-}
 function drawToast(dt) {
   if (RW.toastT <= 0) return;
   RW.toastT -= dt;
@@ -763,6 +804,7 @@ function boot(I) {   // once main.js is up: tutorial mission, quality tier, firs
   booted = true;
   if (!I.MISSIONS[INTRO_KEY]) I.MISSIONS[INTRO_KEY] = INTRO;
   I.G.wkOpen = (k) => { const i = missions().indexOf(k); return k !== INTRO_KEY && i >= 0 && isOpen(i); };   // weekly ops follow this build's unlock order
+  if (unlockPaints(I, missions()).length) I.writeSave();
   initQuality();
   if (!WX.diffInit) {   // brand-new players start on 新兵 (half damage taken); returning web-save players keep theirs
     if (!Object.keys(I.save.best).length && !(I.save.earned > 0)) I.cfg.diff = 'easy';
@@ -777,13 +819,14 @@ function afterRender(dt = 1 / 60) {
   if (st === 'loading') { prevSt = st; return; }
   if (!booted) boot(I);
   const splash = splashOn() && st === 'title';
-  showClub(st === 'title' && !splash && !UI.age);
+  showClub(st === 'title' && !splash && !UI.age && !journalOpen());
   if (st === 'title' && !splash) {
     const m = takeJump(), ks = missions();
-    if (m && I.MISSIONS[m]) { const i = ks.indexOf(m); if (i >= 0) misIdx = i; startMission(m); st = I.state(); }   // opened from a share card
+    if (m && Object.hasOwnProperty.call(I.MISSIONS, m)) { closeJournal(); const i = ks.indexOf(m); if (i >= 0) misIdx = i; startMission(m); st = I.state(); }   // opened from a share card
     else if (!WX.introDone && !(I.save.earned > 0) && !stats.summary().length) { startMission(INTRO_KEY); st = I.state(); }               // first launch: tutorial
   }
   // state transitions
+  if (st === 'title' && prevSt === 'exped' && unlockPaints(I, missions()).length) { I.writeSave(); toast('新涂装已解锁 · 到机甲收藏查看'); }
   if (st === 'play' && !['play', 'pause', 'revive', 'draft'].includes(prevSt)) newRun(I);
   if (st === 'result' && prevSt !== 'result') readResult(I);
   if ((st === 'garage') !== (prevSt === 'garage')) { setGarageView(st === 'garage'); if (st === 'garage') garageEnter(); }
@@ -793,7 +836,7 @@ function afterRender(dt = 1 / 60) {
   }
   prevSt = st;
   frameN++;
-  const dirty = st !== lastState || st !== 'title' || splash || redraw || frameN % 30 === 0 || RW.toastT > 0;
+  const dirty = st !== lastState || st !== 'title' || journalOpen() || splash || redraw || frameN % 30 === 0 || RW.toastT > 0;
   if (dirty && (frameN % 2 === 0 || st !== lastState || redraw)) {
     redraw = false;   // redraw at ~30 Hz, the texture upload is the cost
     lastState = st;

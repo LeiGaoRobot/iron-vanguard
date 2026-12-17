@@ -13,7 +13,27 @@ function report(id, data) { try { if (typeof wx !== 'undefined' && wx.reportEven
 export const sent = [];   // last reports, for tests
 function send(id, data) { sent.push([id, data]); if (sent.length > 40) sent.shift(); report(id, data); }
 
-export function missionStart(k) { rec(k).start++; save(); send('mission_start', { mission: k }); }
+// Derive the run number from existing records so updates keep the same progression.
+export function missionStart(k, cfg) {
+  rec(k).start++;
+  const n = Object.values(ST.m).reduce((sum, r) => sum + r.start, 0);
+  save(); send('mission_start', { mission: k });
+  if (cfg) send('sortie_build', { mission: k, difficulty: cfg.diff, frame: cfg.frame || 'std',
+    right: cfg.R || '', left: cfg.L || '', shoulder: cfg.S || '' });
+  if (n <= 3) send('early_run', { mission: k, number: n });
+}
+export function tutorialStep(step) {
+  // Some steps advance on a timer. This measures hint progression, not skill.
+  if (step <= (ST.step || 0)) return;
+  ST.step = step; save(); send('tutorial_step', { step });
+}
+export function resultAction(mission, action, target) {
+  send('result_action', { mission, action, target });
+}
+export function garageSpend(amount) {
+  if (ST.spent || amount <= 0) return;
+  ST.spent = true; save(); send('first_spend', { amount });
+}
 export function missionEnd(k, o) {
   const r = rec(k);
   r[o.result]++; r.secs += Math.round(o.seconds);

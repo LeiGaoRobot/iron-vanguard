@@ -1,6 +1,7 @@
 // Canvas hangar for the WeChat build. main.js's buildGarage() still fills its (fake) DOM lists whenever the state
 // is 'garage' or an option is clicked; this screen reads those elements and calls their onclick handlers, so prices,
 // saving, medals and the preview mech all stay main.js's own logic. Only the layout and the touch handling live here.
+import { garageSpend } from './stats.js';
 import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button } from './ui.js';
 import { TIERS, Q, setMode } from './quality.js';
 import { WX, saveWX, today } from './store.js';
@@ -240,7 +241,7 @@ export function drawGarage() {
     if (it.kind === 'note') { flat(it.name, r.x + 4, r.y + hh / 2, 0.28 * u, PAL.dim, 'left', 500, r.w - 8); return; }
     if (it.kind === 'paint') {
       flat('涂装', r.x + 6, r.y + 0.32 * u, 0.3 * u, PAL.dim, 'left', 600);
-      const s = 0.8 * u;
+      const s = Math.min(0.8 * u, (r.w - 12) / Math.max(1, it.sw.length) - 0.2 * u);
       it.sw.forEach((p, j) => {
         const q = { x: r.x + 6 + j * (s + 0.2 * u), y: r.y + 0.55 * u, w: s, h: s * 0.75 };
         const c = p.colors || ['#888888'];
@@ -304,7 +305,11 @@ export function garageEnd(t) {
   GS.drag = null;
   if (d.moved) return;
   const h = GS.hits.slice().reverse().find((q) => q.r.h > 0 && inRect(q.r, t.clientX, t.clientY));
-  if (h) h.fn();
+  if (h) {
+    const save = ctx.iv().save, before = save.cr;
+    h.fn();
+    if (save.cr < before) garageSpend(before - save.cr);
+  }
 }
 // entering the hangar on the medals tab: main.js only rebuilds #mList on setState('medals')
 export function garageEnter() { if (GS.tab === 'medal') refreshMedals(); }

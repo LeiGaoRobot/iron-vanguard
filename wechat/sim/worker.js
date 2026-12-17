@@ -14,7 +14,15 @@ function makeWx(m) {
   let first = m.canvas;
   return {
     getSystemInfoSync: () => ({ ...info, platform: 'devtools', language: 'zh_CN', SDKVersion: 'sim' }),
-    createCanvas: () => { if (first) { const c = first; first = null; screen = c; return c; } return new OffscreenCanvas(1, 1); },
+    createCanvas: () => {
+      if (first) {
+        const c = first; first = null; screen = c;
+        // ?fail=gl: the screen canvas has no WebGL2 (old base library / device), to test the boot diagnostics
+        if (m.query && m.query.fail === 'gl') { const g = c.getContext.bind(c); c.getContext = (t, o) => (t === 'webgl2' ? null : g(t, o)); }
+        return c;
+      }
+      return new OffscreenCanvas(1, 1);
+    },
     createImage: () => ({ set src(v) { this._src = v; } }),
     getStorageSync: (k) => (store.has(k) ? store.get(k) : ''),
     setStorageSync: (k, v) => { store.set(k, v); },
@@ -25,11 +33,16 @@ function makeWx(m) {
     loadSubpackage: ({ name, success, fail }) => {
       const cbs = [], tick = (p) => cbs.forEach((f) => f({ progress: p, totalBytesWritten: p, totalBytesExpectedToWrite: 100 }));
       [25, 60, 100].forEach((p, i) => setTimeout(() => tick(p), 150 * (i + 1)));
-      setTimeout(() => (name === 'assets' ? success() : fail({ errMsg: 'no subpackage ' + name })), 600);
+      setTimeout(() => (name === 'assets' && !(m.query && m.query.fail === 'kit') ? success() : fail({ errMsg: 'loadSubpackage:fail ' + name })), 600);
       return { onProgressUpdate(f) { cbs.push(f); } };
     },
     getMenuButtonBoundingClientRect: () => { const w = 87, h = 32, r = info.windowWidth - 10; return { width: w, height: h, top: 8, bottom: 8 + h, left: r - w, right: r }; },
     createGameClubButton: (o) => { const b = { style: o.style, icon: o.icon, visible: true, show() { b.visible = true; }, hide() { b.visible = false; }, destroy() { b.visible = false; }, onTap() {} }; self.club = b; return b; },
+    // diag.js hooks: errors are also forwarded by the worker listeners above; the modal is just logged
+    onError: (f) => self.addEventListener('error', (e) => f({ message: e.message, stack: '' })),
+    onUnhandledRejection: (f) => self.addEventListener('unhandledrejection', (e) => f({ reason: e.reason })),
+    showModal: (o) => { self.modals.push(o); post('showModal ' + o.title + ' | ' + o.content); },
+    setClipboardData: (o) => { self.clip = o.data; },
     onTouchStart: (f) => cbs.touchstart.push(f),
     onTouchMove: (f) => cbs.touchmove.push(f),
     onTouchEnd: (f) => cbs.touchend.push(f),
@@ -59,7 +72,7 @@ self.shot = async (name) => {
   const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
   return fetch('http://127.0.0.1:8212/', { method: 'POST', body: JSON.stringify({ name, data }) }).then((r) => r.text()).catch((e) => 'ERR ' + e);
 };
-self.showCbs = []; self.shares = []; self.adShows = 0; self.adEnds = true;
+self.modals = []; self.showCbs = []; self.shares = []; self.adShows = 0; self.adEnds = true;
 self.tap = (ev, pts) => { const t = pts.map(([x, y], i) => ({ identifier: 200 + i, clientX: x, clientY: y })); for (const f of cbs[ev]) f({ touches: ev === 'touchend' ? [] : t, changedTouches: t }); };
 
 self.onmessage = async (e) => {
