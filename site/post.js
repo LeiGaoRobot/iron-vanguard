@@ -71,7 +71,7 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
   uniform float aDen; uniform float aStr; uniform float rayStr; uniform float grade; uniform float vig; uniform float desat; uniform float gSat; uniform float gCon; uniform vec3 gGain; uniform vec3 gLift; varying vec2 vUv;
   uniform vec4 hz[${HZ_N}]; uniform float hzZ[${HZ_N}]; uniform int hzN; uniform float aspect; uniform float uT;
   uniform vec4 sk[${SK_N}]; uniform float skW[${SK_N}]; uniform float skZ[${SK_N}]; uniform int skN;
-  uniform float mb; uniform float ab; uniform vec3 spl;
+  uniform float mb; uniform float ab; uniform vec3 spl; uniform float dofF; uniform float dofK;
   uniform vec2 sunUV; uniform float flareK; uniform sampler2D tDirt; uniform float dirtOn; uniform vec4 dl[4]; uniform vec3 dlC[4];
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -115,6 +115,17 @@ const COMP_FS = `uniform sampler2D tColor; uniform sampler2D tDepth; uniform sam
         acc += vec3(texture2D(tColor, clamp(u + oa, 0.001, 0.999)).r, texture2D(tColor, u).g, texture2D(tColor, clamp(u - oa, 0.001, 0.999)).b);
       }
       c = acc / 8.0;
+    } else if (dofK > 0.001) {   // photo-mode depth of field: sharp within 22% of the focus distance, then a golden-angle disc that grows with distance
+      float z0 = vz(uv), coc = clamp(max(0.0, abs(z0 - dofF) - dofF * 0.22) / max(z0, 0.5) * 1.8, 0.0, 1.0) * dofK;
+      vec3 acc = texture2D(tColor, uv).rgb; float ws = 1.0;
+      for (int i = 0; i < 32; i++) {
+        float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 32.0);
+        vec2 u = clamp(uv + vec2(cos(a), sin(a)) * r * coc * 0.016 * vec2(1.0 / aspect, 1.0), 0.001, 0.999);
+        float zs = vz(u), cs = clamp(max(0.0, abs(zs - dofF) - dofF * 0.22) / max(zs, 0.5) * 1.8, 0.0, 1.0) * dofK;
+        float w = zs < z0 - 0.5 ? cs : 1.0;   // a sharp foreground edge does not smear over the blurred background behind it
+        acc += texture2D(tColor, u).rgb * w; ws += w;
+      }
+      c = acc / ws;
     } else c = texture2D(tColor, uv).rgb;
     if (aoStr > 0.0 && d < 0.99999) {   // bright emitters (glow strips, muzzle flashes) are not occluded
       float ao = texture2D(tAO, vUv).r, lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -213,7 +224,7 @@ export class AtmospherePass extends Pass {
     this.bU = { tMask: { value: this.rtA.texture }, sunUV: this.mU.sunUV, density: { value: 0.92 }, decay: { value: 0.965 } };
     this.cU = { tColor: { value: null }, tDepth: { value: null }, tRays: { value: this.rtB.texture }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, hiTint: { value: new THREE.Color(1, 1, 1) }, loTint: { value: new THREE.Color(1, 1, 1) },
-      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, gSat: { value: 1 }, gCon: { value: 1 }, gGain: { value: new THREE.Vector3(1, 1, 1) }, gLift: { value: new THREE.Vector3() }, tAO: { value: null }, aoStr: { value: 0 },
+      aDen: { value: 0.004 }, aStr: { value: 0.5 }, rayStr: { value: 0 }, grade: { value: 0.5 }, vig: { value: 0.22 }, desat: { value: 0 }, dofF: { value: 10 }, dofK: { value: 0 }, gSat: { value: 1 }, gCon: { value: 1 }, gGain: { value: new THREE.Vector3(1, 1, 1) }, gLift: { value: new THREE.Vector3() }, tAO: { value: null }, aoStr: { value: 0 },
       hz: { value: Array.from({ length: HZ_N }, () => new THREE.Vector4()) }, hzZ: { value: new Array(HZ_N).fill(0) }, hzN: { value: 0 }, aspect: this.mU.aspect, uT: { value: 0 },
       sk: { value: Array.from({ length: SK_N }, () => new THREE.Vector4()) }, skW: { value: new Array(SK_N).fill(0.01) }, skZ: { value: new Array(SK_N).fill(0) }, skN: { value: 0 },
       mb: { value: 0 }, ab: { value: 0 }, spl: { value: new THREE.Vector3() },

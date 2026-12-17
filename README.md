@@ -149,6 +149,23 @@ Fifth round (budgets, weapon signatures, hit reactions, scars, weather, presenta
 
 Lab recipes: `sigs`, `muzzles`, `chips`, `scars`, `flicker`, `wet`, `snowy`, `dusty`.
 
+Sixth round (GPU particles, destruction, light, ground, deaths, camera):
+
+| Method / system | What it does | Used by |
+|---|---|---|
+| `gemit(o)` / `gburst(pos, n, o)` | GPU particles: 16384 (6144 on touch screens) instanced quads whose whole path (launch speed, drag, gravity, landing on the floor or water) is worked out in the vertex shader from the launch state, stretched along their screen velocity; only the slots written that frame are uploaded. Material is double-sided (the quad's axis swap mirrors the winding). | spark showers past 10 sparks, explosion embers, glass |
+| `rubble(pos, n, o)` / `dustFall(pos, n, w, k)` / `glass(pos, n, dir)` | concrete chunks off a wall (debris pool, landing on their own floor height), a dust curtain sliding down the face, a shower of glinting glass | `blastScars` for blasts of size 0.9+ against buildings / walls |
+| thrown props | crates, barriers, drums and hay (first 70 per map, `TOSS` in `world.js`) stay separate objects instead of being baked; a big blast lifts them off (stacked crates come along), removes their solid, they tumble, bounce and settle at 90 degrees | `tossProps` / `updateProps` in `combat.js` |
+| `collapse(box, c)` | rubble rains from the roof edge facing the blast, four dust curtains, a base dust wave and glass (cosmetic: the block stays standing) | `collapseNear` when a boss dies: up to 3 buildings within 45 m |
+| `groundGlow(x, y, z, gy, color, k, r)` / `glowPulse(...)` | soft additive pools of light on the ground under projectiles and muzzle flashes (no real lights); weighted by how dark the scene is (`glowK` from the sun and hemisphere intensity), so they show at night and fade out at noon. Muzzle flash lights also get brighter and wider at night. | `GLOW_SHOT` table in `updateShots`, `muzzle()` |
+| `trackMark(pos, yaw, w, h, tint, str, life, tyre)` | tread (cleats) and tyre (chevron) tracks in their own mark pool (`trackTex`, 420) | tread and wheel legs (`trackPrint` in `main.js`), deep footprints and tracks last 70 s in snow and sand |
+| `setPuddles(list)` / `inPuddle` / `puddleSplash` | dark glossy puddles on open flat ground on rain maps, with rain ripples near the camera; footsteps in a puddle splash instead of leaving a print | `makePuddles(seed)` in `ensureArena` |
+| `wreck(obj, { mode, T, hold, dx, dz, done })` | a dying ground unit animates before it blows: `kneel` drops onto its knees with a rebound, pitching forward and listing; `topple` tips over and slams down; smoke, fire pops and sparks throughout, dust and trauma on impact, then `done()` (breakup + blast) | `WRECK` table in `combat.js`: walker, shield tank, howitzer, grappler, warden kneel; turrets topple (drones and gunships already spiral down) |
+| intro / boss / win cameras | real-time moves laid over the chase camera: `intro` swings from in front of your mech round to the chase view at sortie start; `boss` frames an arriving boss over your shoulder, letterboxed; `win` circles your mech's front while MISSION COMPLETE shows. Input fast-forwards intro and boss; `cfg.cine = 0` turns them off. | `cineStart()` / `cinematic()` in `main.js` |
+| photo depth of field | photo mode `DOF` slider: sharp within 22% of the focus distance (the orbit target), then a 32-tap golden-angle disc; sharp foreground edges do not smear over the background | `dofF` / `dofK` in the `post.js` composite |
+
+Lab recipes: `sigs_close`, `gpu`, `wallbreak`, `collapse`, `puddles`, `tracks`, `wrecks`.
+
 ## Controls
 
 | Input | Action |

@@ -81,6 +81,9 @@ for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; HEX_PILLARS.push([Math.
 export const ARENA = 170;          // playable half-size (m)
 export const STORM_RODS = [];     // thunderhead lightning towers {x, z, top}
 export const solids = [];          // {min: V3, max: V3, kind, ref}
+// props a big blast can throw: { o (Object3D), sol (its solid, removed when thrown), kit, st: 0 standing / 1 flying / 2 down }
+export const TOSS = [];
+const TOSS_KITS = { P_Crate: 'crate', P_Barrier: 'barrier', P_Drums: 'drums', P_Hay: 'hay' };
 export const barrels = [];         // explosive props {obj, pos, hp, solid}
 export const relaySites = [];      // objective tower spots (snowfield)
 // magma forge: two winding lava rivers (same formula in JS and in the floor shader)
@@ -875,7 +878,22 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
     const x = Math.cos(a) * 34, z = Math.sin(a) * 34;
     place.push({ kit: 'P_Pillar', matrix: M4(x, 0, z, a) }); addSolid(x, z, 2.4, 2.4, 8, 0, 'pillar');
   }
-  group.add(bakeStatic(place));
+  TOSS.length = 0;
+  const keep = [], _tp = new THREE.Vector3();
+  for (const p of place) {   // the first 70 loose props are kept as their own objects so blasts can throw them
+    const kind = TOSS_KITS[p.kit];
+    if (kind && TOSS.length < 70) {
+      _tp.setFromMatrixPosition(p.matrix);
+      const sol = solids.find((s) => s.kind === kind && !s.toss && Math.abs((s.min.x + s.max.x) / 2 - _tp.x) < 0.01 && Math.abs((s.min.z + s.max.z) / 2 - _tp.z) < 0.01 && Math.abs(s.min.y - _tp.y) < 0.01);
+      if (sol) {
+        const o = cloneKit(p.kit); o.applyMatrix4(p.matrix);
+        o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+        group.add(o); sol.toss = true; TOSS.push({ o, sol, kit: p.kit, st: 0 }); continue;
+      }
+    }
+    keep.push(p);
+  }
+  group.add(bakeStatic(keep));
   if (road && road.rail) {   // rail loop: gravel ballast bed, timber sleepers, two steel rails
     const bal = [], slp = [], rl = [];
     for (let i = 0; i < road.length - 1; i++) {

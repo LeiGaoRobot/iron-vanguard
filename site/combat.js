@@ -1,7 +1,7 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
-import { RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
+import { TOSS, RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
 import { cloneKit, nodes, find, recolor, WEAR_WX } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
@@ -453,6 +453,7 @@ function impact0(s, at, ent) {
   }
 }
 
+const GLOW_SHOT = { missile: [0.8, 2.8], plasma: [0.9, 2.8], shell: [0.5, 2], grenade: [0.5, 1.8], flame: [0.6, 2.4], bullet: [0.3, 1.3], ebullet: [0.3, 1.3] };   // [strength, radius]
 function updateShots(DT) {
   const fx = G.fx;
   const entsP = entsFor('P'), entsE = entsFor('E');
@@ -460,6 +461,10 @@ function updateShots(DT) {
     const s = G.shots[i]; RAYF.skipIce = s.team === 'P';
     const dt = (s.team === 'E' && G.stasis.length ? DT * stasisShotK(s.x, s.y, s.z) : DT) * (s.team === 'E' && G.still && !s.tick ? G.still.k : 1);   // enemy shots crawl inside a stasis field
     s.age += dt; s.life -= dt;
+    if (fx.groundGlow && GLOW_SHOT[s.kind]) {   // projectiles light the ground under them (ground height refreshed every few frames)
+      if (s._gy === undefined || ((s._gn = (s._gn || 0) + 1) & 3) === 0) s._gy = groundAt(s.x, s.z, s.y);
+      const g = GLOW_SHOT[s.kind]; fx.groundGlow(s.x, s.y, s.z, s._gy, s.kind === 'missile' ? 0xffa050 : s.color ?? 0xffc070, g[0], g[1]);
+    }
     if (s.frostP && s.age > 0.12 && G.player && G.player.alive) {   // frost orbs bend gently toward you: a sideways boost still beats them
       const sp = s.v.length(), pc = G.player.center(_c); _a.set(pc.x - s.x, pc.y - s.y, pc.z - s.z).normalize(); _b.copy(s.v).divideScalar(sp || 1);
       if (_a.dot(_b) > 0.2) { _b.lerp(_a, Math.min(1, 0.9 * dt)).normalize(); s.v.copy(_b).multiplyScalar(sp); }
@@ -1998,6 +2003,9 @@ function nanHit(ent, dmg, label) {
   G.nanHits = (G.nanHits || 0) + 1;
   if (!G.nanLogged) { G.nanLogged = true; console.error('[iv] non-finite damage dropped', { dmg, label, kind: ent && ent.kind, stack: new Error().stack }); }
 }
+// enemies with a death animation before the blast: [mode, fall time s, time on the ground before it blows s]
+const WRECK = { walker: ['kneel', 0.75, 0.55], bulwark: ['kneel', 0.6, 0.6], howitzer: ['kneel', 0.6, 0.6], grappler: ['kneel', 0.7, 0.5], warden: ['kneel', 0.6, 0.5], turret: ['topple', 0.8, 0.35] };
+const _wkp = new V3();
 class Enemy {
   constructor(kind, kit, pos, hp, r) {
     this.kind = kind; this.obj = typeof kit === 'string' ? cloneKit(kit) : kit; this.obj.position.copy(pos); G.scene.add(this.obj);
@@ -2013,6 +2021,19 @@ class Enemy {
   }
   die() { this.dying = true; this.alive = false; G.stats.kills++; G.onKill && G.onKill(this); this.explode(); }
   explode() {
+    const W = WRECK[this.kind];
+    if (W && this.obj && this.obj.parent && !this.isObjective && !this.hacked && G.fx.wreck) {   // walkers buckle at the knees, turrets tip over, then blow apart
+      const b = this.boom || 1, c = this.c.clone(), obj = this.obj, gy = groundAt(obj.position.x, obj.position.z, c.y);
+      explodeAt(this.c, 5, 30, 'P', 0.55);   // the killing blow (damage now, small blast)
+      const pp = G.player ? G.player.pos : c, dx = obj.position.x - pp.x, dz = obj.position.z - pp.z;   // falls away from you
+      this.gone = true;
+      G.fx.wreck(obj, { mode: W[0], T: W[1], hold: W[2], dx: dx + (Math.random() - 0.5) * 6, dz: dz + (Math.random() - 0.5) * 6, done: () => {
+        if (b >= 1.2) G.fx.breakup(obj, { n: Math.min(18, Math.round(6 + b * 4)), power: 0.5 + b * 0.2, chain: b >= 2 ? 2 : 1, gy, life: 4.5 });
+        G.fx.explosion(obj.getWorldPosition(_wkp).setY(Math.max(gy + 1, c.y - 0.6)), b * 0.85);
+        sfx('boom', G.player ? G.player.pos.distanceTo(c) : 40);
+      } });
+      return;
+    }
     explodeAt(this.c, 5, 30, 'P', this.boom || 1);
     const b = this.boom || 1;   // big ground units fly apart; small ones just pop
     if (b >= 1.2 && this.obj && !this.isObjective) G.fx.breakup(this.obj, { n: Math.min(18, Math.round(6 + b * 4)), power: 0.6 + b * 0.2, chain: b >= 2 ? 2 : 1, gy: groundAt(this.obj.position.x, this.obj.position.z, this.c.y), life: 4.5 });
@@ -12415,8 +12436,66 @@ function blastScars(pos, radius, size) {
     _scP.copy(pos).addScaledVector(_scV, w.t);
     if (_scP.y > (w.solid.max ? w.solid.max.y - 0.3 : 99) || (w.solid.kind === 'wall' && _scP.y > 13.6)) continue;
     fx.scar(_scP, _scV.multiplyScalar(-1), Math.min(3.6, 0.9 + size * 1.1) * (1 - w.t / R * 0.5));
+    if (fx.rubble && size >= 0.9) {   // the wall gives: chunks, a dust curtain, and glass when it is a building face above the street
+      const nrm = { x: _scV.x, y: 0, z: _scV.z }, gy = groundAt(_scP.x + nrm.x, _scP.z + nrm.z, _scP.y);
+      fx.rubble(_scP, Math.round(3 + 3 * size), { dir: nrm, size: 0.45 + 0.2 * size, speed: 5 + 2 * size, color: 0x8e8a82, floor: gy });
+      fx.dustFall(_scP, nrm, 1.5 + size, 0.5 + 0.3 * size);
+      if (w.solid.kind === 'building' && _scP.y - gy > 2 && Math.random() < 0.6) fx.glass(_scP, Math.round(30 + 25 * size), nrm);
+    }
     if (++n >= 2) break;
   }
+  if (size >= 0.9) tossProps(pos, Math.max(radius * 1.15, 4 + 2.4 * size), size);
+}
+// ---- loose props (crates, barriers, drums, hay: world.js TOSS) thrown by big blasts
+const _tq = new THREE.Quaternion(), _ta = new V3();
+function tossProps(pos, R, size) {
+  for (const t of TOSS) {
+    if (t.st !== 0) continue;
+    const s = t.sol, cx = (s.min.x + s.max.x) / 2, cz = (s.min.z + s.max.z) / 2, dx = cx - pos.x, dz = cz - pos.z, d = Math.hypot(dx, dz);
+    if (d > R || Math.abs((s.min.y + s.max.y) / 2 - pos.y) > R) continue;
+    const k = (1 - d / R) * (0.6 + 0.5 * size), ux = d > 0.1 ? dx / d : Math.random() - 0.5, uz = d > 0.1 ? dz / d : Math.random() - 0.5;
+    launchProp(t, ux * 8 * k, 6 + 6 * k, uz * 8 * k, k);
+    for (const u of TOSS) if (u.st === 0 && Math.abs(u.sol.min.y - s.max.y) < 0.05 && Math.abs((u.sol.min.x + u.sol.max.x) / 2 - cx) < 0.05 && Math.abs((u.sol.min.z + u.sol.max.z) / 2 - cz) < 0.05)
+      launchProp(u, ux * 6 * k, 4 + 4 * k, uz * 6 * k, k * 0.7);   // the crate stacked on top comes with it
+  }
+}
+function launchProp(t, vx, vy, vz, k) {
+  removeSolid(t.sol); t.st = 1; t.v = new V3(vx, vy, vz); t.t = 0;
+  t.w = new V3((Math.random() - 0.5) * 8 * k + vz * 0.3, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 8 * k - vx * 0.3);
+  const b = new THREE.Box3().setFromObject(t.o); t.h = (b.max.y - b.min.y) * 0.5; t.base = t.o.position.y - b.min.y;
+  G.propsThrown = (G.propsThrown || 0) + 1;
+}
+function updateProps(dt) {
+  for (const t of TOSS) {
+    if (t.st !== 1) continue;
+    const o = t.o; t.t += dt; t.v.y -= 24 * dt;
+    o.position.addScaledVector(t.v, dt);
+    _tq.setFromAxisAngle(_ta.copy(t.w).normalize(), t.w.length() * dt); if (t.w.lengthSq() > 1e-6) o.quaternion.premultiply(_tq);
+    const gy = groundAt(o.position.x, o.position.z, o.position.y + 1);
+    if (o.position.y < gy + t.h * 0.45 && t.v.y < 0) {
+      o.position.y = gy + t.h * 0.45;
+      if (t.v.y < -4) { G.fx.dust({ x: o.position.x, y: gy, z: o.position.z }, 5, 1.8, 5); sfx('land', G.player ? G.player.pos.distanceTo(o.position) : 50); }
+      t.v.y *= -0.3; t.v.x *= 0.55; t.v.z *= 0.55; t.w.multiplyScalar(0.5);
+      if (Math.abs(t.v.y) < 2 || t.t > 6) {   // settle on its side, square to the ground
+        t.st = 2; const e = new THREE.Euler().setFromQuaternion(o.quaternion);
+        const snap = (a) => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+        o.rotation.set(snap(e.x), e.y, snap(e.z)); o.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(o); o.position.y += gy - b.min.y;
+      }
+    }
+  }
+}
+// when a boss falls, nearby buildings shake off part of their roofs (cosmetic: the blocks stay standing)
+export function collapseNear(c) {
+  if (!G.fx || !G.fx.collapse) return;
+  const near = [];
+  for (const s of solids) {
+    if (s.kind !== 'building' || s.max.y - s.min.y < 5) continue;
+    const dx = Math.max(s.min.x - c.x, 0, c.x - s.max.x), dz = Math.max(s.min.z - c.z, 0, c.z - s.max.z), d = Math.hypot(dx, dz);
+    if (d < 45) near.push([d, s]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  near.slice(0, 3).forEach(([d, s], i) => G.fx.collapse(s, c, { delay: 0.35 + i * 0.4 + d * 0.012 }));
 }
 // pieces of a multi-part boss come off as real, charred wreckage
 function partBreak(node, c, n = 8) {
@@ -12436,7 +12515,7 @@ function heatSources() {
 }
 export function updateCombat(dt) {
   RAYF.skipIce = false;
-  fxFrame();
+  fxFrame(); updateProps(dt);
   updateHitFlash(dt);
   if (G.still) updateStill(dt);
   for (let i = G.queue.length - 1; i >= 0; i--) { const q = G.queue[i]; q.t -= G.still && q.sh ? dt * stillK(q.sh) : dt; if (q.t <= 0) { G.queue.splice(i, 1); G.curLabel = q.label; if (q.sh && (q.sh.hacked || q.sh.gooT > 0 || q.sh.shrinkK < 1 || (G.polar && q.sh.pol))) G.curShooter = q.sh; q.fn(); G.curShooter = null; } }

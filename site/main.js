@@ -18,7 +18,7 @@ import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } fro
 import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer, XBOUNTY, XBOUNTY_CR, xBountyOf } from './expedition.js';
 import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
 import { CODEX, CODEX_CAT } from './codex.js';
-import { G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug, makeFirebug, STILL, METRO, startStill, clearStill, Metronome, makeMetronome, SKYSHIP, BOARD, Skyship, Boarder, makeBoarder, boardersOn, clearKcap, CAVEX, startCave, clearCave, caveFalling, Screecher, SCREECH, makeScreecher, clearTethers, spawnFx, CLUB, startClub, clearClub, clubOff, clubDrop, clubHot, Dancer, makeDancer, LENS, startLens, clearLens, lensLanes, lensSites, lensPlan, lensDanger, Tuner, makeTuner, makeLensGen } from './combat.js';
+import { collapseNear, G, OD, ACES, explodeAt, WEAPONS, ARM_KEYS, SHOULDER_KEYS, weaponState, weaponTick, updateCombat, Turret, Drone, Walker, Dummy, Bulwark, Gunship, Relay, Boss, BOSSES, RAIDERS, Colossus, Stalker, Mender, Crawler, Sapper, Jammer, JAM_R, Dropship, Howitzer, Warden, Burrower, Train, TRAIN, setEcho, Eel, Jet, Splitter, clearMeteors, Skimmer, clearHooks, Leviathan, Prism, PRISM, Fencer, FENCE, Hive, clearGrid, Blinker, BLINK, Watchtower, WATCH, clearBarrage, Frostcaster, FROST, ICE, startIce, clearIce, Airship, BLIMP, WIND, startWind, clearWind, Mirage, MIRAGE, clearStickies, Deflector, DEFL, MAGNET, startCranes, clearCranes, clearPMines, Rammer, RAM, QUAKE, startQuakes, clearQuakes, fissureDist, Leaper, LEAP, FLARE, Herald, HERALD, Tower, Citadel, Trooper, Shade, SHADE, LANE, Marshal, DECAP, startDecap, clearDecap, Dazzler, DAZZ, clearLinkB, Pulsar, PULSE, MAZE, startMaze, clearMaze, clearRings, clearBWalls, Forklift, FACT, startFactory, clearFactory, clearTBeams, TSU, Swapper, SWAP, startTsunami, clearTsunami, clearNano, tsuEta, inWave, BIO, Seeder, SEED, startBio, clearBio, clearPlOrbs, inCreep, ATOM, Bloater, BLOAT, startAtom, clearAtom, decaySpread, GLAD, Adaptor, ADAPT, Sprayer, SPRAY, Scrambler, SCRAM, FUSE, startFuse, clearFuse, fuseNear, POL, DYAD, Dyad, spawnDyads, startPolar, clearPolar, togglePol, setPol, polThreat, Raptor, RAPT, CTF, startCTF, clearCTF, Gyro, GYRO, BH, startBH, clearBH, AER, aerPads, startAerie, clearAerie, Swatter, SWAT, clearAG, NEM, Nemesis, nemPylons, startHunted, clearHunted, HEATW, heatSites, startHeatwave, clearHeatwave, heatAdd, inPool, Scorcher, SCORCH, clearTrips, TLOOP, tlSites, startTLoop, clearTLoop, Reverter, REVERT, BEAST, BEH_PATH, Behemoth, behAboard, Interceptor, ICPT, clearSeismic, BUB, clearBubbles, TURF, startTurf, clearTurf, turfShare, turfAt, turfKill, startGlad, clearGlad, gladGate, gladKill, gladVentAt, clearSaws, Reviver, REVIVE, noteWreck, CAMO, clearCamo, clearWrecks, SABOT, startSabot, clearSabot, sabTarget, Weaver, WEAVE, HACK, hackable, EVAC, EVAC_ROAD, startEvac, clearEvac, evacWalking, clearWebs, clearHacks, Launcher, Cruise, SKY, startSky, clearSky, Courier, COURIER, COURIER_PATH, startPursuit, clearPursuit, Torcher, TORCH, clearFires, clearNets, Dish, Anchor, ANCHOR, LANCE, startLance, clearLance, Engineer, ENG, BEACON, BEACON_GATES, BEACON_PATH, startBeacon, clearBeacon, beaconNext, beaconTime, clearBurn, startLane, clearLane, laneObjective, laneEscorted, clearRBeam, Bastion, Hijacker, HIJACK, FORT, FORT_PADS, startFort, clearFort, padAction, fortGoal, clearRefl, Scav, SCAV, SALV, startSalvage, clearSalvage, dropCores, nearestCore, Planter, PLANT, DEPOT, startDepots, clearDepots, nearestCharge, Lurker, LURK, FOG, startFog, clearFog, fogSeen, fogFar, resetRewind, Snatcher, SNATCH, SUPPLY, startSupply, clearSupply, nearestCrate, Disarmer, DISARM, RIFT, startRifts, clearRifts, Leech, LEECH, TRAFFIC, startTraffic, clearTraffic, truckAhead, THUNDER, startThunder, clearThunder, rodCover, clearRods, startFlares, clearFlares, inShade, resetNeedles, startTwisters, clearTwisters, TWIST, startAcid, clearAcid, clearStasis, clearSmokes, Grappler, hurtPlayer, domeAt, clearWells, clearChill, clearStrikes, clearDiscs, clearDecoys, clearMines, clearMinis, spawnPackDrone, thermalScan, swarmSalvo, MECHX, dropRepair, enemyEnts, rayEnts, JAIL, jailSites, startJail, clearJail, Jailer, JAILER, jailBreak, clearWhips, HILL, hillSites, startHill, clearHill, hillGoal, hillInside, Mason, MASON, clearMasonWalls, clearAirstrikes, WANTED, startWanted, clearWanted, wantedKill, wantedBonus, wantedExtract, addSiren, inHideout, Designator, DESIG, clearShrink, BALL, startBall, clearBall, Dribbler, DRIB, clearKnocks, SHAT, Shatterer, startShatter, clearShatter, clearPads, FIRE, startFire, clearFire, fireStatus, Firebug, makeFirebug, STILL, METRO, startStill, clearStill, Metronome, makeMetronome, SKYSHIP, BOARD, Skyship, Boarder, makeBoarder, boardersOn, clearKcap, CAVEX, startCave, clearCave, caveFalling, Screecher, SCREECH, makeScreecher, clearTethers, spawnFx, CLUB, startClub, clearClub, clubOff, clubDrop, clubHot, Dancer, makeDancer, LENS, startLens, clearLens, lensLanes, lensSites, lensPlan, lensDanger, Tuner, makeTuner, makeLensGen } from './combat.js';
 
 const $ = (id) => document.getElementById(id);
 // rail loop for the train mission: a 118 x 82 m oval, closed (last point == first)
@@ -814,6 +814,7 @@ function ensureArena() {
   PLAT.R = M.platform || 0; asc = null; tide = null; WATER.on = false; WATER.y = -50; ridge.visible = !PLAT.R || !!M.glad;
   arenaGroup = buildArena(scene, M.seed, M.env, M.path || M.track || (M.highway || M.lane ? Object.assign([[-ARENA - 40, 0], [ARENA + 40, 0]], { wide: M.lane ? 22 : 28 }) : null), M.zones ? (M.evac ? [...M.zones, M.evac] : M.zones) : M.cranes ? M.cranes.map((c) => [c[0], c[1]]) : M.sites || null); arenaKey = key;
   applyEnv(M.env);
+  fx.setPuddles(ENVS[M.env] && ENVS[M.env].rain && !PLAT.R ? makePuddles(M.seed) : null);
   if (M.platform && !M.glad && !M.collapse) buildAscent(arenaGroup);   // the coliseum only borrows the round boundary, not the elevator
   if (M.tide) buildTide(arenaGroup, M);
 }
@@ -963,16 +964,41 @@ const FOOT = { snow: [1, 0.36, 0.44, 0.6], icelake: [0.55, 0.5, 0.6, 0.75], dune
   autumn: [0.55, 0.52, 0.42, 0.34], forge: [0.55, 0.42, 0.36, 0.34], sky1: [0, 1, 1, 1], sky2: [0, 1, 1, 1], sky3: [0, 1, 1, 1], sky4: [0, 1, 1, 1], cyber: [0, 1, 1, 1], club: [0, 1, 1, 1] };
 const _fp1 = new THREE.Vector3(), _fp2 = new THREE.Vector3();
 function setFoot(key) { const f = FOOT[key] || [0.3, 0.3, 0.29, 0.28]; G.footK = f[0]; G.footTint = new THREE.Color(f[1], f[2], f[3]); }
+// rain maps get puddles on open flat ground (fx.setPuddles): footsteps splash in them
+function makePuddles(seed) {
+  const R = mulberry32((seed | 0) * 7919 + 17), out = [];
+  for (let t = 0; t < 600 && out.length < 46; t++) {
+    const x = (R() * 2 - 1) * ARENA * 0.85, z = (R() * 2 - 1) * ARENA * 0.85, r = 1.6 + R() * 2.6;
+    const y = groundAt(x, z, 2); if (Math.abs(y) > 0.15) continue;
+    let ok = true; for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (pointInSolid({ x: x + dx, y: 0.5, z: z + dz })) { ok = false; break; }
+    if (ok && !out.some((p) => (p[0] - x) ** 2 + (p[2] - z) ** 2 < (p[3] + r + 2) ** 2)) out.push([x, y, z, r, R() * 6.28]);
+  }
+  return out;
+}
+// tread and wheel legs leave a continuous track instead of steps
+const _tk = new THREE.Vector3();
+function trackPrint(m) {
+  if (!G.footK || !m.grounded || (m.legKind !== 'tread' && m.legKind !== 'wheel') || (WATER.on && m.pos.y < WATER.y + 0.3)) return;
+  if (!m._tk) { m._tk = m.pos.clone(); return; }
+  const d = Math.hypot(m.pos.x - m._tk.x, m.pos.z - m._tk.z), seg = (m.legKind === 'tread' ? 1.4 : 1.2) * m.scale;
+  if (d < seg) return;
+  const yaw = Math.atan2(m.pos.x - m._tk.x, m.pos.z - m._tk.z), off = (m.legKind === 'tread' ? 1.05 : 0.8) * m.scale, cx = Math.cos(yaw), sx = Math.sin(yaw);
+  const mx = (m.pos.x + m._tk.x) / 2, mz = (m.pos.z + m._tk.z) / 2;
+  for (const sd of [-1, 1]) fx.trackMark(_tk.set(mx + cx * off * sd, m.pos.y, mz - sx * off * sd), yaw, (m.legKind === 'tread' ? 0.75 : 0.36) * m.scale, d * 1.05, G.footTint, G.footK, G.footK >= 0.7 ? 70 : 34, m.legKind === 'wheel');
+  m._tk.copy(m.pos);
+  if (fx.pudList && fx.inPuddle(m.pos.x, m.pos.z) >= 0 && Math.random() < 0.5) fx.puddleSplash(m.pos, m.scale * 0.8);
+}
 function stepPrint(m) {
   if (!G.footK || !m.n || !m.n.M_FootL || !m.n.M_FootR) return;
   if ((WATER.on && m.pos.y < WATER.y + 0.3) || (LAVA.on && lavaAt(m.pos.x, m.pos.z))) return;
   const a = m.n.M_FootL.getWorldPosition(_fp1), b = m.n.M_FootR.getWorldPosition(_fp2), p = a.y < b.y ? a : b;
-  fx.footprint({ x: p.x, y: m.pos.y, z: p.z }, m.legYaw, 2.1 * m.scale, G.footTint, G.footK);
+  if (fx.pudList && fx.inPuddle(p.x, p.z) >= 0) { fx.puddleSplash({ x: p.x, y: m.pos.y, z: p.z }, m.scale); return; }
+  fx.footprint({ x: p.x, y: m.pos.y, z: p.z }, m.legYaw, 2.1 * m.scale, G.footTint, G.footK, G.footK >= 0.7 ? 70 : 26);   // deep prints in snow and sand last longer
 }
 // heat haze sources (thrusters, explosions, burning ground) and lens-dirt glints for the atmosphere pass
 function feedPost() {
   atmo.cU.desat.value = G.still && (state === 'play' || state === 'pause') ? (1 - G.still.k) * 0.62 : 0;   // still time: the world drains of colour while its clock is slow
-  for (const m of MECHS) { if (!m.root.parent) { if (m._seen) MECHS.delete(m); continue; } m._seen = true; m.heat(atmo.heat); }
+  for (const m of MECHS) { if (!m.root.parent) { if (m._seen) MECHS.delete(m); continue; } m._seen = true; m.heat(atmo.heat); if (state === 'play') trackPrint(m); }
   fx.heatOut(atmo.heat);
   if (G.fires) for (const f of G.fires) atmo.heat.push({ x: f.x, y: (f.y || 0) + 1.4, z: f.z, r: f.R * 1.1, s: 0.04 });
   fx.glintOut(atmo.glints);
@@ -1208,11 +1234,52 @@ function updateCamera(dt) {
   if (CAVE.on && camera.position.y > CAVE.ceil - 0.9) camera.position.y = CAVE.ceil - 0.9;   // under the cave roof
   const tr = fx.trauma * fx.trauma * (cfg.shake ?? 1);
   camera.position.x += (Math.random() - 0.5) * tr * 0.9; camera.position.y += (Math.random() - 0.5) * tr * 0.9; camera.position.z += (Math.random() - 0.5) * tr * 0.9;
-  camera.lookAt(pivot.x + dir.x * 20, pivot.y + dir.y * 20, pivot.z + dir.z * 20);
+  _gT.set(pivot.x + dir.x * 20, pivot.y + dir.y * 20, pivot.z + dir.z * 20); camera.lookAt(_gT);
   camera.rotation.z += (Math.random() - 0.5) * tr * 0.05;
   const fovT = 68 + (p.thrustLv > 0.5 ? 9 * p.thrustLv : 0);
   cam.fov += (fovT - cam.fov) * (1 - Math.exp(-6 * dt));
   if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  if (run.won && !G.vdone && !G.kcam && p.alive) { G.vdone = true; G.cine = { kind: 'win', t: 0, life: 3.4 }; }   // the victory pose
+  if (G.cine) cinematic();
+}
+// short camera moves laid over the gameplay camera (real time): 'intro' swings from in front of your mech round to the
+// chase view at the start of a sortie, 'boss' frames an arriving boss over your shoulder, 'win' circles your mech while
+// MISSION COMPLETE shows. Input fast-forwards intro / boss; the gameplay pose is blended back in at the end.
+const _gT = new V3(), _cP = new V3(), _cL = new V3(), _cD = new V3(), _cC = new V3();
+function cineStart(kind, o = {}) {
+  if (state !== 'play' || !G.player || G.kcam || (cfg.cine ?? 1) === 0) return;
+  G.cine = Object.assign({ kind, t: 0, life: kind === 'intro' ? 2.4 : 2.2, yaw: cam.yaw, pitch: cam.pitch }, o);
+}
+function cinematic() {
+  const C = G.cine, p = G.player, now = performance.now();
+  const rdt = C.last ? Math.min(0.1, (now - C.last) / 1000) : 0; C.last = now;
+  if (!p || !p.alive || state !== 'play' || G.kcam) { G.cine = null; $('kbars').classList.remove('on'); return; }
+  if (C.kind !== 'win' && (keys.size || Math.abs(cam.yaw - C.yaw) > 0.03 || Math.abs(cam.pitch - C.pitch) > 0.03 || (pad.active && Math.abs(pad.lx) + Math.abs(pad.ly) + Math.abs(pad.rx) + Math.abs(pad.ry) > 0.4))) C.fast = true;
+  C.t += rdt * (C.fast ? 4 : 1);
+  if (C.t >= C.life && C.kind !== 'win') { G.cine = null; $('kbars').classList.remove('on'); return; }
+  const k = Math.min(1, C.t / C.life), e = k * k * (3 - 2 * k), s = p.scale, c = p.center(_cC);
+  let w;   // weight of the gameplay camera
+  if (C.kind === 'intro') {
+    const a = cam.yaw + 2.75 * (1 - e), R = (26 - 14 * e) * s, H = (12 - 8.5 * e) * s;
+    _cD.set(Math.sin(a) * R, H, Math.cos(a) * R); const L = _cD.length(); _cD.divideScalar(L);
+    const hit = raySolids(c, _cD, L, true); _cP.copy(c).addScaledVector(_cD, Math.max(4, Math.min(L, hit.t - 1)));
+    _cL.copy(c); _cL.y += 1.2 * s; w = THREE.MathUtils.smoothstep(k, 0.62, 1);
+  } else if (C.kind === 'boss') {
+    const b = C.b, bc = b && (b.mech ? b.mech.center(_cL) : _cL.copy(b.c || b.pos));
+    if (!bc) { G.cine = null; return; }
+    _cD.subVectors(bc, c); _cD.y = 0; _cD.normalize();
+    _cP.copy(c).addScaledVector(_cD, -(9 - 2.5 * e) * s); _cP.y += 5 * s; _cP.x += -_cD.z * 3.5 * s; _cP.z += _cD.x * 3.5 * s;
+    w = Math.max(1 - THREE.MathUtils.smoothstep(k, 0, 0.16), THREE.MathUtils.smoothstep(k, 0.74, 1));
+    $('kbars').classList.toggle('on', w < 0.5);
+  } else {   // win: from your mech's front quarter, slowly circling, a little below eye level
+    const a = cam.yaw + Math.PI - 0.7 + 0.45 * k, R = 10.5 * s;
+    _cD.set(Math.sin(a), 0.16, Math.cos(a)).normalize();
+    const hit = raySolids(c, _cD, R, true); _cP.copy(c).addScaledVector(_cD, Math.max(4, Math.min(R, hit.t - 1)));
+    _cL.copy(c); _cL.y += 0.8 * s; w = 1 - THREE.MathUtils.smoothstep(k, 0, 0.3);
+  }
+  if (_cP.y < 0.8) _cP.y = 0.8;
+  if (CAVE.on && _cP.y > CAVE.ceil - 0.9) _cP.y = CAVE.ceil - 0.9;
+  camera.position.lerpVectors(_cP, camera.position, w); _cL.lerp(_gT, w); camera.lookAt(_cL);
 }
 // ------------------------------------------------------------------ photo mode (v76): pause -> 拍照
 // The world is frozen (step() returns before any simulation), the HUD is hidden, and the camera orbits a target that
@@ -1231,7 +1298,7 @@ function photoEnter() {
 function photoExit() {
   if (state !== 'photo') return;
   sfx('ui'); if (G.player) G.player.root.visible = G.player.alive;
-  camera.fov = cam.fov; camera.updateProjectionMatrix();
+  atmo.cU.dofK.value = 0; camera.fov = cam.fov; camera.updateProjectionMatrix();
   setState('pause');
 }
 function photoCamera(dt) {
@@ -1250,6 +1317,7 @@ function photoCamera(dt) {
   camera.lookAt(PH.t);
   if (camera.fov !== PH.fov) { camera.fov = PH.fov; camera.updateProjectionMatrix(); }
   if (G.player) G.player.root.visible = G.player.alive && !PH.hide;
+  atmo.cU.dofF.value = camera.position.distanceTo(PH.t); atmo.cU.dofK.value = PH.dof || 0;   // focus on the orbit target
 }
 function photoSave() {
   if (state !== 'photo') return;
@@ -1417,7 +1485,7 @@ function makePlayer() {
 const wingOn = () => !!(save.wing && cfg.wing);
 function clearWorld() {
   if (G.wing) G.wing.dispose(); if (G.core) G.core.dispose();
-  fx.clearMarks(); G.kcam = null; killMarks.length = 0; hurtArcs.length = 0;
+  fx.clearMarks(); G.kcam = null; G.cine = null; G.vdone = false; killMarks.length = 0; hurtArcs.length = 0;
   clearDecoys(); clearWells(); clearChill(); clearStrikes(); clearDiscs(); clearMeteors(); clearHooks(); clearSmokes(); clearStasis(); clearAcid(); clearGrid(); clearTwisters(); clearBarrage(); clearIce(); clearWind(); clearStickies(); clearCranes(); clearPMines(); clearQuakes(); clearFlares(); resetNeedles(); clearThunder(); clearRods(); clearTraffic(); clearRifts(); clearSupply(); clearDepots(); clearSalvage(); clearFort(); clearRefl(); clearKcap(); clearLane(); clearRBeam(); clearBeacon(); clearBurn(); clearLance(); clearPursuit(); clearFires(); clearNets(); clearDecap(); clearLinkB(); clearMaze(); clearRings(); clearBWalls(); clearFactory(); clearTBeams(); clearTsunami(); clearNano(); clearBio(); clearPlOrbs(); clearAtom(); clearGlad(); clearSaws(); clearTurf(); clearFuse(); clearBubbles(); clearPolar(); clearCTF(); clearBH(); clearAerie(); clearAG(); clearHunted(); G.xswaps = 0; clearHeatwave(); clearLens(); clearTrips(); clearJail(); clearWhips(); clearHill(); clearMasonWalls(); clearAirstrikes(); clearWanted(); clearShrink(); clearBall(); clearKnocks(); clearShatter(); clearPads(); G.shatHits = 0; G.shatSlams = 0; G.shatBossFalls = 0; G.shatDropped = 0; G.padJumps = 0; G.padTossed = 0; G.padSlams = 0; G.shQSaid = false; clearStill(); clearCave(); clearTethers(); clearClub(); G.caveSaid = null; G.boardBreach = 0; G.boardLatch = 0; G.boardTrick = 0; clearFire(); G.fireDoused = 0; G.fireNearT = 0; G.fireSpread = 0; G.fireBugAbort = 0; G.fireBugFizzle = 0; G.wetBonus = 0; G.fireSaid = {}; G.knockN = 0; G.knockSlam = 0; G.knockSlamDmg = 0; G.knockBowl = 0; G.ballBlast = 0; G.dribGrab = 0; G.dribFumble = 0; G.dribShots = 0; G.slamSaid = false; G.desigT = 0; G.desigBy = null; G.desigN = 0; G.desigTime = 0; G.desigBroke = 0; G.desigDodge = 0; G.desigBonus = 0; G.shrinkBonus = 0; G.shrinkSaved = 0; G.shrinkN = 0; G.shrinkSmall = 0; G.crushN = 0; G.desigSaid = false; G.desigBreakSaid = false; G.shrinkSaid = false; G.mwallN = 0; G.mwallDmg = 0; G.mwallBroke = 0; G.masonCharges = 0; G.asCalls = 0; G.asDmg = 0; G.asHits = 0; G.hillSaidE = 0; G.jailHits = 0; G.jailBroke = 0; G.jailCharges = 0; G.jailOrbs = 0; G.whipLashes = 0; G.whipHits = 0; G.whipPulls = 0; G.libSaid = false; G.cellSaid = false; clearTLoop(); clearSeismic(); G.beast = null; G.sdWaves = 0; G.sdHits = 0; G.icptKills = 0; G.icptShots = 0; G.icptOver = 0; G.bhSaid = false; G.bhWarnSaid = false; G.lagT = 0; G.lagN = 0; G.lagHits = 0; G.lagTime = 0; G.lagBolts = 0; G.revertN = 0; G.revertHeal = 0; G.haltVolleys = 0; G.tlSaid = false; G.heatBonus = 0; G.scorchN = 0; G.scorchT = 0; G.tripDmg = 0; G.tripsCast = 0; G.hwSaid = false; G.swatHits = 0; G.swatSlams = 0; G.swatSaid = false; G.agLifted = 0; G.agDrops = 0; G.aerPadSaid = false; G.gyroBounces = 0; G.gyroHits = 0; G.gyroRuns = 0; G.gyroWobbles = 0; G.gyroSaid = false; G.chgPierce = 0; G.bhEaten = 0; G.arcChains = 0; G.raptorHops = 0; G.raptorHopSaid = false; G.dySweeps = 0; G.dyRebuilt = 0; G.javN = 0; G.javHits = 0; G.javPins = 0; G.javMulti = 0; G.dySaid = false; G.scramT = 0; G.scrams = 0; G.scramDodge = 0; G.scramBreak = 0; G.scramCharges = 0; G.scramTime = 0; G.bubbled = 0; G.bubDrops = 0; G.bubSlows = 0; G.scrSaid = false; G.pressCrush = 0; G.pwSaid = false; G.fpSaid = false; G.fbSaid = false; G.mzSaid = false; G.cnSaid = false; G.puSaid = false; G.bwSaid = false; G.dazzleT = 0; G.dazzled = 0; G.dazzleDodge = 0; G.linkUses = 0; G.linkDmg = 0; G.linkedN = 0; G.linkFizz = 0; G.decoysOut = 0; G.vipBoarded = false; G.shroudBlocked = 0; G.dazSaid = false; G.dcSaid = false; G.lkSaid = false; clearCamo(); clearWrecks(); clearSabot(); G.camoUses = 0; G.camoT = 0; G.camoBonus = 0; G.camoLost = 0; G.wrecksMade = 0; G.wrecksBroken = 0; G.revived = 0; G.reviveBreaks = 0; G.sabPlanted = 0; G.sabCamoPlant = 0; G.sabDefused = 0; G.sabSaid = false; G.revSaid = false; G.camoSaid = false; G.defSaid = false; clearWebs(); clearHacks(); clearEvac(); G.webHits = 0; G.webBroke = 0; G.webbedT = 0; G.websMade = 0; G.websBurnt = 0; G.webShots = 0; G.hacked = 0; G.hackTries = 0; G.hackFail = 0; G.hackShots = 0; G.civDmg = 0; G.civLog = {}; G.rescueSaid = false; G.civSaid = false; G.webSaid = false; G.hackSaid = false; G.shuttleSaid = 0; clearSky(); G.ciwsL.length = 0; G.cruiseN = 0; G.cruiseDown = 0; G.ciwsEat = 0; G.ciwsHit = 0; G.skySaid = false; G.cruiseSaid = false; G.netHits = 0; G.torchHit = 0; G.fireT = 0; G.courierUp = null; G.pursuitSaid = false; G.jamSaid = false; G.lanceSaid = false; G.gravSaid = false; G.gravT = 0; G.drillThru = 0; G.drillWallHits = 0; G.welded = 0; G.withdrawn = 0; G.engSaid = false; G.planted = 0; G.defused = 0; G.detonated = 0; G.tanksLost = 0; G.meltPeak = 0; G.plantSaid = false; clearFog(); resetRewind(); G.lampsLit = 0; G.lurkers = 0; G.lurkWakes = 0; G.lurkWokenHit = 0; G.lurkSniped = 0; G.lurkHides = 0; G.lurkSaid = false; G.fogSaid = false; G.pound = null; G.pBoostT = 0; G.crates = 0; G.cratesP = 0; G.cratesE = 0; G.empowered = 0; G.snatched = 0; G.snatchDeliver = 0; G.pounds = 0; G.poundHits = 0; G.poundMaxH = 0; G.supplySaid = false; G.empSaid = false; G.snatchSaid = false; G.jam.R = G.jam.L = G.jam.S = 0; G.jamHits = 0; G.jamOrbs = 0; G.jamSaid2 = false; G.riftP = 0; G.riftE = 0; G.riftShots = 0; G.riftSaid = false; G.siphonHeal = 0; G.leechOn = 0; G.leechLatch = 0; G.leechShaken = 0; G.leechT = 0; G.leechSaid = false; G.trucks = 0; G.truckHits = 0; G.truckE = 0; G.roadkill = 0; G.corrStacks = 0; G.corrBonus = 0; G.boltSaid = false; G.hornHintSaid = false; G.heraldSaid = false; G.bolts = 0; G.boltLocks = 0; G.boltHits = 0; G.boltDodged = 0; G.boltE = 0; G.boltRod = 0; G.rodZaps = 0; G.rodsUsed = 0; G.horns = 0; G.hornBlocked = 0; G.rallyHits = 0; G.leapSaid = false; G.leapDownSaid = false; G.flareSaid = false; G.leaps = 0; G.leapDowned = 0; G.leapHits = 0; G.flares = 0; G.flareT = 0; G.flareE = 0; G.needleBursts = 0; G.ramSaid = false; G.ramStunSaid = false; G.quakeSaid = false; G.ramCharges = 0; G.ramHits = 0; G.ramStuns = 0; G.ramBlocked = 0; G.quakes = 0; G.fisT = 0; G.ricochets = 0; G.ricoSeek = 0; G.defl = []; G.deflected = 0; G.magnetOn = 0; G.scrapDrops = 0; G.pmBlown = 0; G.deflDown = 0; G.magSaid = false; G.deflSaid = false; G.holoSpawned = 0; G.holoPopped = 0; G.stuckN = 0; G.holoSaid = false; G.bombsDropped = 0; G.windSaid = false; G.bombSaid = false; G.frozeSaid = false; G.holeSaid = false; G.spotSaid = false; G.twistSaid = false; G.blinkSaid = false; G.gridSaid = false; G.hiveSaid = false; G.levSaid = false; G.levSwimSaid = false; G.smokeN = 0; G.levBreaches = 0; G.meteorSaid = false; G.wadeSaid = false; G.tether = null; G.blinkInv = 0; G.eelSaid = false; G.jetSaid = false; G.train = null; G.hornSaid = false; G.wing = null; G.core = null; G.friends.length = 0;
   for (const e of G.enemies) e.remove ? e.remove() : null;
   G.enemies.length = 0; G.shots.length = 0; G.queue.length = 0; clearMinis(); clearMines(); snipeSaid = false; G.mendSaid = false; G.mineSaid = false; G.jamSaid = false; G.jammed = null; clearZones();
@@ -1783,7 +1851,7 @@ G.onKill = (e) => {
   else if (e.kind === 'drone' && Math.random() < 0.12) dropRepair(e.c);
   else if (e.kind === 'turret' && Math.random() < 0.2) dropRepair(e.c);
   if (e.kind === 'boss') { fx.trauma = 1; timeScaleT = 1.6; }
-  if ((e.kind === 'boss' || e.isColossus || e.isTrain || e.isBeast || e.isLev) && e.type !== 'shard') killCam(e);
+  if ((e.kind === 'boss' || e.isColossus || e.isTrain || e.isBeast || e.isLev) && e.type !== 'shard') { killCam(e); collapseNear(e.c || e.pos); }
   if (e.c || e.pos) killMarks.push({ p: (e.c || e.pos).clone(), t: performance.now(), big: e.kind === 'boss' || (e.maxHp || 0) >= 3000 });
   if (G.salv && !run.finalOn) dropCores(e.c || e.pos, SALV.drops[e.kind] ?? 1);
   if (G.fort) G.fort.pts += FORT.pts[e.kind] ?? FORT.ptsDef;
@@ -4221,7 +4289,7 @@ function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; }
 function sortie() {
   initAudio(); if (cfg.mission === 'custom') MISSIONS.custom = customMission(); saveCfg();
   newGame();
-  setState('play');
+  setState('play'); cineStart('intro');
   if (touch.active) { freeMouse = true; showHint(T_('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定'), 4); }
   else if (!pad.active) requestLock(); else { freeMouse = true; showHint(T_('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填'), 4); }
 }
@@ -4261,6 +4329,7 @@ $('phSave').onclick = photoSave;
 $('phBack').onclick = photoExit;
 $('phHide').onclick = () => { PH.hide = !PH.hide; $('phHide').classList.toggle('on', PH.hide); sfx('ui'); };
 $('phFov').oninput = () => { PH.fov = +$('phFov').value; };
+$('phDof').oninput = () => { PH.dof = +$('phDof').value / 100; };
 $('phPrev').onclick = () => $('phPrev').classList.add('hidden');
 $('pRestart').onclick = sortie;
 $('pGarage').onclick = () => { rangeExit(); clearWorld(); makePlayer(); setState('garage'); };
@@ -6215,7 +6284,7 @@ function audioFrame(dt) {
   const lk = p && p.legKind, mk = state === 'play' && p && p.alive && (lk === 'tread' || lk === 'wheel' || lk === 'hover') ? lk : null;
   moveLoop(mk, p ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 22) : 0, !!(p && p.grounded), dt);
   const nb = state === 'play' && G.bosses ? G.bosses.filter((b) => b.alive).length : 0;
-  if (nb > bossN && !run.over) sfx('bossin');
+  if (nb > bossN && !run.over) { sfx('bossin'); const b = G.bosses.filter((x) => x.alive).pop(); if (b && run.t > 3 && !G.cine) cineStart('boss', { b }); }
   bossN = nb;
 }
 function render(dt) {

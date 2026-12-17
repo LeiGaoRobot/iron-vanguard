@@ -166,6 +166,12 @@ export const RECIPES = [
       for (let i = 0; i < 4; i++) L.at(0.1 + i * 0.25, () => L.fx.explosion(p.clone().add(L.V((Math.random() - 0.5) * 3, 2 + Math.random() * 4, (Math.random() - 0.5) * 3)), 0.6));
       L.at(1.2, () => { L.fx.explosion(p.clone().setY(3.5), 2.4); L.fx.breakup(m.root, { n: 22, power: 1.2, chain: 4 }); m.root.parent && m.root.parent.remove(m.root); });
     } },
+  { id: 'wrecks', name: '步行机跪倒 / 炮台倾倒', en: 'Kneel & topple deaths', cat: 'death', dur: 3,
+    play(L) {
+      const w = L.prop('E_Walker', L.V(1, 0, 8), Math.PI / 2), t = L.prop('E_Turret', L.V(9, 0, 3));
+      L.at(0.2, () => { L.fx.explosion(L.V(1, 2.5, 8), 0.55); L.fx.wreck(w, { mode: 'kneel', T: 0.75, hold: 0.55, dx: 0.3, dz: 1, done: () => { L.fx.breakup(w, { n: 12, power: 0.8 }); L.fx.explosion(L.V(1, 1.5, 8.6), 1.2); } }); });
+      L.at(0.5, () => { L.fx.explosion(L.V(9, 1.8, 3), 0.55); L.fx.wreck(t, { mode: 'topple', T: 0.8, hold: 0.35, dx: 1, dz: -0.3, done: () => L.fx.explosion(L.V(10, 1, 2.7), 0.95) }); });
+    } },
   { id: 'breakup_s', name: '步行机解体', en: 'Walker breakup', cat: 'death', dur: 5,
     play(L) {
       const p = L.T[0].clone().setY(0), o = L.prop('E_Walker', p, Math.PI / 2);
@@ -388,6 +394,49 @@ export const RECIPES = [
           const mp = L.muzzle('R'), tg = g.clone(); tg.x += rnd(-0.3, 0.3); tg.z += rnd(-0.3, 0.3);
           L.shot({ from: mp, to: tg, speed: 260, color: col, w: 0.2, len: 6, onHit: (p, d) => { L.fx.surfHit(p, up, 'concrete', { k: 1 }); L.fx.hitSig(sig, p, up, { v: L.V(d.x * 200, d.y * 200, d.z * 200), col }); } });
         });
+      });
+    } },
+  { id: 'sigs_close', name: '命中特征 · 近看', en: 'Hit signatures (close)', cat: 'sig', dur: 2.4,
+    play(L) {
+      const S = [['kin', 0xffd27a], ['en', 0xff3050], ['ice', 0x9fe8ff], ['acid', 0x90ff30], ['elec', 0x7fe8ff]], up = L.V(0, 1, 0);
+      S.forEach(([sig, col], i) => [0.15, 0.7, 1.25].forEach((t) => L.at(t + i * 0.03, () => {
+        const p = L.V(-3.4 + i * 1.15 + rnd(-0.15, 0.15), 0, 4.6 + rnd(-0.3, 0.3));
+        L.fx.surfHit(p, up, 'concrete', { k: 0.8 }); L.fx.hitSig(sig, p, up, { v: L.V(rnd(-60, 60), -120, -160), col });
+      })));
+    } },
+  { id: 'gpu', name: 'GPU 火花 / 余烬', en: 'GPU sparks & embers', cat: 'sig', dur: 2.6,
+    play(L) {
+      L.at(0.1, () => L.fx.gburst(L.F.clone().setY(1.5), 900, { dir: { x: 0, y: 0.7, z: 0 }, spread: 1, speed: 18, up: 4, life: 1.9, size: 0.17, c0: 0xffe0a0, c1: 0xb02a06, grav: 15, drag: 0.7 }));
+      L.at(0.6, () => L.fx.gburst(L.T[1].clone(), 500, { dir: { x: -1, y: 0.3, z: 0 }, spread: 0.5, speed: 30, life: 0.8, size: 0.12, c0: 0xfff4d0, c1: 0xffa040, grav: 20, drag: 2 }));
+      L.at(1.1, () => L.fx.gburst(L.T[2].clone(), 400, { spread: 1, speed: 10, life: 1.6, size: 0.14, c0: 0xc0f0ff, c1: 0x3070ff, grav: 3, drag: 1.5, land: false }));
+    } },
+  { id: 'wallbreak', name: '墙体崩落 · 碎块 / 粉尘 / 玻璃', en: 'Wall break', cat: 'sig', dur: 4,
+    play(L) {
+      const wall = new L.THREE.Mesh(new L.THREE.BoxGeometry(16, 12, 1), new L.THREE.MeshStandardMaterial({ color: 0x8e8a84, roughness: 0.9 }));
+      wall.position.set(9, 6, -4); wall.castShadow = wall.receiveShadow = true; L.add(wall);
+      const n = { x: 0, y: 0, z: 1 };
+      L.at(0.2, () => { const p = L.V(6, 5, -3.4); L.fx.explosion(p, 1.3); L.fx.scar(L.V(6, 5, -3.49), L.V(0, 0, 1), 2.6); L.fx.rubble(p, 8, { dir: n, size: 0.75, speed: 7.6, color: 0x8e8a82, floor: 0 }); L.fx.dustFall(p, n, 2.8, 0.9); L.fx.glass(p, 60, n); });
+      L.at(1.4, () => { const p = L.V(12, 2.2, -3.4); L.fx.explosion(p, 1); L.fx.rubble(p, 6, { dir: n, size: 0.65, speed: 7, color: 0x8e8a82, floor: 0 }); L.fx.dustFall(p, n, 2.5, 0.8); });
+    } },
+  { id: 'collapse', name: '头目倒下 · 建筑崩落', en: 'Boss-death collapse', cat: 'sig', dur: 5,
+    play(L) {
+      const b = new L.THREE.Mesh(new L.THREE.BoxGeometry(12, 16, 10), new L.THREE.MeshStandardMaterial({ color: 0x7c7a78, roughness: 0.9 }));
+      b.position.set(10, 8, -8); b.castShadow = b.receiveShadow = true; L.add(b);
+      L.at(0.1, () => { L.fx.explosion(L.F.clone().setY(2), 2.2); L.fx.collapse({ min: L.V(4, 0, -13), max: L.V(16, 16, -3) }, L.F, { delay: 0.3 }); });
+    } },
+  { id: 'puddles', name: '雨中水洼 · 涟漪 / 踩水', en: 'Rain puddles', cat: 'sig', dur: 3,
+    play(L) {
+      L.at(0, () => { L.fx.setPuddles([[2, 0, 6, 2.6, 0.4], [9, 0, 3, 3.2, 1.9], [-3, 0, 1, 2.2, 3.1], [12, 0, -4, 2.8, 0.9]]); L.fx.rain = true; });
+      [0.4, 1.1, 1.8].forEach((t, i) => L.at(t, () => L.fx.puddleSplash(L.V(2 + i * 3.5, 0, 6 - i * 1.5), 1)));
+      L.at(2.95, () => { L.fx.rain = false; });
+    } },
+  { id: 'tracks', name: '履带印 / 轮印 / 深脚印', en: 'Tracks & prints', cat: 'sig', dur: 2,
+    play(L) {
+      const tint = new L.THREE.Color(0.6, 0.47, 0.34);
+      L.at(0.05, () => {
+        for (let i = 0; i < 10; i++) { const z = 8 - i * 1.4; for (const sd of [-1, 1]) L.fx.trackMark(L.V(0 + sd * 1.05, 0, z), 0, 0.75, 1.45, tint, 1); }
+        for (let i = 0; i < 10; i++) { const a = i * 0.08, x = 6 + Math.sin(a) * 4, z = 8 - i * 1.2; for (const sd of [-1, 1]) L.fx.trackMark(L.V(x + sd * 0.8, 0, z), a, 0.36, 1.25, tint, 1, 40, true); }
+        for (let i = 0; i < 8; i++) L.fx.footprint(L.V(12 + (i % 2) * 1.2, 0, 8 - i * 1.6), 0, 2.1, tint, 1, 70);
       });
     } },
   { id: 'muzzles', name: '枪口特征 · 加特林 / 霰弹 / 步枪 / 能量 / 磁轨 / 导弹', en: 'Muzzle signatures', cat: 'sig', dur: 3,
