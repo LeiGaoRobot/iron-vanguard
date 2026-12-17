@@ -41,6 +41,7 @@ export const WEAPONS = {
   plorb: { slot: 'arm', name: T_('PL-3 等离子球'), en: 'PL-3 Plasma Orb', desc: T_('发射缓慢飞行的等离子球 · 飞行中每 0.25 秒电击身边 8 m 内最多 2 台敌机（对菌巢 / 菌瘤 / 播种者 ×1.5）· 撞上敌机、墙体或飞满 2.8 秒后炸开'), type: 'plorb', rate: 0.5, dmg: 60, splash: 5, zap: 13, zapR: 8, zapN: 2, bio: 1.5, speed: 22, life: 2.8, mag: 8, reload: 2.2, sfx: 'coil', recoil: 0.35 },
   isotope: { slot: 'arm', name: T_('IS-3 衰变枪'), en: 'IS-3 Isotope Rifle', desc: T_('绿色衰变弹 · 每发命中给敌机叠一层衰变（最多 6 层，每层每秒 5 伤害，4 秒不补就消退）· 带 2 层以上衰变的敌机被击毁时，衰变扩散到 12 m 内所有敌机'), type: 'bullet', decay: true, rate: 0.12, dmg: 11, speed: 300, spread: 0.007, mag: 36, reload: 1.9, color: 0x9cff40, w: 0.24, len: 5, sfx: 'rifle', recoil: 0.14 },
   cadence: { slot: 'arm', name: T_('RC-6 节拍炮'), en: 'RC-6 Cadence Cannon', desc: T_('0.45 秒一发 42 伤害的重弹 · 听到“咔哒”就绪后 0.12 秒内按下是完美射击（舞池里则要踩在节拍上），连续完美每发 +12%，最多 ×1.6 · 提前按会卡壳（多等 0.12 秒、连击清零）· 按住不放会晚一点自动开火，没有加成'), type: 'cadence', rate: 0.45, dmg: 42, speed: 210, spread: 0.004, win: 0.12, grace: 0.06, miss: 0.12, hold: 0.2, step: 0.12, max: 5, color: 0xffe07a, sfx: 'cannon', recoil: 0.45 },
+  slugger: { slot: 'arm', name: T_('RK-8 后坐炮'), en: 'RK-8 Recoil Cannon', desc: T_('重型独头弹 · 140 伤害 / 4 m 爆炸 · 后坐力把你往后推 · 在空中朝下开炮会把自己顶上天（炮跳），不耗推进能量'), type: 'bullet', slug: true, rate: 0.85, dmg: 140, splash: 4, speed: 190, grav: 2, mag: 5, reload: 2.4, color: 0xffb070, sfx: 'cannon', recoil: 0.9, kick: 7, jump: 15 },
   marksman: { slot: 'arm', name: T_('DM-8 精确射手步枪'), en: 'DM-8 Marksman Rifle', desc: T_('半自动 · 弹速极快 · 子弹飞得越远伤害越高：15 m 内只有 55%，110 m 外翻倍 · 远距离命中有金色闪光'), type: 'bullet', rate: 0.38, dmg: 66, speed: 560, spread: 0.0015, mag: 8, reload: 1.8, color: 0xfff0a0, w: 0.2, len: 9, reach: [15, 110, 0.55, 2.0], sfx: 'snipe', recoil: 0.35 },
   reverb: { slot: 'arm', name: T_('RV-2 回响步枪'), en: 'RV-2 Reverb Rifle', desc: T_('每发命中 0.55 秒后在同一目标上回响一次，造成 60% 伤害 · 目标在回响前被击毁时，回响跳到 10 m 内最近的敌机 · 回响不再产生回响'), type: 'bullet', rate: 0.14, dmg: 15, speed: 300, spread: 0.006, mag: 28, reload: 1.8, color: 0x7fe8ff, w: 0.24, len: 6, reverb: 0.6, delay: 0.55, jump: 10, sfx: 'rifle', recoil: 0.2 },
   rifle: { slot: 'arm', name: T_('AR-77 突击步枪'), en: 'AR-77 Rifle', desc: T_('全自动 · 精准 · 均衡'), type: 'bullet', rate: 0.1, dmg: 17, speed: 320, spread: 0.005, mag: 40, reload: 1.7, color: 0xffd27a, w: 0.22, len: 7, sfx: 'rifle', recoil: 0.18 },
@@ -102,7 +103,7 @@ export const WEAPONS = {
   sonar: { slot: 'shoulder', name: T_('SN-1 声呐脉冲'), en: 'SN-1 Sonar Pulse', desc: T_('向四周发出声呐波 · 75 m 内敌机标记 7 秒（受伤 +25%、隐身失效、干扰机停摆）· 近身 10 m 冲击'), type: 'sonar', R: 75, mark: 7, vuln: 1.25, bossVuln: 1.12, burst: 45, burstR: 10, cd: 11, sfx: 'sonar' },
   shield: { slot: 'shoulder', name: T_('AS-3 能量护盾'), en: 'AS-3 Aegis Shield', desc: T_('展开 3 秒 · 正面伤害 −85%'), type: 'shield', dur: 3, cd: 9, block: 0.85, arc: 0.15, sfx: 'shield' },
 };
-export const ARM_KEYS = ['marksman', 'cadence', 'reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
+export const ARM_KEYS = ['slugger', 'marksman', 'cadence', 'reverb', 'hose', 'concuss', 'shrink', 'whip', 'halt', 'ecan', 'arc', 'javelin', 'bubble', 'splat', 'isotope', 'plorb', 'tractor', 'drill', 'frag', 'melter', 'siphon', 'acid', 'needler', 'ricochet', 'rifle', 'gatling', 'shotgun', 'flamer', 'cryo', 'grenade', 'sticky', 'coil', 'disc', 'hook', 'sonic', 'flak', 'rail', 'blade', 'pile'];
 export const SHOULDER_KEYS = ['bolas', 'kcap', 'jpad', 'strike', 'seismic', 'trip', 'xswap', 'antigrav', 'saws', 'nanocloud', 'bwall', 'chainb', 'camo', 'hack', 'ciws', 'net', 'burner', 'repair', 'reflect', 'rewind', 'pound', 'rod', 'pmines', 'missile', 'cannon', 'laser', 'shield', 'drones', 'emp', 'decoy', 'grav', 'orbital', 'blink', 'sonar', 'sentry', 'smoke', 'stasis', 'cluster', 'chaff', 'icewall', 'rockets'];
 
 export function weaponState(key) {
@@ -121,7 +122,8 @@ function entsFor(team) {
     for (const m of G.mines) if (m.alive) out.push(m);
     for (const w of G.wrecks) if (w.alive) out.push(w.ent);
     if (G.ball && G.ball.ent && !G.ball.carrier && !(G.ball.freeze > 0)) out.push(G.ball.ent);
-    if (G.lens) for (const m of G.lens.mirrors) out.push(m.ent);   // v90 mirror array: shoot a pylon core to turn its mirror
+    if (G.lens) for (const m of G.lens.mirrors) out.push(m.ent);
+    if (G.topple) topplePillars(out);   // v91 demolition: the spire support charges   // v90 mirror array: shoot a pylon core to turn its mirror
   } else {
     const p = G.player;
     if (p && p.alive) { p._ent = p._ent || { isPlayer: true, c: new V3(), r: 2.1 * p.scale, get alive() { return p.alive; }, hit: (dmg, src, label) => damagePlayer(dmg, src, label) }; p.center(p._ent.c); out.push(p._ent); }
@@ -653,6 +655,19 @@ export function weaponTick(dt, owner, slot, ws, held, aim, target, team, locks, 
           spawnShot({ p: mp, v: _d.clone().normalize().multiplyScalar(v), dmg: d.dmg * dmgMul, team, kind: 'grenade', splash: d.splash, grav: g, life: 5, color: d.color, sticky: d.sticky && team === 'P', goo: d.goo && team === 'P', bub: d.bub && team === 'P' });
           fx.muzzle(mp, _d, 0xffb060, 1.5); mslot.recoil = Math.min(0.6, (mslot.recoil || 0) + d.recoil);
           if (me) { G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.08); }
+          sfx(d.sfx, dist); continue;
+        }
+        if (d.slug) {   // RK-8: a heavy slug; the recoil shoves you back, and fired downward in the air it throws you up (a cannon jump)
+          const L = mp.distanceTo(aim), tf = L / d.speed;
+          _d.set(aim.x - mp.x, aim.y + 0.5 * d.grav * tf * tf - mp.y, aim.z - mp.z).normalize();
+          spawnShot({ p: mp, v: _d.clone().multiplyScalar(d.speed), dmg: d.dmg * dmgMul, team, kind: 'shell', splash: d.splash, grav: d.grav, life: 3, color: d.color, w: 0.7, len: 2.6 });
+          fx.muzzle(mp, _d, 0xffc080, 2.6); fx.ring(_b.copy(mp).addScaledVector(_d, 1.2), _d, 0.4, 3.0, 0.2, 0xffc080);
+          mslot.recoil = Math.min(0.9, (mslot.recoil || 0) + d.recoil);
+          if (me) {
+            G.stats.shots++; fx.trauma = Math.min(1, fx.trauma + 0.16);
+            if (!owner.grounded && _d.y < -0.7) { owner.vel.y = Math.max(owner.vel.y, d.jump); owner.vel.x -= _d.x * d.kick * 0.5; owner.vel.z -= _d.z * d.kick * 0.5; G.slugJumps = (G.slugJumps || 0) + 1; fx.ring(_b.copy(owner.pos), null, 0.5, 4.5, 0.3, 0xffc080); }
+            else { owner.vel.x -= _d.x * d.kick; owner.vel.z -= _d.z * d.kick; if (!owner.grounded) owner.vel.y += Math.max(0, -_d.y) * d.kick; }
+          }
           sfx(d.sfx, dist); continue;
         }
         if (d.concuss) {   // KN-3: a heavy, slightly dropping shell aimed a touch high to land on the aim point
@@ -2525,7 +2540,7 @@ export const ACES = {
 Object.assign(RAIDERS, ACES);
 // Echo: the mirror boss copies the player's loadout (player-only gear is swapped for the nearest enemy-capable weapon).
 // Phase 2 splits off two weak Shards with the same weapons.
-const ECHO_SUB = { marksman: 'rifle', bolas: 'missile', kcap: 'missile', reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
+const ECHO_SUB = { slugger: 'grenade', marksman: 'rifle', bolas: 'missile', kcap: 'missile', reverb: 'rifle', concuss: 'grenade', shrink: 'rifle', strike: 'missile', whip: 'shotgun', seismic: 'missile', halt: 'rifle', trip: 'missile', xswap: 'missile', antigrav: 'missile', ecan: 'rifle', arc: 'rifle', javelin: 'rail', bubble: 'grenade', splat: 'grenade', saws: 'missile', isotope: 'rifle', plorb: 'coil', nanocloud: 'missile', tractor: 'rifle', bwall: 'missile', chainb: 'missile', camo: 'missile', hack: 'missile', ciws: 'missile', net: 'missile', drill: 'rifle', burner: 'missile', repair: 'missile', reflect: 'missile', frag: 'shotgun', melter: 'rifle', rewind: 'missile', pound: 'missile', siphon: 'rifle', needler: 'rifle', acid: 'rifle', rod: 'missile', ricochet: 'rifle', pmines: 'missile', sticky: 'grenade', rockets: 'missile', icewall: 'missile', chaff: 'missile', cluster: 'cannon', flak: 'gatling', stasis: 'missile', sonic: 'shotgun', smoke: 'missile', hook: 'rifle', pile: 'blade', disc: 'rifle', decoy: 'missile', sentry: 'drones', grav: 'cannon', orbital: 'cannon', emp: 'missile' };
 const ECHO_MUL = { rifle: 0.22, gatling: 0.26, shotgun: 0.3, flamer: 0.3, cryo: 0.3, grenade: 0.4, coil: 0.3, rail: 0.25, blade: 0.34, missile: 0.5, cannon: 0.6, laser: 0.45, drones: 0.4, shield: 0 };
 export function setEcho(L) {
   const f = (k) => ECHO_SUB[k] || k, lo = { R: f(L.R), L: f(L.L), S: f(L.S) };
@@ -12375,9 +12390,9 @@ function enemyFx(e, dt) {
 const _sfxa = new V3();
 // ---------------- round 5: weapon signatures, hit recoil and chips, blast scars, heat haze, learned wind-ups
 const WIND_LEARN = {};
-const SIG_HIT = { marksman: 'kin', rifle: 'kin', gatling: 'kin', shotgun: 'kin', flak: 'kin', frag: 'kin', drill: 'kin', ricochet: 'kin', javelin: 'kin',
+const SIG_HIT = { slugger: 'kin', marksman: 'kin', rifle: 'kin', gatling: 'kin', shotgun: 'kin', flak: 'kin', frag: 'kin', drill: 'kin', ricochet: 'kin', javelin: 'kin',
   siphon: 'en', needler: 'en', cadence: 'en', halt: 'en', reverb: 'elec', cryo: 'ice', bubble: 'ice', acid: 'acid', isotope: 'acid' };
-const MZ_SIG = { marksman: 'rail', siphon: 'en', needler: 'en', reverb: 'en', cadence: 'en', cryo: 'en', acid: 'en', isotope: 'en', bubble: 'en', splat: 'en', halt: 'en', ricochet: 'rifle', drill: 'rifle' };
+const MZ_SIG = { slugger: 'shot', marksman: 'rail', siphon: 'en', needler: 'en', reverb: 'en', cadence: 'en', cryo: 'en', acid: 'en', isotope: 'en', bubble: 'en', splat: 'en', halt: 'en', ricochet: 'rifle', drill: 'rifle' };
 const _mzR = new V3(), _flQ = new THREE.Quaternion(), _flA = new V3(), _flD = new V3();
 const FLINCH = { k: 1.6, max: 0.2, back: 9 };
 const BIG_BODY = (h) => h.isColossus || h.isTrain || h.isBeast || h.isLev || h.isObjective || (h.maxHp || 0) >= 6000;
@@ -12583,7 +12598,7 @@ export function updateCombat(dt) {
   if (G.twisters.length) updateTwisters(dt);
   updateBarrage(dt);
   updateIce(dt); updateIceWalls(dt); updateWind(dt); updateStickies(dt); updateCranes(dt); updatePMines(dt); updateQuakes(dt); updateFlares(dt); updateNeedles(dt); updateThunder(dt); updateRods(dt); updateTraffic(dt); updateRifts(dt); updateSupply(dt); updatePound(dt); for (const k in G.jam) if (G.jam[k] > 0) G.jam[k] -= dt;
-  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt); updateClub(dt); updateLens(dt);
+  updateMaze(dt); updateRings(dt); updateBWalls(dt); updateFactory(dt); updateTBeams(dt); updateTsunami(dt); updateNano(dt); updateBio(dt); updatePlOrbs(dt); updateAtom(dt); updateSaws(dt); updateTurf(dt); updateGoo(dt); updateBubbles(dt); updateFuse(dt); updateScram(dt); updatePolar(dt); updateJavs(dt); updateCTF(dt); updateBH(dt); updateAerie(dt); updateHunted(dt); updateHeatwave(dt); updateTrips(dt); updateHill(dt); updateMasonWalls(dt); updateAirstrikes(dt); updateWanted(dt); updateShrink(dt); updateDesigBeams(); updateKnocks(dt); updateBall(dt); updateJail(dt); updateJorbs(dt); updateWhips(dt); updateTLoop(dt); updateLag(dt); updateSeismic(dt); updateGlad(dt); updateCave(dt); updateTethers(dt); updateClub(dt); updateLens(dt); updateTopple(dt);
   if (HEX.on) updateShatter(dt);
   if (G.fire) updateFire(dt);
   if ((G.jpads && G.jpads.length) || (G.padsT && G.padsT.length)) updatePads(dt);   // tossed enemies still need to come down after their pad expires
@@ -16500,5 +16515,316 @@ export class Tuner extends Enemy {
     U.glow.color.setHex(this.st === 'tune' ? 0xffe090 : this.st === 'stun' ? 0x604020 : 0xffb84a).multiplyScalar(this.st === 'tune' ? 2.2 + Math.sin(this.ph * 30) * 0.6 : 1.5);
     this.c.copy(this.pos);
     void hd;
+  }
+}
+
+// ---- v91 Demolition: four Combine relay spires stand on the lane crossings (x, z = +-70). Guns cannot hurt a spire;
+// break the four support charges on its faces and it falls toward the side of the LAST support you broke, crushing
+// everything in a 54 m strip along that lane: ordinary enemies are flattened, heavies lose 22 % of their armour, you take
+// 85 and are thrown clear. Once a spire is down to its last support a red strip shows where it will fall.
+export const TOPPLE = { sites: [[70, 70], [-70, 70], [-70, -70], [70, -70]], half: 6, H: 54, pHp: 800, pR: 1.9, pY: 3.4, pOff: 8.15,
+  creak: 1.2, fall: 2.3, crushW: 7.5, crushH: 16, eDmg: 2400, bigK: 0.22, pDmg: 85, ballDmg: 260 };
+export const toppleLanes = () => Object.assign([[70, -166], [70, 166], [-70, -166], [-70, 166], [-166, 70], [166, 70], [-166, -70], [166, -70]], { skip: [1, 3, 5] });
+export const toppleSites = () => TOPPLE.sites.map(([x, z]) => [x, z]);
+const TP_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+G.topple = null;
+const _tp1 = new V3(), _tp2 = new V3(), _tpQ = new THREE.Quaternion(), _tpAx = new V3();
+let tpMats = null;
+function tpMat() {
+  if (tpMats) return tpMats;
+  tpMats = {
+    con: new THREE.MeshStandardMaterial({ color: 0x77736e, roughness: 0.86, metalness: 0.08 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6, metalness: 0.55 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.4, metalness: 0.75 }),
+    haz: new THREE.MeshStandardMaterial({ color: 0xd8a020, roughness: 0.6, metalness: 0.2 }),
+  };
+  return tpMats;
+}
+const tpGlow = (c, k = 1.4) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+export function makeSpire() {
+  const M = tpMat(), root = new THREE.Group(), pivot = new THREE.Group(), body = new THREE.Group();
+  root.add(pivot); pivot.add(body);
+  const H = TOPPLE.H, hw = TOPPLE.half;
+  const add = (geo, mat, x, y, z, par) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m; };
+  add(new THREE.BoxGeometry(15, 1.6, 15), M.dark, 0, 0.8, 0, root);   // plinth
+  add(new THREE.BoxGeometry(hw * 2 - 1, H, hw * 2 - 1), M.con, 0, H / 2, 0, body);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(1.1, H + 0.4, 1.1), M.steel, sx * (hw - 0.4), H / 2, sz * (hw - 0.4), body);   // corner ribs
+  for (let y = 9; y < H; y += 9) add(new THREE.BoxGeometry(hw * 2 + 0.4, 0.7, hw * 2 + 0.4), M.dark, 0, y, 0, body);   // floor bands
+  const win = tpGlow(0xff6a34, 0.85);
+  for (let y = 4.5; y < H - 3; y += 9) for (const [dx, dz] of TP_DIR) { const w = add(new THREE.BoxGeometry(dz ? 7 : 0.2, 1.1, dx ? 7 : 0.2), win, dx * (hw - 0.45), y, dz * (hw - 0.45), body); w.castShadow = false; }
+  add(new THREE.BoxGeometry(hw * 2 + 0.6, 1.4, hw * 2 + 0.6), M.dark, 0, H + 0.7, 0, body);   // cap
+  add(new THREE.CylinderGeometry(0.35, 0.5, 12, 8), M.steel, 0, H + 7, 0, body);   // antenna mast
+  for (const y of [H + 4, H + 8]) { const r = add(new THREE.TorusGeometry(1.6, 0.14, 6, 20), M.steel, 0, y, 0, body); r.rotation.x = Math.PI / 2; }
+  const bcn = tpGlow(0xff3020, 2.2), beacon = add(new THREE.SphereGeometry(0.6, 12, 8), bcn, 0, H + 13.2, 0, body); beacon.castShadow = false;
+  const sup = [];
+  for (const [dx, dz] of TP_DIR) {   // the four support buttresses, each with a glowing charge on its outer face
+    const g = new THREE.Group(); g.position.set(dx * (hw + 0.9), 0, dz * (hw + 0.9)); root.add(g);
+    const blk = add(new THREE.BoxGeometry(dz ? 4.2 : 2.2, 6.2, dx ? 4.2 : 2.2), M.con, 0, 3.1, 0, g);
+    const hz = add(new THREE.BoxGeometry(dz ? 4.4 : 2.4, 0.5, dx ? 4.4 : 2.4), M.haz, 0, 5.9, 0, g);
+    const cm = tpGlow(0xff4020, 1.6), core = add(new THREE.SphereGeometry(0.85, 14, 10), cm, dx * 1.25, TOPPLE.pY, dz * 1.25, g); core.castShadow = false;
+    const ring = add(new THREE.TorusGeometry(1.25, 0.12, 6, 22), M.haz, dx * 1.2, TOPPLE.pY, dz * 1.2, g); ring.rotation.y = dx ? Math.PI / 2 : 0; ring.castShadow = false;
+    sup.push({ g, blk, hz, core, cm, ring });
+  }
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+  strip.visible = false; strip.renderOrder = 2; root.add(strip);
+  const em = new THREE.MeshBasicMaterial({ color: 0xff4a20, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), edges = [];
+  for (let k = 0; k < 2; k++) { const e = new THREE.Mesh(strip.geometry, em); e.visible = false; e.renderOrder = 2; root.add(e); edges.push(e); }   // bright borders of the fall strip
+  root.userData = { pivot, body, sup, bcn, strip, edges, em, win };
+  return root;
+}
+export function startTopple() {
+  clearTopple();
+  const T = G.topple = { towers: [], meshes: [], crushed: 0, felled: 0, bigCrush: 0, pHurt: 0, ballBreaks: 0, pDmg: 0 };
+  TOPPLE.sites.forEach(([x, z], i) => {
+    const y = groundAt(x, z, 99), o = makeSpire(); o.position.set(x, y, z); G.scene.add(o); T.meshes.push(o);
+    const t = { i, x, z, y, o, st: 'up', t: 0, dir: -1, left: 4, crushed: 0, pil: [], solids: [addSolid(x, z, 12, 12, TOPPLE.H + 1.4, y, 'spire'), addSolid(x, z, 15, 15, 1.6, y, 'spire')] };
+    TP_DIR.forEach(([dx, dz], k) => {
+      const p = { k, t, dx, dz, maxHp: TOPPLE.pHp * ((G.diff && G.diff.hp) || 1), alive: true, cd: 0, flash: 0 };   // no box for the buttress: it would hide the charge from shots along the face
+      p.hp = p.maxHp;
+      p.ent = { isBarrel: true, isPillar: true, p, c: new V3(x + dx * TOPPLE.pOff, y + TOPPLE.pY, z + dz * TOPPLE.pOff), r: TOPPLE.pR, get alive() { return p.alive && G.topple === T; }, hit: (dmg) => pillarHit(p, dmg, 'p') };
+      t.pil.push(p);
+    });
+    T.towers.push(t);
+  });
+}
+export function clearTopple() {
+  const T = G.topple; if (!T) return;
+  for (const o of T.meshes) o.parent && o.parent.remove(o);
+  for (const t of T.towers) for (const s of t.solids) removeSolid(s);
+  G.topple = null;
+}
+export function topplePillars(out) { const T = G.topple; if (!T) return; for (const t of T.towers) if (t.st === 'up') for (const p of t.pil) if (p.alive) out.push(p.ent); }
+function pillarHit(p, dmg, who) {
+  if (!p.alive || !Number.isFinite(dmg) || p.t.st !== 'up') return;
+  p.hp -= dmg; p.flash = 0.1;
+  if (who === 'p' && G.topple) G.topple.pDmg += dmg;
+  if (p.hp <= 0) pillarBreak(p, who);
+}
+// a spire falls toward the side of its last broken support: the strip from its base along that lane
+const inStrip = (t, x, z) => { const [dx, dz] = TP_DIR[t.dir], hw = TOPPLE.half, a = (x - t.x) * dx + (z - t.z) * dz, b = Math.abs((x - t.x) * dz - (z - t.z) * dx); return a > hw - 1.5 && a < hw + TOPPLE.H + 2.5 && b < TOPPLE.crushW; };
+function pillarBreak(p, who) {
+  const t = p.t, T = G.topple, U = t.o.userData.sup[p.k], fx = G.fx;
+  p.alive = false; t.left--;
+  U.core.visible = false; U.ring.visible = false; U.hz.visible = false; U.blk.scale.y = 0.38; U.blk.position.y = 1.2;
+  explodeAt(p.ent.c.clone(), 6, 30, 'P', 1.3, 0xff7030);
+  fx.smoke && fx.smoke(p.ent.c, 6, 3.2, 2.2, 0x6a6660, 2.5, 0.6);
+  if (fx.shards) fx.shards(_tp1.set(p.ent.c.x, t.y, p.ent.c.z), { n: 7, r: 2.6, h: 2.4, kind: 'rock' });
+  SRC.p = p.ent.c; sfx('crush', G.player ? G.player.pos.distanceTo(p.ent.c) : 30); SRC.p = null;
+  if (who === 'ball') T.ballBreaks++;
+  if (t.left === 1) { t.dir = t.pil.find((q) => q.alive).k; setPivot(t); G.onTopple && G.onTopple('armed', t); }
+  else if (t.left === 0) { t.dir = p.k; setPivot(t); t.st = 'creak'; t.t = TOPPLE.creak; SRC.p = t.o.position; sfx('rumble', G.player ? G.player.pos.distanceTo(t.o.position) * 0.5 : 30); SRC.p = null; G.onTopple && G.onTopple('creak', t); }
+  else G.onTopple && G.onTopple(who === 'ball' ? 'ball' : 'pillar', t);
+}
+function setPivot(t) {   // the body turns about the base edge on the fall side
+  const U = t.o.userData, [dx, dz] = TP_DIR[t.dir], hw = TOPPLE.half, H = TOPPLE.H;
+  U.pivot.position.set(dx * hw, 0, dz * hw); U.body.position.set(-dx * hw, 0, -dz * hw); U.pivot.quaternion.identity();
+  U.strip.position.set(dx * (hw + H / 2 + 0.5), 0.14, dz * (hw + H / 2 + 0.5)); U.strip.scale.set(dx ? H + 4 : TOPPLE.crushW * 2, 1, dz ? H + 4 : TOPPLE.crushW * 2);
+  U.edges.forEach((e, k) => { const s = k ? 1 : -1; e.position.set(U.strip.position.x + dz * s * TOPPLE.crushW, 0.16, U.strip.position.z - dx * s * TOPPLE.crushW); e.scale.set(dx ? H + 4 : 0.7, 1, dz ? H + 4 : 0.7); });
+}
+function tilt(t, a) { const [dx, dz] = TP_DIR[t.dir]; t.o.userData.pivot.quaternion.setFromAxisAngle(_tpAx.set(dz, 0, -dx), a); }
+function land(t) {
+  const T = G.topple, [dx, dz] = TP_DIR[t.dir], hw = TOPPLE.half, H = TOPPLE.H, P = G.player, fx = G.fx;
+  t.st = 'down'; T.felled++; tilt(t, Math.PI / 2); t.o.userData.strip.visible = false; for (const e of t.o.userData.edges) e.visible = false;
+  t.solids.push(addSolid(t.x + dx * (hw + H / 2), t.z + dz * (hw + H / 2), dx ? H : hw * 2, dz ? H : hw * 2, hw * 2 - 0.6, t.y, 'spire'));
+  let n = 0;
+  for (const e of G.enemies.slice()) {   // crush
+    if (!e.alive || e.dying || !e.c || e.isObjective || e.holo || e.kind === 'cpart') continue;
+    if (!inStrip(t, e.c.x, e.c.z) || e.c.y - t.y > TOPPLE.crushH) continue;
+    const big = e.kind === 'boss' || e.kind === 'raider' || e.maxHp > 3000, h0 = G.stats.hits;
+    dealDamage(e, big ? e.maxHp * TOPPLE.bigK : TOPPLE.eDmg, 'P', e.c, 'topple'); G.stats.hits = h0;
+    if (big) { T.bigCrush++; G.onTopple && G.onTopple('bigcrush', t); }
+    if (!e.alive || e.dying) n++;
+    else if (e.pos && !big) { const s = ((e.pos.x - t.x) * dz - (e.pos.z - t.z) * dx) >= 0 ? 1 : -1; e.pos.x += dz * s * 4; e.pos.z -= dx * s * 4; }
+  }
+  t.crushed = n; T.crushed += n;
+  if (P && P.alive && inStrip(t, P.pos.x, P.pos.z) && P.pos.y - t.y < TOPPLE.crushH) {   // thrown clear of the body
+    hurtPlayer(TOPPLE.pDmg, 'topple'); T.pHurt += TOPPLE.pDmg;
+    const b = (P.pos.x - t.x) * dz - (P.pos.z - t.z) * dx, s = b >= 0 ? 1 : -1, push = TOPPLE.crushW + 1.5 - Math.abs(b);
+    P.pos.x += dz * s * push; P.pos.z -= dx * s * push; P.vel.x += dz * s * 14; P.vel.z -= dx * s * 14; P.vel.y = Math.max(P.vel.y, 7);
+  }
+  for (let a = hw + 2; a < hw + H; a += 5) {   // dust down the whole length, a crack where the top lands
+    const x = t.x + dx * a, z = t.z + dz * a;
+    fx.emit('smoke', { x: x + (Math.random() - 0.5) * 8, y: t.y + 1.5, z: z + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 9, vy: 3 + Math.random() * 3, vz: (Math.random() - 0.5) * 9, life: 2.6 + Math.random(), s0: 4, s1: 11, c0: 0x8a8278, c1: 0x5a554e, a0: 0.55, drag: 1.4 });
+    if (fx.dust) fx.dust(_tp1.set(x, t.y + 0.5, z), 3, 3, 10);
+  }
+  const tip = _tp2.set(t.x + dx * (hw + H), t.y, t.z + dz * (hw + H));
+  if (fx.slam) fx.slam(tip.clone(), { r: 9, n: 10, kind: 'rock' });
+  if (fx.shock) fx.shock(_tp1.set(t.x + dx * (hw + H * 0.6), t.y + 2, t.z + dz * (hw + H * 0.6)), 40, { life: 0.6, s: 0.5 });
+  explodeAt(tip.clone().setY(t.y + 2), 0, 0, 'P', 2.2, 0xc09070);
+  const pd = P ? P.pos.distanceTo(_tp1.set(t.x + dx * (hw + H / 2), t.y, t.z + dz * (hw + H / 2))) : 99;
+  fx.trauma = Math.min(1, fx.trauma + Math.max(0.25, 1 - pd / 140));
+  SRC.p = tip; sfx('bigboom', pd * 0.5); sfx('stomp', pd * 0.4); SRC.p = null;
+  G.onTopple && G.onTopple('fell', t, n);
+}
+export function updateTopple(dt) {
+  const T = G.topple; if (!T) return;
+  for (const t of T.towers) {
+    const U = t.o.userData;
+    U.bcn.color.setRGB(1, 0.19, 0.12).multiplyScalar(t.st === 'down' ? 0 : Math.sin(G.time * (t.st === 'up' ? 3 : 20) + t.i) > 0 ? 2.6 : 0.5);
+    for (const p of t.pil) if (p.alive) {
+      p.cd -= dt; p.flash = Math.max(0, p.flash - dt);
+      const S = U.sup[p.k], f = Math.max(0, p.hp / p.maxHp);
+      S.cm.color.setRGB(1, 0.25 + 0.35 * (1 - f), 0.12).multiplyScalar(1.4 + p.flash * 12 + (1 - f) * Math.max(0, Math.sin(G.time * 10)) * 1.4); S.ring.rotation.z += dt * (1.2 + (1 - f) * 5);
+    }
+    const st = U.strip;
+    if ((t.st === 'up' && t.left === 1) || t.st === 'creak') { st.visible = true; st.material.opacity = t.st === 'creak' ? 0.4 + 0.25 * Math.sin(G.time * 22) : 0.2 + 0.06 * Math.sin(G.time * 4); U.em.opacity = Math.min(1, st.material.opacity * 2.6); }
+    else st.visible = false;
+    for (const e of U.edges) e.visible = st.visible;
+    if (t.st === 'creak') {
+      t.t -= dt; tilt(t, 0.035 * (1 - t.t / TOPPLE.creak) + Math.sin(G.time * 40) * 0.004);
+      if (Math.random() < dt * 14) { const [dx, dz] = TP_DIR[t.dir]; G.fx.emit('smoke', { x: t.x + dx * 7 + (Math.random() - 0.5) * 10, y: t.y + 1, z: t.z + dz * 7 + (Math.random() - 0.5) * 10, vy: 2, life: 1.6, s0: 2, s1: 5, c0: 0x8a8278, a0: 0.45, drag: 1.2 }); }
+      if (t.t <= 0) { t.st = 'fall'; t.t = 0; removeSolid(t.solids[0]); t.solids.shift(); }
+    } else if (t.st === 'fall') {
+      t.t += dt; const k = Math.min(1, t.t / TOPPLE.fall); tilt(t, 0.035 + (Math.PI / 2 - 0.035) * k * k);
+      if (k >= 1) land(t);
+    }
+  }
+}
+// autopilot helpers: step out of a strip that is about to be crushed; the support to shoot next (keep the one whose
+// strip holds the most enemies for last, so the fall lands on them)
+export function toppleDanger(x, z) {
+  const T = G.topple; if (!T) return null;
+  for (const t of T.towers) {
+    if (!(t.st === 'creak' || t.st === 'fall' || (t.st === 'up' && t.left === 1 && t.pil.some((p) => p.alive && p.hp < p.maxHp * 0.45)))) continue;
+    if (!inStrip(t, x, z)) continue;
+    const [dx, dz] = TP_DIR[t.dir], s = ((x - t.x) * dz - (z - t.z) * dx) >= 0 ? 1 : -1;
+    return { nx: dz * s, nz: -dx * s };
+  }
+  return null;
+}
+export function topplePlan(px, pz) {
+  const T = G.topple; if (!T) return null;
+  let best = null, bd = 1e9;
+  for (const t of T.towers) { if (t.st !== 'up') continue; const d = Math.hypot(t.x - px, t.z - pz); if (d < bd) { bd = d; best = t; } }
+  if (!best) return null;
+  const live = best.pil.filter((p) => p.alive), boss = G.boss && G.boss.alive && !G.boss.dying ? G.boss : null;
+  if (live.length === 1) return !boss || T.towers.filter((t) => t.st !== 'down').length > 1 || inStrip(best, boss.pos.x, boss.pos.z) ? live[0] : null;
+  const score = (p) => { const save = best.dir; best.dir = p.k; let n = 0; for (const e of G.enemies) if (e.alive && !e.dying && e.c && !e.isObjective && inStrip(best, e.c.x, e.c.z)) n += e.kind === 'boss' ? 5 : 1; best.dir = save; return n; };
+  let keep = live[0], ks = -1; for (const p of live) { const s = score(p); if (s > ks) { ks = s; keep = p; } }
+  let pick = null, pd = 1e9;
+  for (const p of live) { if (p === keep) continue; const d = Math.hypot(p.ent.c.x - px, p.ent.c.z - pz); if (d < pd) { pd = d; pick = p; } }
+  return pick;
+}
+// Demolisher's ball: smashes a support it sweeps through
+function toppleBall(b) {
+  const T = G.topple; if (!T) return;
+  for (const t of T.towers) { if (t.st !== 'up') continue; for (const p of t.pil) if (p.alive && p.cd <= 0 && p.ent.c.distanceTo(b) < 2.9) { p.cd = 1; pillarHit(p, TOPPLE.ballDmg, 'ball'); G.fx.sparks(p.ent.c.clone(), null, 12, 0xffb060, 12, 0.8, 0.35, 0.25); } }
+}
+
+// ---- Demolisher: a tracked crane that swings a spiked wrecking ball on a chain. The ball circles it at 7 m; every
+// 5.5-7.5 s, with you inside 21 m, it winds up for 1 s (red ring) and swings the ball out to 17 m in one sweep, rising
+// from 3 to 11 m. A hit costs 46 and throws you; the circling ball costs 16. Its cab gun fires two-round bursts. The ball
+// smashes any spire support it passes.
+export const WRK = { hp: 1400, r: 2.6, speed: 7.5, near: 11, far: 19, orbR: 7, orbW: 1.7, sweepR: 17, windT: 1.0, sweepW: 4.8, recT: 1.0, cd: [5.5, 7.5], reach: 21, hitR: 2.3, dmg: 46, tick: 16, knock: 20, gun: [2.4, 3.4], gunDmg: 9, gunR: 65, v: 120 };
+export function makeWrecker() {
+  const M = tpMat(), g = new THREE.Group();
+  const hull = new THREE.MeshStandardMaterial({ color: 0xc8901e, roughness: 0.55, metalness: 0.4 });
+  const add = (geo, mat, x, y, z, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m; };
+  for (const sx of [-1, 1]) {   // tracks
+    add(new THREE.BoxGeometry(1.3, 1.3, 6.2), M.dark, sx * 2.1, 0.75, 0);
+    for (let k = -2; k <= 2; k++) add(new THREE.CylinderGeometry(0.5, 0.5, 1.4, 10).rotateZ(Math.PI / 2), M.steel, sx * 2.1, 0.6, k * 1.25);
+  }
+  add(new THREE.BoxGeometry(3.4, 1.0, 5.2), hull, 0, 1.75, 0);
+  add(new THREE.BoxGeometry(2.4, 2.0, 2.2), hull, 0.5, 3.2, -1.3);   // cab at the front (-Z)
+  const wm = tpGlow(0xffc870, 1.1); add(new THREE.BoxGeometry(1.8, 0.7, 0.08), wm, 0.5, 3.6, -2.43).castShadow = false;
+  add(new THREE.BoxGeometry(3.2, 1.5, 1.5), M.dark, 0, 2.9, 2.0);   // counterweight
+  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.42, 1.52, 1.52), M.haz, -1.2 + i * 0.8, 2.9, 2.0);
+  add(new THREE.CylinderGeometry(0.42, 0.6, 3.6, 10), M.steel, -0.6, 4.0, 0.2);   // mast
+  const hub = new THREE.Group(); hub.position.set(-0.6, 5.9, 0.2); g.add(hub);
+  add(new THREE.CylinderGeometry(0.75, 0.75, 0.6, 12), M.dark, 0, 0, 0, hub);
+  add(new THREE.BoxGeometry(0.5, 0.5, 3.4), hull, 0, 0.2, -1.6, hub);   // the boom; its tip is where the chain hangs from
+  add(new THREE.BoxGeometry(0.5, 0.5, 0.4), M.haz, 0, 0.2, -3.25, hub);
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.34, 0.34, 0.9), M.dark, sx * 1.2 + 0.5, 3.4, -2.6);   // cab guns
+  const ball = new THREE.Group(), bm = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.45, metalness: 0.85 });
+  const sph = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 1), bm); sph.castShadow = true; ball.add(sph);
+  for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.8, 6), bm); s.position.set(x * 1.45, y * 1.45, z * 1.45); s.quaternion.setFromUnitVectors(_tp1.set(0, 1, 0), _tp2.set(x, y, z)); s.castShadow = true; ball.add(s); }
+  const bgm = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const bglow = new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 10), bgm); ball.add(bglow);
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 6).translate(0, 0.5, 0).rotateX(Math.PI / 2), M.steel);
+  g.userData = { hub, ball, chain, bgm };
+  return g;
+}
+const _wk1 = new V3(), _wk2 = new V3(), _wk3 = new V3();
+export class Wrecker extends Enemy {
+  constructor(pos) {
+    super('wrecker', makeWrecker(), pos, WRK.hp, WRK.r); this.boom = 1.6;
+    this.pos.y = groundAt(pos.x, pos.z, 99); this.st = 'orbit'; this.t = 0; this.cd = 3 + Math.random() * 3; this.a = Math.random() * 6.28; this.w = WRK.orbW; this.R = WRK.orbR; this.h = 3;
+    this.gunT = 1.5 + Math.random(); this.ph = Math.random() * 6; this.tickT = 0; this.hitDone = false; this.side = Math.random() < 0.5 ? 1 : -1;
+    const U = this.obj.userData; G.scene.add(U.ball); G.scene.add(U.chain); this.ball = U.ball.position;
+    this.c.set(this.pos.x, this.pos.y + 3, this.pos.z); this.placeBall(0);
+  }
+  remove() { const U = this.obj.userData; U.ball.parent && U.ball.parent.remove(U.ball); U.chain.parent && U.chain.parent.remove(U.chain); super.remove(); }
+  placeBall(dt) {
+    const U = this.obj.userData, ry = this.obj.rotation.y;
+    const hx = this.pos.x - 0.6 * Math.cos(ry) + 0.2 * Math.sin(ry), hz = this.pos.z + 0.6 * Math.sin(ry) + 0.2 * Math.cos(ry);
+    this.ball.set(hx + Math.cos(this.a) * this.R, this.pos.y + this.h, hz + Math.sin(this.a) * this.R);
+    U.ball.rotation.x += dt * this.w * 2; U.ball.rotation.y += dt * 1.3;
+    U.hub.rotation.y = Math.atan2(-(this.ball.x - hx), -(this.ball.z - hz)) - this.obj.rotation.y;   // the boom follows the ball
+    U.hub.updateWorldMatrix(true, false); const tip = _wk1.set(0, 0.2, -3.3); U.hub.localToWorld(tip);
+    U.chain.position.copy(tip); U.chain.lookAt(this.ball); U.chain.scale.set(1, 1, Math.max(0.1, tip.distanceTo(this.ball) - 1.2));
+  }
+  update(dt) {
+    const tg = this.tg(); if (!tg) return;
+    const U = this.obj.userData; this.ph += dt;
+    const dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, hd = Math.hypot(dx, dz) || 1, dist = tg.pos.distanceTo(this.pos), high = tg.pos.y - this.pos.y;
+    let want = 0;
+    if (this.st !== 'sweep') { if (hd > WRK.far) want = 1; else if (hd < WRK.near) want = -0.6; }
+    this.obj.rotation.y += angDiff(Math.atan2(-dx, -dz), this.obj.rotation.y) * Math.min(1, dt * 1.8);
+    if (want) {
+      const fx0 = -Math.sin(this.obj.rotation.y), fz0 = -Math.cos(this.obj.rotation.y), ox = this.pos.x, oz = this.pos.z;
+      this.pos.x += fx0 * want * WRK.speed * dt; this.pos.z += fz0 * want * WRK.speed * dt; collideCyl(this.pos, 3, 2.5);
+      if (Math.hypot(this.pos.x - ox, this.pos.z - oz) < WRK.speed * dt * 0.3) { this.pos.x += fz0 * this.side * WRK.speed * dt; this.pos.z -= fx0 * this.side * WRK.speed * dt; collideCyl(this.pos, 3, 2.5); }   // blocked: slide along
+    }
+    this.pos.y = groundAt(this.pos.x, this.pos.z, this.pos.y + 2);
+    // the ball
+    if (this.st === 'orbit') {
+      this.w += (WRK.orbW - this.w) * Math.min(1, dt * 3); this.R += (WRK.orbR - this.R) * Math.min(1, dt * 3); this.h = 2.8 + 1.1 * Math.sin(this.ph * 1.3);
+      this.cd -= dt;
+      if (this.cd <= 0 && hd < WRK.reach && high < 13) { this.st = 'wind'; this.t = WRK.windT; G.fx.warn(_wk2.set(this.pos.x, this.pos.y, this.pos.z), WRK.sweepR + 1.5, WRK.windT + 0.4, 0xff4020); SRC.p = this.pos; sfx('whirr', dist); SRC.p = null; G.onTopple && G.onTopple('wind'); }
+    } else if (this.st === 'wind') {
+      this.t -= dt; this.w += (5.4 - this.w) * Math.min(1, dt * 4); this.h += (3 - this.h) * Math.min(1, dt * 5);
+      if (this.t <= 0) { this.st = 'sweep'; this.t = Math.PI * 2 / WRK.sweepW; this.T = this.t; this.hitDone = false; G.wreckSweeps = (G.wreckSweeps || 0) + 1; SRC.p = this.pos; sfx('flyby', dist); SRC.p = null; }
+    } else if (this.st === 'sweep') {
+      this.t -= dt; this.w = WRK.sweepW; this.R += (WRK.sweepR - this.R) * Math.min(1, dt * 9); this.h = 3 + 8 * (1 - Math.max(0, this.t) / this.T);
+      if (this.t <= 0) { this.st = 'rec'; this.t = WRK.recT; }
+    } else {
+      this.t -= dt; this.w += (WRK.orbW - this.w) * Math.min(1, dt * 3); this.R += (WRK.orbR - this.R) * Math.min(1, dt * 4); this.h += (3 - this.h) * Math.min(1, dt * 3);
+      if (this.t <= 0) { this.st = 'orbit'; this.cd = WRK.cd[0] + Math.random() * (WRK.cd[1] - WRK.cd[0]); }
+    }
+    this.a += this.w * dt; this.placeBall(dt);
+    const hot = this.st === 'wind' ? 1 - this.t / WRK.windT : this.st === 'sweep' ? 1 : 0;
+    U.bgm.opacity = hot * (0.35 + 0.15 * Math.sin(this.ph * 30));
+    if (this.st === 'sweep' && Math.random() < 0.7) G.fx.emit('add', { x: this.ball.x, y: this.ball.y, z: this.ball.z, life: 0.25, s0: 1.4, s1: 0.4, c0: 0xff7040 });
+    // contact: you, then any spire support
+    this.tickT -= dt;
+    const P = G.player;
+    if (P && P.alive && !this.hacked) {
+      const pc = P.center(_wk3), d = pc.distanceTo(this.ball);
+      if (d < WRK.hitR + 1.7 * (P.scale || 1)) {
+        const sweep = this.st === 'sweep';
+        if (sweep ? !this.hitDone : this.tickT <= 0) {
+          if (sweep) this.hitDone = true; else this.tickT = 0.9;
+          G.curShooter = this; damagePlayer(sweep ? WRK.dmg : WRK.tick, this.pos, 'wrecker'); G.curShooter = null;
+          _wk2.set(pc.x - this.pos.x, 0, pc.z - this.pos.z).normalize(); const k = sweep ? WRK.knock : 9;
+          P.vel.x += _wk2.x * k; P.vel.z += _wk2.z * k; P.vel.y = Math.max(P.vel.y, sweep ? 7 : 3);
+          G.wreckHits = (G.wreckHits || 0) + (sweep ? 1 : 0);
+          G.fx.sparks(this.ball.clone(), null, 14, 0xffb060, 12, 0.8, 0.35, 0.25); G.fx.trauma = Math.min(1, G.fx.trauma + (sweep ? 0.35 : 0.12));
+          sfx('clank', 0);
+        }
+      }
+    }
+    toppleBall(this.ball);
+    // the cab guns
+    this.gunT -= dt;
+    if (this.st !== 'sweep' && this.gunT <= 0 && dist < WRK.gunR && this.checkLos(dt)) {
+      this.gunT = WRK.gun[0] + Math.random() * (WRK.gun[1] - WRK.gun[0]);
+      for (let k = 0; k < 2; k++) G.queue.push({ t: k * 0.16, label: 'wrecker', sh: this, fn: () => {
+        if (!this.alive || this.dying) return; const mp = _wk1.set(this.pos.x, this.pos.y + 3.4, this.pos.z).clone(), ry = this.obj.rotation.y; mp.x -= Math.sin(ry) * 2.8; mp.z -= Math.cos(ry) * 2.8;
+        const aim = lead(mp, WRK.v, new V3(), tg); _wk2.subVectors(aim, mp).normalize(); _wk2.x += (Math.random() - 0.5) * 0.04; _wk2.z += (Math.random() - 0.5) * 0.04; _wk2.normalize();
+        spawnShot({ p: mp, v: _wk2.clone().multiplyScalar(WRK.v), dmg: WRK.gunDmg, team: 'E', kind: 'ebullet', color: 0xffa040, w: 0.32, len: 4, label: 'wrecker' });
+        G.fx.muzzle(mp, _wk2, 0xffb060, 1.0); sfx('eshot', dist);
+      } });
+    }
+    this.c.set(this.pos.x, this.pos.y + 3, this.pos.z);
   }
 }
