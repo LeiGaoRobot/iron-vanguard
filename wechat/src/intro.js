@@ -10,8 +10,8 @@ export const INTRO = {
 
 // each step: hint text, the touch button to ring (BTN key, 'stick' or 'look'), and when it is done
 export const STEPS = [
-  { t: '按住屏幕左侧拖动，移动机甲', btn: 'stick', done: (I, c) => I.G.player.pos.distanceTo(c.p0) > 6 },
-  { t: '右侧拖动转视角 · 准星靠近敌人会自动锁定 · 按住「右臂」开火', btn: 'b0', done: (I) => I.G.stats.kills >= 1 },
+  { t: '左手按住摇杆向前推 · 完成训练获得鹰眼', btn: 'stick', done: (I, c) => I.G.player.pos.distanceTo(c.p0) > 6 },
+  { t: '右侧拖动瞄准 · 自动锁定后按住「右臂」开火', btn: 'b0', done: (I) => I.G.stats.kills >= 1 },
   { t: '「左臂」是第二把武器，两只手可以一起开火', btn: 'b2', done: (I, c) => c.stepT > 4 || (I.touch.b.b2 && c.stepT > 1.5) },
   { t: '按住「跳跃」悬浮升空 · 点「推进」急闪躲开子弹', btn: 'jump', done: (I, c) => (c.stepT > 1.5 && (!I.G.player.grounded || I.G.player.thrustLv > 0.5)) || c.stepT > 9 },
   { t: '「肩部」是飞弹，冷却好了就按', btn: 'e', done: (I, c) => (c.stepT > 1.5 && I.G.pw.S && I.G.pw.S.cd > 0) || c.stepT > 8 },

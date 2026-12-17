@@ -1,6 +1,7 @@
 // Canvas expedition map for the WeChat build. main.js keeps the run (G.xp) and does the sorties, rewards and saving;
 // its buildExp() writes into the fake DOM, which nothing shows here. This screen draws the map from G.xp and calls
 // the __iv.xp hooks (sel / go / take / quit / end), so the rules stay main.js's own.
+import { routeHint } from './progress.js';
 import { PAL, FONT, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
 import { XNODE, XSEC, XCOLS, XEV, XAFFIX, XRELIC, XRNODE, xSecOf, xLinked } from '../../site/expedition.js';
 import { WEAPONS } from '../../site/combat.js';
@@ -167,8 +168,9 @@ function drawInfo(R, x) {
     return;
   }
   const s = I.xp.selected(), n = s && reach(x).find((q) => q.c === s.c && q.l === s.l);
-  if (!n) { flat('点地图上闪烁的站点，选择下一站', ix, R.info.y + 0.5 * u, 0.32 * u, PAL.dim, 'left', 600, iw); flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw); return; }
+  if (!n) { flat(routeHint(x, reach(x)), ix, R.info.y + 1.34 * u, 0.35 * u, PAL.amber, 'left', 700, iw); flat('点地图上闪烁的站点，选择下一站', ix, R.info.y + 0.5 * u, 0.32 * u, PAL.dim, 'left', 600, iw); flat(build, ix, R.info.y + R.info.h - 0.35 * u, 0.26 * u, PAL.dim, 'left', 500, iw); return; }
   const N = XNODE[n.type];
+  flat(routeHint(x, reach(x)), ix+iw, R.info.y + 0.4*u, 0.28*u, PAL.amber, 'right', 600, iw*0.65);
   flat(`${N.zh}${n.c === XCOLS - 1 ? ' · 终点' : ''}`, ix, R.info.y + 0.4 * u, 0.3 * u, N.col, 'left', 700, iw);
   if (n.m && I.MISSIONS[n.m]) {
     const M = I.MISSIONS[n.m], sc = I.xp.scale(n);

@@ -34,16 +34,16 @@ def k(v):
     return v * S / 144.0
 
 
-def background(tint=CYAN, grid=True):
-    """径向渐变底 + 细网格 + 四角暗角"""
+def background(tint=CYAN, grid=True, cy=0.82, gy=0.55):
+    """径向渐变底 + 细网格 + 四角暗角。cy/gy = 渐变中心 / 顶部辉光的纵向位置(×C)"""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
-    d = np.sqrt((x - C) ** 2 + (y - C * 0.82) ** 2) / (S * 0.62)
+    d = np.sqrt((x - C) ** 2 + (y - C * cy) ** 2) / (S * 0.62)
     d = np.clip(d, 0, 1)
     img = np.zeros((S, S, 3), np.float32)
     for i in range(3):
         img[..., i] = BG0[i] * (1 - d) + BG1[i] * d
     # 顶部一点主色辉光
-    g = np.exp(-(((x - C) / (S * 0.5)) ** 2 + ((y - C * 0.55) / (S * 0.42)) ** 2) * 2.2)
+    g = np.exp(-(((x - C) / (S * 0.5)) ** 2 + ((y - C * gy) / (S * 0.42)) ** 2) * 2.2)
     for i in range(3):
         img[..., i] += tint[i] * g * 0.10
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
@@ -76,8 +76,12 @@ def finish(im, name):
 
 
 # ---------------------------------------------------------------- A 面罩
+VISOR_DY = 16   # 图形原本占 y 10–102(中心 56),整体下移 16 让它落在 72 正中
+
+
 def icon_visor():
-    im = background()
+    bg = background(cy=1.0, gy=0.85)
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))   # 先画在透明层上,最后整体下移
     d = ImageDraw.Draw(im)
 
     # V 形天线
@@ -118,7 +122,8 @@ def icon_visor():
     im = Image.alpha_composite(im, eye)
     d = ImageDraw.Draw(im)
     d.polygon([(k(70), k(62)), (k(74), k(62)), (k(73.5), k(73)), (k(70.5), k(73))], fill=ARMOR_S)
-    return finish(im, 'A_visor')
+    bg.alpha_composite(im, dest=(0, int(round(k(VISOR_DY)))))
+    return finish(bg, 'A_visor')
 
 
 # ---------------------------------------------------------------- B 翼徽

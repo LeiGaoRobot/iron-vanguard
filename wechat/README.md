@@ -109,6 +109,25 @@ Verified there (844 x 390 landscape): boots to the title from the subpackage GLB
 4. **Audio** via `wx.createWebAudioContext` (unsupported nodes are faked, so some effects may be dry).
 5. **Fonts**: the HUD asks for PingFang / Microsoft YaHei and falls back to the system font.
 
+## Upload without WeChat DevTools (`ci.mjs`, official `miniprogram-ci`)
+
+One-time setup (account admin, on mp.weixin.qq.com with the mini-game account):
+
+1. 开发管理 → 开发设置 → **小程序代码上传** → 生成上传密钥, download `private.<appid>.key` and put it in `wechat/keys/` (gitignored; the AppID is read from the file name). Resetting the key in the console invalidates the old file.
+2. Same section → **IP 白名单**: add this machine's public IP (`node ci.mjs ip`), or turn the whitelist off. Home broadband IPs change, so re-check when an upload is suddenly refused.
+
+Then, from `wechat/`:
+
+```
+node ci.mjs check                    # build + compile + ask the server for project attributes; uploads nothing
+node ci.mjs preview                  # preview build → preview-qr.jpg, scan with an admin/developer/体验者 WeChat account
+node ci.mjs upload [version] [desc]  # becomes the 开发版本; default version 0.<N>.0 from the last "vN:" commit
+```
+
+`--no-build` skips `build.mjs`, `--robot N` picks CI robot 1–30 (each robot is a separate uploader slot in 版本管理). The script writes the AppID into `minigame/project.config.json` so DevTools and CI read the same file, and compiles with `useProjectConfig` (same `setting` as DevTools). After `upload`: 版本管理 → 开发版本 → 选为体验版 / 提交审核.
+
+Verified so far only up to the server: with a dummy key the build, local compile and signing request run and the server refuses with `errMsg: empty content` (what an unknown AppID/key gives). A real key is needed for the rest. Watch the package sizes the first real upload prints: the `assets` subpackage is 4.24 MB since v30, over the 4 MB per-package limit that applies to some package types; if it is refused, the GLB needs splitting across two subpackages or stripping (e.g. normals, as Lantern Dao did).
+
 ## Publishing (only the account owner can do these)
 
 Register a mini-game AppID and put it in `project.config.json`; upload from DevTools and pass review. For an ads-only game, see the experience notes above: no 版号 / 软著 were needed there, but in-app purchase does need a 版号. The `review/` screenshots (2026-11-19) come from the sim, so they have no WeChat capsule; if review asks for it, retake the same list in DevTools or on a phone.

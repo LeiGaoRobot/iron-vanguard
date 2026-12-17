@@ -11,7 +11,7 @@ export function initAds() {
   ad = wx.createRewardedVideoAd({ adUnitId: AD_UNIT_REWARDED });
   ad.onError(() => {});
   ad.onClose((res) => {
-    const cb = pending; pending = null;
+    const cb = pending; if (!cb) return; pending = null;
     const ended = !res || res.isEnded !== false;   // base libraries < 2.1.0 call onClose without res
     if (ended) stats.ended++; else stats.skipped++;
     if (cb) cb(ended);
@@ -27,8 +27,10 @@ export function showRewarded(cb) {
   if (!ad) { stats.free++; cb(true); return; }
   if (pending) return;
   pending = cb; stats.shown++;
-  const fail = () => { const c = pending; pending = null; stats.failed++; if (c) c(true); };
-  ad.show().catch(() => ad.load().then(() => ad.show()).catch(fail));
+  const fail = () => { if (pending !== cb) return; pending = null; stats.failed++; cb(true); };
+  try {
+    ad.show().catch(() => pending === cb && ad.load().then(() => pending === cb && ad.show())).catch(fail);
+  } catch { fail(); }
 }
 
 // ---------------------------------------------------------------- share cards

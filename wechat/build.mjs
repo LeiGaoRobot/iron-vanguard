@@ -34,8 +34,10 @@ for (const f of ['kit.glb', 'parts.glb']) {
   fs.rmSync(path.join(OUT, 'assets', f), { force: true });   // a raw copy left by an older build would still be uploaded
 }
 fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries kit.glb and parts.glb\n');
+fs.mkdirSync(path.join(OUT, 'openData'), { recursive: true });
+fs.copyFileSync(path.join(HERE, 'openData', 'index.js'), path.join(OUT, 'openData', 'index.js'));
 fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({
-  deviceOrientation: 'landscape',
+  deviceOrientation: 'landscape', openDataContext: 'openData',
   showStatusBar: false,
   networkTimeout: { request: 10000, downloadFile: 10000 },
   subpackages: [{ name: 'assets', root: 'assets/' }],
