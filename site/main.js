@@ -14,6 +14,7 @@ import { initAudio, sfx, thrust, setVolume, setMusicVolume, music, musicMuffle, 
 import { Mech, PALETTES, FRAMES, angDiff, PHYS, MECHS, PARTS, PART_SLOTS, SLOT_NAMES, BUILDS, PATTERNS, partStats, partsReady, partAvail } from './mech.js';
 import { Wingman, Reactor, Convoy, WING, Freed, FREED } from './ally.js';
 import { CHAPTERS, MNEED, TAGS, MINFO } from './campaign.js';
+import { storyInit, storyPlay, storyNext, storySkip, storyTick, storyKey, storyOn, storyLines, STORY_SCENES, STORY_AFTER, commsMission, commsTick, commsBoss, commsAce, commsReset, commsView } from './story.js';
 import { CARDS, RAR, TAG, newRun, rollHand, applyCard, tuneWeapon, stackOf } from './draft.js';
 import { XNODE, XSEC, XCOLS, XPR, XEV, xEventOf, xBoonsOf, xWeekId, xWeekSeed, XWEEK_DIFF, xSecOf, xReach, xLinked, newXp, loadXp, saveXp, xNodeScale, XASC, XASC_MAX, xAsc, XSHOP, XAFFIX, XAFFIX_CR, xAffixOf, XRELIC, XRNODE, xRelicOffer, XBOUNTY, XBOUNTY_CR, xBountyOf } from './expedition.js';
 import { lbInit, lbSettings, lbTitle, lbBadge, lbAfterRun } from './leaderboard.js';
@@ -1041,6 +1042,7 @@ addEventListener('keydown', (e) => {
   if (kbWait) { e.preventDefault(); e.stopPropagation(); if (e.code !== 'Escape') setBind(kbWait, e.code); kbWait = null; buildKeyBinds(); return; }
   if (e.repeat) { return; }
   keys.add(e.code);
+  if (state === 'story') { storyKey(e.code); e.preventDefault(); return; }
   if (keyIs('sh', e.code)) ePressed = true;
   if (keyIs('reload', e.code) && state === 'play') manualReload();
   if (keyIs('od', e.code) && state === 'play') odPressed = true;
@@ -1103,7 +1105,8 @@ function pollPad() {
   pad.lx = padDz(ax[0] || 0, 0.2); pad.ly = padDz(ax[1] || 0, 0.2); pad.rx = padDz(ax[2] || 0, 0.12); pad.ry = padDz(ax[3] || 0, 0.12);
   if (!pad.active && (pad.b.some(Boolean) || Math.abs(pad.lx) + Math.abs(pad.ly) + Math.abs(pad.rx) + Math.abs(pad.ry) > 0.2)) setPadActive(true);
   // menu buttons
-  if (state === 'exped') xpPadNav();
+  if (state === 'story') { if (padHit(0)) storyNext(); else if (padHit(1) || padHit(9)) storySkip(); }
+  else if (state === 'exped') xpPadNav();
   else if (state === 'result' && G.xp && !$('rExp').classList.contains('hidden')) { if (padHit(0) || padHit(1)) { sfx('ui'); xpToMap(); } }
   else if (state === 'pause' && G.xp && G.xp.node && padHit(1)) { /* B does nothing mid-node: retreat is on the pause panel */ }
   else if (state === 'title' && padHit(5)) { initAudio(); sfx('ui'); setState('exped'); }
@@ -2018,7 +2021,7 @@ function aceSpawn(id) {
   run.aceE = e; run.aceT = Infinity;
   if (!save.aceSeen) save.aceSeen = {};
   save.aceSeen[id] = true; writeSave();
-  banner(T_('王牌出击 · ') + A.short, T_`${A.trait} · 击败可解锁「${A.short}」涂装`, true); sfx('alarm');
+  banner(T_('王牌出击 · ') + A.short, T_`${A.trait} · 击败可解锁「${A.short}」涂装`, true); sfx('alarm'); commsAce(id);
   fx.ring(e.mech.pos.clone(), null, 2, 14, 0.6, 0xffd040);
   return e;
 }
@@ -4359,6 +4362,7 @@ function finish(win) {
   setState('result');
   lbAfterRun({ win, mk: cfg.mission, diff: cfg.diff, time: tm, kills: s.kills, shots: s.shots, hits: s.hits, dmgDealt: s.dmgDealt, dmgTaken: s.dmgTaken,   // online leaderboard (opt-in prototype)
     hpK: p.hp / p.maxHp, rank, mods: Object.keys(MODS).filter(modOn), endless: !!run.endless, frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S });
+  storyAfterWin(win);
 }
 
 function manualReload() {
@@ -4366,7 +4370,7 @@ function manualReload() {
 }
 
 // ------------------------------------------------------------------ states / overlays
-const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract', 'codex'];
+const overlays = ['title', 'garage', 'pause', 'result', 'loading', 'medals', 'settings', 'help', 'draft', 'exped', 'photo', 'career', 'custom', 'contract', 'codex', 'story'];
 let panelFrom = 'title';
 function setState(s) {
   // the hangar opens on a front three-quarter view: the title's slow orbit usually leaves the camera behind the mech
@@ -4401,12 +4405,50 @@ function setState(s) {
   if (s === 'garage' || s === 'title' || s === 'codex') camera.setViewOffset(innerWidth, innerHeight, (s === 'garage' || s === 'codex') && innerWidth > 760 ? innerWidth * 0.2 : 0, 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
+// ------------------------------------------------------------------ story: chapter scenes, after-mission scenes, the ending, radio (story.js)
+const IS_WX = typeof wx !== 'undefined';   // the WeChat build draws its own canvas UI and has no story overlay
+storyInit({ $, en: EN, sfx });
+const storyMode = () => cfg.story || 'all';
+const scenesOn = () => !IS_WX && (storyMode() === 'all' || storyMode() === 'scene');
+let stOrbit = false;   // scenes started from the menus keep the title camera turning; after a mission the battlefield stays frozen
+function storyRun(ids, after) {
+  if (!save.story) save.story = {};
+  ids = ids.filter((id) => STORY_SCENES[id]);
+  if (!ids.length) { after(); return false; }
+  for (const id of ids) save.story[id] = 1;
+  writeSave();
+  stOrbit = state === 'title' || state === 'garage';
+  if (stOrbit && !gDrag) gYaw = Math.PI - 0.55;
+  initAudio(); setState('story'); storyPlay(storyLines(ids), after);
+  return true;
+}
+// a chapter's opening plays the first time you sortie into it from the menus (WeChat, test hooks and expedition nodes call sortie() directly)
+function storyBefore() {
+  const c = chapOf(cfg.mission);
+  if (!scenesOn() || !c || c.special || G.xpStash || (save.story && save.story[c.id])) return false;
+  return storyRun([c.id], () => sortie());
+}
+// a few missions have a short scene after their first win; the last campaign fight plays the ending
+function storyAfterWin(win) {
+  const id = STORY_AFTER[cfg.mission];
+  if (!win || !id || !scenesOn() || (G.xp && G.xp.node) || (save.story && save.story[id])) return;
+  storyRun([id], () => setState('result'));
+}
+function commsStart() {
+  const M = MISSIONS[cfg.mission] || {}, c = chapOf(cfg.mission), I = MINFO[cfg.mission];
+  commsMission({ mk: cfg.mission, ch: c && !c.special ? CHAPTERS.indexOf(c) + 1 : 0, brief: I && I.b ? [I.b, I.be] : null,
+    on: !IS_WX && (storyMode() === 'all' || storyMode() === 'radio') && !M.range && !(G.xp && G.xp.node) });
+}
+// replay: the chapter opening, then the after-mission scenes you have already seen, in chapter order
+const storyReplay = (C) => [C.id, ...C.ms.map((k) => STORY_AFTER[k]).filter((id) => id && save.story && save.story[id])];
+$('story').onclick = (e) => { if (e.target && e.target.id === 'stSkip') return; storyNext(); };
+$('stSkip').onclick = (e) => { e.stopPropagation(); storySkip(); };
 // menu sortie: refuses a locked mission (or a peeked-at locked card); the test hook and WeChat call sortie() directly
-function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; } if (cfg.mission === 'custom' && state !== 'result') { initAudio(); sfx('ui'); G.custFrom = state; setState('custom'); return; } sortie(); }
+function uiSortie() { if (tPeek || !misOpen(cfg.mission)) { sfx('ui'); return; } if (cfg.mission === 'custom' && state !== 'result') { initAudio(); sfx('ui'); G.custFrom = state; setState('custom'); return; } if (storyBefore()) return; sortie(); }
 function sortie() {
   initAudio(); if (cfg.mission === 'custom') MISSIONS.custom = customMission(); saveCfg();
   newGame();
-  setState('play'); cineStart('intro');
+  setState('play'); cineStart('intro'); commsStart();
   { const c = chapOf(cfg.mission); atmo.setLook((cfg.look ?? 0) ? (c && !c.special ? CHAPTERS.indexOf(c) + 1 : 0) : -1); atmo.resetMotion(); }   // optional chapter film look
   if (touch.active) { freeMouse = true; showHint(T_('左侧拖动移动 · 右侧拖动转视角 · 准星靠近敌人会自动锁定'), 4); }
   else if (!pad.active) requestLock(); else { freeMouse = true; showHint(T_('手柄：左摇杆移动 · 右摇杆视角 · RT/LT 双臂 · RB 肩部 · A 跳跃 · B 推进 · X 装填'), 4); }
@@ -4467,6 +4509,7 @@ $('sens').value = cfg.sens; $('vol').value = cfg.vol; $('invY').checked = cfg.in
 $('shake').value = cfg.shake ?? 1; $('shake').oninput = (e) => { cfg.shake = +e.target.value; saveCfg(); };
 $('cvd').checked = !!cfg.cvd; $('cvd').onchange = (e) => { cfg.cvd = e.target.checked; saveCfg(); applyCvd(); };
 $('unlockAll').checked = !!cfg.unlockAll; $('unlockAll').onchange = (e) => { cfg.unlockAll = e.target.checked; saveCfg(); };
+$('storySel').onchange = (e) => { cfg.story = e.target.value; saveCfg(); if (cfg.story === 'off' || cfg.story === 'scene') commsReset(); };
 $('langSel').value = cfg.lang; $('langSel').onchange = (e) => {   // every text table is translated at load, so switching reloads the page
   cfg.lang = e.target.value === 'en' ? 'en' : 'zh'; saveCfg();
   try { const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } catch (err) { location.reload(); }
@@ -4483,7 +4526,7 @@ function buildKeyBinds() {
   }
 }
 function buildSettings() {
-  $('langSel').value = cfg.lang; $('shake').value = cfg.shake ?? 1; $('cvd').checked = !!cfg.cvd; $('unlockAll').checked = !!cfg.unlockAll;
+  $('storySel').value = storyMode(); $('langSel').value = cfg.lang; $('shake').value = cfg.shake ?? 1; $('cvd').checked = !!cfg.cvd; $('unlockAll').checked = !!cfg.unlockAll;
   buildKeyBinds(); lbSettings(); applyLang();
 }
 function buildHelp() {
@@ -4661,6 +4704,11 @@ function buildTitle() {
   }
   const C = CHAPTERS.find((c) => c.id === tChap);
   $('tIntro').textContent = tFilt === 'all' ? tx(C.intro, C.introEn) : tx(`所有章节里的「${TAGS[tFilt][0]}」类任务`, `${TAGS[tFilt][1]} missions from every chapter`);
+  if (tFilt === 'all' && !C.special && chapOpen(C) && STORY_SCENES[C.id] && !IS_WX) {   // replay this chapter's story
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tStory'; b.textContent = tx('▶ 剧情', '▶ STORY');
+    b.onclick = (e) => { e.stopPropagation(); initAudio(); sfx('ui'); storyRun(storyReplay(C), () => setState('title')); };
+    $('tIntro').prepend(b);
+  }
   // mission cards
   const el = $('tMission'), sc = el.scrollTop; el.innerHTML = '';
   const list = tFilt === 'all' ? groupMs(C) : CHAPTERS.flatMap(groupMs).filter((k) => tagsOf(k).includes(tFilt));
@@ -6288,16 +6336,17 @@ function step(dt) {
   const p = G.player;
   if (state === 'photo') { photoCamera(dt); return; }   // the battle stays frozen; only the camera moves
   if (state === 'codex') { fx.update(dt, camera); codexCamera(dt); return; }
-  if (state === 'garage' || state === 'title') {
+  if (state === 'garage' || state === 'title' || (state === 'story' && stOrbit)) {
     p.update(dt, { mx: 0, mz: 0, aimYaw: p.aimYaw, aimPitch: 0 });
     fx.update(dt, camera);
-    garageCamera(dt, state === 'title');
+    garageCamera(dt, state !== 'garage');
     return;
   }
   if (state !== 'play') return;
   if (timeScaleT > 0) { timeScaleT -= dt; dt *= 0.35; }
   if (G.hitStop > 0) { G.hitStop -= dt; dt *= 0.12; }
   G.time += dt; simTime += dt;
+  commsTick(dt, { hpK: p.alive ? p.hp / p.maxHp : 0, won: !!run.won, dead: !p.alive });
   // look
   if (pointerLocked) {
     cam.yaw -= mouse.dx * 0.0022 * cfg.sens; cam.pitch -= mouse.dy * 0.0022 * cfg.sens * (cfg.invY ? -1 : 1);
@@ -6424,6 +6473,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (state === 'loading') return;
   pollPad();
+  if (state === 'story') storyTick(dt);
   acc += dt;
   const STEP = 1 / 60;
   let n = 0;
@@ -6449,7 +6499,7 @@ function audioFrame(dt) {
   const lk = p && p.legKind, mk = state === 'play' && p && p.alive && (lk === 'tread' || lk === 'wheel' || lk === 'hover') ? lk : null;
   moveLoop(mk, p ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 22) : 0, !!(p && p.grounded), dt);
   const nb = state === 'play' && G.bosses ? G.bosses.filter((b) => b.alive).length : 0;
-  if (nb > bossN && !run.over) { sfx('bossin'); const b = G.bosses.filter((x) => x.alive).pop(); if (b && run.t > 3 && !G.cine) cineStart('boss', { b }); }
+  if (nb > bossN && !run.over) { sfx('bossin'); const b = G.bosses.filter((x) => x.alive).pop(); if (b && run.t > 3 && !G.cine) cineStart('boss', { b }); if (b) commsBoss({ type: b.type, cls: b.constructor && b.constructor.name, isAce: !!b.isAce }); }
   bossN = nb;
 }
 function render(dt) {
@@ -6483,6 +6533,7 @@ window.__iv = {
     selected: () => xpSel, opts: () => xpOptions().map((o) => ({ t: o.t, d: o.d, col: o.col || null, off: !!o.off })), scale: (n) => xNodeScale(n, G.xp), asc: (k) => xpAscStep(k), ascInfo: () => ({ sel: xpAscSel(), max: xpAscMax(), rules: xpAscRules(xpAscSel()) }),
     retreat: () => { if (G.xp && G.xp.node && !run.over) { run.retreat = true; finish(false); } }, inRun: () => !!(G.xp && G.xp.node), result: () => !$('rExp').classList.contains('hidden') },
   career: () => careerView(),
+  story: { play: (ids) => storyRun(ids, () => setState('title')), next: () => storyNext(), skip: () => storySkip(), tick: (dt) => storyTick(dt), on: () => storyOn(), comms: () => commsView(), seen: () => ({ ...(save.story || {}) }), ids: () => Object.keys(STORY_SCENES) },
   history: (n) => histRows(n),
   weekly: { view: () => { const W = wkNow(); return { id: W.id, bonus: W.bonus, total: W.total || 0, left: wkDaysLeft(), cr: WK_CR, need: WK_BONUS, L: W.L.map((o) => ({ k: o.k, name: misName(o.k), mods: o.mods.map((m) => MODS[m].name), done: o.done })) }; }, arm: (i) => { const o = wkNow().L[i]; if (!o) return null; cfg.mission = o.k; G.wk = i; return o.k; }, cur: () => wkOp() },
   slots: { get: (i) => slotGet(i), save: (i) => slotSave(i), load: (i) => slotLoad(i), summary: (i) => (slotGet(i) ? slotSummary(slotGet(i)) : '') },

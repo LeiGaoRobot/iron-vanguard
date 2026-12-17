@@ -280,7 +280,7 @@ const TOUR = [['btnHelp', 'help'], ['hBack', 'title'], ['btnSettings', 'settings
   ['btnMedals', 'medals'], ['mCareer', 'career'], ['cCodex', 'codex'], ['cxNext', 'codex'], ['cxBack', 'career'], ['cBack', 'medals'], ['mBack', 'title'],
   ['btnExp', 'exped'], ['xBack', 'title'], ['btnGarage', 'garage'], ['gBack', 'title']];
 // screens that must fit without scrolling at 1280x720 (the rest only need every button to be reachable)
-const NO_SCROLL = ['title', 'help', 'pause', 'result', 'draft', 'contract', 'custom'];
+const NO_SCROLL = ['title', 'help', 'pause', 'result', 'draft', 'contract', 'custom', 'story'];
 
 async function tour(page, lang, doLayout, phone = false) {
   const tag = `${phone ? 'phone' : 'ui'}[${lang}]`, lay = phone ? `phone-layout[${lang}]` : `layout[${lang}]`;
@@ -318,9 +318,14 @@ async function tour(page, lang, doLayout, phone = false) {
   await run('pause', `__iv.start({ mission: 'drill' }); __iv.setState('play'); __iv.sim(3); __iv.setState('pause');`);
   await run('pause > settings', `document.getElementById('pSettings').click();`);
   await run('settings > back', `document.getElementById('sBack').click(); if (__iv.state() !== 'pause') throw new Error('settings did not return to pause: ' + __iv.state());`);
-  await run('result (won)', `__iv.setState('play'); __iv.run.won = true; __iv.finish(true); if (__iv.state() !== 'result') throw new Error('no result page: ' + __iv.state());`);
+  // the first drill win plays its short scene (story.js) before the result page
+  await run('result (won)', `__iv.setState('play'); __iv.run.won = true; const seen = !!__iv.story.seen().a_drill; __iv.finish(true);
+    if (!seen) { if (__iv.state() !== 'story') throw new Error('the first drill win played no scene: ' + __iv.state()); __iv.story.skip(); }
+    if (__iv.state() !== 'result') throw new Error('no result page: ' + __iv.state());`);
   await run('result (lost)', `__iv.start({ mission: 'harbor' }); __iv.setState('play'); __iv.sim(2); __iv.finish(false);`);
   await run('custom', `__iv.setState('custom');`);
+  await run('story', `__iv.setState('title'); __iv.story.play(['c7']); __iv.story.next(); __iv.story.tick(5); if (__iv.state() !== 'story') throw new Error('the chapter scene did not open: ' + __iv.state());`);
+  await run('story > skip', `__iv.story.skip(); if (__iv.state() !== 'title') throw new Error('skipping the scene did not return to the title: ' + __iv.state());`);
   await run('draft', `__iv.start({ mission: 'endless' }); __iv.setState('play'); __iv.sim(2); __iv.auto.on = false; __iv.draft.open(); if (__iv.state() !== 'draft') throw new Error('the draft did not open: ' + __iv.state());`);
   await run('draft > pick', `__iv.draft.pick(0); if (__iv.state() !== 'play') throw new Error('picking a card did not resume play: ' + __iv.state());`);
   if (doLayout && !phone) {
