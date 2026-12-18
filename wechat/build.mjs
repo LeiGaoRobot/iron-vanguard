@@ -25,6 +25,7 @@ await esbuild.build({
   bundle: true, format: 'iife', minify: true, target: ['es2019'], charset: 'utf8', legalComments: 'none',
   nodePaths: [path.join(HERE, 'node_modules')],
   plugins: [stripQuery],
+  define: { document: '__ivDocument' },   // see adapter.js: WeChat DevTools' own document cannot be replaced
   logLevel: 'warning',
 });
 
