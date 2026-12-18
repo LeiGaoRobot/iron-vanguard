@@ -127,6 +127,10 @@ const def = (k, v) => { if (typeof GG[k] === 'undefined') GG[k] = v; };
 def('window', GG);
 def('self', GG);
 GG.document = document;
+// WeChat DevTools' simulator has a real `document` on the global: a non-configurable native getter (an HTMLDocument with no
+// getElementById), so the assignment above is silently dropped there and main.js died on its first $(). build.mjs rewrites
+// every free `document` in the bundle to __ivDocument (esbuild define), which this sets; phones have no document at all.
+GG.__ivDocument = document;
 Object.defineProperty(GG, 'innerWidth', { get: () => W, configurable: true });
 Object.defineProperty(GG, 'innerHeight', { get: () => H, configurable: true });
 GG.devicePixelRatio = DPR;
@@ -148,6 +152,15 @@ def('localStorage', {
   removeItem: (k) => { try { wx.removeStorageSync(k); } catch (e) { /* ignore */ } },
   clear: () => { try { wx.clearStorageSync(); } catch (e) { /* ignore */ } },
 });
+// three.js FileLoader (made by every GLTFLoader.parse) does `new AbortController()` in its constructor; the mini-game
+// runtime has none (seen in WeChat DevTools: 'AbortController is not defined' right after the kit loads). Nothing here
+// fetches through it, so a signal that never fires is enough.
+if (typeof GG.AbortController === 'undefined') {
+  GG.AbortController = class AbortController {
+    constructor() { this.signal = { aborted: false, reason: undefined, onabort: null, addEventListener() {}, removeEventListener() {}, throwIfAborted() {} }; }
+    abort(reason) { if (this.signal.aborted) return; this.signal.aborted = true; this.signal.reason = reason; if (typeof this.signal.onabort === 'function') this.signal.onabort(); }
+  };
+}
 if (typeof GG.TextDecoder === 'undefined') {
   GG.TextDecoder = class { decode(buf) {
     const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer ? buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) : buf);
