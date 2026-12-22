@@ -143,6 +143,14 @@ def('location', { href: 'game.js', search: '', hash: '', reload: noop });
 def('performance', { now: () => Date.now() });
 def('requestAnimationFrame', (f) => setTimeout(() => f(GG.performance.now()), 16));
 def('cancelAnimationFrame', (id) => clearTimeout(id));
+// One millisecond clock for the whole game. On a phone the host's performance can count microseconds (wx.getPerformance does)
+// while the frame callback gets milliseconds, or no time at all; main.js subtracts one from the other, so its first frame
+// was minus several minutes and game time never started: the picture and HUD drew, but moving and firing did nothing.
+// build.mjs rewrites every free performance.now / requestAnimationFrame in the bundle to these (the host's may be read-only).
+const clock0 = Date.now(); let clockT = 0;
+GG.__ivNow = () => (clockT = Math.max(clockT, Date.now() - clock0));   // never runs backwards if the phone's clock is set
+const hostRaf = GG.requestAnimationFrame;
+GG.__ivRaf = (f) => hostRaf.call(GG, () => f(GG.__ivNow()));
 def('HTMLCanvasElement', function HTMLCanvasElement() {});
 def('HTMLElement', Element);
 def('Element', Element);

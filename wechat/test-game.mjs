@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const { outputFiles } = await build({
   absWorkingDir: here, entryPoints: ['src/entry.js'], bundle: true, write: false,
-  nodePaths: [here + 'node_modules'], format: 'iife', define: { document: '__ivDocument' },
+  nodePaths: [here + 'node_modules'], format: 'iife', define: { document: '__ivDocument', 'performance.now': '__ivNow', requestAnimationFrame: '__ivRaf' },
   plugins: [{ name:'mock-gpu', setup(b) {
     b.onLoad({filter:/[\\/]site[\\/]main\.js$/}, ({path}) => ({
       contents: readFileSync(path,'utf8')

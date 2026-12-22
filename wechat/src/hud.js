@@ -874,11 +874,12 @@ export function initHud() {
   const wait = () => { if (window.__iv && window.__iv.G) { window.__iv.G.afterRender = afterRender; } else setTimeout(wait, 50); };
   wait();
   requestAnimationFrame(splashLoop);
-  initAds(); initShare(curMission); initClub();
+  // touches first, and each host service on its own: one that throws on some phone must not leave a game that draws but ignores every tap
+  wx.onTouchStart(onStart); wx.onTouchMove(onMove); wx.onTouchEnd(onEnd); wx.onTouchCancel(onEnd);
+  for (const f of [initAds, () => initShare(curMission), initClub]) { try { f(); } catch (e) { console.warn('service init failed:', e && (e.message || e.errMsg) || e); } }
   initGarage({ iv, g: () => g, startMission, goCurrent, regarage, missionName: () => (curMission() || {}).name || '', toast, showRewarded, adMode, onAd });
   initExped({ iv, g: () => g, toast, wrapLines });
   initCustom({ iv, g: () => g, toast, wrapLines });
   window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club, GS: garageState };   // test / DevTools hooks
-  wx.onTouchStart(onStart); wx.onTouchMove(onMove); wx.onTouchEnd(onEnd); wx.onTouchCancel(onEnd);
   addEventListener('resize', resize);
 }
