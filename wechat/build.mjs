@@ -25,6 +25,8 @@ await esbuild.build({
   bundle: true, format: 'iife', minify: true, target: ['es2019'], charset: 'utf8', legalComments: 'none',
   nodePaths: [path.join(HERE, 'node_modules')],
   plugins: [stripQuery],
+  // see adapter.js: WeChat DevTools' own document cannot be replaced, and a phone's clocks may disagree on units
+  define: { document: '__ivDocument', 'performance.now': '__ivNow', requestAnimationFrame: '__ivRaf' },
   logLevel: 'warning',
 });
 
