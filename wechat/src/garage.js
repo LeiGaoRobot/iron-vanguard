@@ -2,7 +2,7 @@
 // is 'garage' or an option is clicked; this screen reads those elements and calls their onclick handlers, so prices,
 // saving, medals and the preview mech all stay main.js's own logic. Only the layout and the touch handling live here.
 import { garageSpend } from './stats.js';
-import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button } from './ui.js';
+import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button, FONT } from './ui.js';
 import { TIERS, Q, setMode } from './quality.js';
 import { WX, saveWX, today } from './store.js';
 import { FRAMES, PART_SLOTS, SLOT_NAMES, partsReady } from '../../site/mech.js';
@@ -76,7 +76,7 @@ function items() {
         out.push({ ...it, desc: `${m[1]} 资金 · 买下后所有涂装通用`, buy: poor ? '资金不足' : '购买', poor, go: poor ? () => ctx.toast(`还差 ${m[1] - (ctx.iv().save.cr || 0)} 资金`) : it.go });
       }
     }
-    out.push({ kind: 'note', name: zh(stripTags(el('gStats').innerHTML).replace(/ · /g, ' · ')) });
+    out.push({ kind: 'note', name: zh(stripTags(el('gStats').innerHTML).replace(/ · /g, ' · ')), wrap: true });
     return out;
   }
   if (GS.tab === 'part') {
@@ -182,6 +182,17 @@ function L() {
 }
 const supplyLeft = () => (WX.supplyDay === today() ? Math.max(0, SUPPLY.perDay - WX.supplyN) : SUPPLY.perDay);
 
+// break a ' · ' list into lines that fit maxW, never inside an entry (a build with many parts has a dozen stats)
+function statLines(str, maxW, size) {
+  const g = ctx.g(), out = [];
+  g.font = `500 ${Math.round(size)}px ${FONT}`;
+  for (const p of str.split(' · ')) {
+    const last = out[out.length - 1], j = last === undefined ? p : `${last} · ${p}`;
+    if (last !== undefined && g.measureText(j).width <= maxW) out[out.length - 1] = j; else out.push(p);
+  }
+  return out;
+}
+
 export function drawGarage() {
   const I = ctx.iv(), g = ctx.g(), Ly = L(), { W, H, u, x0, x1, top, tabH, list, rowH } = Ly;
   GS.hits = [];
@@ -190,13 +201,16 @@ export function drawGarage() {
   g.fillStyle = 'rgba(4,8,12,0.35)'; g.fillRect(0, 0, W, H);
   text('机库', 0.5 * u, 0.75 * u, 0.6 * u, PAL.ink, 'left', 800);
   text(money(I.save.cr), 0.5 * u, 1.45 * u, 0.4 * u, PAL.amber, 'left', 700);
-  const bw = Math.min(W * 0.18, 3.6 * u), bh = 1.0 * u, by = H - bh - 0.35 * u;
+  // two buttons, the 0.4u margin and the 0.3u gap end 0.2u before the right panel (its box starts at x0 - 0.15u); only 4:3 screens hit this limit
+  const bw = Math.min(W * 0.18, 3.6 * u, (x0 - 1.05 * u) / 2), bh = 1.0 * u, by = H - bh - 0.35 * u;
   const back = { x: 0.4 * u, y: by, w: bw, h: bh }, go = { x: 0.4 * u + bw + 0.3 * u, y: by, w: bw, h: bh };
   button(back, '返回', PAL.dim); hit(back, () => I.setState('title'));
   button(go, '出击', PAL.cyan); hit(go, () => ctx.goCurrent());
   flat(`任务：${ctx.missionName()}`, 0.45 * u, by - 0.35 * u, 0.3 * u, PAL.dim, 'left', 500, bw * 2 + 0.3 * u);
   const left = supplyLeft(), sup = { x: 0.4 * u, y: by - 1.9 * u, w: bw * 2 + 0.3 * u, h: 0.95 * u };
-  button(sup, left ? `${ctx.adMode() === 'video' ? '▶ ' : ''}领取补给 +${SUPPLY.cr} 资金（今日还剩 ${left} 次）` : '今日补给已领完', left ? PAL.amber : PAL.off, 0.36);
+  const supT = left ? `${ctx.adMode() === 'video' ? '▶ ' : ''}领取补给 +${SUPPLY.cr} 资金（今日还剩 ${left} 次）` : '今日补给已领完';
+  g.font = `700 ${Math.round(sup.h * 0.36)}px ${FONT}`;   // on a tablet's 4:3 screen the label is wider than the button: shrink it to fit
+  button(sup, supT, left ? PAL.amber : PAL.off, 0.36 * Math.min(1, (sup.w - 0.5 * u) / g.measureText(supT).width));
   if (left) hit(sup, () => ctx.showRewarded((ok) => {
     ctx.onAd('supply', ok);
     if (!ok) { ctx.toast('视频未看完，没有领到补给'); return; }
@@ -226,7 +240,7 @@ export function drawGarage() {
   }
   // scrolling list
   const its = items(), key = GS.tab === 'arm' ? 'arm' + GS.slot : GS.tab;
-  const heights = its.map((it) => (it.kind === 'head' || it.kind === 'note' ? 0.7 * u : it.kind === 'paint' ? 1.4 * u : rowH));
+  const heights = its.map((it) => (it.wrap ? (it.lines = statLines(it.name, list.w - 8, 0.28 * u)).length * 0.42 * u + 0.28 * u : it.kind === 'head' || it.kind === 'note' ? 0.7 * u : it.kind === 'paint' ? 1.4 * u : rowH));
   const total = heights.reduce((a, b) => a + b + 0.12 * u, 0);
   GS.maxScroll = Math.max(0, total - list.h); GS.list = list; GS.key = key;
   const sc = GS.scroll[key] = Math.min(GS.maxScroll, Math.max(0, GS.scroll[key] || 0));
@@ -238,6 +252,7 @@ export function drawGarage() {
     if (r.y + hh < list.y || r.y > list.y + list.h) return;
     const vis = (rr) => ({ ...rr, y: Math.max(rr.y, list.y), h: Math.min(rr.y + rr.h, list.y + list.h) - Math.max(rr.y, list.y) });
     if (it.kind === 'head') { flat(it.name, r.x + 4, r.y + hh / 2, 0.32 * u, PAL.amber, 'left', 700); return; }
+    if (it.lines) { it.lines.forEach((s, k) => flat(s, r.x + 4, r.y + (0.35 + 0.42 * k) * u, 0.28 * u, PAL.dim, 'left', 500, r.w - 8)); return; }
     if (it.kind === 'note') { flat(it.name, r.x + 4, r.y + hh / 2, 0.28 * u, PAL.dim, 'left', 500, r.w - 8); return; }
     if (it.kind === 'paint') {
       flat('涂装', r.x + 6, r.y + 0.32 * u, 0.3 * u, PAL.dim, 'left', 600);

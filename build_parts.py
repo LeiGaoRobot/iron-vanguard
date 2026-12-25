@@ -940,6 +940,11 @@ arms_brace(); arms_guard()
 legs_heavy(); legs_rev(); legs_tread()
 pack_sprint(); pack_tank(); pack_glide()
 
+# three classic-silhouette sets (valor / trooper / iron) live in build_parts_classic.py
+_c = open(os.path.join(HERE, "build_parts_classic.py"), encoding="utf-8").read()
+exec(compile(_c[_c.index("# >>> BUILDERS"):_c.index("# <<< BUILDERS")], "build_parts_classic", "exec"))
+build_classic()
+
 PARTS = list(KIT)
 glb = os.path.join(OUT, "site", "assets", "parts.glb")
 bpy.ops.object.select_all(action="DESELECT")

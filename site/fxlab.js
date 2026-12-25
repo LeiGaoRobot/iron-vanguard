@@ -120,7 +120,7 @@ const CASTER = new V3(-10, 0, 2);
 const T = [new V3(3, 1.8, 7), new V3(9, 3, -2), new V3(16, 6.5, 4)];
 const targets = [];
 async function loadModels() {
-  try { await loadKit('./assets/kit.glb?v=81'); await loadParts('./assets/parts.glb?v=6'); } catch (e) { toast('模型加载失败: ' + e.message, true); return; }
+  try { await loadKit('./assets/kit.glb?v=81'); await loadParts('./assets/parts.glb?v=7'); } catch (e) { toast('模型加载失败: ' + e.message, true); return; }
   try {
     caster = new Mech(scene, {}, { palette: 'vanguard', loadout: { R: 'rifle', L: 'gatling', S: 'missile' }, cosmetic: true });
     casterRoot = caster.root;

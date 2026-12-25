@@ -5416,7 +5416,7 @@ function buildParts(opt, fill) {
     const on = want.every(([s, id]) => (cur[s] || 'std') === id);
     return opt(`${B.name}<small>${on ? T_('已装备') : miss.length ? T_`缺 ${miss.length} 件 · ${cost} C` : B.en}</small>`, on, () => {
       if (miss.length && !buy(miss)) return;
-      cfg.parts = { ...B.parts }; rebuildPreview();
+      cfg.parts = { ...B.parts }; if (B.palette) cfg.palette = B.palette; rebuildPreview();   // the classic sets come with their paint
     }, miss.length && save.cr < cost ? 'nocr' : '');
   }));
   const el = $('gParts'); el.innerHTML = '';
@@ -6599,7 +6599,7 @@ lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name,
 (async () => {
   try {
     await loadKit('./assets/kit.glb?v=81');
-    const kit = await loadParts('./assets/parts.glb?v=6');
+    const kit = await loadParts('./assets/parts.glb?v=7');
     for (const k in kit) if (kit[k] && kit[k].traverse) kit[k].traverse((o) => { if (o.geometry) kitGeo.add(o.geometry); });
     ensureArena();
     makePlayer();

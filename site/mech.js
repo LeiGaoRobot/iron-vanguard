@@ -11,6 +11,10 @@ export const PALETTES = {
   ronin: { name: T_('浪人 绿'), en: 'Ronin', Armor: '#6d7350', Armor2: '#40453a', Accent: '#e07a2a' },
   specter: { name: T_('幽灵 黑'), en: 'Specter', Armor: '#2b2e34', Armor2: '#585d66', Accent: '#2fd0ff' },
   sakura: { name: T_('樱 粉'), en: 'Sakura', Armor: '#f1e4e9', Armor2: '#c595a6', Accent: '#7a3cc8' },
+  // classic-silhouette sets (build_parts_classic.py); Hazard = the gold trim on the valor crest and shoulders
+  azure: { name: T_('苍蓝'), en: 'Azure', Armor: '#eceae4', Armor2: '#27416e', Accent: '#c8372c', Hazard: '#e8b32a', Visor: '#8ff5e0', VisorEmit: '#30f0c8' },
+  dune: { name: T_('沙丘'), en: 'Dune', Armor: '#b08a52', Armor2: '#4a4640', Accent: '#2f7f8a', Visor: '#ffb060', VisorEmit: '#ff7a10' },
+  ironclad: { name: T_('黑铁'), en: 'Black Iron', Armor: '#23252c', Armor2: '#8d949e', Accent: '#b8201c', Visor: '#ffe070', VisorEmit: '#ffc010' },
   phantom: { name: T_('幻影'), en: 'Phantom', Armor: '#1e2026', Armor2: '#3c3f48', Accent: '#d01840', Visor: '#ff3a5a', VisorEmit: '#ff1030', NozzleGlow: '#ff8aa0', NozzleGlowEmit: '#ff2050' },
   raider: { name: T_('掠夺者'), en: 'Raider', enemy: true, Armor: '#8a6a44', Armor2: '#3a3430', Accent: '#ff7a1a', Visor: '#ffb040', VisorEmit: '#ff8a10', NozzleGlow: '#ffc080', NozzleGlowEmit: '#ff8a30' },
   lancer: { name: T_('枪骑兵'), en: 'Lancer', enemy: true, Armor: '#5a2a4a', Armor2: '#241c24', Accent: '#ff3ac0', Visor: '#ff70e0', VisorEmit: '#ff30c8', NozzleGlow: '#ff9ae8', NozzleGlowEmit: '#ff40c0' },
@@ -55,6 +59,9 @@ export const PARTS = {
     hunter: { name: T_('猎手'), e: 'Hunter', cost: 2400, hunt: 1.2, hp: 0.97, d: T_('对装甲低于 30% 的敌人伤害 +20% · 装甲 −3%'), de: 'damage +20% to enemies below 30% AP · AP −3%' },
     thermal: { name: T_('热成像'), e: 'Thermal', cost: 2200, thermal: 45, lock: 1.1, d: T_('45 m 内看穿隐身 / 伪装 / 幽影(可锁定、雷达可见,雾中同样)· 锁定范围 +10%'), de: 'within 45 m cloaked / disguised / veiled enemies show (lockable, on radar, in fog too) · lock-on +10%' },
     ew: { name: T_('电战头'), e: 'EW suite', cost: 2600, ew: true, lock: 1.1, hp: 0.96, d: T_('免疫电子干扰 · 致盲 / 扰频时长 −60% · 锁定范围 +10% · 装甲 −4%'), de: 'immune to jamming · blind / scramble −60% · lock-on +10% · AP −4%' },
+    valor: { name: T_('双翼冠'), e: 'Twin crest', cost: 2400, lock: 1.15, regen: 1.06, hp: 0.98, d: T_('锁定范围 +15% · 能量回复 +6% · 装甲 −2%'), de: 'lock-on +15% · EN regen +6% · AP −2%' },
+    trooper: { name: T_('滤罐盔'), e: 'Filter helm', cost: 1400, hp: 1.03, lock: 1.08, d: T_('装甲 +3% · 锁定范围 +8%'), de: 'AP +3% · lock-on +8%' },
+    iron: { name: T_('牛角盔'), e: 'Horned helm', cost: 2200, hp: 1.04, od: 1.1, lock: 0.95, d: T_('装甲 +4% · 超载充能 +10% · 锁定范围 −5%'), de: 'AP +4% · overdrive charge +10% · lock-on −5%' },
   },
   core: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -64,6 +71,9 @@ export const PARTS = {
     reclaim: { name: T_('回收核心'), e: 'Reclaim', cost: 2600, reclaim: 0.015, hp: 0.97, d: T_('你击毁的敌人修复 1.5% 装甲(大型目标 6%)· 装甲 −3%'), de: 'your kills repair 1.5% AP (6% for big targets) · AP −3%' },
     reactive: { name: T_('反应装甲'), e: 'Reactive', cost: 2600, reactive: true, hp: 0.98, d: T_('单次 ≥25 的伤害 −25% 并炸出 8 m 冲击波(70 伤害、击退),冷却 3 秒 · 装甲 −2%'), de: 'a hit of 25+ is cut 25% and blows an 8 m shockwave (70 dmg, knockback), 3 s cooldown · AP −2%' },
     nanite: { name: T_('纳米核心'), e: 'Nanite', cost: 2800, nanite: 0.25, hp: 0.96, d: T_('受到伤害的 25% 随后由纳米修复回来 · 装甲 −4%'), de: '25% of damage taken is repaired back over the next seconds · AP −4%' },
+    valor: { name: T_('晶核胸'), e: 'Crystal core', cost: 2400, speed: 1.03, regen: 1.06, hp: 0.97, d: T_('速度 +3% · 能量回复 +6% · 装甲 −3%'), de: 'speed +3% · EN regen +6% · AP −3%' },
+    trooper: { name: T_('圆桶胸'), e: 'Barrel core', cost: 1600, hp: 1.05, speed: 0.98, d: T_('装甲 +5% · 速度 −2%'), de: 'AP +5% · speed −2%' },
+    iron: { name: T_('熔炉胸'), e: 'Furnace core', cost: 2800, od: 1.25, armor: 0.95, speed: 0.96, d: T_('超载充能 +25% · 受伤 −5% · 速度 −4%'), de: 'overdrive charge +25% · dmg taken −5% · speed −4%' },
   },
   arms: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -74,6 +84,9 @@ export const PARTS = {
     rapid: { name: T_('速射臂'), e: 'Rapid', cost: 2400, rate: 0.87, spread: 1.25, hp: 0.97, d: T_('臂武器射速 +15% · 散布 +25% · 装甲 −3%'), de: 'arm weapon fire rate +15% · spread +25% · AP −3%' },
     coil: { name: T_('磁轨臂'), e: 'Coil', cost: 2600, adm: 1.12, pspd: 1.35, rate: 1.12, d: T_('臂武器伤害 +12% · 弹速 +35% · 射速 −11%'), de: 'arm weapon damage +12% · projectile speed +35% · fire rate −11%' },
     fist: { name: T_('格斗臂'), e: 'Brawler', cost: 2400, melee: 1.3, armor: 0.97, reload: 1.08, d: T_('近战伤害 +30% · 受伤 −3% · 臂武器装填 +8%'), de: 'melee damage +30% · dmg taken −3% · arm reload +8%' },
+    valor: { name: T_('剑士臂'), e: 'Swordsman', cost: 2400, melee: 1.15, pspd: 1.1, hp: 0.98, d: T_('近战伤害 +15% · 弹速 +10% · 装甲 −2%'), de: 'melee damage +15% · projectile speed +10% · AP −2%' },
+    trooper: { name: T_('撞钉臂'), e: 'Ram studs', cost: 1800, armor: 0.96, melee: 1.08, boost: 0.98, d: T_('受伤 −4% · 近战伤害 +8% · 推进 −2%'), de: 'dmg taken −4% · melee damage +8% · boost −2%' },
+    iron: { name: T_('铁拳臂'), e: 'Iron fists', cost: 2800, melee: 1.35, hp: 1.03, reload: 1.12, d: T_('近战伤害 +35% · 装甲 +3% · 臂武器装填 +12%'), de: 'melee damage +35% · AP +3% · arm reload +12%' },
   },
   legs: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -85,6 +98,9 @@ export const PARTS = {
     spring: { name: T_('弹跳腿'), e: 'Spring', cost: 2800, djump: true, jump: 1.05, hp: 0.95, d: T_('空中可再跳一次(不耗能)· 跳跃高度 +10% · 装甲 −5%'), de: 'a second jump in mid-air (no EN) · jump height +10% · AP −5%' },
     anchor: { name: T_('锚爪腿'), e: 'Anchor', cost: 2600, anchor: 0.3, hp: 1.06, speed: 0.92, jump: 0.9, d: T_('受到的击退 / 击飞 −70% · 装甲 +6% · 速度 −8% · 跳跃高度 −19%'), de: 'knockback and launches −70% · AP +6% · speed −8% · jump height −19%' },
     wheel: { name: T_('轮足'), e: 'Wheels', cost: 3000, speed: 1.2, boost: 1.06, jump: 0.85, hp: 0.92, d: T_('速度 +20% · 推进 +6% · 跳跃高度 −28% · 装甲 −8%'), de: 'speed +20% · boost +6% · jump height −28% · AP −8%' },
+    valor: { name: T_('长胫腿'), e: 'Long shins', cost: 2400, jump: 1.1, qb: 0.85, hp: 0.97, d: T_('跳跃高度 +21% · 急闪耗能 −15% · 装甲 −3%'), de: 'jump height +21% · quick boost −15% EN · AP −3%' },
+    trooper: { name: T_('喇叭腿'), e: 'Bell legs', cost: 1800, hp: 1.06, boost: 1.03, speed: 0.96, d: T_('装甲 +6% · 推进 +3% · 速度 −4%'), de: 'AP +6% · boost +3% · speed −4%' },
+    iron: { name: T_('巨柱腿'), e: 'Pillar legs', cost: 2800, hp: 1.12, armor: 0.95, grip: true, speed: 0.9, jump: 0.9, d: T_('装甲 +12% · 受伤 −5% · 冰面不打滑 · 速度 −10% · 跳跃高度 −19%'), de: 'AP +12% · dmg −5% · no ice slide · speed −10% · jump height −19%' },
   },
   pack: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -95,6 +111,9 @@ export const PARTS = {
     drone: { name: T_('僚机背包'), e: 'Escort drone', cost: 3000, drone: true, en: 0.92, d: T_('全程带一架护卫无人机自动射击(约 18 伤害/秒)· 能量 −8%'), de: 'an escort drone fights beside you all sortie (~18 dps) · EN −8%' },
     swarm: { name: T_('蜂群背包'), e: 'Swarm', cost: 3000, swarm: true, en: 0.94, d: T_('每 8 秒自动向 70 m 内最多 4 个敌人各发一枚微型导弹(24 伤害)· 能量 −6%'), de: 'every 8 s fires a micro-missile (24 dmg) at each of up to 4 enemies within 70 m · EN −6%' },
     aegis: { name: T_('神盾背包'), e: 'Aegis', cost: 3200, aegis: 220, en: 0.9, d: T_('220 点护盾先于装甲受伤 · 6 秒未受伤后每秒回 30 · 能量 −10%'), de: '220-point shield takes hits before armour · regenerates 30/s after 6 s unhurt · EN −10%' },
+    valor: { name: T_('双剑背包'), e: 'Twin hilts', cost: 2400, boost: 1.05, qb: 0.92, en: 0.96, d: T_('推进 +5% · 急闪耗能 −8% · 能量 −4%'), de: 'boost +5% · quick boost −8% EN · EN −4%' },
+    trooper: { name: T_('罐式背包'), e: 'Canister', cost: 1500, en: 1.1, boost: 0.98, d: T_('能量 +10% · 推进 −2%'), de: 'EN +10% · boost −2%' },
+    iron: { name: T_('火箭筒背包'), e: 'Rocket drums', cost: 2600, boost: 1.08, lift: 1.2, en: 0.92, d: T_('推进 +8% · 悬停爬升 +20% · 能量 −8%'), de: 'boost +8% · hover climb +20% · EN −8%' },
   },
 };
 // named builds for the garage / enemies (slot -> id; missing slots = std)
@@ -114,6 +133,9 @@ export const BUILDS = {
   hopper: { name: T_('跳蚤型'), en: 'Hopper', parts: { head: 'crest', core: 'sleek', arms: 'stab', legs: 'spring', pack: 'jumpjet' } },
   berserk: { name: T_('狂战型'), en: 'Berserker', parts: { head: 'mono', core: 'reactive', arms: 'fist', legs: 'anchor', pack: 'sprint' } },
   command: { name: T_('指挥型'), en: 'Command', parts: { head: 'thermal', core: 'reactor', arms: 'coil', legs: 'heavy', pack: 'swarm' } },
+  valor: { name: T_('先驱型'), en: 'Vanguard Hero', palette: 'azure', parts: { head: 'valor', core: 'valor', arms: 'valor', legs: 'valor', pack: 'valor' } },
+  trooper: { name: T_('列兵型'), en: 'Line Trooper', palette: 'dune', parts: { head: 'trooper', core: 'trooper', arms: 'trooper', legs: 'trooper', pack: 'trooper' } },
+  iron: { name: T_('铁巨人型'), en: 'Iron Giant', palette: 'ironclad', parts: { head: 'iron', core: 'iron', arms: 'iron', legs: 'iron', pack: 'iron' } },
 };
 // camouflage over the primary armour (kit.js CAMO_FRAG); the tones come from the palette, so each paint gets its own
 export const PATTERNS = {
@@ -210,7 +232,7 @@ export class Mech {
     F0.hunt = PS.hunt; F0.reclaim = PS.reclaim; F0.rate = PS.rate; F0.djump = PS.djump; F0.drone = PS.drone;
     F0.thermal = PS.thermal; F0.reactive = PS.reactive; F0.adm = PS.adm; F0.anchor = PS.anchor; F0.swarm = PS.swarm;
     this.stanceT = 0; this.stanceK = 0; this.stance = false; this.djUsed = false;
-    this.legKind = KIT['P_legs_' + this.parts.legs] ? this.parts.legs : 'std';
+    this.legKind = KIT['P_legs_' + this.parts.legs] && !/^(valor|trooper|iron)$/.test(this.parts.legs) ? this.parts.legs : 'std';   // the classic sets walk like the standard legs
     this.scale = (opts.scale || 1) * this.frame.scale;
     this.isBoss = !!opts.isBoss;
     this.root = new THREE.Group(); scene.add(this.root);
