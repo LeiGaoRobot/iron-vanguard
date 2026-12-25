@@ -27,7 +27,7 @@ One command, no dependencies beyond Node 22+ and an installed Chrome or Edge: it
 |---|---|
 | `boot` | the page does not reach the title, a request fails, or anything is logged as an error while loading |
 | `ui` | an exception or `console.error` while clicking through every screen with the real buttons (hangar, medals, career, codex, settings, help, contracts, expedition, pause, both result pages, custom battle, draft), in zh and en; also checks that the local error log records a planted error |
-| `layout` | at 1280x720: a menu that should not scroll does (title page with every chapter tab and all 77 mission cards selected in turn, pause, result, draft, contracts, custom, help), a clipped mission name, a button that cannot be reached |
+| `layout` | at 1280x720: a menu that should not scroll does (title page with every chapter tab and all 82 mission cards selected in turn, pause, result, draft, contracts, custom, help), a clipped mission name, a button that cannot be reached |
 | `phone` | at 844x390 with touch and a phone user agent: the same no-scroll and reachability checks (the page zooms its cards to fit, see below), a touch control off screen, an error in a 30 s fight |
 | `leak` | a mission flown four times in a row leaves uploaded geometries, textures, scene nodes or heap behind after **each** of the last two runs (12 missions by default, `--leak-all` for all, `--why` prints the source line that created what was left) |
 | `sweep` | every mission for 60 s on the autopilot with rotating weapons, frames and parts (all 36 arm and 40 shoulder weapons are used): an exception in the step, a dropped non-finite hit (`G.nanHits`), a non-finite position, broken stats, any page error |
