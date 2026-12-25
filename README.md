@@ -496,6 +496,13 @@ Own designs in three genre styles. Keep it that way: no franchise names, no embl
 - **Sets** (ids `valor` / `trooper` / `iron`, 5 parts each, prices and effects in `PARTS`): 先驱型 12000 C (agile, melee +15%, quick boost cheaper), 列兵型 8100 C (cheap, sturdy), 铁巨人型 13200 C (melee +35%, overdrive charge, slow)
 - **Paints** `azure` 苍蓝 (also tints `Hazard`), `dune` 沙丘, `ironclad` 黑铁, free. `BUILDS[k].palette`: these presets put their paint on when equipped; the older presets leave your paint alone
 
+**Three more sets (2026-12-26, same builder file, ids `marrow` / `hauler` / `tern`).** The remaining genre styles, each kept away from the best-known design of its kind:
+
+- `marrow` 猎骨型, 12200 C, paint `bonewhite` 骨白: lean creature with a long skull, open rib cage round a glowing heart, claws and talons. Not purple / green and no tall shoulder pylons. Melee +22%, fast, thin armour
+- `hauler` 重卡型, 10600 C, paint `roadwork` 工程橙: long-nose truck with a radiator and round lamps for a chest, tyres for shoulders, exhaust stacks. Not red / blue, no windows on the chest and no ear antennae. Sturdy, faster on its wheels, low jump
+- `tern` 飞隼型, 12600 C, paint `cloudgrey` 云灰: jet with its nose folded over the chest, swing wings on `M_Wing`, pointed skid feet (not split-nozzle feet). Boost and hover, thinnest armour
+- The marrow arms move `W_HandL/R` on top of the forearm like the iron arms; all three cores move `W_BackL/R` outwards. Their legs also walk as `std`
+
 ## Campaign, settings and English (2026-12-08)
 
 - **Campaign** (`site/campaign.js`): the missions are grouped into seven chapters plus Special Ops (`CHAPTERS`: id, name / en, `need` = campaign wins to open it, an intro line, mission keys). A chapter opens once you have that many campaign wins in total (any difficulty); Special Ops (daily, endless, gauntlet) are always open except the gauntlet, which needs 12 wins (`MNEED`). `MINFO` gives every mission a type tag (`TAGS`: hunt, defend, escort, control, objective, timed, boss, survival), a two-line briefing in both languages (`b` / `be`) and the English rules text (`de`). The title screen shows chapter tabs, a type filter, the chapter intro, the mission cards (a NEXT badge on the first unbeaten one, difficulty pips for what you have beaten) and a briefing under them. Clicking a locked card shows what it needs and greys out SORTIE; the menu buttons, pad A and the result screen go through `uiSortie()`, which refuses a locked mission, while `__iv.start()` and the WeChat build call `sortie()` directly (WeChat keeps its own unlock order). Settings → Accessibility → "Unlock all missions" (`cfg.unlockAll`) skips the gates. A new mission needs an entry in a chapter's `ms` list and in `MINFO`

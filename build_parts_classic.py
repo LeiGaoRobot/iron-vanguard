@@ -1,7 +1,10 @@
-"""Three classic-silhouette part sets (own designs, no franchise names or markings):
+"""Six classic-silhouette part sets (own designs, no franchise names or markings):
   valor   white hero mech: swept twin crest, two eyes, layered white / navy armour, twin saber hilts on the pack
   trooper mono-eye line mech: round brimmed helm, eye on a rail, face hoses, one spiked shoulder + one slab shield
   iron    super-robot giant: barrel body, red furnace louvres on the chest, drum forearms with big fists
+  marrow  lean creature: long skull, rib cage round a glowing heart, claws (bone / deep teal; no tall shoulder pylons)
+  hauler  truck: radiator chest, tyre shoulders, exhaust stacks (orange / cream; no windows on the chest)
+  tern    swing-wing jet: nose folded over the chest, wings folded down the back, skid feet
 
 Run (preview only, nothing under site/ is touched):
   blender -b -P build_parts_classic.py -- --pv <dir>
@@ -395,10 +398,322 @@ def iron():
         ph(K, "packiron", f"M_Wing{side_name(s)}")
         plate(mir([(0.0, -0.4), (0.42, -0.62), (0.42, -0.2), (0.0, 0.3)], s), 0.07, M["Accent"], g, (s * 0.76, -0.28, 0.0), bevel=0.015)
 
+# ================================================================= MARROW (lean creature: rib cage, long skull, claws)
+def spike(a, b, r, m, parent, tip=0.008, verts=10):
+    a, b = Vector(a), Vector(b); d = b - a
+    return cyl(tuple((a + b) / 2), r, d.length, m, parent, rot=tuple(d.to_track_quat("Z", "Y").to_euler()), r2=tip, verts=verts)
+def marrow():
+    # ---- head: a long skull that juts forward, two eyes a side in a slanted row, hanging jaw, low swept ridge
+    K = kit("P_head_marrow"); g = pt(K, "headmarrow", "M_Head")
+    rod((0, -0.16, 0.0), (0, 0.06, 0.24), 0.13, M["Joint"], g, verts=12)
+    frus((0, 0.02, 0.36), (0.46, 0.62), (0.3, 0.5), 0.34, M["Armor"], g, off=(0, -0.06), bevel=0.05)
+    frus((0, 0.52, 0.29), (0.42, 0.32), (0.17, 0.14), 0.66, M["Armor"], g, rot=(R(-99), 0, 0), bevel=0.035)      # muzzle
+    frus((0, 0.4, 0.1), (0.3, 0.1), (0.14, 0.07), 0.72, M["Armor2"], g, rot=(R(-106), 0, 0), bevel=0.02)          # jaw
+    plate([(-0.62, 0.24), (-0.1, 0.0), (0.72, -0.06), (0.3, 0.1), (-0.2, 0.22)], 0.07, M["Accent"], g, (0, 0.06, 0.44), plane="yz", bevel=0.01)
+    for s in (-1, 1):
+        for k, (y, z, r) in enumerate(((0.34, 0.37, 0.058), (0.17, 0.42, 0.045))):
+            ball((s * (0.17 + k * 0.03), y, z), r + 0.022, M["Black"], g, sub=2); ball((s * (0.195 + k * 0.032), y + 0.022, z + 0.005), r, M["Visor"], g, sub=2)
+        for i in range(4): spike((s * (0.125 - i * 0.017), 0.5 + i * 0.1, 0.2), (s * (0.12 - i * 0.017), 0.51 + i * 0.1, 0.1), 0.025, M["Armor"], g, verts=6)
+        plate([(-0.5, 0.06), (0.1, -0.12), (0.22, 0.04), (-0.05, 0.16)], 0.05, M["Armor2"], g, (s * 0.25, 0, 0.32), (0, s * R(-10), 0), plane="yz", bevel=0.01)
+    # ---- core: exposed spine for a waist, four pairs of ribs round a glowing heart, hunched back shell
+    K = kit("P_core_marrow"); g = pt(K, "coremarrow", "M_Torso")
+    for side, s in SIDES: pv(K, "coremarrow", f"W_Back{side}", (s * 0.84, -0.7, 1.62))
+    cyl((0, 0, 0.0), 0.28, 0.2, M["Joint"], g, verts=16)
+    for i in range(4):
+        cyl((0, -0.08, 0.14 + i * 0.13), 0.21 - i * 0.008, 0.09, M["Armor"], g, verts=8, smooth=False)
+        spike((0, -0.24, 0.16 + i * 0.13), (0, -0.46, 0.1 + i * 0.13), 0.06, M["Armor"], g, verts=6)
+    for s in (-1, 1): cable([(s * 0.14, 0.1, 0.05), (s * 0.25, 0.16, 0.34), (s * 0.2, 0.14, 0.66)], 0.055, M["Frame"], g)
+    frus((0, -0.06, 1.06), (0.62, 0.5), (1.1, 0.6), 0.86, M["Frame"], g, bevel=0.08)
+    ball((0, 0.3, 0.98), 0.23, M["Visor"], g, scale=(1, 0.7, 1.2)); torus((0, 0.33, 0.98), 0.27, 0.035, M["Joint"], g, rot=ALONG_Y)
+    for i in range(4):
+        z = 0.7 + i * 0.215; w = 0.52 + i * 0.12
+        for s in (-1, 1):
+            cable([(s * 0.12, -0.34, z + 0.16), (s * w * 0.86, -0.22, z + 0.15), (s * w, 0.16, z + 0.06), (s * w * 0.68, 0.48, z - 0.03), (s * 0.15, 0.56, z - 0.08)], 0.066, M["Armor"], g)
+    frus((0, 0.55, 1.4), (0.12, 0.1), (0.4, 0.14), 0.26, M["Armor2"], g, bevel=0.03)                             # breastbone
+    frus((0, -0.36, 1.32), (1.08, 0.36), (0.72, 0.46), 0.72, M["Armor2"], g, off=(0, 0.1), bevel=0.1)              # hunch
+    for s in (-1, 1): plate(mir([(0.04, -0.3), (0.5, -0.12), (0.62, 0.16), (0.3, 0.3), (0.04, 0.26)], s), 0.1, M["Armor"], g, (0, -0.5, 1.4), (R(14), 0, 0), bevel=0.025)
+    for s in (-1, 1): rod((s * 0.3, 0.04, 1.42), (s * 0.94, 0, 1.34), 0.15, M["Frame"], g, verts=12)                # collar bones
+    cyl((0, 0.08, 1.56), 0.22, 0.14, M["Joint"], g, verts=14)
+    # ---- arms: beetle-shell shoulders that droop outwards, thin upper arm, long forearm, three claws and a thumb
+    K = kit("P_arms_marrow")
+    for side, s in SIDES:
+        pv(K, "armsmarrow", f"W_Hand{side}", (0, 0.62, 0.4))         # guns ride on top so the claws stay clear
+        sh = pt(K, "armsmarrow", f"M_Shoulder{side}")
+        ball((0, 0, 0), 0.27, M["Joint"], sh)
+        for i, (x, z, a, w, d) in enumerate(((0.12, 0.3, 14, 0.5, 0.86), (0.4, 0.17, 40, 0.46, 0.78), (0.58, -0.08, 66, 0.42, 0.62))):
+            frus((s * x, 0, z), (w, d), (w * 0.8, d * 0.76), 0.13, M["Armor2" if i == 1 else "Armor"], sh, rot=(0, s * R(a), 0), bevel=0.035)
+        spike((s * 0.66, -0.12, -0.12), (s * 0.84, -0.3, -0.66), 0.1, M["Accent"], sh, verts=8)
+        ar = pt(K, "armsmarrow", f"M_Arm{side}")
+        cyl((0, 0, -0.42), 0.1, 0.76, M["Frame"], ar)
+        frus((0, 0.05, -0.4), (0.22, 0.24), (0.3, 0.34), 0.56, M["Armor"], ar, bevel=0.05)
+        cable([(s * 0.1, -0.14, -0.1), (s * 0.18, -0.24, -0.42), (s * 0.08, -0.14, -0.76)], 0.045, M["Joint"], ar)
+        fo = pt(K, "armsmarrow", f"M_Fore{side}")
+        ball((0, 0, 0), 0.19, M["Joint"], fo)
+        cyl((0, 0.56, -0.05), 0.1, 1.1, M["Frame"], fo, rot=ALONG_Y)
+        frus((0, 0.62, -0.05), (0.34, 0.36), (0.22, 0.24), 0.94, M["Armor"], fo, rot=ALONG_Y, bevel=0.05)
+        spike((0, -0.02, 0.0), (0, -0.52, 0.14), 0.11, M["Armor"], fo, verts=8)                                    # elbow spur
+        plate([(0.12, 0.0), (0.98, -0.02), (1.1, 0.06), (0.5, 0.2), (0.1, 0.14)], 0.05, M["Accent"], fo, (s * 0.19, 0, -0.06), (0, s * R(24), 0), plane="yz", bevel=0.01)
+        box((0, 1.18, -0.06), (0.32, 0.2, 0.16), M["Joint"], fo, bevel=0.03)
+        for k in (-1, 0, 1):
+            m = Vector((k * 0.14, 1.52, 0.04)); rod((k * 0.105, 1.24, -0.04), tuple(m), 0.048, M["Frame"], fo, verts=8); ball(tuple(m), 0.06, M["Joint"], fo)
+            spike(tuple(m), (k * 0.16, 1.82, -0.22), 0.058, M["Armor"], fo, verts=8)
+        m = Vector((-s * 0.24, 1.32, -0.18)); rod((-s * 0.1, 1.16, -0.12), tuple(m), 0.05, M["Frame"], fo, verts=8); spike(tuple(m), (-s * 0.16, 1.58, -0.32), 0.055, M["Armor"], fo, verts=8)
+    # ---- legs: pelvis bones, blade shins with a heel spur, splayed three-toed feet
+    K = kit("P_legs_marrow"); h = pt(K, "legsmarrow", "M_Hips")
+    frus((0, 0, 0.02), (0.5, 0.42), (0.82, 0.56), 0.42, M["Frame"], h, bevel=0.06)
+    cyl((0, 0, -0.08), 0.16, 1.32, M["Joint"], h, rot=ACROSS)
+    frus((0, 0.3, -0.2), (0.1, 0.1), (0.3, 0.2), 0.56, M["Armor2"], h, bevel=0.03)
+    for s in (-1, 1):
+        plate(mir([(0.1, 0.24), (0.56, 0.36), (0.7, 0.1), (0.52, -0.34), (0.34, -0.08)], s), 0.1, M["Armor"], h, (0, 0.34, 0.02), (R(10), 0, s * R(-14)), bevel=0.025)
+        plate([(-0.34, 0.22), (0.24, 0.26), (0.1, -0.3), (-0.2, -0.56)], 0.08, M["Armor2"], h, (s * 0.74, -0.02, -0.02), (0, s * R(-12), 0), plane="yz", bevel=0.02)
+    for i in range(3): spike((0, -0.22 - i * 0.1, -0.02 - i * 0.12), (0, -0.52 - i * 0.12, -0.22 - i * 0.16), 0.11 - i * 0.02, M["Armor"], h, verts=8)   # tail bones
+    for side, s in SIDES:
+        th = pt(K, "legsmarrow", f"M_Thigh{side}")
+        ball((0, 0, 0), 0.23, M["Joint"], th)
+        cyl((0, 0, -0.55), 0.12, 1.1, M["Frame"], th)
+        frus((0, 0.06, -0.5), (0.28, 0.34), (0.42, 0.5), 0.82, M["Armor"], th, bevel=0.07)
+        cable([(0, -0.22, -0.2), (0, -0.32, -0.6), (0, -0.18, -1.0)], 0.07, M["Joint"], th)
+        sh = pt(K, "legsmarrow", f"M_Shin{side}")
+        cyl((0, 0, 0), 0.19, 0.42, M["Joint"], sh, rot=ACROSS)
+        cyl((0, -0.02, -0.6), 0.11, 1.1, M["Frame"], sh)
+        frus((0, 0.06, -0.6), (0.24, 0.3), (0.42, 0.44), 1.0, M["Armor"], sh, off=(0, 0.06), bevel=0.05)
+        plate([(0.2, -0.95), (0.34, -0.3), (0.42, 0.34), (0.16, 0.1), (0.1, -0.7)], 0.1, M["Armor2"], sh, plane="yz", bevel=0.02)    # shin blade, knee point
+        spike((0, -0.14, -0.86), (0, -0.62, -0.5), 0.12, M["Accent"], sh, verts=8)                               # heel spur
+        for z in (-0.24, -0.44): box((0, -0.18, z), (0.2, 0.08, 0.07), M["Joint"], sh, bevel=0.015)
+        bell((0, -0.32, -0.92), 0.13, 0.09, 0.16, sh)
+        ft = pt(K, "legsmarrow", f"M_Foot{side}")
+        ball((0, 0, 0), 0.18, M["Joint"], ft)
+        frus((0, 0.06, -0.16), (0.44, 0.62), (0.28, 0.34), 0.28, M["Armor2"], ft, bevel=0.05)
+        for k in (-1, 0, 1):
+            a = R(k * 24); dx, dy = math.sin(a), math.cos(a)
+            frus((dx * 0.5, 0.12 + dy * 0.42, -0.24), (0.22, 0.6), (0.13, 0.46), 0.18, M["Armor"], ft, rot=(0, 0, -a), bevel=0.03)
+            spike((dx * 0.8, 0.12 + dy * 0.72, -0.23), (dx * 1.1, 0.12 + dy * 1.02, -0.32), 0.075, M["Accent"], ft, verts=8)
+        spike((0, -0.2, -0.22), (0, -0.62, -0.32), 0.1, M["Armor"], ft, verts=8)
+    # ---- pack: a column of vertebrae, two pairs of back-swept bone vanes, nozzles held in ribs
+    K = kit("P_pack_marrow"); g = pt(K, "packmarrow", "M_Pack")
+    frus((0, 0.06, 0.02), (0.6, 0.36), (0.8, 0.4), 0.9, M["Frame"], g, bevel=0.08)
+    for i in range(5):
+        z = 0.48 - i * 0.21; cyl((0, -0.16, z), 0.16, 0.13, M["Armor"], g, verts=8, smooth=False); spike((0, -0.26, z), (0, -0.6 + i * 0.03, z + 0.12), 0.075, M["Accent" if i == 0 else "Armor"], g, verts=8)
+    for idx, s in ((1, -1), (2, 1)):
+        pv(K, "packmarrow", f"T_Back{idx}", (s * 0.34, -0.2, -0.68))
+        bell((s * 0.34, -0.2, -0.5), 0.21, 0.14, 0.28, g)
+        for z in (0.28, 0.02): cable([(s * 0.1, -0.16, z), (s * 0.44, -0.4, z - 0.04), (s * 0.62, -0.24, z - 0.12), (s * 0.5, 0.0, z - 0.14)], 0.05, M["Armor"], g)
+        wg = pt(K, "packmarrow", f"M_Wing{side_name(s)}")
+        for (x, z, l) in ((0.05, 0.1, 1.15), (0.12, -0.16, 0.86)):
+            plate(mir([(x, z), (x + 0.2, z + 0.12), (x + l * 0.75, z - 0.12), (x + l, z - 0.52), (x + l * 0.6, z - 0.26)], s), 0.06, M["Armor"], wg, (0, -0.1 - x, 0), bevel=0.015)
+
+# ================================================================= HAULER (long-nose truck: grille chest, tyre shoulders, exhaust stacks)
+def tyre(loc, r, w, parent, lug=True):
+    """Tyre on a cross axle with a dished cream hub, five nuts on each face."""
+    x, y, z = loc
+    cyl(loc, r, w * 0.72, M["Black"], parent, rot=ACROSS); cyl(loc, r * 0.93, w, M["Black"], parent, rot=ACROSS)
+    if lug:
+        for i in range(12):
+            a = R(i * 30); box((x, y + r * math.cos(a), z + r * math.sin(a)), (w * 0.74, r * 0.16, r * 0.11), M["Black"], parent, rot=(a, 0, 0))
+    cyl(loc, r * 0.56, w * 1.03, M["Armor2"], parent, rot=ACROSS)
+    for k in (-1, 1): cyl((x + k * w * 0.53, y, z), r * 0.2, w * 0.1, M["Joint"], parent, rot=ACROSS, verts=8, smooth=False)
+def lamp(loc, r, parent, m="Visor"):
+    x, y, z = loc
+    cyl((x, y, z), r * 1.22, 0.14, M["Armor2"], parent, rot=ALONG_Y); cyl((x, y + 0.075, z), r, 0.03, M[m], parent, rot=ALONG_Y)
+def hauler():
+    # ---- head: a miniature cab: one wide wrap windscreen, sun visor, roof beacon bar, door mirrors for ears
+    K = kit("P_head_hauler"); g = pt(K, "headhauler", "M_Head")
+    cyl((0, 0, 0.05), 0.22, 0.16, M["Joint"], g)
+    frus((0, 0, 0.18), (0.62, 0.62), (0.66, 0.66), 0.2, M["Armor"], g, bevel=0.03)
+    frus((0, -0.03, 0.36), (0.6, 0.56), (0.54, 0.46), 0.22, M["Black"], g)
+    frus((0, 0.262, 0.36), (0.5, 0.04), (0.44, 0.04), 0.13, M["Visor"], g, rot=(R(12), 0, 0))
+    for s in (-1, 1): frus((s * 0.28, 0.22, 0.36), (0.06, 0.09), (0.06, 0.09), 0.24, M["Armor"], g, rot=(R(10), 0, 0), bevel=0.01)
+    frus((0, -0.05, 0.54), (0.66, 0.62), (0.52, 0.46), 0.17, M["Armor"], g, bevel=0.035)
+    frus((0, 0.32, 0.49), (0.62, 0.22), (0.58, 0.16), 0.045, M["Armor2"], g, rot=(R(-14), 0, 0), bevel=0.01)      # sun visor
+    box((0, -0.02, 0.65), (0.46, 0.13, 0.05), M["Frame"], g)
+    for k in (-1, 0, 1): cyl((k * 0.16, -0.02, 0.7), 0.055, 0.08, M["Furnace"], g, verts=10)                        # beacons
+    box((0, 0.36, 0.14), (0.52, 0.08, 0.1), M["Armor2"], g, bevel=0.02); grille((0, 0.34, 0.225), (0.36, 0.05, 0.06), g, n=3)
+    for s in (-1, 1):
+        rod((s * 0.3, 0.14, 0.44), (s * 0.5, 0.22, 0.42), 0.022, M["Joint"], g, verts=8)
+        box((s * 0.52, 0.2, 0.33), (0.1, 0.05, 0.26), M["Armor2"], g, bevel=0.015)
+    # ---- core: bonnet with an upright slatted radiator, round lamps on the wings, striped bumper at the waist
+    K = kit("P_core_hauler"); g = pt(K, "corehauler", "M_Torso")
+    for side, s in SIDES: pv(K, "corehauler", f"W_Back{side}", (s * 0.98, -0.6, 1.62))
+    cyl((0, 0, 0.0), 0.36, 0.2, M["Joint"], g, verts=16)
+    frus((0, 0, 0.24), (0.86, 0.66), (0.98, 0.72), 0.4, M["Frame"], g, bevel=0.04)
+    for s in (-1, 1): rod((s * 0.36, 0.3, 0.08), (s * 0.44, 0.34, 0.5), 0.055, M["Piston"], g, verts=10)
+    frus((0, -0.06, 1.0), (1.5, 0.86), (1.7, 0.92), 0.9, M["Armor"], g, bevel=0.07)
+    frus((0, 0.44, 1.02), (0.78, 0.5), (0.7, 0.4), 0.86, M["Armor"], g, bevel=0.06)                                  # bonnet
+    frus((0, 0.7, 1.0), (0.68, 0.08), (0.58, 0.08), 0.72, M["Armor2"], g, bevel=0.03)                                 # radiator shell
+    box((0, 0.735, 0.98), (0.5, 0.05, 0.56), M["Black"], g)
+    for i in range(6): box((-0.2 + i * 0.08, 0.76, 0.98), (0.032, 0.04, 0.56), M["Armor2"], g)
+    ball((0, 0.7, 1.42), 0.07, M["Accent"], g, scale=(0.7, 1.6, 0.8))
+    for s in (-1, 1):
+        frus((s * 0.62, 0.42, 0.98), (0.4, 0.3), (0.42, 0.24), 0.42, M["Armor"], g, bevel=0.06)
+        lamp((s * 0.62, 0.58, 1.02), 0.12, g)
+        box((s * 0.62, 0.55, 0.81), (0.2, 0.06, 0.06), M["Furnace"], g, bevel=0.01)
+        grille((s * 0.62, 0.42, 1.32), (0.34, 0.08, 0.14), g, n=3)
+        frus((s * 0.5, -0.05, 1.49), (0.56, 0.74), (0.46, 0.6), 0.12, M["Accent"], g, bevel=0.03)
+    box((0, 0.62, 0.5), (1.36, 0.2, 0.22), M["Armor2"], g, bevel=0.03)                                               # bumper
+    for i in range(-3, 4): plate([(-0.1, -0.075), (-0.02, -0.075), (0.09, 0.075), (0.01, 0.075)], 0.03, M["Black"], g, (i * 0.19, 0.72, 0.5))
+    for s in (-1, 1): rod((s * 0.34, 0.7, 0.36), (s * 0.34, 0.8, 0.4), 0.05, M["Accent"], g, verts=8)                 # tow hooks
+    cyl((0, 0.1, 1.55), 0.27, 0.14, M["Joint"], g, verts=16)
+    # ---- arms: a tyre under a mudguard for a shoulder, square forearm with a ram
+    K = kit("P_arms_hauler")
+    for side, s in SIDES:
+        sh = pt(K, "armshauler", f"M_Shoulder{side}")
+        ball((0, 0, 0), 0.3, M["Joint"], sh)
+        tyre((s * 0.42, 0, 0.04), 0.52, 0.4, sh)
+        for i, a in enumerate((-66, -33, 0, 33, 66)):                                                                 # mudguard
+            r = 0.63; box((s * 0.4, -r * math.sin(R(a)), 0.04 + r * math.cos(R(a))), (0.56, 0.4, 0.07), M["Armor"], sh, rot=(R(a), 0, 0), bevel=0.012)
+        box((s * 0.4, 0.63, 0.2), (0.22, 0.05, 0.09), M["Furnace"], sh)
+        ar = pt(K, "armshauler", f"M_Arm{side}")
+        frus((0, 0, -0.44), (0.4, 0.42), (0.4, 0.42), 0.7, M["Frame"], ar, bevel=0.04)
+        rod((s * 0.24, 0.02, -0.2), (s * 0.24, 0.02, -0.78), 0.055, M["Piston"], ar, verts=10)
+        cyl((0, 0, -0.84), 0.21, 0.52, M["Joint"], ar, rot=ACROSS)
+        fo = pt(K, "armshauler", f"M_Fore{side}")
+        ball((0, 0, 0), 0.22, M["Joint"], fo)
+        frus((0, 0.42, -0.05), (0.52, 0.54), (0.6, 0.6), 0.86, M["Armor"], fo, rot=ALONG_Y, bevel=0.05)
+        box((0, 0.8, -0.05), (0.66, 0.12, 0.66), M["Armor2"], fo, bevel=0.03)
+        box((s * 0.3, 0.38, -0.05), (0.06, 0.46, 0.3), M["Accent"], fo, bevel=0.015)
+        for y in (0.24, 0.38, 0.52): box((s * 0.335, y, -0.05), (0.02, 0.05, 0.22), M["Black"], fo)
+        hand(fo, s, 1.02, 1.16, "Joint")
+    # ---- legs: chrome fuel drum on each thigh, twin road wheels down the outer shin, bumper boots
+    K = kit("P_legs_hauler"); h = pt(K, "legshauler", "M_Hips")
+    box((0, 0, 0.02), (1.06, 0.72, 0.42), M["Frame"], h, bevel=0.04)
+    cyl((0, 0, -0.08), 0.22, 1.42, M["Joint"], h, rot=ACROSS)
+    frus((0, 0.42, -0.1), (0.36, 0.16), (0.46, 0.2), 0.52, M["Armor"], h, bevel=0.04); box((0, 0.52, -0.04), (0.26, 0.03, 0.12), M["Armor2"], h, bevel=0.01)
+    for s in (-1, 1): frus((s * 0.46, 0.4, -0.16), (0.36, 0.1), (0.4, 0.12), 0.46, M["Accent"], h, rot=(R(12), 0, 0), bevel=0.03)
+    for s in (-1, 1): box((s * 0.34, -0.42, -0.3), (0.5, 0.05, 0.64), M["Black"], h, rot=(R(-8), 0, 0), bevel=0.01); box((s * 0.34, -0.47, -0.52), (0.4, 0.03, 0.05), M["Armor2"], h, rot=(R(-8), 0, 0))   # mud flaps
+    for side, s in SIDES:
+        th = pt(K, "legshauler", f"M_Thigh{side}")
+        ball((0, 0, 0), 0.26, M["Joint"], th)
+        frus((0, 0, -0.54), (0.46, 0.5), (0.5, 0.52), 0.88, M["Frame"], th, bevel=0.05)
+        frus((0, 0.27, -0.54), (0.36, 0.1), (0.4, 0.1), 0.62, M["Armor"], th, bevel=0.03)
+        cyl((s * 0.36, 0, -0.52), 0.21, 0.72, M["Armor2"], th)
+        for z in (-0.3, -0.74): torus((s * 0.36, 0, z), 0.21, 0.025, M["Black"], th)
+        sh = pt(K, "legshauler", f"M_Shin{side}")
+        cyl((0, 0, 0), 0.24, 0.56, M["Joint"], sh, rot=ACROSS)
+        frus((0, 0.0, -0.6), (0.72, 0.82), (0.6, 0.62), 1.02, M["Armor"], sh, bevel=0.05)
+        frus((0, 0.38, -0.02), (0.44, 0.16), (0.34, 0.12), 0.38, M["Armor2"], sh, bevel=0.03)
+        grille((0, 0.43, -0.62), (0.36, 0.08, 0.42), sh, n=5)
+        for y, z in ((0.0, -0.36), (0.0, -0.94)): tyre((s * 0.46, y, z), 0.3, 0.22, sh, lug=False)
+        frus((s * 0.4, 0, -0.65), (0.1, 0.94), (0.1, 0.94), 0.07, M["Accent"], sh, bevel=0.01)
+        bell((0, -0.46, -0.9), 0.17, 0.12, 0.2, sh)
+        ft = pt(K, "legshauler", f"M_Foot{side}")
+        ball((0, 0, 0), 0.22, M["Joint"], ft)
+        frus((0, 0.12, -0.14), (0.78, 1.26), (0.62, 0.8), 0.36, M["Armor"], ft, off=(0, -0.1), bevel=0.05)
+        box((0, 0.76, -0.22), (0.84, 0.16, 0.2), M["Armor2"], ft, bevel=0.03)
+        for k in (-1, 1): box((k * 0.26, 0.85, -0.2), (0.14, 0.02, 0.07), M["Furnace"], ft)
+        box((0, 0.1, -0.33), (0.82, 1.36, 0.06), M["Black"], ft)
+    # ---- pack: tool chest, spare wheel, two tall chrome stacks with heat shields
+    K = kit("P_pack_hauler"); g = pt(K, "packhauler", "M_Pack")
+    frus((0, 0.02, 0.0), (1.08, 0.48), (1.0, 0.44), 0.94, M["Armor"], g, bevel=0.05)
+    cyl((0, -0.3, 0.02), 0.36, 0.2, M["Black"], g, rot=ALONG_Y); cyl((0, -0.3, 0.02), 0.2, 0.23, M["Armor2"], g, rot=ALONG_Y); cyl((0, -0.42, 0.02), 0.07, 0.06, M["Joint"], g, rot=ALONG_Y, verts=8, smooth=False)
+    for idx, s in ((1, -1), (2, 1)):
+        pv(K, "packhauler", f"T_Back{idx}", (s * 0.4, -0.24, -0.78))
+        bell((s * 0.4, -0.22, -0.58), 0.24, 0.17, 0.3, g)
+        x = s * 0.44
+        cyl((x, -0.3, 0.72), 0.075, 1.3, M["Armor2"], g); cyl((x, -0.3, 0.62), 0.12, 0.62, M["Joint"], g)
+        for z in (0.36, 0.5, 0.64, 0.78, 0.9): box((x, -0.41, z), (0.1, 0.03, 0.05), M["Black"], g)
+        rod((x, -0.3, 1.33), (x, -0.42, 1.5), 0.075, M["Armor2"], g, verts=12); rod((x, -0.415, 1.49), (x, -0.424, 1.503), 0.055, M["Black"], g, verts=12)
+        rod((x, -0.3, 0.1), (s * 0.3, -0.12, -0.2), 0.08, M["Joint"], g, verts=10)
+        ph(K, "packhauler", f"M_Wing{side_name(s)}")
+
+# ================================================================= TERN (swing-wing jet folded into a mech)
+def tern():
+    # ---- head: slim wedge with a wrap-round canopy visor and one tall fin set off-centre
+    K = kit("P_head_tern"); g = pt(K, "headtern", "M_Head")
+    cyl((0, 0, 0.06), 0.16, 0.18, M["Joint"], g)
+    frus((0, 0.0, 0.2), (0.36, 0.5), (0.48, 0.66), 0.2, M["Armor2"], g, off=(0, 0.02), bevel=0.03)
+    frus((0, 0.36, 0.14), (0.1, 0.08), (0.24, 0.16), 0.2, M["Armor"], g, bevel=0.02)                                 # chin wedge
+    ball((0, 0.02, 0.33), 0.27, M["Black"], g, scale=(0.94, 1.32, 0.5))
+    ball((0, 0.05, 0.33), 0.27, M["Visor"], g, scale=(0.9, 1.32, 0.3))
+    frus((0, -0.08, 0.46), (0.46, 0.76), (0.2, 0.42), 0.2, M["Armor"], g, off=(0, -0.1), bevel=0.04)
+    plate([(-0.5, 0.0), (0.18, 0.0), (-0.1, 0.12), (-0.62, 0.62), (-0.78, 0.62)], 0.045, M["Armor"], g, (0.12, -0.05, 0.5), (0, R(8), 0), plane="yz", bevel=0.01)
+    plate([(-0.44, 0.38), (-0.4, 0.42), (-0.62, 0.62), (-0.78, 0.62)], 0.055, M["Accent"], g, (0.12, -0.05, 0.5), (0, R(8), 0), plane="yz")
+    for s in (-1, 1): plate([(-0.42, -0.02), (0.16, -0.08), (0.24, 0.02), (-0.4, 0.16)], 0.06, M["Armor"], g, (s * 0.27, 0, 0.3), (0, s * R(-8), 0), plane="yz", bevel=0.012)
+    # ---- core: the fighter's nose folded down over the chest, canopy facing forward, air intakes for collar bones
+    K = kit("P_core_tern"); g = pt(K, "coretern", "M_Torso")
+    for side, s in SIDES: pv(K, "coretern", f"W_Back{side}", (s * 0.9, -0.62, 1.62))
+    cyl((0, 0, 0.0), 0.28, 0.2, M["Joint"], g, verts=16)
+    frus((0, -0.04, 0.3), (0.54, 0.44), (0.78, 0.56), 0.56, M["Frame"], g, bevel=0.05)
+    frus((0, -0.08, 1.04), (0.9, 0.6), (1.56, 0.78), 0.9, M["Armor2"], g, bevel=0.07)
+    tilt = R(-9)                                                                                                       # nose points down and slightly out
+    frus((0, 0.5, 0.92), (0.26, 0.18), (0.78, 0.5), 1.06, M["Armor"], g, rot=(tilt, 0, 0), bevel=0.06)
+    spike((0, 0.59, 0.42), (0, 0.7, 0.06), 0.14, M["Accent"], g, tip=0.02, verts=12)
+    ball((0, 0.68, 1.1), 0.3, M["Frame"], g, scale=(0.86, 0.56, 1.16)).rotation_euler = (tilt, 0, 0)
+    ball((0, 0.705, 1.1), 0.29, M["Visor"], g, scale=(0.78, 0.56, 1.09)).rotation_euler = (tilt, 0, 0)
+    box((0, 0.86, 1.1), (0.46, 0.05, 0.03), M["Frame"], g, rot=(tilt, 0, 0))
+    for s in (-1, 1):
+        frus((s * 0.52, 0.2, 1.2), (0.34, 0.6), (0.5, 0.86), 0.62, M["Armor"], g, off=(s * 0.06, 0.06), bevel=0.05)       # intake trunk
+        box((s * 0.57, 0.65, 1.36), (0.38, 0.05, 0.22), M["Black"], g, rot=(R(-6), 0, 0))
+        frus((s * 0.57, 0.66, 1.5), (0.46, 0.16), (0.46, 0.1), 0.05, M["Accent"], g, bevel=0.01)
+        plate(mir([(0.24, -0.34), (0.42, -0.4), (0.66, 0.1), (0.36, 0.14)], s), 0.08, M["Armor"], g, (0, 0.38, 0.94), (R(-12), 0, s * R(-20)), bevel=0.015)
+    box((0, -0.1, 1.5), (0.8, 0.6, 0.1), M["Frame"], g, bevel=0.03)
+    cyl((0, 0.1, 1.58), 0.2, 0.14, M["Joint"], g, verts=14)
+    # ---- arms: flat glove-vane shoulders, thin forearm with a wing-tip pod
+    K = kit("P_arms_tern")
+    for side, s in SIDES:
+        sh = pt(K, "armstern", f"M_Shoulder{side}")
+        ball((0, 0, 0), 0.26, M["Joint"], sh)
+        frus((s * 0.22, 0, 0.1), (0.46, 0.66), (0.4, 0.54), 0.46, M["Armor2"], sh, bevel=0.05)
+        frus((s * 0.3, 0, 0.36), (0.62, 0.92), (0.4, 0.6), 0.16, M["Armor"], sh, rot=(0, s * R(20), 0), bevel=0.04)
+        plate([(-0.62, -0.02), (0.36, -0.02), (0.5, 0.06), (-0.1, 0.3), (-0.72, 0.36)], 0.06, M["Armor2"], sh, (s * 0.5, 0, 0.34), (0, s * R(34), 0), plane="yz", bevel=0.012)
+        plate([(-0.44, -0.3), (0.3, -0.3), (0.5, 0.24), (-0.5, 0.24)], 0.07, M["Armor"], sh, (s * 0.52, 0, 0.08), (0, s * R(12), 0), plane="yz", bevel=0.02)
+        box((s * 0.58, 0.0, -0.13), (0.09, 0.62, 0.07), M["Accent"], sh, rot=(0, s * R(12), 0))
+        ar = pt(K, "armstern", f"M_Arm{side}")
+        cyl((0, 0, -0.4), 0.13, 0.8, M["Frame"], ar)
+        frus((0, 0, -0.44), (0.3, 0.36), (0.38, 0.44), 0.5, M["Armor"], ar, bevel=0.045)
+        cyl((0, 0, -0.84), 0.17, 0.4, M["Joint"], ar, rot=ACROSS)
+        fo = pt(K, "armstern", f"M_Fore{side}")
+        ball((0, 0, 0), 0.18, M["Joint"], fo)
+        frus((0, 0.4, -0.05), (0.42, 0.46), (0.3, 0.32), 0.86, M["Armor"], fo, rot=ALONG_Y, bevel=0.05)
+        cyl((s * 0.29, 0.34, -0.03), 0.095, 0.8, M["Armor2"], fo, rot=ALONG_Y); spike((s * 0.29, 0.74, -0.03), (s * 0.29, 1.02, -0.03), 0.095, M["Accent"], fo, verts=12)
+        plate([(-0.42, 0.0), (0.2, 0.0), (-0.1, 0.24), (-0.46, 0.3)], 0.04, M["Armor"], fo, (s * 0.29, 0, 0.05), plane="yz", bevel=0.008)
+        hand(fo, s, 0.98, 0.94)
+    # ---- legs: slim, engine nacelle shins with a side strake, long pointed skid feet
+    K = kit("P_legs_tern"); h = pt(K, "legstern", "M_Hips")
+    frus((0, 0, 0.02), (0.7, 0.52), (0.9, 0.62), 0.44, M["Frame"], h, bevel=0.05)
+    cyl((0, 0, -0.08), 0.18, 1.32, M["Joint"], h, rot=ACROSS)
+    plate([(-0.2, 0.28), (0.2, 0.28), (0.13, -0.24), (0.0, -0.46), (-0.13, -0.24)], 0.14, M["Armor"], h, (0, 0.36, -0.04), (R(8), 0, 0), bevel=0.02)
+    for s in (-1, 1):
+        plate([(-0.5, 0.2), (0.34, 0.24), (0.46, 0.06), (-0.12, -0.36), (-0.6, -0.42)], 0.08, M["Armor"], h, (s * 0.74, -0.04, -0.04), (0, s * R(-12), 0), plane="yz", bevel=0.02)
+        plate([(-0.44, -0.3), (-0.12, -0.24), (-0.12, -0.36), (-0.6, -0.42)], 0.1, M["Accent"], h, (s * 0.74, -0.04, -0.04), (0, s * R(-12), 0), plane="yz")
+    for side, s in SIDES:
+        th = pt(K, "legstern", f"M_Thigh{side}")
+        ball((0, 0, 0), 0.23, M["Joint"], th)
+        cyl((0, 0, -0.55), 0.14, 1.04, M["Frame"], th)
+        frus((0, 0.02, -0.5), (0.36, 0.44), (0.48, 0.56), 0.82, M["Armor"], th, bevel=0.06)
+        box((s * 0.23, 0.02, -0.52), (0.04, 0.3, 0.5), M["Armor2"], th, bevel=0.01)
+        sh = pt(K, "legstern", f"M_Shin{side}")
+        cyl((0, 0, 0), 0.19, 0.46, M["Joint"], sh, rot=ACROSS)
+        frus((0, 0.0, -0.58), (0.5, 0.66), (0.44, 0.5), 1.0, M["Armor"], sh, bevel=0.09)
+        plate([(-0.14, -0.3), (0.0, -0.5), (0.14, -0.3), (0.17, 0.14), (0.0, 0.34), (-0.17, 0.14)], 0.12, M["Armor2"], sh, (0, 0.28, 0.0), (R(-5), 0, 0), bevel=0.02)
+        frus((0, 0.31, -0.74), (0.3, 0.06), (0.22, 0.06), 0.38, M["Accent"], sh, rot=(R(-4), 0, 0), bevel=0.01)
+        cyl((0, -0.32, -0.62), 0.2, 0.84, M["Armor2"], sh); bell((0, -0.32, -1.04), 0.22, 0.16, 0.24, sh)               # nacelle
+        plate([(-0.5, -0.36), (0.12, -0.42), (0.2, 0.1), (-0.02, 0.3)], 0.05, M["Armor"], sh, (s * 0.3, -0.06, -0.5), (0, s * R(-14), 0), plane="yz", bevel=0.012)
+        ft = pt(K, "legstern", f"M_Foot{side}")
+        ball((0, 0, 0), 0.18, M["Joint"], ft)
+        frus((0, 0.02, -0.1), (0.42, 0.52), (0.36, 0.38), 0.3, M["Armor2"], ft, bevel=0.04)
+        plate([(-0.24, -0.46), (0.24, -0.46), (0.28, 0.2), (0.09, 1.02), (-0.09, 1.02), (-0.28, 0.2)], 0.14, M["Armor"], ft, (0, 0, -0.27), bevel=0.03).rotation_euler = (R(-90) + math.pi, 0, 0)
+        frus((0, 0.4, -0.16), (0.32, 0.8), (0.12, 0.3), 0.18, M["Armor"], ft, off=(0, -0.2), bevel=0.03)
+        frus((0, 0.88, -0.25), (0.22, 0.32), (0.14, 0.24), 0.12, M["Accent"], ft, bevel=0.02)
+    # ---- pack: flat tail boom, twin canted fins, big swing wings folded down the back
+    K = kit("P_pack_tern"); g = pt(K, "packtern", "M_Pack")
+    frus((0, 0, 0.0), (0.74, 0.34), (1.0, 0.42), 1.0, M["Armor2"], g, bevel=0.06)
+    frus((0, -0.22, 0.04), (0.24, 0.14), (0.4, 0.16), 1.1, M["Armor"], g, bevel=0.04)
+    for idx, s in ((1, -1), (2, 1)):
+        pv(K, "packtern", f"T_Back{idx}", (s * 0.32, -0.2, -0.88))
+        cyl((s * 0.32, -0.16, -0.28), 0.2, 0.7, M["Armor"], g); bell((s * 0.32, -0.18, -0.68), 0.23, 0.17, 0.3, g)
+        plate([(0.06, 0.0), (-0.44, 0.0), (-0.92, 0.72), (-0.62, 0.78)], 0.05, M["Armor"], g, (s * 0.34, -0.1, 0.42), (0, s * R(24), 0), plane="yz", bevel=0.01)   # canted fin
+        plate([(-0.5, 0.58), (-0.83, 0.58), (-0.92, 0.72), (-0.62, 0.78)], 0.06, M["Accent"], g, (s * 0.34, -0.1, 0.42), (0, s * R(24), 0), plane="yz")
+        wg = pt(K, "packtern", f"M_Wing{side_name(s)}")
+        cyl((s * 0.1, -0.12, 0.0), 0.17, 0.12, M["Joint"], wg, rot=ALONG_Y)
+        plate(mir([(0.0, 0.2), (0.42, 0.2), (1.78, -0.62), (1.86, -0.94), (1.6, -0.98), (0.06, -0.4)], s), 0.07, M["Armor"], wg, (0, -0.16, 0), bevel=0.015)
+        plate(mir([(0.42, 0.2), (0.52, 0.17), (1.86, -0.62), (1.78, -0.62)], s), 0.09, M["Armor2"], wg, (0, -0.16, 0))
+        plate(mir([(0.02, 0.1), (0.4, 0.08), (0.78, -0.2), (0.6, -0.54), (0.06, -0.34)], s), 0.1, M["Armor2"], wg, (0, -0.16, 0), bevel=0.012)
+        plate(mir([(1.5, -0.45), (1.78, -0.62), (1.86, -0.94), (1.6, -0.98), (1.36, -0.88)], s), 0.085, M["Accent"], wg, (0, -0.16, 0))
+
 def build_classic():
     global ball, cyl, torus
     n0 = len(KIT); ball, cyl, torus = lo_ball, lo_cyl, lo_torus
-    valor(); trooper(); iron()
+    valor(); trooper(); iron(); marrow(); hauler(); tern()
     ball, cyl, torus = _ball, _cyl, _torus
     for K in KIT[n0:]: merge_groups(K)
 # <<< BUILDERS
@@ -412,6 +727,9 @@ PAINT = {
     "valor": dict(Armor="#eceae4", Armor2="#27416e", Accent="#c8372c", Hazard="#e8b32a", Visor=("#8ff5e0", "#30f0c8")),
     "trooper": dict(Armor="#b08a52", Armor2="#4a4640", Accent="#2f7f8a", Visor=("#ffb060", "#ff7a10")),
     "iron": dict(Armor="#23252c", Armor2="#8d949e", Accent="#b8201c", Visor=("#ffe070", "#ffc010")),
+    "marrow": dict(Armor="#d9d0b8", Armor2="#1f4448", Accent="#8c2f3c", Visor=("#ffd27a", "#ff9a20")),
+    "hauler": dict(Armor="#d0702a", Armor2="#e6decb", Accent="#24584c", Visor=("#fff0c0", "#ffd870")),
+    "tern": dict(Armor="#b9c4cd", Armor2="#38444f", Accent="#b4d13a", Visor=("#ffc45a", "#ff9a18")),
 }
 def paint(o, tag, cache):
     if o.type != "MESH": return
@@ -433,7 +751,7 @@ def dup(o, parent, tag):
     for ch in o.children: dup(ch, c, tag)
     return c
 ONLY = argv[argv.index("--only") + 1] if "--only" in argv else None
-TAGS = [ONLY] if ONLY else ["valor", "trooper", "iron"]
+TAGS = [ONLY] if ONLY else ["valor", "trooper", "iron", "marrow", "hauler", "tern"]
 roots = {}; cache = {}
 for n, tag in enumerate(TAGS):
     root = dup(MECH, None, tag); roots[tag] = root; root.location = (n * 5.4, 0, 0)

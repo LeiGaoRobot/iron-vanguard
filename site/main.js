@@ -6599,7 +6599,7 @@ lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name,
 (async () => {
   try {
     await loadKit('./assets/kit.glb?v=81');
-    const kit = await loadParts('./assets/parts.glb?v=7');
+    const kit = await loadParts('./assets/parts.glb?v=8');
     for (const k in kit) if (kit[k] && kit[k].traverse) kit[k].traverse((o) => { if (o.geometry) kitGeo.add(o.geometry); });
     ensureArena();
     makePlayer();

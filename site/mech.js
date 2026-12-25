@@ -15,6 +15,9 @@ export const PALETTES = {
   azure: { name: T_('苍蓝'), en: 'Azure', Armor: '#eceae4', Armor2: '#27416e', Accent: '#c8372c', Hazard: '#e8b32a', Visor: '#8ff5e0', VisorEmit: '#30f0c8' },
   dune: { name: T_('沙丘'), en: 'Dune', Armor: '#b08a52', Armor2: '#4a4640', Accent: '#2f7f8a', Visor: '#ffb060', VisorEmit: '#ff7a10' },
   ironclad: { name: T_('黑铁'), en: 'Black Iron', Armor: '#23252c', Armor2: '#8d949e', Accent: '#b8201c', Visor: '#ffe070', VisorEmit: '#ffc010' },
+  bonewhite: { name: T_('骨白'), en: 'Bone', Armor: '#d9d0b8', Armor2: '#1f4448', Accent: '#8c2f3c', Visor: '#ffd27a', VisorEmit: '#ff9a20' },
+  roadwork: { name: T_('工程橙'), en: 'Roadwork', Armor: '#d0702a', Armor2: '#e6decb', Accent: '#24584c', Visor: '#fff0c0', VisorEmit: '#ffd870' },
+  cloudgrey: { name: T_('云灰'), en: 'Cloud Grey', Armor: '#b9c4cd', Armor2: '#38444f', Accent: '#b4d13a', Visor: '#ffc45a', VisorEmit: '#ff9a18' },
   phantom: { name: T_('幻影'), en: 'Phantom', Armor: '#1e2026', Armor2: '#3c3f48', Accent: '#d01840', Visor: '#ff3a5a', VisorEmit: '#ff1030', NozzleGlow: '#ff8aa0', NozzleGlowEmit: '#ff2050' },
   raider: { name: T_('掠夺者'), en: 'Raider', enemy: true, Armor: '#8a6a44', Armor2: '#3a3430', Accent: '#ff7a1a', Visor: '#ffb040', VisorEmit: '#ff8a10', NozzleGlow: '#ffc080', NozzleGlowEmit: '#ff8a30' },
   lancer: { name: T_('枪骑兵'), en: 'Lancer', enemy: true, Armor: '#5a2a4a', Armor2: '#241c24', Accent: '#ff3ac0', Visor: '#ff70e0', VisorEmit: '#ff30c8', NozzleGlow: '#ff9ae8', NozzleGlowEmit: '#ff40c0' },
@@ -62,6 +65,9 @@ export const PARTS = {
     valor: { name: T_('双翼冠'), e: 'Twin crest', cost: 2400, lock: 1.15, regen: 1.06, hp: 0.98, d: T_('锁定范围 +15% · 能量回复 +6% · 装甲 −2%'), de: 'lock-on +15% · EN regen +6% · AP −2%' },
     trooper: { name: T_('滤罐盔'), e: 'Filter helm', cost: 1400, hp: 1.03, lock: 1.08, d: T_('装甲 +3% · 锁定范围 +8%'), de: 'AP +3% · lock-on +8%' },
     iron: { name: T_('牛角盔'), e: 'Horned helm', cost: 2200, hp: 1.04, od: 1.1, lock: 0.95, d: T_('装甲 +4% · 超载充能 +10% · 锁定范围 −5%'), de: 'AP +4% · overdrive charge +10% · lock-on −5%' },
+    marrow: { name: T_('长颅头'), e: 'Long skull', cost: 2400, hunt: 1.1, regen: 1.05, hp: 0.98, d: T_('对装甲低于 30% 的敌人伤害 +10% · 能量回复 +5% · 装甲 −2%'), de: 'damage +10% to enemies below 30% AP · EN regen +5% · AP −2%' },
+    hauler: { name: T_('驾驶头'), e: 'Cab head', cost: 1600, hp: 1.04, radar: 1.25, d: T_('装甲 +4% · 雷达范围 +25%'), de: 'AP +4% · radar range +25%' },
+    tern: { name: T_('尖翼头'), e: 'Fin helm', cost: 2200, lock: 1.2, hp: 0.97, d: T_('锁定范围 +20% · 装甲 −3%'), de: 'lock-on +20% · AP −3%' },
   },
   core: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -74,6 +80,9 @@ export const PARTS = {
     valor: { name: T_('晶核胸'), e: 'Crystal core', cost: 2400, speed: 1.03, regen: 1.06, hp: 0.97, d: T_('速度 +3% · 能量回复 +6% · 装甲 −3%'), de: 'speed +3% · EN regen +6% · AP −3%' },
     trooper: { name: T_('圆桶胸'), e: 'Barrel core', cost: 1600, hp: 1.05, speed: 0.98, d: T_('装甲 +5% · 速度 −2%'), de: 'AP +5% · speed −2%' },
     iron: { name: T_('熔炉胸'), e: 'Furnace core', cost: 2800, od: 1.25, armor: 0.95, speed: 0.96, d: T_('超载充能 +25% · 受伤 −5% · 速度 −4%'), de: 'overdrive charge +25% · dmg taken −5% · speed −4%' },
+    marrow: { name: T_('肋骨胸'), e: 'Rib cage', cost: 2200, regen: 1.08, speed: 1.03, hp: 0.96, d: T_('能量回复 +8% · 速度 +3% · 装甲 −4%'), de: 'EN regen +8% · speed +3% · AP −4%' },
+    hauler: { name: T_('引擎胸'), e: 'Engine core', cost: 2200, hp: 1.07, armor: 0.96, speed: 0.96, d: T_('装甲 +7% · 受伤 −4% · 速度 −4%'), de: 'AP +7% · dmg taken −4% · speed −4%' },
+    tern: { name: T_('机头胸'), e: 'Nose-cone core', cost: 2800, boost: 1.04, en: 1.04, hp: 0.95, d: T_('推进 +4% · 能量 +4% · 装甲 −5%'), de: 'boost +4% · EN +4% · AP −5%' },
   },
   arms: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -87,6 +96,9 @@ export const PARTS = {
     valor: { name: T_('剑士臂'), e: 'Swordsman', cost: 2400, melee: 1.15, pspd: 1.1, hp: 0.98, d: T_('近战伤害 +15% · 弹速 +10% · 装甲 −2%'), de: 'melee damage +15% · projectile speed +10% · AP −2%' },
     trooper: { name: T_('撞钉臂'), e: 'Ram studs', cost: 1800, armor: 0.96, melee: 1.08, boost: 0.98, d: T_('受伤 −4% · 近战伤害 +8% · 推进 −2%'), de: 'dmg taken −4% · melee damage +8% · boost −2%' },
     iron: { name: T_('铁拳臂'), e: 'Iron fists', cost: 2800, melee: 1.35, hp: 1.03, reload: 1.12, d: T_('近战伤害 +35% · 装甲 +3% · 臂武器装填 +12%'), de: 'melee damage +35% · AP +3% · arm reload +12%' },
+    marrow: { name: T_('利爪臂'), e: 'Claws', cost: 2600, melee: 1.22, speed: 1.02, hp: 0.97, d: T_('近战伤害 +22% · 速度 +2% · 装甲 −3%'), de: 'melee damage +22% · speed +2% · AP −3%' },
+    hauler: { name: T_('轮肩臂'), e: 'Tyre shoulders', cost: 2200, reload: 0.92, armor: 0.97, boost: 0.97, d: T_('臂武器装填 −8% · 受伤 −3% · 推进 −3%'), de: 'arm reload −8% · dmg taken −3% · boost −3%' },
+    tern: { name: T_('翼刃臂'), e: 'Wing-tip arms', cost: 2200, pspd: 1.15, spread: 0.8, hp: 0.98, d: T_('弹速 +15% · 臂武器散布 −20% · 装甲 −2%'), de: 'projectile speed +15% · arm weapon spread −20% · AP −2%' },
   },
   legs: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -101,6 +113,9 @@ export const PARTS = {
     valor: { name: T_('长胫腿'), e: 'Long shins', cost: 2400, jump: 1.1, qb: 0.85, hp: 0.97, d: T_('跳跃高度 +21% · 急闪耗能 −15% · 装甲 −3%'), de: 'jump height +21% · quick boost −15% EN · AP −3%' },
     trooper: { name: T_('喇叭腿'), e: 'Bell legs', cost: 1800, hp: 1.06, boost: 1.03, speed: 0.96, d: T_('装甲 +6% · 推进 +3% · 速度 −4%'), de: 'AP +6% · boost +3% · speed −4%' },
     iron: { name: T_('巨柱腿'), e: 'Pillar legs', cost: 2800, hp: 1.12, armor: 0.95, grip: true, speed: 0.9, jump: 0.9, d: T_('装甲 +12% · 受伤 −5% · 冰面不打滑 · 速度 −10% · 跳跃高度 −19%'), de: 'AP +12% · dmg −5% · no ice slide · speed −10% · jump height −19%' },
+    marrow: { name: T_('趾爪腿'), e: 'Talon legs', cost: 2600, speed: 1.08, jump: 1.1, hp: 0.94, d: T_('速度 +8% · 跳跃高度 +21% · 装甲 −6%'), de: 'speed +8% · jump height +21% · AP −6%' },
+    hauler: { name: T_('双轮腿'), e: 'Twin-wheel legs', cost: 2600, speed: 1.1, hp: 1.04, jump: 0.9, d: T_('速度 +10% · 装甲 +4% · 跳跃高度 −19%'), de: 'speed +10% · AP +4% · jump height −19%' },
+    tern: { name: T_('滑橇腿'), e: 'Skid legs', cost: 2600, boost: 1.03, qb: 0.85, hp: 0.95, d: T_('推进 +3% · 急闪耗能 −15% · 装甲 −5%'), de: 'boost +3% · quick boost −15% EN · AP −5%' },
   },
   pack: {
     std: { name: T_('标准'), e: 'Standard' },
@@ -114,6 +129,9 @@ export const PARTS = {
     valor: { name: T_('双剑背包'), e: 'Twin hilts', cost: 2400, boost: 1.05, qb: 0.92, en: 0.96, d: T_('推进 +5% · 急闪耗能 −8% · 能量 −4%'), de: 'boost +5% · quick boost −8% EN · EN −4%' },
     trooper: { name: T_('罐式背包'), e: 'Canister', cost: 1500, en: 1.1, boost: 0.98, d: T_('能量 +10% · 推进 −2%'), de: 'EN +10% · boost −2%' },
     iron: { name: T_('火箭筒背包'), e: 'Rocket drums', cost: 2600, boost: 1.08, lift: 1.2, en: 0.92, d: T_('推进 +8% · 悬停爬升 +20% · 能量 −8%'), de: 'boost +8% · hover climb +20% · EN −8%' },
+    marrow: { name: T_('脊骨背包'), e: 'Vertebrae', cost: 2400, qb: 0.9, hover: 0.85, en: 0.97, d: T_('急闪耗能 −10% · 悬停耗能 −15% · 能量 −3%'), de: 'quick boost −10% EN · hover drain −15% · EN −3%' },
+    hauler: { name: T_('排气管背包'), e: 'Exhaust stacks', cost: 2000, en: 1.14, boost: 1.03, speed: 0.98, d: T_('能量 +14% · 推进 +3% · 速度 −2%'), de: 'EN +14% · boost +3% · speed −2%' },
+    tern: { name: T_('折翼背包'), e: 'Swing wings', cost: 2800, boost: 1.06, lift: 1.15, hover: 0.85, en: 0.95, d: T_('推进 +6% · 悬停爬升 +15% · 悬停耗能 −15% · 能量 −5%'), de: 'boost +6% · hover climb +15% · hover drain −15% · EN −5%' },
   },
 };
 // named builds for the garage / enemies (slot -> id; missing slots = std)
@@ -136,6 +154,9 @@ export const BUILDS = {
   valor: { name: T_('先驱型'), en: 'Vanguard Hero', palette: 'azure', parts: { head: 'valor', core: 'valor', arms: 'valor', legs: 'valor', pack: 'valor' } },
   trooper: { name: T_('列兵型'), en: 'Line Trooper', palette: 'dune', parts: { head: 'trooper', core: 'trooper', arms: 'trooper', legs: 'trooper', pack: 'trooper' } },
   iron: { name: T_('铁巨人型'), en: 'Iron Giant', palette: 'ironclad', parts: { head: 'iron', core: 'iron', arms: 'iron', legs: 'iron', pack: 'iron' } },
+  marrow: { name: T_('猎骨型'), en: 'Bone Hunter', palette: 'bonewhite', parts: { head: 'marrow', core: 'marrow', arms: 'marrow', legs: 'marrow', pack: 'marrow' } },
+  hauler: { name: T_('重卡型'), en: 'Big Rig', palette: 'roadwork', parts: { head: 'hauler', core: 'hauler', arms: 'hauler', legs: 'hauler', pack: 'hauler' } },
+  tern: { name: T_('飞隼型'), en: 'Sky Tern', palette: 'cloudgrey', parts: { head: 'tern', core: 'tern', arms: 'tern', legs: 'tern', pack: 'tern' } },
 };
 // camouflage over the primary armour (kit.js CAMO_FRAG); the tones come from the palette, so each paint gets its own
 export const PATTERNS = {
@@ -232,7 +253,7 @@ export class Mech {
     F0.hunt = PS.hunt; F0.reclaim = PS.reclaim; F0.rate = PS.rate; F0.djump = PS.djump; F0.drone = PS.drone;
     F0.thermal = PS.thermal; F0.reactive = PS.reactive; F0.adm = PS.adm; F0.anchor = PS.anchor; F0.swarm = PS.swarm;
     this.stanceT = 0; this.stanceK = 0; this.stance = false; this.djUsed = false;
-    this.legKind = KIT['P_legs_' + this.parts.legs] && !/^(valor|trooper|iron)$/.test(this.parts.legs) ? this.parts.legs : 'std';   // the classic sets walk like the standard legs
+    this.legKind = KIT['P_legs_' + this.parts.legs] && !/^(valor|trooper|iron|marrow|hauler|tern)$/.test(this.parts.legs) ? this.parts.legs : 'std';   // the classic sets walk like the standard legs
     this.scale = (opts.scale || 1) * this.frame.scale;
     this.isBoss = !!opts.isBoss;
     this.root = new THREE.Group(); scene.add(this.root);
