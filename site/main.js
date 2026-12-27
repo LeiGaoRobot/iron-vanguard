@@ -6610,10 +6610,11 @@ window.__iv = {
 lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name, DIFF_EN[k]), misName, loadout: () => ({ frame: myFrame(), R: cfg.R, L: cfg.L, S: cfg.S }) });
 
 // ------------------------------------------------------------------ boot
+const loadHero = () => loadGorge('./assets/hero.glb?v=4', '__MA_HERO');
 (async () => {
   try {
     await loadKit('./assets/kit.glb?v=81');
-    const [, kit] = await Promise.all([loadGorge('./assets/gorge.glb?v=1').then(() => loadGorge('./assets/hero.glb?v=4', '__MA_HERO')), loadParts('./assets/parts.glb?v=8')]);
+    const [, kit] = await Promise.all([loadGorge('./assets/gorge.glb?v=1').then(() => window.__MA_HERO_LOAD ? KIT : loadHero()), loadParts('./assets/parts.glb?v=8')]);
     if (!KIT.G_BayPipes) { delete MISSIONS.gorge; if (cfg.mission === 'gorge') cfg.mission = 'drill'; }   // models missing (WeChat build): no gorge
     for (const k in kit) if (kit[k] && kit[k].traverse) kit[k].traverse((o) => { if (o.geometry) kitGeo.add(o.geometry); });
     ensureArena();
@@ -6621,6 +6622,7 @@ lbInit({ MISSIONS, sfx, diff: () => cfg.diff, diffName: (k) => tx(DIFFS[k].name,
     setState('title');
     camera.position.set(10, 6, 140);
     requestAnimationFrame(frame);
+    if (window.__MA_HERO_LOAD) loadHero();   // Pages: 5 MB more, fetched behind the title; a gorge sortie started before it arrives uses the standard mech
   } catch (e) {
     $('loading').innerHTML = T_`<div style="color:#ff8a7a; max-width: 600px">载入失败：${e && e.message ? e.message : e}</div>`;
     console.error(e);
