@@ -36,7 +36,7 @@ export const CHAPTERS = [
   { id: 'sp', name: '特别行动', en: 'Special Ops', need: 0, special: true,
     intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战，以及自己搭配的自定义战斗。',
     introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence, a new challenge every day and a custom battle you set up yourself.',
-    ms: ['daily', 'custom', 'endless', 'gauntlet', 'gorge'] },
+    ms: ['daily', 'custom', 'endless', 'gauntlet', 'gorge', 'antares'] },
 ];
 // per-mission win requirement inside an open group (campaign wins, any difficulty)
 export const MNEED = { gauntlet: 12 };
@@ -285,6 +285,9 @@ export const MINFO = {
   gorge: { t: 'hunt', t2: 'boss', b: '暴雨封住了所有航线，只剩这条工业峡谷。贴着高速飞进去，见一台劈一台，一直杀到尽头。',
     be: 'The storm has closed every route but this industrial gorge. Fly it low and fast, cut down whatever is in the way, and do not stop until the far end.',
     de: 'Rain gorge, 2.3 km · the pulse blade is fitted to your right arm · hold boost to fly; raise the view to climb · press the blade three times for slash, rising cut and finisher · blade kills cut enemies in two and patch a little armour · break three laser gates · boss: the Reaper' },
+  antares: { t: 'boss', b: '退潮后的沙洲上，声呐一直听见很重的脚步声。守塔人说，红色的星星从海里升起来了。',
+    be: 'The tide is out, and sonar keeps hearing footsteps on the sandbar. The lighthouse keeper says a red star is rising from the sea.',
+    de: 'Night, ankle-deep sea · boss: Antares, a 24 m scorpion mech in three phases · break off a claw or the tail and its attacks are gone · jump the wave walls or stand on a pier · cut the exposed core with the blade while it kneels to cool' },
   gauntlet: { t: 'boss', b: '联合体的王牌机甲轮番出场。四场头目战，中间只修一半装甲。',
     be: 'The Combine\'s flagship mechs come one after another. Four boss fights, with only half your armour patched in between.',
     de: 'Eclipse · four boss fights in a row, ending with the Tyrant and Phantom together · 50% armour repaired between fights · watch out for jammers' },

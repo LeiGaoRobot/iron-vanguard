@@ -316,7 +316,7 @@ const THEMES = {
 THEMES.result = { ...THEMES.title, kick: '', bass: '', arpG: 0.022 };
 const THEME_OF = {};
 for (const [th, keys] of Object.entries({
-  dark: 'gorge storm night eclipse lockdown void hunted sabot fog thunder decap liberate cave',
+  dark: 'antares gorge storm night eclipse lockdown void hunted sabot fog thunder decap liberate cave',
   heat: 'desert dune forge ash heatwave noon haze quake twister salt beh flare refinery scrap',
   cold: 'snow icelake abyss lunar sky1 sky2 sky3 sky4 overcast meteor aerie surge tsunami gale',
   neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom stadium',
@@ -440,15 +440,15 @@ export function stinger(kind) {
 // mixed per environment.  `AMBS.surf` also picks the footstep sound.
 const AMB = {
   rain: 'gorge storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
-  rumble: 'ash forge quake void cave', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery club',
+  rumble: 'ash forge quake void cave', water: 'antares surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery club',
   space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad stadium', city: 'day dusk dawn lens topple blackout ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
   cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog liberate', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
-  clank: 'gorge factory scrap wreck refinery atom liberate', drip: 'creep abyss cave', foghorn: 'fog',
+  clank: 'gorge factory scrap wreck refinery atom liberate', drip: 'creep abyss cave', foghorn: 'antares fog',
 };
 const AMB_G = { rain: 0.35, wind: 0.6, rumble: 0.3, water: 0.4, hum: 0.35, space: 0.25, crowd: 0.55, city: 0.25, cicada: 0.3 };
 const AMB_R = { crickets: 1.6, birds: 0.35, bubbles: 1.2, crackle: 2.5, clank: 0.3, drip: 0.5, foghorn: 0.04 };
 const SURF = { snow: 'snow', icelake: 'ice', desert: 'sand', dune: 'sand', gale: 'sand', twister: 'sand', salt: 'sand', beh: 'sand',
-  jungle: 'soft', creep: 'soft', autumn: 'soft', abyss: 'water', gorge: 'water', storm: 'water', thunder: 'water', surge: 'water', tsunami: 'water' };
+  jungle: 'soft', creep: 'soft', autumn: 'soft', abyss: 'water', gorge: 'water', antares: 'water', storm: 'water', thunder: 'water', surge: 'water', tsunami: 'water' };
 export const AMBS = { surf: 'hard', env: null, lvl: 1, crowd: 0 };
 let amb = null, ambOn = {}, gust = 0.5, gustT = 0;
 function buildAmb() {

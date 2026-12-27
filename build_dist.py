@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(ROOT, 'site'); DIST = os.path.join(ROOT, 'dist'); VENDOR = os.path.join(ROOT, 'vendor')
 os.makedirs(DIST, exist_ok=True); os.makedirs(VENDOR, exist_ok=True)
 THREE = 'https://cdn.jsdelivr.net/npm/three@0.184.0'
-MODULES = ['i18n_en.js', 'i18n.js', 'kit.js', 'fx.js', 'audio.js', 'world.js', 'mech.js', 'combat.js', 'ally.js', 'gorge.js', 'post.js', 'campaign.js', 'story.js', 'draft.js', 'expedition.js', 'leaderboard.js', 'codex.js']   # dependency order; main.js last
+MODULES = ['i18n_en.js', 'i18n.js', 'kit.js', 'fx.js', 'audio.js', 'world.js', 'mech.js', 'combat.js', 'ally.js', 'gorge.js', 'scorp.js', 'post.js', 'campaign.js', 'story.js', 'draft.js', 'expedition.js', 'leaderboard.js', 'codex.js']   # dependency order; main.js last
 
 def read(p):
     with open(p, encoding='utf-8') as f: return f.read()
@@ -27,6 +27,9 @@ gorge_uri = 'data:application/gzip;base64,' + base64.b64encode(gzip.compress(gor
 
 hero = open(os.path.join(SITE, 'assets', 'hero.glb'), 'rb').read()   # high-detail player mech (build_hero.py)
 hero_uri = 'data:application/gzip;base64,' + base64.b64encode(gzip.compress(hero, 9, mtime=0)).decode('ascii')
+
+scorp = open(os.path.join(SITE, 'assets', 'scorp.glb'), 'rb').read()   # scorpion boss (build_scorp.py)
+scorp_uri = 'data:application/gzip;base64,' + base64.b64encode(gzip.compress(scorp, 9, mtime=0)).decode('ascii')
 
 def strip_imports(src): return re.sub(r"^import [^;]*?;\s*$", '', src, flags=re.M | re.S)
 def exported_names(src): return re.findall(r"^export (?:const|let|async function|function|class) (\w+)", src, flags=re.M)
@@ -48,7 +51,7 @@ def bundle(esm):
         if key in seen: continue
         seen.add(key)
         lines.append(f"import {what} from '{THREE}/examples/jsm/{path}/+esm';" if esm else f"import {what} from 'three/addons/{path}';")
-    head = '\n'.join(lines) + f"\nwindow.__MA_KIT = '{glb_uri}';\nwindow.__MA_PARTS = '{parts_uri}';\nwindow.__MA_GORGE = '{gorge_uri}';\nwindow.__MA_HERO = '{hero_uri}';\n"
+    head = '\n'.join(lines) + f"\nwindow.__MA_KIT = '{glb_uri}';\nwindow.__MA_PARTS = '{parts_uri}';\nwindow.__MA_GORGE = '{gorge_uri}';\nwindow.__MA_HERO = '{hero_uri}';\nwindow.__MA_SCORP = '{scorp_uri}';\n"
     return head + ''.join(as_iife(srcs[m], m) for m in MODULES) + "// ---------------- main.js ----------------\n" + strip_imports(srcs['main.js'])
 
 def fetch(url, name):

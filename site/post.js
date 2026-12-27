@@ -289,6 +289,7 @@ const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // per-mission look on top of the sky-derived split tone. s saturation, c contrast (gamma about mid grey), t temperature
 // (+ warm / - cool), g tint (+ green / - magenta), l shadow lift (linear rgb). Missing keys keep the neutral look.
 const GRADES = {
+  antares: { s: 1.06, c: 1.08, t: -0.2, l: [0, 0.005, 0.013] },
   storm: { s: 0.82, c: 1.06, t: -0.25, l: [0, 0.004, 0.01] }, thunder: { s: 0.8, c: 1.08, t: -0.3, l: [0, 0.004, 0.012] }, surge: { s: 0.84, c: 1.05, t: -0.25, l: [0, 0.006, 0.01] },
   snow: { s: 0.86, c: 1.02, t: -0.35, l: [0.004, 0.008, 0.016] }, icelake: { s: 0.84, c: 1.03, t: -0.4, l: [0.004, 0.008, 0.018] },
   desert: { s: 1.1, c: 1.06, t: 0.35, l: [0.012, 0.006, 0] }, dune: { s: 1.12, c: 1.07, t: 0.4, l: [0.014, 0.006, 0] }, salt: { s: 0.95, c: 1.04, t: 0.15 },

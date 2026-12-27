@@ -27,7 +27,7 @@ One command, no dependencies beyond Node 22+ and an installed Chrome or Edge: it
 |---|---|
 | `boot` | the page does not reach the title, a request fails, or anything is logged as an error while loading |
 | `ui` | an exception or `console.error` while clicking through every screen with the real buttons (hangar, medals, career, codex, settings, help, contracts, expedition, pause, both result pages, custom battle, draft), in zh and en; also checks that the local error log records a planted error |
-| `layout` | at 1280x720: a menu that should not scroll does (title page with every chapter tab and all 82 mission cards selected in turn, pause, result, draft, contracts, custom, help), a clipped mission name, a button that cannot be reached |
+| `layout` | at 1280x720: a menu that should not scroll does (title page with every chapter tab and all 84 mission cards selected in turn, pause, result, draft, contracts, custom, help), a clipped mission name, a button that cannot be reached |
 | `phone` | at 844x390 with touch and a phone user agent: the same no-scroll and reachability checks (the page zooms its cards to fit, see below), a touch control off screen, an error in a 30 s fight |
 | `leak` | a mission flown four times in a row leaves uploaded geometries, textures, scene nodes or heap behind after **each** of the last two runs (12 missions by default, `--leak-all` for all, `--why` prints the source line that created what was left) |
 | `sweep` | every mission for 60 s on the autopilot with rotating weapons, frames and parts (all 36 arm and 40 shoulder weapons are used): an exception in the step, a dropped non-finite hit (`G.nanHits`), a non-finite position, broken stats, any page error |
@@ -1057,6 +1057,19 @@ Package size: `build.mjs` now writes the subpackage's GLBs gzipped (`assets/kit.
 - **SW-6 Sonic Cannon** (arm, `WEAPONS.sonic`, kit `W_Sonic`): a 32 m cone blast (half-angle 0.5 rad, everything within 7 m in front also counts), 62 damage falling to half at range, knocks enemies back up to 12 m (reverted if it would push them into a wall) and stuns them 0.35 s; bosses and raiders take only the damage. Destroys enemy projectiles inside the cone (`G.sonicEat`). 6 shots, 2.4 s reload. The mirror boss copies it as a shotgun
 - Autopilot: a prism whose mirror faces it scores +25 m in target choice; if it is still the target, the autopilot holds fire with bullet and missile weapons and circles to a point 24 m off the mirror's side, and shoots during the vent window. Sonic fires inside 30 m
 - Medal "破镜": destroy 20 prisms in total (1200 C). 33 medals; the medal grid went to five columns. Endless mode adds prisms from wave 3
+
+## Red tide: Antares, a boss that loses its limbs (2026-12-27)
+
+A boss mission after the three.js scorpion clip at x.com/threejs/status/2137039837844869173. The model, name and scene are our own. Special Ops, open from the start, desktop only (`desktop: true`), left out of the ace and weekly pools.
+
+- **Files**: `site/scorp.js` (sea, boss, wave walls, death scene, autopilot; numbers in `SCORP_CFG`), `site/assets/scorp.glb` (81k triangles, 3.3 MB) from `D:/AI/tools/Blender/blender.exe -b -P build_scorp.py -- --out .` (about 8 s; `--pv <dir>` renders previews). If the model fails to load, the mission is hidden. `tools/pages.mjs` does not ship `scorp.glb` yet, the same as `gorge.glb`.
+- **Mission** (`MISSIONS.antares`, seed 402): a drone patrol, then the boss. State lives in `G.scorp`; `G.scorp.log` counts moves, hits and lost limbs.
+- **Pools**: hull, two arms, tail, core. The boss bar is hull + core; limbs are shown as percentages under the wave title. A broken limb falls into the sea, removes its attacks, costs the hull 9% and staggers the boss for 2.8 s (all damage x1.35).
+- **Phases**: 1 slams, sweeps, tail shells, claw guns. 2 (hull at 50%) adds wave walls, charges and a tail beam. 3 (hull at 0) opens the chest: core pulses, then it kneels for 5 s and the core takes x1.6; the blade does x1.5 to the core.
+- **Wave walls** hit below 3 m: jump, hover, or stand on a pier (3.4 m).
+- **Limbs** are chains along local -Z solved with two-bone IK (`ik2`); feet step in two groups of three.
+- **Death** runs 8.2 s in `deathScene`, filmed by `scorpCamera`; the win waits for the boss to be `gone`.
+- **Sea**: `seaMesh` is a polar grid that follows the camera, ordered far to near. Wave constants `WV` feed both the shader and `seaH`. `seaRing` adds a travelling ring.
 
 ## Rain gorge: flight and cutting enemies in two (2026-12-26)
 

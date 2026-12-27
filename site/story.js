@@ -177,6 +177,7 @@ const RADIO_BOSS = {
   phantom: ['su', '「幻影」，快得像有人在驾驶。别让它贴身。', 'Phantom. It moves like someone\'s flying it. Don\'t let it close in.'],
   echo: ['arb', '我就是你。只是快了一点点。', 'I am you. Only slightly faster.'],
   Colossus: ['zhou', '老天，那东西的脚比我的机库还大。先打炮舱！', 'Good grief, its feet are bigger than my hangar. Go for the gun pods!'],
+  Antares: ['su', '那不是礁石，它站起来了。先卸它的钳子和尾巴，别让它把浪推到你身上。', 'That is no reef. It is standing up. Take the claws and the tail off it, and stay above the waves.'],
   Leviathan: ['su', '沙子底下有东西在动，很大。盯着地上的红圈。', 'Something big is moving under the sand. Watch for the red rings.'],
   Train: ['lin', '装甲列车。别让它跑完三圈。', 'Armoured train. Don\'t let it finish three laps.'],
   Behemoth: ['zhou', '一座会走路的堡垒。爬上去，从上面拆。', 'A fortress on legs. Climb aboard and take it apart from the top.'],
