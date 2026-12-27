@@ -225,6 +225,7 @@ export async function loadKit(url) {
 export async function loadGorge(url, key = '__MA_GORGE') {   // also hero.glb, the high-detail player mech ('__MA_HERO')
   try {
     if (window[key]) return await parseKit(await uriBytes(window[key]));
+    if (window[key + '_LOAD']) return await parseKit(await window[key + '_LOAD']());   // GitHub Pages build (tools/pages.mjs)
     if (window.__MA_KIT_LOAD) return KIT;   // not shipped with the WeChat build
     return await parseKit(await (await fetch(url)).arrayBuffer());
   } catch (e) { console.warn('gorge models not loaded', e); return KIT; }

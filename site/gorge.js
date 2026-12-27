@@ -636,7 +636,7 @@ export function gorgePose(p, dt) {
   const lean = clamp(vf / C.fly, -0.4, 1) * (S.swing > 0 ? 0.42 : 1.02) * S.flyK, bank = clamp(-vr * 0.016 + dy * 0.22, -0.75, 0.75) * S.flyK; S.lean += (lean - S.lean) * (1 - Math.exp(-9 * dt)); S.bank += (bank - S.bank) * (1 - Math.exp(-6 * dt));
   const B = p.body, k = S.flyK, h = 3.1; B.rotation.set(-S.lean, 0, S.bank, 'YXZ'); _a.set(0, -h, 0).applyEuler(B.rotation); B.position.set(_a.x, h + _a.y, _a.z);
   const mix = (o, x) => { if (o) o.rotation.x += (x - o.rotation.x) * k; };
-  if (p.legKind === 'std' || !p.legKind || p.legKind === 'rev') { const f = Math.sin(G.time * 5) * 0.04, rv = p.legKind === 'rev' ? -1 : 1; mix(n.M_ThighL, 0.12 + f); mix(n.M_ThighR, -0.22 - f); mix(n.M_ShinL, -0.42 * rv); mix(n.M_ShinR, -0.2 * rv); mix(n.M_FootL, -0.55); mix(n.M_FootR, -0.6); }
+  if (p.legKind === 'std' || p.legKind === 'marrow' || !p.legKind || p.legKind === 'rev') { const f = Math.sin(G.time * 5) * 0.04, rv = p.legKind === 'rev' ? -1 : 1; mix(n.M_ThighL, 0.12 + f); mix(n.M_ThighR, -0.22 - f); mix(n.M_ShinL, -0.42 * rv); mix(n.M_ShinR, -0.2 * rv); mix(n.M_FootL, -0.55); mix(n.M_FootR, -0.6); }
   if (n.M_Head) n.M_Head.rotation.x += S.lean * 0.62;
   if (n.M_Torso) n.M_Torso.rotation.x += S.lean * 0.14;
   for (const q of ['L', 'R']) { const a = n['M_Arm' + q], sl = p.slots[q]; if (!a || (sl && sl.slashT > 0)) continue; if (sl && sl.blade) { mix(a, -0.75); a.rotation.z += (q === 'L' ? -0.28 : 0.28) * k; } else a.rotation.x += S.lean * 0.55; }
