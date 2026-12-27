@@ -36,7 +36,7 @@ export const CHAPTERS = [
   { id: 'sp', name: '特别行动', en: 'Special Ops', need: 0, special: true,
     intro: '不计入战役的额外行动：头目连战、无尽防线、每天一套的新挑战，以及自己搭配的自定义战斗。',
     introEn: 'Side operations outside the campaign: a boss gauntlet, an endless defence, a new challenge every day and a custom battle you set up yourself.',
-    ms: ['daily', 'custom', 'endless', 'gauntlet'] },
+    ms: ['daily', 'custom', 'endless', 'gauntlet', 'gorge'] },
 ];
 // per-mission win requirement inside an open group (campaign wins, any difficulty)
 export const MNEED = { gauntlet: 12 };
@@ -282,6 +282,9 @@ export const MINFO = {
   duel: { t: 'boss', b: '联合体把剩下的王牌机师一个个派了出来。没有援军，没有掩护，只有一对一。',
     be: 'The Combine sends its remaining ace pilots out one at a time. No support, no cover, just one on one.',
     de: 'Ace pilots come out one per round with no escort · winning a round repairs half your armour · the final round sends two aces at once · every ace pays a bounty, and beating one for the first time unlocks its paint' },
+  gorge: { t: 'hunt', t2: 'boss', b: '暴雨封住了所有航线，只剩这条工业峡谷。贴着高速飞进去，见一台劈一台，一直杀到尽头。',
+    be: 'The storm has closed every route but this industrial gorge. Fly it low and fast, cut down whatever is in the way, and do not stop until the far end.',
+    de: 'Rain gorge, 2.3 km · the pulse blade is fitted to your right arm · hold boost to fly; raise the view to climb · press the blade three times for slash, rising cut and finisher · blade kills cut enemies in two and patch a little armour · break three laser gates · boss: the Reaper' },
   gauntlet: { t: 'boss', b: '联合体的王牌机甲轮番出场。四场头目战，中间只修一半装甲。',
     be: 'The Combine\'s flagship mechs come one after another. Four boss fights, with only half your armour patched in between.',
     de: 'Eclipse · four boss fights in a row, ending with the Tyrant and Phantom together · 50% armour repaired between fights · watch out for jammers' },

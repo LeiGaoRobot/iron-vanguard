@@ -221,6 +221,14 @@ export async function loadKit(url) {
 
 // Swappable mech parts (parts.glb, built by build_parts.py): same Kit_ contract, loaded on top of the main kit.
 // Optional: the WeChat build has no parts file and just keeps the standard parts.
+// rain gorge models (gorge.glb, built by build_gorge.py). Optional in the same way; the mission is hidden without them.
+export async function loadGorge(url, key = '__MA_GORGE') {   // also hero.glb, the high-detail player mech ('__MA_HERO')
+  try {
+    if (window[key]) return await parseKit(await uriBytes(window[key]));
+    if (window.__MA_KIT_LOAD) return KIT;   // not shipped with the WeChat build
+    return await parseKit(await (await fetch(url)).arrayBuffer());
+  } catch (e) { console.warn('gorge models not loaded', e); return KIT; }
+}
 export async function loadParts(url) {
   try {
     let buf;

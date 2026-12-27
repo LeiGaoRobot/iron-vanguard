@@ -186,6 +186,7 @@ export function sfx(name, d = 0, pan = 0) {
       case 'blade': noise(t, 0.28, 'bandpass', 2200, 0.7, 0.45 * k, 0.25, pan, 5000); tone(t, 'sawtooth', 300, 1400, 0.08 * k, 0.2); tone(t, 'sine', 180, 90, 0.2 * k, 0.25); break;
       case 'bladehit': noise(t, 0.2, 'highpass', 2500, 0.8, 0.5 * k, 0.18, pan); tone(t, 'square', 900, 200, 0.15 * k, 0.18); tone(t, 'sine', 70, 30, 0.6 * k, 0.3); break;
       case 'shield': tone(t, 'sine', 1300, 900, 0.07 * k, 0.12); tone(t, 'triangle', 2600, 2000, 0.03 * k, 0.08); break;
+      case 'clang': tone(t, 'square', 210, 120, 0.12 * k, 0.22); tone(t, 'triangle', 517, 430, 0.16 * k, 0.4); noise(t, 0.16, 'bandpass', 900, 1.2, 0.4 * k, 0.14, pan); break;
       case 'shieldbreak': noise(t, 0.6, 'highpass', 1800, 0.6, 0.5 * k, 0.5, pan); tone(t, 'sawtooth', 1200, 100, 0.2 * k, 0.5); break;
       case 'warn': tone(t, 'square', 1700, 1700, 0.05, 0.06); tone(t + 0.09, 'square', 1700, 1700, 0.05, 0.06); break;
       case 'rotor': noise(t, 0.12, 'lowpass', 220, 1.5, 0.35 * k, 0.1, pan); break;
@@ -315,7 +316,7 @@ const THEMES = {
 THEMES.result = { ...THEMES.title, kick: '', bass: '', arpG: 0.022 };
 const THEME_OF = {};
 for (const [th, keys] of Object.entries({
-  dark: 'storm night eclipse lockdown void hunted sabot fog thunder decap liberate cave',
+  dark: 'gorge storm night eclipse lockdown void hunted sabot fog thunder decap liberate cave',
   heat: 'desert dune forge ash heatwave noon haze quake twister salt beh flare refinery scrap',
   cold: 'snow icelake abyss lunar sky1 sky2 sky3 sky4 overcast meteor aerie surge tsunami gale',
   neon: 'cyber grid rift ion tloop polar paint ctf glad sprint highway atom stadium',
@@ -438,16 +439,16 @@ export function stinger(kind) {
 // continuous layers (noise or oscillator loops) plus occasional one-shots (crickets, birds, bubbles...),
 // mixed per environment.  `AMBS.surf` also picks the footstep sound.
 const AMB = {
-  rain: 'storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
+  rain: 'gorge storm thunder surge', wind: 'snow icelake desert dune gale twister haze salt sky1 sky2 aerie autumn',
   rumble: 'ash forge quake void cave', water: 'surge tsunami abyss fog', hum: 'cyber grid factory atom lockdown scrap refinery club',
   space: 'lunar void sky3 sky4 meteor rift cyber ion', crowd: 'glad stadium', city: 'day dusk dawn lens topple blackout ctf paint highway chase evac shield front fort supply fuse sprint maze decap polar',
   cicada: 'heatwave jungle noon', crickets: 'night lockdown sabot fog liberate', birds: 'jungle autumn dawn', bubbles: 'abyss toxic', crackle: 'forge ash refinery heatwave',
-  clank: 'factory scrap wreck refinery atom liberate', drip: 'creep abyss cave', foghorn: 'fog',
+  clank: 'gorge factory scrap wreck refinery atom liberate', drip: 'creep abyss cave', foghorn: 'fog',
 };
 const AMB_G = { rain: 0.35, wind: 0.6, rumble: 0.3, water: 0.4, hum: 0.35, space: 0.25, crowd: 0.55, city: 0.25, cicada: 0.3 };
 const AMB_R = { crickets: 1.6, birds: 0.35, bubbles: 1.2, crackle: 2.5, clank: 0.3, drip: 0.5, foghorn: 0.04 };
 const SURF = { snow: 'snow', icelake: 'ice', desert: 'sand', dune: 'sand', gale: 'sand', twister: 'sand', salt: 'sand', beh: 'sand',
-  jungle: 'soft', creep: 'soft', autumn: 'soft', abyss: 'water', storm: 'water', thunder: 'water', surge: 'water', tsunami: 'water' };
+  jungle: 'soft', creep: 'soft', autumn: 'soft', abyss: 'water', gorge: 'water', storm: 'water', thunder: 'water', surge: 'water', tsunami: 'water' };
 export const AMBS = { surf: 'hard', env: null, lvl: 1, crowd: 0 };
 let amb = null, ambOn = {}, gust = 0.5, gustT = 0;
 function buildAmb() {

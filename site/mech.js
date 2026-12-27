@@ -2,7 +2,7 @@
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { KIT, cloneKit, recolor, nodes, find } from './kit.js';
-import { groundAt, collideCyl, ARENA, PLAT, WATER, HEX, hexHole, CAVE } from './world.js';
+import { groundAt, collideCyl, PLAT, WATER, HEX, hexHole, CAVE } from './world.js';
 import { TEX, FXR } from './fx.js';
 
 export const PALETTES = {
@@ -206,6 +206,9 @@ function applyParts(body, n, parts) {
 }
 
 const WALK = 10, BOOST = 25, GRAV = 27, JUMP = 13;
+let LIM = 170;   // how far from the centre a mech may go (world.js ARENA; the rain gorge is longer)
+export function setMechLim(v) { LIM = v; }
+export const FLY = { who: null, v: 56, top: 21, pitch: 0 };   // rain gorge flight: the one mech that flies when it boosts
 export const PHYS = { g: 1, grip: 1, wx: 0, wz: 0 };   // wx/wz: wind (gale ridge) added to every mech's target velocity   // grip: ground traction (frozen lake 0.3: you slide)   // gravity multiplier (lunar mission 0.4)
 export const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
@@ -328,7 +331,7 @@ export class Mech {
   // intent: {mx, mz (world dir, |m|<=1), boost, qboost, jump, hover, aimYaw, aimPitch}
   update(dt, I) {
     if (!this.alive) return;
-    const F = this.frame;
+    const F = this.frame, flyer = FLY.who === this;
     if (F.anchor < 1 && this._vE && !(this.lungeT > 0) && !(this.ctx.anchorFree && this.ctx.anchorFree(this))) {   // anchor legs
       const ax = this.vel.x - this._vE.x, ay = this.vel.y - this._vE.y, az = this.vel.z - this._vE.z, m2 = ax * ax + ay * ay + az * az;
       if (m2 > 9) { const k = F.anchor; this.vel.set(this._vE.x + ax * k, this._vE.y + ay * k, this._vE.z + az * k); this.ctx.onAnchor && this.ctx.onAnchor(this, Math.sqrt(m2) * (1 - k)); }
@@ -354,15 +357,15 @@ export class Mech {
       if (this.lungeT <= 0) { this.vel.multiplyScalar(0.2); }
       this.boosting = true;
     }
-    const lunging = this.lungeT > 0;
+    const lunging = this.lungeT > 0, fly = flyer && this.boosting && !lunging;
     const wade = WATER.on && !F.float ? Math.max(0, Math.min(1, (WATER.y - this.pos.y) / 3)) : 0; this.wade = wade;   // hover skirts skim the water
-    const top = (this.boosting ? BOOST * F.boost * (1 - 0.25 * wade) : WALK * F.speed * (1 - 0.4 * wade)) * mlen * (this.slowMul ?? 1) * (this.burnMul ?? 1) * (this.webMul ?? 1) * (this.creepMul ?? 1) * (this.turfMul ?? 1) * (this.lagMul ?? 1) * (this.boosting ? (this.gravBoost ?? 1) * (this.boostMul ?? 1) : 1);
+    const top = fly ? FLY.v * Math.sqrt(F.boost) * mlen : (this.boosting ? BOOST * F.boost * (1 - 0.25 * wade) : WALK * F.speed * (1 - 0.4 * wade)) * mlen * (this.slowMul ?? 1) * (this.burnMul ?? 1) * (this.webMul ?? 1) * (this.creepMul ?? 1) * (this.turfMul ?? 1) * (this.lagMul ?? 1) * (this.boosting ? (this.gravBoost ?? 1) * (this.boostMul ?? 1) : 1);
     const acc = this.grounded ? (this.boosting ? 70 : 55) * (F.grip ? 1 : PHYS.grip) : (this.boosting ? 32 : 12);
     const wk = this.grounded ? 0.22 : 0.62;   // the wind shoves you, much harder in the air
     const tx = dx * top + PHYS.wx * wk, tz = dz * top + PHYS.wz * wk;
-    const k = this.qbT > 0 ? 1 - Math.exp(-2.2 * dt) : 1 - Math.exp(-acc / Math.max(6, top + 6) * dt * 1.6);
+    const k = fly ? 1 - Math.exp(-2.6 * dt) : this.qbT > 0 ? 1 - Math.exp(-2.2 * dt) : 1 - Math.exp(-acc / Math.max(6, top + 6) * dt * 1.6);
     if (!lunging) { this.vel.x += (tx - this.vel.x) * k; this.vel.z += (tz - this.vel.z) * k; }
-    if (this.boosting) drain += this.grounded ? 14 : 20;
+    if (this.boosting) drain += fly ? 4 : this.grounded ? 14 : 20;
     this.qbT = Math.max(0, this.qbT - dt);
     // vertical
     let hovering = false;
@@ -372,11 +375,15 @@ export class Mech {
       if (mlen > 0.1) { this.vel.x += dx * 5; this.vel.z += dz * 5; }
       this.ctx.onDJump && this.ctx.onDJump(this);
     }
-    if (!this.grounded && I.hover && canBoost) {
+    if (fly) {   // rain gorge flight: no gravity while you boost, height follows the view pitch, Space climbs
+      const fw = -(dx * Math.sin(this.aimYaw) + dz * Math.cos(this.aimYaw)), gh = this.pos.y - groundAt(this.pos.x, this.pos.z, this.pos.y, this.radius);
+      let vy = Math.sin(FLY.pitch) * FLY.v * fw + (I.hover ? 15 : 0); if (gh < 3.2) vy = Math.max(vy, (3.4 - gh) * 5); vy = Math.min(vy, (FLY.top - this.pos.y) * 3);
+      this.vel.y += (vy - this.vel.y) * (1 - Math.exp(-5 * dt)); this.grounded = false;
+    } else if (!this.grounded && I.hover && canBoost) {
       hovering = true; drain += 26 * (F.hover || 1);
       this.vel.y += (GRAV * PHYS.g + 20 * (F.lift || 1)) * dt; const vc = 9 * (F.lift || 1); if (this.vel.y > vc) this.vel.y = vc;
     }
-    if (!lunging) this.vel.y -= GRAV * PHYS.g * (this.gravMul ?? 1) * (this.webG ?? 1) * dt;   // grav-lock dome: the hover lift no longer beats gravity
+    if (!lunging && !fly) this.vel.y -= GRAV * PHYS.g * (this.gravMul ?? 1) * (this.webG ?? 1) * dt;   // grav-lock dome: the hover lift no longer beats gravity
     if (this.grounded && this.vel.y < 0) this.vel.y = 0;
     // energy
     if (drain > 0) { this.en -= drain * dt; this.drainT = 0; }
@@ -391,7 +398,7 @@ export class Mech {
       // kill velocity into walls a bit so we don't grind
       this.vel.x *= 0.92; this.vel.z *= 0.92;
     }
-    const lim = ARENA - 2;
+    const lim = LIM - 2;
     p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
     if (PLAT.R) { const pr = Math.hypot(p.x, p.z), pl = PLAT.R - 2.5; if (pr > pl) { p.x *= pl / pr; p.z *= pl / pr; const vr = (this.vel.x * p.x + this.vel.z * p.z) / pl; if (vr > 0) { this.vel.x -= p.x / pl * vr; this.vel.z -= p.z / pl * vr; } } }
     if (CAVE.on) { const top = CAVE.ceil - this.height - 0.4; if (p.y > top) { p.y = top; if (this.vel.y > 0) this.vel.y = 0; } }   // crystal caverns: the rock ceiling
@@ -409,6 +416,7 @@ export class Mech {
       if (p.y - g < 0.8 && this.vel.y <= 0) p.y = g;    // step down small ledges
       else this.grounded = false;
     }
+    if (flyer && p.y > FLY.top) { p.y = FLY.top; this.vel.y = Math.min(0, this.vel.y); }
     if (p.y > 60) { p.y = 60; this.vel.y = Math.min(0, this.vel.y); }
     // bedrock frame: brace after standing still on the ground
     if (F.stance && this.grounded && mlen < 0.1 && !this.boosting && Math.hypot(this.vel.x, this.vel.z) < 1.2) this.stanceT += dt; else this.stanceT = 0;
@@ -552,7 +560,7 @@ export class Mech {
       }
     }
     // weapon spin
-    for (const side of ['L', 'R']) { const sl = this.slots[side]; if (sl.spin) sl.spin.rotation.y += (sl.spinV || 0) * dt; }
+    for (const side of ['L', 'R']) { const sl = this.slots[side]; if (sl.spin) sl.spin.rotation.z += (sl.spinV || 0) * dt; }
     // flames
     FLAME_T.value = performance.now() / 1000;
     for (const fl of this.flames) {

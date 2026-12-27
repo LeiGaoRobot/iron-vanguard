@@ -78,6 +78,7 @@ function buildHexDeck(group, PR) {
 export const HEX_PILLARS = [[0, 0, 10, 10, 2.6]];
 for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; HEX_PILLARS.push([Math.round(Math.cos(a) * 52), Math.round(Math.sin(a) * 52), 5, 5, 11]); }
 for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; HEX_PILLARS.push([Math.round(Math.cos(a) * 84), Math.round(Math.sin(a) * 84), 7, 3, 3.6]); }
+export const GORGE = { build: null };   // rain gorge: gorge.js plugs its scene builder in here
 export const ARENA = 170;          // playable half-size (m)
 export const STORM_RODS = [];     // thunderhead lightning towers {x, z, top}
 export const solids = [];          // {min: V3, max: V3, kind, ref}
@@ -377,6 +378,7 @@ export function buildArena(scene, seed = 3, env = 'day', road = null, sites = nu
   if (snow) relaySites.push(new THREE.Vector3(-104, 0, -40), new THREE.Vector3(96, 0, -64), new THREE.Vector3(-8, 0, -132));
   if (sites) for (const [x, z] of sites) relaySites.push(new THREE.Vector3(x, 0, z));   // capture zones: keep these clear of buildings
   const group = new THREE.Group(); scene.add(group);
+  if (env === 'gorge' && GORGE.build) { GORGE.build(group, rnd); return group; }   // a scene of its own: none of the city below
 
   // ---- floor: 4 m concrete tiles with per-tile tone + seams, 16 m darker lane lines
   const floorMat = panelMaterial(0x80848a, {

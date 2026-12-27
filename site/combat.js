@@ -1,12 +1,14 @@
 // Weapons, projectiles, enemies, damage.  Shared state lives in G.
 import { T_, LANG } from './i18n.js';
 import * as THREE from 'three';
-import { TOSS, RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, ARENA, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
+import { TOSS, RAYF, barrels, raySolids, clearLine, collideCyl, groundAt, removeSolid, pointInSolid, addSolid, solids, PLAT, WATER, LAVA, lavaAt, lavaD, GRID, CREEP, RADZ, GLADU, PAINT, HEX, hexIdx, hexHole, CAVE, CLUBU } from './world.js';
 import { cloneKit, nodes, find, recolor, WEAR_WX } from './kit.js';
 import { Mech, angDiff, PALETTES, PHYS } from './mech.js';
 import { sfx, SRC } from './audio.js';
 
 const V3 = THREE.Vector3;
+let ARENA = 170;   // playable half-size (world.js ARENA); the rain gorge raises it while it is loaded
+export function setCombatLim(v) { ARENA = v; }
 export const G = {
   scene: null, fx: null, camera: null, player: null, boss: null,
   enemies: [], shots: [], pickups: [], beams: [], queue: [], minis: [], mines: [], burning: new Set(), chilled: new Set(),
@@ -167,7 +169,7 @@ export function enemyEnts() { return entsFor('P').filter((e) => !e.isBarrel && !
 export const OD = { fill: 2600, dur: 10, dmg: 1.4, armor: 0.65 };
 
 // ------------------------------------------------------------------ damage
-function dealDamage(ent, dmg, team, at, label) {
+export function dealDamage(ent, dmg, team, at, label) {
   if (!ent.alive) return;
   // a multi-part boss body (Colossus) has no hit(): loops over G.enemies (zaps, chains, auras) land on its nearest live part,
   // which keeps the part's own armour rules (the core takes 12% while a weapon pod stands)
@@ -1917,6 +1919,7 @@ export function shieldBlock(m, src) {
 
 // ------------------------------------------------------------------ blade: dash to the target, then a wide slash
 function bladeLunge(owner, slot, ws, team, dmgMul) {
+  if (G.gorge && owner === G.player) { G.gorge.slash(owner, slot, ws, dmgMul); return; }   // rain gorge: three-step combo (gorge.js)
   const d = ws.d, mslot = owner.slots[slot], isP = team === 'P';
   const c = owner.center(new V3());
   const tgt = ws.tgt && ws.tgt.alive && !ws.tgt.dying ? ws.tgt : null;
@@ -2035,7 +2038,7 @@ function nanHit(ent, dmg, label) {
 // enemies with a death animation before the blast: [mode, fall time s, time on the ground before it blows s]
 const WRECK = { walker: ['kneel', 0.75, 0.55], bulwark: ['kneel', 0.6, 0.6], howitzer: ['kneel', 0.6, 0.6], grappler: ['kneel', 0.7, 0.5], warden: ['kneel', 0.6, 0.5], turret: ['topple', 0.8, 0.35] };
 const _wkp = new V3();
-class Enemy {
+export class Enemy {
   constructor(kind, kit, pos, hp, r) {
     this.kind = kind; this.obj = typeof kit === 'string' ? cloneKit(kit) : kit; this.obj.position.copy(pos); G.scene.add(this.obj);
     this.n = nodes(this.obj); this.pos = this.obj.position; this.maxHp = hp * G.diff.hp; this.hp = this.maxHp; this.r = r;
