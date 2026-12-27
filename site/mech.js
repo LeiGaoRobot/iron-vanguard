@@ -240,6 +240,15 @@ const flameMat = (c, core, kc, kk) => new THREE.ShaderMaterial({
   side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
 });
 
+// marrow legs: joint angles that put the toes at `f` ahead of the hip and `lift` above the ground, walking on the toes with
+// the heel up by `p`. Thigh 1.15, shin 1.2; the toe pads sit 0.33 below and 0.9 ahead of the ankle.
+function clawLeg(T, s, hipY, f, lift, p) {
+  const ax = f - 0.9 * Math.cos(p) + 0.55, down = hipY - (0.33 * Math.cos(p) + 0.9 * Math.sin(p) + 0.2) - lift;
+  const L = Math.max(0.7, Math.min(2.33, Math.hypot(ax, down)));
+  const a = Math.acos((1.3225 + L * L - 1.44) / (2.3 * L)), b = Math.acos((1.44 + L * L - 1.3225) / (2.4 * L));
+  const th = Math.atan2(ax, down) + a, sh = -(a + b);
+  T['t' + s] = th; T['s' + s] = sh; T['f' + s] = -(th + sh) - p;
+}
 export class Mech {
   constructor(scene, ctx, opts) {
     this.ctx = ctx;
@@ -256,7 +265,7 @@ export class Mech {
     F0.hunt = PS.hunt; F0.reclaim = PS.reclaim; F0.rate = PS.rate; F0.djump = PS.djump; F0.drone = PS.drone;
     F0.thermal = PS.thermal; F0.reactive = PS.reactive; F0.adm = PS.adm; F0.anchor = PS.anchor; F0.swarm = PS.swarm;
     this.stanceT = 0; this.stanceK = 0; this.stance = false; this.djUsed = false;
-    this.legKind = KIT['P_legs_' + this.parts.legs] && !/^(valor|trooper|iron|marrow|hauler|tern)$/.test(this.parts.legs) ? this.parts.legs : 'std';   // the classic sets walk like the standard legs
+    this.legKind = KIT['P_legs_' + this.parts.legs] && !/^(valor|trooper|iron|hauler|tern)$/.test(this.parts.legs) ? this.parts.legs : 'std';   // the classic sets walk like the standard legs; marrow has its own gait (clawLeg)
     this.scale = (opts.scale || 1) * this.frame.scale;
     this.isBoss = !!opts.isBoss;
     this.root = new THREE.Group(); scene.add(this.root);
@@ -450,6 +459,7 @@ export class Mech {
   // ------------------------------------------------------------------ animation
   animate(dt, hs) {
     const n = this.n, P = this.pose, F = this.frame;
+    let gait = 0;   // marrow: a quicker pose filter, or the smoothing would drag the planted foot
     const T = { hipY: 2.75, hipX: 0, tl: 0, tr: 0, sl: 0, sr: 0, fl: 0, fr: 0, torX: 0 };
     // local velocity in leg frame
     const c = Math.cos(this.legYaw), s = Math.sin(this.legYaw);
@@ -471,6 +481,24 @@ export class Mech {
       T.tl = t; T.tr = t; T.sl = sh; T.sr = sh; T.fl = -(t + sh); T.fr = T.fl;
       T.hipY = 2.75 - 1.15 * (1 - Math.cos(t)) - 1.2 * (1 - Math.cos(t + sh));
       T.torX = -Math.max(-0.2, Math.min(0.25, vf * 0.01));
+    } else if (this.legKind === 'marrow') {   // creature gait: low, leaning, long bounds; a planted foot moves back exactly as fast as the body moves on
+      if (!this.grounded) { T.hipY = 2.6; T.tl = 1.15; T.sl = -1.75; T.fl = 0.15; T.tr = 0.25; T.sr = -1.15; T.fr = 0.1; T.torX = -0.2 - Math.max(-0.1, Math.min(0.2, vf * 0.008)); }
+      else if (this.boosting || this.qbT > 0) { T.hipY = 2.0; clawLeg(T, 'l', 2.0, 0.75, 0, 0.12); clawLeg(T, 'r', 2.0, -0.7, 0, 0.5); T.torX = -0.16 - Math.max(-0.2, Math.min(0.26, vf * 0.011)); }
+      else {
+        const v = hs / this.scale, amp = Math.min(1, v / (WALK * F.speed)), on = Math.min(1, amp * 5), S = 1 + 1.7 * amp, duty = 0.62 - 0.26 * amp;
+        this.phase += dt * Math.min(15, Math.PI * 2 * v * duty / S) * (this.backward ? -1 : 1);
+        T.hipY = 2.46 - on * (0.1 + 0.1 * amp) - Math.cos(2 * this.phase - 2 * Math.PI * duty) * 0.1 * amp;
+        for (const [s, o, idle] of [['l', 0, 0.38], ['r', 0.5, -0.32]]) {
+          let u = this.phase / (Math.PI * 2) + o; u -= Math.floor(u);
+          let f, lift = 0, p = 0.24;
+          if (u < duty) { const q = u / duty; f = S * (0.5 - q); p += Math.max(0, q - 0.6) * 1.1 * amp; }
+          else { const q = (u - duty) / (1 - duty), e = q * q * (3 - 2 * q); f = S * (e - 0.5); lift = Math.sin(q * Math.PI) * (0.3 + 0.45 * amp); p += (1 - q) * 0.44 * amp; }
+          clawLeg(T, s, T.hipY, f * on + idle * (1 - on), lift * on, p);
+        }
+        T.torX = -0.12 - 0.2 * amp; gait = amp;
+        const st = Math.floor(this.phase / Math.PI);
+        if (st !== this.lastStep && amp > 0.25) { this.lastStep = st; this.ctx.onStep && this.ctx.onStep(this, st & 1); }
+      }
     } else if (this.grounded && !this.boosting && this.qbT <= 0) {
       const amp = Math.min(1, hs / (WALK * F.speed));
       this.phase += dt * (2.2 + hs * 0.42) * (this.backward ? -1 : 1);
@@ -502,7 +530,7 @@ export class Mech {
       if (this.legKind === 'tread' || this.legKind === 'hover' || this.legKind === 'quad') T.hipY -= 0.18 * q;
       else { T.hipY -= 0.34 * q; T.tl += 0.3 * q; T.tr += 0.3 * q; T.sl -= 0.6 * q; T.sr -= 0.6 * q; T.fl += 0.3 * q; T.fr += 0.3 * q; }
     }
-    const k = 1 - Math.exp(-14 * dt);
+    const k = 1 - Math.exp(-(14 + 22 * gait) * dt);
     for (const key in T) P[key] = P[key] === undefined ? T[key] : P[key] + (T[key] - P[key]) * k;
     const now = performance.now();
     n.M_Hips.position.y = P.hipY + Math.sin(now * (this.legKind === 'hover' ? 0.0035 : 0.002)) * (this.legKind === 'hover' ? 0.09 : 0.02);

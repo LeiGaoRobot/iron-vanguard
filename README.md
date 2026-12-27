@@ -501,7 +501,7 @@ Own designs in three genre styles. Keep it that way: no franchise names, no embl
 - `marrow` 猎骨型, 12200 C, paint `bonewhite` 骨白: lean creature with a long skull, open rib cage round a glowing heart, claws and talons. Not purple / green and no tall shoulder pylons. Melee +22%, fast, thin armour
 - `hauler` 重卡型, 10600 C, paint `roadwork` 工程橙: long-nose truck with a radiator and round lamps for a chest, tyres for shoulders, exhaust stacks. Not red / blue, no windows on the chest and no ear antennae. Sturdy, faster on its wheels, low jump
 - `tern` 飞隼型, 12600 C, paint `cloudgrey` 云灰: jet with its nose folded over the chest, swing wings on `M_Wing`, pointed skid feet (not split-nozzle feet). Boost and hover, thinnest armour
-- The marrow arms move `W_HandL/R` on top of the forearm like the iron arms; all three cores move `W_BackL/R` outwards. Their legs also walk as `std`
+- The marrow arms move `W_HandL/R` on top of the forearm like the iron arms; all three cores move `W_BackL/R` outwards. The hauler and tern legs also walk as `std`; `marrow` legs have their own gait (`legKind` `marrow`, `clawLeg` in `mech.js`): low, leaning, on the toes, long bounds. Joint angles are solved from where the toes should be, and a planted foot moves back as fast as the body moves on, so step rate follows speed. Boosting, airborne and idle have their own poses. Stats and collider are unchanged; the crouch puts the muzzles 0.3-0.7 m lower than on `std` legs (shots still go to the aim point; 18 paired autopilot runs: 19.5% hits against 20.8%, within noise)
 
 ## Campaign, settings and English (2026-12-08)
 
