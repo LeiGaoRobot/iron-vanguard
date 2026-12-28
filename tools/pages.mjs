@@ -7,7 +7,7 @@ const capture=process.argv.includes('--capture');
 const dir=capture?'dist/record':'docs';
 fs.mkdirSync(dir,{recursive:true});
 const put=(name,data)=>fs.writeFileSync(dir+'/'+name,data);
-const [hero,...assets]=['hero','kit','parts','gorge'].map(k=>{
+const [hero,...assets]=['hero','kit','parts','gorge','scorp'].map(k=>{
   const bytes=gzipSync(fs.readFileSync('site/assets/'+k+'.glb'),{level:9});
   const url='./'+k+'.bin?v='+createHash('sha256').update(bytes).digest('hex').slice(0,12);
   put(k+'.bin',bytes);
@@ -18,7 +18,7 @@ const {outputFiles:[game]}=await esbuild.build({
     "import {gunzipSync} from 'three/addons/libs/fflate.module.js';\n"+
     "const load=async r=>{const res=await r;if(!res.ok)throw Error('Asset '+res.status);return gunzipSync(new Uint8Array(await res.arrayBuffer())).buffer};"+
     "const assets="+JSON.stringify(assets)+".map(url=>fetch(url).catch(()=>({ok:false,status:'offline'})));"+
-    "window.__MA_KIT_LOAD=()=>load(assets[0]);window.__MA_PARTS_LOAD=()=>load(assets[1]);window.__MA_GORGE_LOAD=()=>load(assets[2]);"+
+    "window.__MA_KIT_LOAD=()=>load(assets[0]);window.__MA_PARTS_LOAD=()=>load(assets[1]);window.__MA_GORGE_LOAD=()=>load(assets[2]);window.__MA_SCORP_LOAD=()=>load(assets[3]);"+
     // large and only used in the rain gorge: main.js asks for it once the title is up, and it is inflated off the main thread
     "window.__MA_HERO_LOAD=async()=>{const res=await fetch("+JSON.stringify(hero)+");if(!res.ok||!window.DecompressionStream)return load(res);return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};require('./site/main.js');"},
   nodePaths:['wechat/node_modules'],bundle:true,write:false,format:'iife',charset:'utf8',target:'es2020',minify:true,
