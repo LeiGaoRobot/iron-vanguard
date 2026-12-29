@@ -218,10 +218,13 @@ GG.__MA_KIT_LOAD = () => new Promise((resolve, reject) => {
   } else read();
 });
 
-// parts.glb rides in the same subpackage; loadParts() runs after loadKit(), so the subpackage is already there
-GG.__MA_PARTS_LOAD = () => new Promise((resolve, reject) => {
-  try { resolve(GG.__MA_READ_GLB('parts.glb')); } catch (e) { reject(e); }
-});
+// the other models ride in the same subpackage; they are asked for after loadKit(), so the subpackage is already there.
+// Without gorge.glb / scorp.glb main.js drops the mission that needs it.
+for (const [k, f] of [['PARTS', 'parts.glb'], ['GORGE', 'gorge.glb'], ['SCORP', 'scorp.glb']]) {
+  GG['__MA_' + k + '_LOAD'] = () => new Promise((resolve, reject) => {
+    try { resolve(GG.__MA_READ_GLB(f)); } catch (e) { reject(e); }
+  });
+}
 
 // ---- host events
 if (wx.onWindowResize) wx.onWindowResize((r) => { W = r.windowWidth; H = r.windowHeight; try { GG.dispatchEvent({ type: 'resize' }); } catch (e) { if (typeof Event === 'function') GG.dispatchEvent(new Event('resize')); } });
