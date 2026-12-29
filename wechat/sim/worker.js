@@ -80,6 +80,7 @@ self.onmessage = async (e) => {
   if (m.type === 'boot') {
     info = { windowWidth: m.w, windowHeight: m.h, pixelRatio: m.dpr };
     self.GameGlobal = self; self.wx = makeWx(m);
+    if (m.query && m.query.fail === 'env') self.__MA_ENV_BREAK = true;   // ?fail=env: the environment map comes out black, as on some phones
     try { importScripts('../minigame/game.js?t=' + Date.now()); post('game.js loaded'); } catch (err) { post('boot failed: ' + (err.stack || err)); }
   } else if (m.type === 'touch') {
     for (const f of cbs[m.ev]) f({ touches: m.touches, changedTouches: m.changedTouches });

@@ -706,6 +706,7 @@ scene.fog = new THREE.Fog(HORIZON, 90, 560);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.42;
+if (window.__MA_ENV) window.__MA_ENV(renderer, scene, () => pmrem.fromScene(new RoomEnvironment(), 0.04).texture);   // WeChat build: test it on this GPU (wechat/src/env.js)
 // sky dome
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
@@ -6464,7 +6465,7 @@ function step(dt) {
     const shift = kH('boost') || !!B[1] || !!B[4] || !!B[10] || !!T.boost, space = kH('jump') || !!B[0] || !!T.jump;
     const cl = (v) => Math.max(-1, Math.min(1, v));
     A = { f: cl((kH('fwd') ? 1 : 0) - (kH('back') ? 1 : 0) - pad.ly - touch.my), s: cl((kH('right') ? 1 : 0) - (kH('left') ? 1 : 0) + pad.lx + touch.mx),
-      boost: shift, qboost: shift && !lastShift, jump: space && !lastSpace, hover: space, b0: mouse.b0 || !!B[7] || !!T.b0, b2: mouse.b2 || !!B[6] || !!T.b2, e: ePressed || !!B[5] || !!T.e, od: odPressed || !!B[3] || !!T.od };
+      boost: shift || !!T.run, qboost: shift && !lastShift, jump: space && !lastSpace, hover: space, b0: mouse.b0 || !!B[7] || !!T.b0 || !!T.auto, b2: mouse.b2 || !!B[6] || !!T.b2, e: ePressed || !!B[5] || !!T.e, od: odPressed || !!B[3] || !!T.od };
     odPressed = false;
     lastShift = shift; lastSpace = space;
   }

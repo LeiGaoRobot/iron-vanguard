@@ -1,7 +1,7 @@
 // Custom Battle set-up for the WeChat build. main.js's buildCustom() fills the (fake) #cuRows with one row per option,
 // each a label and a list of chip buttons whose onclick changes cfg.cust and rebuilds the panel; this screen draws those
 // rows on the canvas and taps the same buttons, so the options and rules stay main.js's own.
-import { PAL, FONT, unit, inRect, el, text, flat, box, button, clock } from './ui.js';
+import { PAL, FONT, unit, inRect, el, text, flat, box, button, clock, capsule } from './ui.js';
 
 let ctx = null;   // { iv, g, toast, wrapLines }
 export function initCustom(c) { ctx = c; }
@@ -49,7 +49,7 @@ export function drawCustom() {
   const I = ctx.iv(), g = ctx.g(), W = innerWidth, H = innerHeight, u = unit(), R = rects(), L = layout(), m = 0.6 * u;
   g.fillStyle = 'rgba(4,8,12,0.8)'; g.fillRect(0, 0, W, H);
   text('自定义战斗', m + 0.1 * u, 0.62 * u, 0.62 * u, PAL.ink, 'left', 800);
-  text(`难度 ${DIFF_CN[I.cfg.diff] || ''} · 可在机库更改`, W - m, 0.66 * u, 0.3 * u, PAL.dim, 'right');
+  text(`难度 ${DIFF_CN[I.cfg.diff] || ''} · 可在机库更改`, Math.min(W - m, capsule().left - 0.2 * u), 0.66 * u, 0.3 * u, PAL.dim, 'right');
   for (const row of L.rows) {
     flat(row.label, m, row.y + row.h / 2, L.fs * 1.05, PAL.dim, 'left', 700);
     for (const it of row.items) {

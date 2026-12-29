@@ -13,6 +13,9 @@
 <body>
 <canvas id="c"></canvas>
 <div id="log"></div>
+<!-- where WeChat draws its capsule (same rect as the fake getMenuButtonBoundingClientRect) and the extra icon some phones put beside it -->
+<div style="position:fixed;right:10px;top:8px;width:87px;height:32px;border-radius:16px;background:#0005;box-shadow:inset 0 0 0 1px #fff5;pointer-events:none"></div>
+<div style="position:fixed;right:105px;top:10px;width:28px;height:28px;border-radius:14px;background:#0004;pointer-events:none"></div>
 <script>
 // Runs minigame/game.js inside a Web Worker: no DOM, no window, no document, like the WeChat runtime.
 // A fake `wx` in the worker maps to OffscreenCanvas; touches (and the mouse, as touch 0) are forwarded.

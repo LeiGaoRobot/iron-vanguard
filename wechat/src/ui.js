@@ -1,9 +1,20 @@
+/* global wx */
 // Shared 2D drawing helpers and Chinese-text filters for the WeChat canvas UI (hud.js, garage.js, intro.js).
 // `S.g` is the HUD canvas context; hud.js sets it once at init.
 export const S = { g: null };
 export const PAL = { ink: '#e8f4ff', dim: 'rgba(200,220,235,0.72)', cyan: '#5fe3ff', amber: '#ffbe50', red: '#ff5a4a', green: '#7fe08a', bg: 'rgba(8,14,20,0.62)', line: 'rgba(95,227,255,0.45)', off: 'rgba(255,255,255,0.2)' };
 export const FONT = '"PingFang SC","Microsoft YaHei",sans-serif';
 export const unit = () => Math.min(innerWidth, innerHeight) / 10;
+// WeChat's own capsule (··· and ◎) always covers the top right corner: { left, right, top, bottom }
+let capR = null, capW = 0;
+export function capsule() {
+  if (capR && capW === innerWidth) return capR;
+  capW = innerWidth; const u = unit(); let r = null;
+  try { r = wx.getMenuButtonBoundingClientRect(); } catch (e) { /* not on this base library */ }
+  // before the first layout, or right after a rotation, some phones report zeros or portrait values
+  return (capR = r && r.width > 0 && r.left > innerWidth * 0.5 && r.right <= innerWidth + 1 && r.bottom < innerHeight * 0.4 ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+    : { left: innerWidth - 97, right: innerWidth - 10, top: 8, bottom: Math.max(40, u) });
+}
 export const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 export const el = (id) => document.getElementById(id);
 

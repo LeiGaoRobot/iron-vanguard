@@ -2,8 +2,9 @@
 // is 'garage' or an option is clicked; this screen reads those elements and calls their onclick handlers, so prices,
 // saving, medals and the preview mech all stay main.js's own logic. Only the layout and the touch handling live here.
 import { garageSpend } from './stats.js';
-import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button, FONT } from './ui.js';
+import { PAL, unit, inRect, el, zh, wName, stripTags, money, text, flat, box, button, FONT, capsule } from './ui.js';
 import { TIERS, Q, setMode } from './quality.js';
+import { ENV } from './env.js';
 import { WX, saveWX, today } from './store.js';
 import { FRAMES, PART_SLOTS, SLOT_NAMES, partsReady } from '../../site/mech.js';
 
@@ -148,7 +149,7 @@ function items() {
     return [{ kind: 'note', name: `已获得 ${el('mCount').textContent || ''} · 每枚勋章首次达成时奖励资金` }, ...cts, ...wks, ...car, ...hst, ...cxr, ...head].concat(kids('mList').map(medalItem));
   }
   // settings: quality tiers (this build's own) + replay the tutorial
-  const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}`;
+  const cur = `当前「${TIERS[Q.tier].name}」${Q.fps ? ` · 上局约 ${Math.round(Q.fps)} 帧` : ''}${ENV.mode === 'probe' ? ' · 兼容光照' : ''}`;
   return [
     { kind: 'opt', name: '画质：自动（推荐）', desc: `按实际帧率自动降档 · ${cur}`, on: Q.mode === 'auto', go: () => setMode('auto') },
     ...TIERS.map((t, i) => ({ kind: 'opt', name: `画质：${t.name}`, desc: [`${t.msaa ? '抗锯齿 · ' : ''}${t.bloom ? '辉光 · ' : ''}${t.shadow ? `阴影 ${t.shadow}` : '无阴影'}`, `渲染倍率 ${t.dpr}`].join(' · '), on: Q.mode === String(i), go: () => setMode(String(i)) })),
@@ -165,6 +166,7 @@ function ctlRows() {
   const I = ctx.iv(), shake = I.cfg.shake ?? 1, inv = !!I.cfg.invY, aim = WX.aim ?? 1;
   const fire = (id, ev, set) => { const e = el(id); set(e); if (e[ev]) e[ev]({ target: e }); };
   return [
+    { kind: 'opt', name: `自动开火：${WX.autoFire ? '开' : '关'}`, desc: '锁定射程内的敌机后右臂自动射击 · 近战和蓄力武器仍要手动按', on: !!WX.autoFire, go: () => { WX.autoFire = !WX.autoFire; saveWX(); } },
     { kind: 'opt', name: `镜头震动：${nameOf(SHAKES, shake)}`, desc: '受击和爆炸时镜头的晃动 · 强 / 弱 / 关', on: false, go: () => fire('shake', 'oninput', (e) => { e.value = String(nextOf(SHAKES, shake)); }) },
     { kind: 'opt', name: `视角上下反转：${inv ? '开' : '关'}`, desc: '开启后手指向上拖动时视角向下看', on: inv, go: () => fire('invY', 'onchange', (e) => { e.checked = !inv; }) },
     { kind: 'opt', name: `辅助瞄准：${nameOf(AIMS, aim)}`, desc: '按住开火时准星向锁定目标靠拢的力度 · 强 / 标准 / 弱', on: false, go: () => { WX.aim = nextOf(AIMS, aim); saveWX(); } },
@@ -174,7 +176,7 @@ function ctlRows() {
 // ---------------------------------------------------------------- layout
 function L() {
   const W = innerWidth, H = innerHeight, u = unit();
-  const x0 = W * 0.42, x1 = W - 0.35 * u, tabH = 0.85 * u, top = 0.35 * u;
+  const x0 = W * 0.42, x1 = W - 0.35 * u, tabH = 0.85 * u, top = Math.max(0.35 * u, capsule().bottom + 0.22 * u);   // tabs start below WeChat's capsule, which covered the last ones
   const subH = GS.tab === 'arm' ? 0.8 * u : 0;
   const list = { x: x0, y: top + tabH + 0.2 * u + (subH ? subH + 0.15 * u : 0), w: x1 - x0, h: 0 };
   list.h = H - 0.35 * u - list.y;

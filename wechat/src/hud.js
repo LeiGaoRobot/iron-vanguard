@@ -9,11 +9,12 @@ import * as THREE from 'three';
 import { explodeAt, WIND, WEAPONS } from '../../site/combat.js';
 import { GAME_NAME, AGE, AGE_TEXT, HEALTH, GAME_CLUB } from './config.js';
 import { initAds, adMode, adBusy, showRewarded, initShare, shareMission, takeJump } from './ads.js';
-import { S, PAL, FONT, unit, inRect, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
+import { S, PAL, FONT, unit, inRect, capsule, el, zh, wName, cnOnly, stripTags, money, clock, text, flat, bar, box, circle, panel, button } from './ui.js';
 import { initGarage, drawGarage, garageStart, garageMove, garageEnd, garageEnter, garageState } from './garage.js';
 import { initExped, drawExped, expedTouch } from './exped.js';
 import { initCustom, drawCustom, customTouch, openCustom } from './custom.js';
-import { initQuality, monitor, resetMonitor, thinParticles } from './quality.js';
+import { Q, setMode, initQuality, monitor, resetMonitor, thinParticles, blobs } from './quality.js';
+import { ENV } from './env.js';
 import { WX, saveWX } from './store.js';
 import { INTRO, INTRO_KEY, STEPS, OD_STEP } from './intro.js';
 import { snapRun, topSources } from './recap.js';
@@ -25,18 +26,20 @@ const iv = () => window.__iv;
 let cv, g, tex, scene, cam, mesh, K = 1, frameN = 0, lastState = '', misIdx = 0, redraw = false;
 const held = {};   // touch identifier -> button key
 const BTN = [
-  { k: 'b0', t: '右臂', s: '开火', x: -2.3, y: -2.3, r: 1.25, c: PAL.red },
-  { k: 'b2', t: '左臂', x: -4.75, y: -1.45, r: 0.85, c: PAL.red },
-  { k: 'e', t: '肩部', x: -1.45, y: -4.75, r: 0.8, c: PAL.amber },
-  { k: 'jump', t: '跳跃', s: '悬浮', x: -4.3, y: -3.75, r: 0.8, c: PAL.cyan },
-  { k: 'boost', t: '推进', s: '急闪', x: -6.9, y: -1.25, r: 0.8, c: PAL.cyan },
-  { k: 'reload', t: '装填', x: -6.55, y: -3.35, r: 0.6, c: PAL.dim },
-  { k: 'od', t: '超载', x: -1.25, y: -6.8, r: 0.6, c: PAL.amber },
+  // one arc around the thumb resting on 右臂: movement on its left, the other weapons above it; all within a thumb's reach
+  { k: 'b0', t: '右臂', w: 'R', x: -2.5, y: -2.4, r: 1.2, c: PAL.red },
+  { k: 'boost', t: '急闪', s: '推进', x: -5.0, y: -1.3, r: 0.95, c: PAL.cyan },
+  { k: 'jump', t: '跳跃', s: '悬浮', x: -4.75, y: -3.5, r: 0.9, c: PAL.cyan },
+  { k: 'b2', t: '左臂', w: 'L', x: -3.0, y: -4.95, r: 0.9, c: PAL.red },
+  { k: 'e', t: '肩部', w: 'S', x: -1.1, y: -4.95, r: 0.8, c: PAL.amber },
+  { k: 'od', t: '超载', x: -4.95, y: -5.35, r: 0.65, c: PAL.amber },
+  { k: 'reload', t: '装填', x: -6.75, y: -2.75, r: 0.55, c: PAL.dim },
 ];
+const LOOK_BTN = new Set(['b0', 'b2', 'e', 'jump', 'boost', 'od']);   // a thumb held on these also turns the view when it slides
 function btnPos(b) { const u = unit(); return { x: innerWidth + b.x * u, y: innerHeight + b.y * u, r: b.r * u }; }
-const pausePos = () => { const u = unit(); return { x: innerWidth - 0.75 * u, y: 0.75 * u, r: 0.45 * u }; };
+const pausePos = () => { const u = unit(), c = capsule(); return { x: c.left - 1.6 * u, y: Math.max(0.6 * u, (c.top + c.bottom) / 2), r: 0.44 * u }; };   // left of the capsule, with room for the extra icon some phones add beside it
 const hit = (p, x, y, pad = 1.15) => Math.hypot(x - p.x, y - p.y) < p.r * pad;
-const STICK_R = 52;
+const STICK_R = 52, RUN_R = 1.4;   // past RUN_R stick radii the mech boosts, so running needs no second thumb
 const stickHome = () => ({ x: unit() * 2.3, y: innerHeight - unit() * 2.4 });
 
 // ---------------------------------------------------------------- missions / menus
@@ -299,11 +302,17 @@ function onStart(res) {
     if (st !== 'play') continue;
     if (hit(pausePos(), x, y, 1.5)) { I.setState('pause'); continue; }
     const b = BTN.find((bb) => hit(btnPos(bb), x, y));
-    if (b) { held[t.identifier] = b.k; T.b[b.k] = true; if (b.k === 'reload') manualReload(); continue; }
+    if (b) { 
+      held[t.identifier] = b.k; T.b[b.k] = true; if (b.k === 'reload') manualReload();
+      if (LOOK_BTN.has(b.k) && T.look === null) takeLook(T, t, x, y);
+      continue;
+    }
     if (x < innerWidth * 0.42 && T.stick === null) { T.stick = t.identifier; T.ox = x; T.oy = y; T.mx = T.my = 0; }
-    else if (T.look === null) { T.look = t.identifier; T.lx = x; T.ly = y; }
+    else if (T.look === null || held[T.look]) takeLook(T, t, x, y);   // a free finger takes the view over from one resting on a button
   }
 }
+let lookT = 0;   // when the view was last dragged
+function takeLook(T, t, x, y) { T.look = t.identifier; T.lx = x; T.ly = y; }
 function onMove(res) {
   const I = iv(); if (!I) return;
   if (I.state() === 'garage') { for (const t of res.changedTouches) garageMove(t); return; }
@@ -312,11 +321,15 @@ function onMove(res) {
   const T = I.touch;
   for (const t of res.changedTouches) {
     if (t.identifier === T.stick) {
-      let dx = t.clientX - T.ox, dy = t.clientY - T.oy; const L = Math.hypot(dx, dy);
+      let dx = t.clientX - T.ox, dy = t.clientY - T.oy; const L = Math.hypot(dx, dy), far = 1.8 * STICK_R;
+      T.runK = L > RUN_R * STICK_R;
+      if (L > far) { T.ox += dx * (1 - far / L); T.oy += dy * (1 - far / L); }   // the ring follows a thumb that drifts away, so turning back is immediate
       if (L > STICK_R) { dx *= STICK_R / L; dy *= STICK_R / L; }
       T.mx = dx / STICK_R; T.my = dy / STICK_R;
     } else if (t.identifier === T.look) {
-      T.dx += t.clientX - T.lx; T.dy += t.clientY - T.ly; T.lx = t.clientX; T.ly = t.clientY;
+      const dx = t.clientX - T.lx, dy = t.clientY - T.ly, k = 1 + Math.min(0.8, Math.max(0, Math.hypot(dx, dy) - 5) * 0.05);   // slow drags stay precise, a flick turns further
+      if (dx || dy) lookT = Date.now();
+      T.dx += dx * k; T.dy += dy * k; T.lx = t.clientX; T.ly = t.clientY;
     }
   }
 }
@@ -327,7 +340,7 @@ function onEnd(res) {
   const T = I.touch;
   for (const t of res.changedTouches) {
     if (held[t.identifier]) { T.b[held[t.identifier]] = false; delete held[t.identifier]; }
-    if (t.identifier === T.stick) { T.stick = null; T.mx = T.my = 0; }
+    if (t.identifier === T.stick) { T.stick = null; T.mx = T.my = 0; T.runK = false; }
     if (t.identifier === T.look) T.look = null;
   }
 }
@@ -335,10 +348,29 @@ function onEnd(res) {
 // a thumb on the fire button cannot also fine-aim, so pull harder, most of all while the other thumb is off the view
 function aimAssist(I, dt) {
   const T = I.touch, lt = I.G.lockTarget;
-  if (!T.active || !lt || lt.sx === undefined || !(T.b.b0 || T.b.b2)) return;
+  if (!T.active || !lt || lt.sx === undefined || !(T.b.b0 || T.b.b2 || T.b.auto)) return;
   const ox = (lt.sx - innerWidth / 2) / innerHeight, oy = (lt.sy - innerHeight / 2) / innerHeight;
-  const k = (T.look === null ? 2.4 : 1.0) * (WX.aim ?? 1);   // 设置 -> 辅助瞄准 (0 leaves only main.js's own light drift)
+  const drag = Date.now() - lookT < 160, own = T.b.b0 || T.b.b2;   // the player is steering / holding a trigger; automatic fire alone pulls gently
+  const k = (own ? (drag ? 1.0 : 2.4) : (drag ? 0.25 : 1.3)) * (WX.aim ?? 1);   // 设置 -> 辅助瞄准 (0 leaves only main.js's own light drift)
   I.cam.yaw -= ox * 2.2 * k * dt; I.cam.pitch -= oy * 1.6 * k * dt;
+}
+
+// automatic fire (设置 -> 自动开火): the right arm shoots by itself while a target is locked (main.js locks only what is in the
+// lock circle and in clear sight) and in range. Blades and charged shots need timing, so those stay on the button.
+const AUTO_TYPES = new Set(['bullet', 'beam', 'arc', 'plasma', 'flame']);
+let runOn = false;
+function autoHands(I) {
+  const T = I.touch, G = I.G, w = G.pw.R, lt = G.lockTarget, p = G.player;
+  let fire = false;
+  if (WX.autoFire && T.active && !(I.auto && I.auto.on) && !G.still && !G.gorge && lt && lt.alive && !lt.dying && w && AUTO_TYPES.has(w.d.type)) {
+    const reach = w.d.range || (w.d.speed && w.d.life ? w.d.speed * w.d.life * 0.9 : w.d.type === 'arc' || w.d.type === 'flame' ? 40 : 110);
+    fire = lt.c.distanceTo(p.pos) < Math.min(130, reach);
+  }
+  T.b.auto = fire;
+  // boosting from the stick stops well before the generator overheats and resumes once it has recovered
+  const e = p.en / p.maxEn;
+  runOn = !!T.runK && !(p.overheat > 0) && e > (runOn ? 0.22 : 0.5);
+  T.b.run = runOn;
 }
 
 // ---------------------------------------------------------------- tutorial (新兵训练)
@@ -354,17 +386,14 @@ function drawTutor() {
   const I = iv(); if (!TU.on || I.run.over) return;
   const s = TU.odT > 0 ? OD_STEP : STEPS[TU.i]; if (!s) return;
   const hint = TU.odT > 0 ? s.t : TU.i === 0 && I.save.wxGraduate ? '左手按住摇杆向前推，移动机甲' : TU.i === 0 && TU.stepT > 5 ? '按住左侧圆圈往前推，移动一小段即可'
-    : TU.i === 1 && TU.stepT > 6 ? '拖动右侧找到目标，按住红色「右臂」持续开火' : s.t;
+    : TU.i === 1 && TU.stepT > 6 ? WX.autoFire ? '拖动右侧，把准星移到敌机附近就会自动开火' : '拖动右侧找到目标，按住红色「右臂」持续开火' : s.t;
   const W = innerWidth, H = innerHeight, u = unit(), pulse = 0.5 + 0.5 * Math.sin(frameN * 0.15);
-  const bx = W * 0.16, bw = W * 0.68, by = u * 2.05;   // under the vitals / wave counter, clear of the touch controls
-  g.fillStyle = 'rgba(6,14,22,0.72)'; g.fillRect(bx, by - u * 0.42, bw, u * 0.84);
-  g.strokeStyle = PAL.cyan; g.lineWidth = 1.5; g.strokeRect(bx, by - u * 0.42, bw, u * 0.84);
-  flat(`训练 ${Math.min(TU.i + 1, STEPS.length)}/${STEPS.length}`, bx + u * 0.3, by, u * 0.28, PAL.amber, 'left', 700);
-  // shrink long hints to fit (16:9 screens are narrower in units than 19.5:9 phones)
-  const room = bw - u * 2.3; let fs = u * 0.32;
-  g.font = `600 ${Math.round(fs)}px ${FONT}`; const tw = g.measureText(hint).width;
-  if (tw > room) fs = Math.max(u * 0.22, fs * room / tw);
-  flat(hint, bx + u * 2.0, by, fs, PAL.ink, 'left', 600, room);
+  const by = u * 2.35, fs0 = u * 0.36, tag = `训练 ${Math.min(TU.i + 1, STEPS.length)}/${STEPS.length}`;   // under the vitals, clear of the touch controls
+  g.font = `600 ${Math.round(fs0)}px ${FONT}`; const tw = g.measureText(hint).width, room = W * 0.62 - u * 2.1, fs = tw > room ? Math.max(u * 0.22, fs0 * room / tw) : fs0;
+  const bw = Math.min(tw, room) + u * 2.1, bx = (W - bw) / 2;
+  g.fillStyle = 'rgba(6,14,22,0.66)'; g.fillRect(bx, by - u * 0.38, bw, u * 0.76); g.fillStyle = PAL.amber; g.fillRect(bx, by - u * 0.38, 3, u * 0.76);
+  flat(tag, bx + u * 0.25, by, u * 0.28, PAL.amber, 'left', 700);
+  flat(hint, bx + u * 1.75, by, fs, PAL.ink, 'left', 600, room);
   // ring the control this step is about
   let q = null;
   if (s.btn === 'stick') { const h0 = stickHome(); q = { x: h0.x, y: h0.y, r: STICK_R }; }
@@ -378,25 +407,25 @@ function drawPlay() {
   if (!p) return;
   // vitals
   drawStatusFx(W, H);   // damage / frost / acid / storm vignettes, reversed-controls tint, Dazzler white-out (under the HUD)
-  const bw = Math.min(260, W * 0.3), bh = Math.max(14, u * 0.42);
+  const bw = Math.min(210, W * 0.25), bh = Math.max(14, u * 0.4);
   const agOn = p.frame && p.frame.aegis > 0, ag = agOn ? Math.max(0, p.aegis || 0) : 0;   // 神盾背包: shield on top of the armour (main.js #agFill + the +n on #hpTxt)
   bar(u * 0.5, u * 0.45, bw, bh, p.hp / p.maxHp, p.hp / p.maxHp < 0.3 ? PAL.red : PAL.green, '装甲', ag >= 1 ? `${Math.ceil(p.hp)} +${Math.floor(ag)}` : String(Math.ceil(p.hp)));
   if (agOn && ag > 0) { g.fillStyle = 'rgba(110,190,255,0.95)'; const sh = Math.max(3, bh * 0.24); g.fillRect(u * 0.5, u * 0.45 - sh - 2, bw * Math.min(1, ag / p.frame.aegis), sh); }   // a strip just above the armour bar
   bar(u * 0.5, u * 0.45 + bh + 4, bw, bh * 0.75, p.en / p.maxEn, p.overheat > 0 ? PAL.red : PAL.cyan, p.overheat > 0 ? '过热' : '能量');
   if (G.od) bar(u * 0.5, u * 0.45 + bh * 1.75 + 8, bw * 0.6, bh * 0.6, G.od.k, G.od.t > 0 ? '#fff' : PAL.amber, '');
-  { const a = el('alt'), s = el('spd'); if (a && s && a.textContent) flat(`高 ${a.textContent} m · ${s.textContent} km/h`, u * 0.5 + bw + u * 0.15, u * 0.45 + bh * 1.375 + 4, u * 0.24, 'rgba(220,235,245,0.8)', 'left', 600); }   // altitude matters in several missions (lightning, laser ceiling, radiation), main.js #alt / #spd
+  { const a = el('alt'), s = el('spd'); if (a && s && a.textContent) text(`高 ${a.textContent} m · ${s.textContent} km/h`, u * 0.5 + bw + u * 0.15, u * 0.45 + bh * 1.375 + 4, u * 0.26, PAL.ink, 'left'); }   // altitude matters in several missions (lightning, laser ceiling, radiation), main.js #alt / #spd
   { const wt = el('wingTxt'); if (G.wing && wt && !wt.classList.contains('hidden')) { const t = stripTags(wt.innerHTML || ''); if (t) flat(t, u * 0.5, u * 0.45 + bh * 2.35 + 8 + u * 0.26, u * 0.27, G.wing.alive ? PAL.cyan : PAL.amber, 'left', 600); } }   // hired wingman: armour, or the redeploy countdown
   // wave / time
   const M = I.MISSIONS[I.cfg.mission];
-  const nW = M && M.waves ? M.waves.length : 0;
+  const nW = M && M.waves ? M.waves.length : 0, pp = pausePos(), tr = pp.x - pp.r - u * 0.3;   // the wave line ends at the pause button
   { const wv = run.range ? '试射场' : run.wave >= 0 ? (nW ? `第 ${run.wave + 1}/${nW} 波` : `第 ${run.wave + 1} 波`) : '';
     // the run's credits (main.js #crTxt) go in the line when it still clears the armour bar (not on 4:3 screens)
     const crs = run.range ? '' : `   ${run.cr || 0} 资金`, full = `${wv}   击毁 ${G.stats.kills}${crs}   ${clock(run.t)}`;
-    g.font = `600 ${Math.round(u * 0.36)}px ${FONT}`; const fits = W - 1.5 * u - g.measureText(full).width > u * 0.8 + Math.min(260, W * 0.3);
-    text(fits ? full : `${wv}   击毁 ${G.stats.kills}   ${clock(run.t)}`, W - 1.5 * u, u * 0.75, u * 0.36, PAL.ink, 'right');
+    g.font = `600 ${Math.round(u * 0.36)}px ${FONT}`; const fits = tr - g.measureText(full).width > u * 0.8 + bw;
+    text(fits ? full : `${wv}   击毁 ${G.stats.kills}   ${clock(run.t)}`, tr, pp.y, u * 0.34, PAL.ink, 'right');
   }
   const wsub = el('waveSub') ? zh(el('waveSub').textContent) : '';
-  if (wsub && (run.wave >= 0 || run.range)) flat(wsub, W - 1.5 * u, u * 1.2, u * 0.27, PAL.amber, 'right', 600, W * 0.42);
+  if (wsub && (run.wave >= 0 || run.range)) text(wsub, tr, pp.y + u * 0.48, u * 0.28, PAL.amber, 'right');
   // wind (gale mission): arrow = where the wind blows, in screen space
   if (WIND && WIND.on) {
     const sh = G.windShiftT > 0, a = sh ? WIND.next : WIND.a, yaw = I.cam.yaw;
@@ -425,7 +454,7 @@ function drawPlay() {
   }
   { const bossOn = !el('bossBox').classList.contains('hidden') && G.boss && G.boss.alive, coreOn = !cbx.classList.contains('hidden');
     const ty = coreOn ? (bossOn ? u * 2.75 : u * 2.0) : bossOn ? u * 2.0 : u * 1.6;
-    drawStatusTags(G, W, u, TU.on && !run.over ? Math.max(ty, u * 2.85) : ty); }   // below the training bar (u * 1.63-2.47) while it shows
+    drawStatusTags(G, W, u, TU.on && !run.over ? Math.max(ty, u * 3.05) : ty); }   // below the training bar (u * 1.63-2.47) while it shows
   // banner / hint (mirrors main.js's DOM text)
   const bn = el('banner');
   const busy = I.state() === 'revive' || I.state() === 'pause' || I.state() === 'draft';   // those panels have their own title
@@ -444,12 +473,8 @@ function drawPlay() {
   // each slot's status is the one main.js writes into #weapons (.am, per frame: ammo, RELOAD, READY ×n, LOCKED, CHARGE, REPAIR...),
   // put into Chinese by slotZh(); anything it does not know falls back to ammo / reload / cooldown worked out here
   const wrow = (el('weapons') || {}).children || [];
-  const wl = ['R', 'L', 'S'].map((k, i) => { const w = G.pw[k]; if (!w) return ''; const own = w.reloadT > 0 ? '装填中' : w.d.mag ? `${w.ammo}/${w.d.mag}` : w.cd > 0 ? `${w.cd.toFixed(1)} 秒` : '就绪';
-    const am = wrow[i] ? slotZh(wrow[i].querySelector('.am').textContent, w) : null; return `${wName(w.d.name)} ${am || own}`; });
-  // between the move stick and the leftmost button (推进 at W - 7.7u), shrunk to fit
-  const wt = wl.filter(Boolean).join('  ·  '), wL = u * 3.3, wR = W - u * 7.9;
-  g.font = `600 ${Math.round(u * 0.3)}px ${FONT}`; const ww = g.measureText(wt).width;
-  text(wt, (wL + wR) / 2, H - u * 0.4, ww > wR - wL ? Math.max(u * 0.2, u * 0.3 * (wR - wL) / ww) : u * 0.3, PAL.dim);
+  const wst = {}; ['R', 'L', 'S'].forEach((k, i) => { const w = G.pw[k]; if (!w) return; const own = w.reloadT > 0 ? '装填中' : w.d.mag ? `${w.ammo}/${w.d.mag}` : w.cd > 0 ? `${w.cd.toFixed(1)} 秒` : '就绪';
+    const am = wrow[i] ? slotZh(wrow[i].querySelector('.am').textContent, w) : null; wst[k] = am || own; });   // drawn on each weapon's own button
   drawMarkers(u);   // lock boxes, off-screen arrows, objective labels
   // reticle
   circle(W / 2, H / 2, u * 0.22, null, 'rgba(255,255,255,0.75)', 1.5);
@@ -461,15 +486,25 @@ function drawPlay() {
   const sh = stickHome();
   if (T.stick !== null) { circle(T.ox, T.oy, STICK_R, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.35)'); circle(T.ox + T.mx * STICK_R, T.oy + T.my * STICK_R, STICK_R * 0.42, 'rgba(95,227,255,0.45)', '#fff', 1.5); }
   else { circle(sh.x, sh.y, STICK_R, null, 'rgba(255,255,255,0.18)'); text('移动', sh.x, sh.y, u * 0.3, PAL.dim); }
+  if (T.stick !== null) { g.setLineDash && g.setLineDash([5, 7]); circle(T.ox, T.oy, STICK_R * RUN_R, null, T.b.run ? PAL.cyan : 'rgba(255,255,255,0.22)', T.b.run ? 2.5 : 1.2); g.setLineDash && g.setLineDash([]); if (T.b.run) text('冲刺', T.ox, T.oy - STICK_R * RUN_R - u * 0.28, u * 0.28, PAL.cyan); }
   // buttons
   for (const b of BTN) {
-    const q = btnPos(b), on = !!T.b[b.k];
+    const q = btnPos(b), auto = b.k === 'b0' && !!T.b.auto, on = !!T.b[b.k] || auto, w = b.w && G.pw[b.w];
     const ready = b.k !== 'od' || (G.od && G.od.k >= 1);
-    circle(q.x, q.y, q.r, on ? 'rgba(255,255,255,0.35)' : 'rgba(10,16,24,0.45)', ready ? b.c : PAL.off, on ? 3 : 2);
-    text(b.t, q.x, q.y - (b.s ? q.r * 0.16 : 0), Math.max(11, q.r * 0.42), ready ? PAL.ink : PAL.dim);
-    if (b.s) text(b.s, q.x, q.y + q.r * 0.34, Math.max(9, q.r * 0.24), PAL.dim);
+    circle(q.x, q.y, q.r, on ? 'rgba(255,255,255,0.3)' : 'rgba(8,14,22,0.42)', ready ? b.c : PAL.off, on ? 3 : 1.8);
+    let sub = b.s || '', col = PAL.dim;
+    if (w) {
+      sub = G.gorge && b.k === 'b0' ? '挥刀' : wst[b.w] || '';
+      // a ring that fills while the weapon reloads or cools down, and shows the rounds left otherwise
+      const re = w.reloadT > 0 && w.d.reload ? 1 - w.reloadT / w.d.reload : w.cd > 0.4 && w.d.cd ? 1 - w.cd / w.d.cd : -1, am = w.d.mag ? w.ammo / w.d.mag : 1, k = re >= 0 ? re : am;
+      if (re >= 0) circle(q.x, q.y, q.r * 0.99, 'rgba(4,8,12,0.35)');
+      if (k < 1 && k > 0) { g.beginPath(); g.arc(q.x, q.y, q.r * 0.88, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokeStyle = re >= 0 ? PAL.amber : am < 0.25 ? PAL.red : 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.stroke(); }
+      col = re >= 0 ? PAL.amber : am < 0.25 ? PAL.red : PAL.ink;
+    } else if (b.k === 'od' && G.od && G.od.k < 1) { sub = `${Math.floor(G.od.k * 100)}%`; g.beginPath(); g.arc(q.x, q.y, q.r * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * G.od.k); g.strokeStyle = PAL.amber; g.lineWidth = 2.5; g.stroke(); }
+    text(b.t, q.x, q.y - (sub ? q.r * 0.17 : 0), Math.max(11, q.r * 0.42), ready ? PAL.ink : PAL.dim);
+    if (sub) { const sz = Math.max(10, q.r * 0.26); g.font = `600 ${Math.round(sz)}px ${FONT}`; const sw = g.measureText(sub).width, mx = q.r * 1.55; text(sub, q.x, q.y + q.r * 0.36, sw > mx ? Math.max(8, sz * mx / sw) : sz, col); }
   }
-  const pp = pausePos(); circle(pp.x, pp.y, pp.r, 'rgba(10,16,24,0.5)', PAL.line); text('II', pp.x, pp.y, pp.r * 0.8);
+  circle(pp.x, pp.y, pp.r, 'rgba(10,16,24,0.5)', PAL.line); text('II', pp.x, pp.y, pp.r * 0.8);
   if (I.state() === 'play') drawTutor();
 }
 // the saved expedition, read once per title visit (main.js loads G.xp when the map opens)
@@ -832,8 +867,9 @@ function afterRender(dt = 1 / 60) {
   if ((st === 'garage') !== (prevSt === 'garage')) { setGarageView(st === 'garage'); if (st === 'garage') garageEnter(); }
   if (st === 'play') {
     if (canRevive(I)) { I.setState('revive'); st = 'revive'; }
-    else { tutorStep(I, dt); aimAssist(I, dt); const m = monitor(); if (m) toast(m); }
+    else { tutorStep(I, dt); autoHands(I); aimAssist(I, dt); const m = monitor(); if (m) toast(m); }
   }
+  if (st !== 'loading') blobs(I.G);
   prevSt = st;
   frameN++;
   const dirty = st !== lastState || st !== 'title' || journalOpen() || splash || redraw || frameN % 30 === 0 || RW.toastT > 0;
@@ -880,6 +916,6 @@ export function initHud() {
   initGarage({ iv, g: () => g, startMission, goCurrent, regarage, missionName: () => (curMission() || {}).name || '', toast, showRewarded, adMode, onAd });
   initExped({ iv, g: () => g, toast, wrapLines });
   initCustom({ iv, g: () => g, toast, wrapLines });
-  window.__ivwx = { stats, WX, RW, TU, UI, SPL, frontier, isOpen, club: () => club, GS: garageState };   // test / DevTools hooks
+  window.__ivwx = { setQ: setMode, Q, stats, WX, RW, TU, UI, SPL, ENV, BTN, btnPos, pausePos, frontier, isOpen, club: () => club, GS: garageState };   // test / DevTools hooks
   addEventListener('resize', resize);
 }

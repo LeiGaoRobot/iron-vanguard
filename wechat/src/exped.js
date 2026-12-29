@@ -2,7 +2,7 @@
 // its buildExp() writes into the fake DOM, which nothing shows here. This screen draws the map from G.xp and calls
 // the __iv.xp hooks (sel / go / take / quit / end), so the rules stay main.js's own.
 import { routeHint } from './progress.js';
-import { PAL, FONT, unit, inRect, zh, wName, text, flat, box, button, circle, bar } from './ui.js';
+import { PAL, FONT, unit, inRect, zh, wName, text, flat, box, button, circle, bar, capsule } from './ui.js';
 import { XNODE, XSEC, XCOLS, XEV, XAFFIX, XRELIC, XRNODE, xSecOf, xLinked } from '../../site/expedition.js';
 import { WEAPONS } from '../../site/combat.js';
 import { CARDS } from '../../site/draft.js';
@@ -53,7 +53,7 @@ export function drawExped() {
   const sub = x ? `${XSEC[sec].zh} · ${x.week ? `本周航线 ${x.week.slice(5)} · ` : ''}${DIFF_CN[x.diff] || ''}${x.asc ? ` · Lv ${x.asc}` : ''}` : '三段航线 · 十二站 · 机体被击毁即结束';
   const sx = R.back.x + 1.75 * u, fit = (str, size, maxW, w) => { g.font = `${w} ${Math.round(size)}px ${FONT}`; const m = g.measureText(str).width; return m > maxW ? Math.max(size * 0.6, size * maxW / m) : size; };
   if (x) {
-    const bw = 2.6 * u, bx = W - 0.6 * u - bw, st = `进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 本次资金 ${x.cr}`;
+    const bw = 2.6 * u, bx = Math.min(W - 0.6 * u, capsule().left - 0.2 * u) - bw, st = `进度 ${x.path.length}/${XCOLS} · 重抽 ${x.rerolls} · 本次资金 ${x.cr}`;
     bar(bx, 0.44 * u, bw, 0.36 * u, x.hpK, x.hpK < 0.3 ? PAL.red : PAL.green, '装甲', `${Math.round(x.hpK * 100)}%`);
     const stS = fit(st, 0.28 * u, (bx - 0.3 * u - sx) * 0.55, 600); g.font = `600 ${Math.round(stS)}px ${FONT}`; const stW = g.measureText(st).width;   // narrow screens (4:3): shrink rather than overlap
     text(st, bx - 0.3 * u, 0.62 * u, stS, PAL.dim, 'right');
