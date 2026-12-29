@@ -1073,7 +1073,7 @@ A boss mission after the three.js scorpion clip at x.com/threejs/status/21370398
 
 ## Rain gorge: flight and cutting enemies in two (2026-12-26)
 
-A sample mission after the three.js mech clip at x.com/threejs/status/2136250219297943902. All models are our own (`build_gorge.py`). It sits in Special Ops, is open from the start, and is left out of the weekly pool, random ace drops and the WeChat build (`desktop: true`; the WeChat list filters it).
+A sample mission after the three.js mech clip at x.com/threejs/status/2136250219297943902. All models are our own (`build_gorge.py`). It sits in Special Ops, is open from the start, and is left out of the weekly pool and random ace drops. The WeChat build has it too, without `hero.glb` (flown in the player's own mech).
 
 - **Mission** (`MISSIONS.gorge`, seed 401, logic in `site/gorge.js`): a 2.3 km canyon highway flown from z = +1130 to the boss at z = -860. Three laser gates (`GORGE_CFG.gates`), each held by two squads (`SQUADS`); Mantis intercepts between gates; then the Reaper. The right arm is always the blade for the sortie; the saved loadout is not changed
 - **Flight** (`FLY` in `mech.js`, only for the mech in `FLY.who`): boosting flies at 56 m/s without gravity, height follows the view pitch (ceiling 21 m), Space climbs. `gorgePose` leans and banks the body, `gorgeCamera` pulls back, widens and rolls

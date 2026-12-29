@@ -64,7 +64,7 @@ export function drawJournal(I, keys, current, open, cleared, select, hangar) {
       const col = done ? PAL.green : ok ? PAL.cyan : PAL.dim;
       tile(r, '', col, () => select(i), i === current ? '#214558' : undefined);
       flat(i + '  ' + I.MISSIONS[k].name, r.x + r.w/2, r.y + u*0.4, u*0.35, col, 'center', 700, r.w*0.93);
-      const m = I.MISSIONS[k], label = done ? '已通关' : ok ? '可出击' : '未解锁';
+      const m = I.MISSIONS[k], label = (m.gorge || m.scorp ? '特别行动 · ' : '') + (done ? '已通关' : ok ? '可出击' : '未解锁');
       flat(label + (m.boss || m.waves?.some(w => w.boss || w.spawn?.boss || w.spawn?.colossus) ? ' · 头目' : ''), r.x + r.w/2, r.y + u*0.9, u*0.26, col, 'center', 500, r.w*0.93);
     });
     line('点选任务查看简报 · 本周不同主线胜利 ' + weekly(I.save).wins.length + '/3 · 奖励 1000 资金', 7.64);

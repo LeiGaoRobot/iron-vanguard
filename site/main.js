@@ -439,10 +439,10 @@ const MISSIONS = {
     { title: 'ROUND 3', sub: T_('巨像 · 先毁武器舱再打核心'), spawn: { colossus: 1, bossHp: 0.8, drone: 2 } },
     { title: 'FINAL ROUND', sub: T_('「暴君」与「幻影」同时出击'), spawn: { boss: 'tyrant', boss2: 'phantom', bossHp: 0.55, jammer: 1 } },
   ] },
-  antares: { name: T_('夜潮 · 赤蝎'), en: 'RED TIDE', desc: T_('退潮的沙洲上，24 m 高的蝎形机甲从海里站起来 · 打断巨钳和尾炮，对应招式就会消失 · 浪墙来了就跳起或站上栈桥 · 最后切开它胸口的核心'), seed: 402, env: 'antares', reward: 7000, scorp: true, desktop: true, waves: [
+  antares: { name: T_('夜潮 · 赤蝎'), en: 'RED TIDE', desc: T_('退潮的沙洲上，24 m 高的蝎形机甲从海里站起来 · 打断巨钳和尾炮，对应招式就会消失 · 浪墙来了就跳起或站上栈桥 · 最后切开它胸口的核心'), seed: 402, env: 'antares', reward: 7000, scorp: true, waves: [
     { title: T_('沙洲警戒'), sub: T_('清掉巡逻机 · 水下有东西在靠近'), spawn: { drone: 5, gunship: 1 } },
     { title: T_('赤蝎出水'), sub: T_('先打断巨钳或尾炮，它会失去平衡'), spawn: { scorp: 1 } } ] },
-  gorge: { name: T_('雨夜 · 工业峡谷'), en: 'RAIN GORGE', desc: T_('右臂固定为光束剑 · 按住推进高速飞行，抬高准星就爬升 · 连按挥刀三段连斩，把敌机一刀两断（顺带回一点装甲）· 冲破三道激光门 · 头目「收割者」'), seed: 401, env: 'gorge', reward: 7000, gorge: true, desktop: true, bossHp: 1, waves: [
+  gorge: { name: T_('雨夜 · 工业峡谷'), en: 'RAIN GORGE', desc: T_('右臂固定为光束剑 · 按住推进高速飞行，抬高准星就爬升 · 连按挥刀三段连斩，把敌机一刀两断（顺带回一点装甲）· 冲破三道激光门 · 头目「收割者」'), seed: 401, env: 'gorge', reward: 7000, gorge: true, bossHp: 1, waves: [
     { title: 'BLOCKADE 1', sub: '', spawn: {} }, { title: 'BLOCKADE 2', sub: '', spawn: {} }, { title: 'BLOCKADE 3', sub: '', spawn: {} }, { title: 'REAPER', sub: '', spawn: {} },
   ] },
   endless: { name: T_('无尽防线'), en: 'ENDLESS', desc: T_('黄昏 · 无限波次，越来越强 · 每波清完三选一强化 · 每 5 波一个头目，打完可换装'), seed: 5, env: 'dusk', endless: true, reward: 0 },

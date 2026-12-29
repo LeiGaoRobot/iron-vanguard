@@ -46,7 +46,7 @@ const stickHome = () => ({ x: unit() * 2.3, y: innerHeight - unit() * 2.4 });
 // story missions in main.js order, with the tutorial first
 function missions() {
   const M = iv().MISSIONS;
-  const ks = Object.keys(M).filter((k) => k !== 'daily' && !M[k].endless && !M[k].daily && !M[k].range && !M[k].custom && !M[k].desktop && k !== INTRO_KEY);
+  const ks = Object.keys(M).filter((k) => k !== 'daily' && !M[k].endless && !M[k].daily && !M[k].range && !M[k].custom && k !== INTRO_KEY);
   return M[INTRO_KEY] ? [INTRO_KEY, ...ks] : ks;
 }
 function menuRects() {
@@ -67,9 +67,11 @@ function menuRects() {
 // ---------------------------------------------------------------- progression: a mission opens once one of the two before it is cleared
 const DIFF_CN = { easy: '新兵', normal: '正规', hard: '王牌' };
 const cleared = (k) => { const M = iv().MISSIONS[k], b = iv().save.best, p = ((M && M.bestKey) || k) + '.'; return Object.keys(b).some((x) => x.startsWith(p)); };
-function frontier() { let f = -1; missions().forEach((k, i) => { if (cleared(k)) f = i; }); return f; }
+// special ops at the end of the list: open from the start, like on the web, and clearing one opens nothing else
+const SPECIAL = new Set(['antares', 'gorge']);
+function frontier() { let f = -1; missions().forEach((k, i) => { if (!SPECIAL.has(k) && cleared(k)) f = i; }); return f; }
 const AHEAD = 2;
-const isOpen = (i) => i <= frontier() + AHEAD;
+const isOpen = (i) => i <= frontier() + AHEAD || SPECIAL.has(missions()[i]);
 // how many more clears (each opening AHEAD further) until mission i opens
 const clearsToOpen = (i) => Math.ceil((i - AHEAD - frontier()) / AHEAD);
 const dailyOpen = () => frontier() >= 1;   // after the tutorial and the proving ground
@@ -302,7 +304,7 @@ function onStart(res) {
     if (st !== 'play') continue;
     if (hit(pausePos(), x, y, 1.5)) { I.setState('pause'); continue; }
     const b = BTN.find((bb) => hit(btnPos(bb), x, y));
-    if (b) { 
+    if (b) {
       held[t.identifier] = b.k; T.b[b.k] = true; if (b.k === 'reload') manualReload();
       if (LOOK_BTN.has(b.k) && T.look === null) takeLook(T, t, x, y);
       continue;
@@ -402,6 +404,16 @@ function drawTutor() {
 }
 
 // ---------------------------------------------------------------- drawing
+// rain gorge (site/gorge.js #gorgeHud): distance flown, the slash of the combo, enemies cut in two
+function drawGorge(W, H, u) {
+  const e = el('hud').children.find((c) => c.id === 'gorgeHud'); if (!e || e.classList.contains('hidden')) return;
+  const q = (s) => e.querySelector(s), w = Math.min(240, W * 0.26), x = (W - w) / 2, y = u * 0.42;
+  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, w, 3); g.fillStyle = PAL.amber; g.fillRect(x, y, w * (parseFloat(q('.pr i').style.width) || 0) / 100, 3);
+  for (const [s, t, ty, sz] of [['.gs', `${q('.gs b').textContent} ${q('.gs i').textContent}`, 0.63, 0.42], ['.gc', q('.gc').textContent, 0.22, 0.7]]) {
+    const a = Number(q(s).style.opacity) || 0; if (a <= 0 || (s === '.gc' && el('banner').classList.contains('show'))) continue;   // the banner has that spot
+    g.globalAlpha = a; text(t, W / 2, H * ty, u * sz, PAL.amber, 'center', 700); g.globalAlpha = 1;
+  }
+}
 function drawPlay() {
   const I = iv(), G = I.G, run = I.run, W = innerWidth, H = innerHeight, u = unit(), p = G.player, T = I.touch;
   if (!p) return;
@@ -455,11 +467,12 @@ function drawPlay() {
   { const bossOn = !el('bossBox').classList.contains('hidden') && G.boss && G.boss.alive, coreOn = !cbx.classList.contains('hidden');
     const ty = coreOn ? (bossOn ? u * 2.75 : u * 2.0) : bossOn ? u * 2.0 : u * 1.6;
     drawStatusTags(G, W, u, TU.on && !run.over ? Math.max(ty, u * 3.05) : ty); }   // below the training bar (u * 1.63-2.47) while it shows
+  if (G.gorge) drawGorge(W, H, u);
   // banner / hint (mirrors main.js's DOM text)
   const bn = el('banner');
   const busy = I.state() === 'revive' || I.state() === 'pause' || I.state() === 'draft';   // those panels have their own title
   if (bn.classList.contains('show') && !busy) {
-    let [t1, t2] = stripTags(bn.innerHTML).split('\n').map(zh);
+    let [t1, t2] = stripTags(bn.innerHTML).split('\n').map((s) => (s = zh(s)) && cnOnly(s));
     if (!t1) { t1 = t2; t2 = ''; }
     const by = TU.on ? H * 0.36 : H * 0.3;
     // fit both lines to 90% of the width (a dropped English title promotes a long subtitle to the headline)
@@ -516,8 +529,7 @@ const xpResult = (I) => !!(I.xp && I.xp.result && I.xp.result());
 function drawTitle() {
   const I = iv(), W = innerWidth, H = innerHeight, u = unit(), ks = missions(), k = ks[misIdx % ks.length], M = I.MISSIONS[k];
   if (journalOpen()) {
-    const maxOpen = frontier() + AHEAD;
-    drawJournal(I, ks, misIdx, i => i <= maxOpen, cleared, i => { misIdx = i; closeJournal(); },
+    drawJournal(I, ks, misIdx, isOpen, cleared, i => { misIdx = i; closeJournal(); },
       () => { closeJournal(); garageState.tab = 'frame'; I.setState('garage'); });
     return;
   }

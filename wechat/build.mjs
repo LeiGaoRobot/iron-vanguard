@@ -31,11 +31,13 @@ await esbuild.build({
 });
 
 // the GLBs ship gzipped (adapter.js inflates them with three's bundled fflate): 13.4 MB of raw GLB is about 1.1 MB
-for (const f of ['kit.glb', 'parts.glb']) {
+// hero.glb (the rain gorge's 447k-triangle mech, 4.6 MB gzipped) stays out: too heavy for a phone, the gorge uses the player's own mech
+const GLB = ['kit.glb', 'parts.glb', 'gorge.glb', 'scorp.glb'];
+for (const f of GLB) {
   fs.writeFileSync(path.join(OUT, 'assets', f + '.gz'), zlib.gzipSync(fs.readFileSync(path.join(SITE, 'assets', f)), { level: 9 }));
   fs.rmSync(path.join(OUT, 'assets', f), { force: true });   // a raw copy left by an older build would still be uploaded
 }
-fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries kit.glb and parts.glb\n');
+fs.writeFileSync(path.join(OUT, 'assets', 'game.js'), '// subpackage entry: only carries the .glb.gz models\n');
 fs.mkdirSync(path.join(OUT, 'openData'), { recursive: true });
 fs.copyFileSync(path.join(HERE, 'openData', 'index.js'), path.join(OUT, 'openData', 'index.js'));
 fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({
@@ -57,7 +59,8 @@ if (!fs.existsSync(pc)) fs.writeFileSync(pc, JSON.stringify({
 
 const size = (p) => fs.statSync(p).size / 1048576;
 const main = size(path.join(OUT, 'game.js'));
-const sub = size(path.join(OUT, 'assets', 'kit.glb.gz')) + size(path.join(OUT, 'assets', 'parts.glb.gz'));
-const raw = size(path.join(SITE, 'assets', 'kit.glb')) + size(path.join(SITE, 'assets', 'parts.glb'));
+const sum = (list) => list.reduce((a, p) => a + size(p), 0);
+const sub = sum(GLB.map((f) => path.join(OUT, 'assets', f + '.gz'))), raw = sum(GLB.map((f) => path.join(SITE, 'assets', f)));
 console.log(`main package game.js ${main.toFixed(2)} MB (limit 4 MB)`);
+console.log(`total ${(main + sub).toFixed(2)} MB (limit 30 MB)`);
 console.log(`subpackage assets/   ${sub.toFixed(2)} MB (gzipped GLB, ${raw.toFixed(2)} MB inflated)`);

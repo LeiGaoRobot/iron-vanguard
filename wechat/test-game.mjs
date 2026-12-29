@@ -42,6 +42,7 @@ for(let i=0;i<100 && I.state()==='loading';i++) await new Promise(r=>setTimeout(
 assert.equal(I.state(),'title');
 const regular = Object.entries(I.MISSIONS).filter(([k,m])=>k!=='daily'&&!m.endless&&!m.range&&!m.custom);
 assert(regular.length >= 74, "regular missions: " + regular.length); console.log("Regular missions:", regular.length);   // 74 at 1.0; grows with each new mission, chapters page dynamically
+assert(I.MISSIONS.gorge && I.MISSIONS.antares, 'rain gorge / red tide models missing');
 H.SPL.min=0;
 function frame(){ labels.clear(); I.step(1); I.step(1); }
 function click(label){

@@ -14,8 +14,8 @@ Output (`wechat/minigame/`, open this folder in WeChat DevTools as a mini-game p
 
 | file | what | size |
 |---|---|---|
-| `game.js` | adapter + three.js + all game modules + HUD, minified IIFE | 1.00 MB (main package limit 4 MB) |
-| `assets/kit.glb` + `assets/game.js` | subpackage `assets`, loaded with `wx.loadSubpackage` before the kit is parsed | 4.24 MB |
+| `game.js` | adapter + three.js + all game modules + HUD, minified IIFE | 2.67 MB (main package limit 4 MB, all packages together 30 MB) |
+| `assets/{kit,parts,gorge,scorp}.glb.gz` + `assets/game.js` | subpackage `assets`, loaded with `wx.loadSubpackage` before the kit is parsed | 2.49 MB (2026-12-29) |
 | `game.json` | landscape, subpackage list | |
 | `project.config.json` | `appid: touristappid` (only written if missing; put your own AppID here) | |
 
@@ -92,6 +92,15 @@ How the frames were set up, so they can be retaken:
 ## Expedition (2026-12-08, `src/exped.js`)
 
 The title's daily row is split: **每日挑战** on the left, **远征** / **继续远征 n/12** on the right (opens with the daily challenge, after the proving ground). `exped.js` draws the map from `G.xp` (sectors, links, lanes in reach pulsing, the selected stop ringed, the stop you are visiting ringed, failed stops dark red) and calls `__iv.xp` hooks for everything that changes the run: `sel`, `go`, `take`, `quit` (two taps within 3 s), `end`, `week` (the middle button 本周航线 when no run is saved: this week's shared map on 正规), so the rules and saving stay main.js's own. Repair-bay and armoury choices come from `__iv.xp.opts()` and are drawn as cards across the info panel; weapon model codes are dropped (`AR-7 电弧枪` → `电弧枪`). In a mission the pause panel's **返回标题** becomes **撤退（装甲 −30%）** (`__iv.xp.retreat()`), because the node borrows the loadout and difficulty; the result screen swaps 再来一次 / 去机库 for one wide **领取奖励** / **返回远征** button (`__iv.xp.map()`) and shows main.js's expedition line from `#rSub`; a retreat is titled 已撤退. The reward draft is drawn without the battle HUD and with its own subtitle, and its one video reroll is keyed per expedition stop instead of per wave. Tested in the sim at 812×375 and 667×375: start, sortie, win, claim, pick, armoury swap carried into the next sortie, retreat, destroyed → run over → end, abandon. Not tested: an app restart in the middle of a run (the sim keeps storage in memory; main.js's resume was tested on the web build).
+
+## Rain gorge and Red Tide (2026-12-29)
+
+- **Size**: `gorge.glb` adds 0.29 MB and `scorp.glb` 0.73 MB gzipped. `hero.glb` stays out (4.6 MB, 447k triangles): the gorge is flown in the player's own mech. If a model is missing, main.js hides its mission.
+- **List**: both sit at the end (`SPECIAL` in `hud.js`), open from the start, marked 特别行动 on the chapter map. Clearing one does not move the unlock frontier.
+- **Controls**: in the gorge the thumb on 推进 also steers the view while it drags, since 推进 is held all the way and height follows the view pitch. The left thumb must push the stick.
+- **HUD**: `drawGorge` draws the web `#gorgeHud` (distance, combo step, 一刀两断). Banner lines now go through `cnOnly`, which drops tags such as REAPER.
+- **Cost** (sim, low tier, most triangles in a frame): gorge 400k, Red Tide 119k, against 79-115k for drill / jungle / thunder. The gorge is the one to watch on a phone. Autopilot won both on 新兵 in 112 s. Not run in DevTools or on a phone.
+- The gorge walls carry painted signs, some in English (`DOCK 07`, `P-01`; `SIGNS` in `site/gorge.js`). They are scenery, but review may object.
 
 ## Testing without WeChat DevTools
 
